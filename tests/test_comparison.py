@@ -64,6 +64,22 @@ class CompareTests(unittest.TestCase):
         self.assertEqual((lost.ecosystem, lost.before, lost.after), ("Python", None, FAIL))
         self.assertIn("new → fail", lost.describe())
 
+    def test_a_new_slot_filled_is_no_change(self) -> None:
+        """New code that comes with its gate loses nothing."""
+        before = _before(report("static-analysis", PASS, place(PASS, "clang-tidy")))
+        after = score(
+            [report("static-analysis", PASS, place(PASS, "clang-tidy"), place(PASS, "ruff", ecosystem="Python"))],
+            sizes={("C++", "."): 0.5, ("Python", "."): 0.5},
+        )
+        compared = compare(before, after)
+        self.assertEqual((compared.regressions, compared.gains), ((), ()))
+
+    def test_a_cell_of_the_earlier_score_that_is_not_one_is_left_out(self) -> None:
+        before = _before(report("static-analysis", PASS, place(PASS, "clang-tidy")))
+        before["cells"] = ["not a cell", *before["cells"]]  # type: ignore[misc]
+        compared = compare(before, score([report("static-analysis", PASS, place(PASS, "clang-tidy"))]))
+        self.assertEqual((compared.regressions, compared.gains), ((), ()))
+
     def test_a_slot_that_fills_more_is_a_gain(self) -> None:
         before = _before(report("static-analysis", WARN, place(WARN, "clang-tidy")))
         compared = compare(before, score([report("static-analysis", PASS, place(PASS, "clang-tidy", "cppcheck"))]))
