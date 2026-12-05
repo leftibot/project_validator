@@ -1,0 +1,987 @@
+{
+  "checks": [
+    {
+      "check": "action-pinning",
+      "message": "4 of 4 reusable workflows are not pinned to a commit",
+      "status": "FAIL"
+    },
+    {
+      "check": "ci-build-types",
+      "message": "not applicable to Emacs Lisp, Shell",
+      "status": "SKIP"
+    },
+    {
+      "check": "ci-current",
+      "message": "no CI configuration is known to be defunct",
+      "status": "PASS"
+    },
+    {
+      "check": "ci-lint",
+      "message": "CI does not lint its GitHub Actions configuration",
+      "status": "WARN"
+    },
+    {
+      "check": "ci-present",
+      "message": "CI configuration found for GitHub Actions",
+      "status": "PASS"
+    },
+    {
+      "check": "code-formatting",
+      "message": "CI never runs shfmt; its formatting is not enforced",
+      "status": "FAIL"
+    },
+    {
+      "check": "committed-artifacts",
+      "message": "no build outputs are committed",
+      "status": "PASS"
+    },
+    {
+      "check": "compile-commands",
+      "message": "not applicable to Emacs Lisp, Shell",
+      "status": "SKIP"
+    },
+    {
+      "check": "compiler-extensions",
+      "message": "not applicable to Emacs Lisp, Shell",
+      "status": "SKIP"
+    },
+    {
+      "check": "compiler-warnings",
+      "message": "Emacs Lisp: no Emacs Lisp lints found; enable at least package-lint, checkdoc; Shell: no shell lints found; enable at least shellcheck",
+      "status": "FAIL"
+    },
+    {
+      "check": "copy-paste-detection",
+      "message": "no copy-paste detection found in CI configuration",
+      "status": "WARN"
+    },
+    {
+      "check": "coverage",
+      "message": "Emacs Lisp: no line coverage measurement found in what CI runs; Shell: no line coverage measurement found in what CI runs",
+      "status": "FAIL"
+    },
+    {
+      "check": "data-wellformed",
+      "message": "5 YAML files parse",
+      "status": "PASS"
+    },
+    {
+      "check": "dependency-audit",
+      "message": "not applicable to Emacs Lisp, Shell",
+      "status": "SKIP"
+    },
+    {
+      "check": "dependency-management",
+      "message": "not applicable to Emacs Lisp, Shell",
+      "status": "SKIP"
+    },
+    {
+      "check": "dependency-updates",
+      "message": "no automated dependency updates configured",
+      "status": "WARN"
+    },
+    {
+      "check": "file-soundness",
+      "message": "the project holds no binary or asset files (images, PDFs, fonts, media, archives)",
+      "status": "SKIP"
+    },
+    {
+      "check": "function-limits",
+      "message": "not applicable to Emacs Lisp, Shell",
+      "status": "SKIP"
+    },
+    {
+      "check": "fuzz-testing",
+      "message": "not applicable to Emacs Lisp, Shell",
+      "status": "SKIP"
+    },
+    {
+      "check": "hardening",
+      "message": "not applicable to Emacs Lisp, Shell",
+      "status": "SKIP"
+    },
+    {
+      "check": "large-files",
+      "message": "no committed file is larger than 5 MiB",
+      "status": "PASS"
+    },
+    {
+      "check": "license",
+      "message": "the project is licensed under GPL-3.0",
+      "status": "PASS"
+    },
+    {
+      "check": "link-check",
+      "message": "no link check found in CI configuration",
+      "status": "WARN"
+    },
+    {
+      "check": "migration-safety",
+      "message": "not applicable to Emacs Lisp, Shell",
+      "status": "SKIP"
+    },
+    {
+      "check": "mutation-testing",
+      "message": "not applicable to Emacs Lisp, Shell",
+      "status": "SKIP"
+    },
+    {
+      "check": "out-of-source-build",
+      "message": "not applicable to Emacs Lisp, Shell",
+      "status": "SKIP"
+    },
+    {
+      "check": "platform-matrix",
+      "message": "CI covers 0 OS(es) (none), 0 Emacs version(s) (none), 0 combination(s); expected at least 2 operating systems (found 0), at least 2 Emacs versions (found 0), at least 3 OS/Emacs version combinations (found 0)",
+      "status": "FAIL"
+    },
+    {
+      "check": "repository-hygiene",
+      "message": "no conflict markers, control characters, unportable paths or broken links",
+      "status": "PASS"
+    },
+    {
+      "check": "sanitizers",
+      "message": "not applicable to Emacs Lisp, Shell",
+      "status": "SKIP"
+    },
+    {
+      "check": "schema-compatibility",
+      "message": "not applicable to Emacs Lisp, Shell",
+      "status": "SKIP"
+    },
+    {
+      "check": "schema-declared",
+      "message": "not applicable to Emacs Lisp, Shell",
+      "status": "SKIP"
+    },
+    {
+      "check": "schema-examples",
+      "message": "not applicable to Emacs Lisp, Shell",
+      "status": "SKIP"
+    },
+    {
+      "check": "schema-validation",
+      "message": "not applicable to Emacs Lisp, Shell",
+      "status": "SKIP"
+    },
+    {
+      "check": "secret-scanning",
+      "message": "no secret scanning found in CI configuration",
+      "status": "WARN"
+    },
+    {
+      "check": "security-policy",
+      "message": "no security policy",
+      "status": "WARN"
+    },
+    {
+      "check": "security-scanning",
+      "message": "not applicable to Emacs Lisp, Shell",
+      "status": "SKIP"
+    },
+    {
+      "check": "static-analysis",
+      "message": "Documentation site: no static analyzer runs; Emacs Lisp: no static analyzer runs; Shell: no static analyzer runs",
+      "status": "FAIL"
+    },
+    {
+      "check": "status-badges",
+      "message": "README.org shows a CI badge (GitHub Actions) but no quality badge",
+      "status": "WARN"
+    },
+    {
+      "check": "tests-run",
+      "message": "Emacs Lisp: ERT (ert-deftest) or Buttercup tests in test/*.el: 1 file(s), but no CI configuration runs eask test ert test/*.el (or cask exec ert-runner, emacs -batch -l test/x.el -f ert-run-tests-batch-and-exit); Shell: no tests found (bats tests (*.bats), zunit tests (*.zunit), urchin tests (shell scripts without a suffix under test/), shellspec specs (spec/*_spec.sh) or shunit2 tests (*_test.sh))",
+      "status": "FAIL"
+    },
+    {
+      "check": "top-level-guard",
+      "message": "not applicable to Emacs Lisp, Shell",
+      "status": "SKIP"
+    },
+    {
+      "check": "type-checking",
+      "message": "not applicable to Emacs Lisp, Shell",
+      "status": "SKIP"
+    },
+    {
+      "check": "vcs-ignore",
+      "message": ".gitignore ignores /lisp/*.elc; .gitignore ignores /lisp/*-autoloads.el",
+      "status": "PASS"
+    },
+    {
+      "check": "warnings-as-errors",
+      "message": "Emacs Lisp: warnings are not treated as errors in CI configuration, the Eask or Cask file, the Makefile and the sources; Shell: warnings are not treated as errors in CI configuration",
+      "status": "FAIL"
+    }
+  ],
+  "commit": "9829b14d4c138cdf5f804a9fccdc329994cdd37e",
+  "evaluated": "2026-12-04T13:48:13Z",
+  "kind": "application",
+  "language": "Emacs Lisp",
+  "lines": 37106,
+  "name": "magit/magit",
+  "score": {
+    "base": 21.6,
+    "breakdown": {
+      "": [
+        5,
+        8.5
+      ],
+      "Documentation site": [
+        0.15,
+        0.3
+      ],
+      "Emacs Lisp": [
+        1.5,
+        11.48
+      ],
+      "Shell": [
+        0,
+        10.5
+      ]
+    },
+    "cells": [
+      {
+        "check": "action-pinning",
+        "ecosystem": "",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-action-pinning--project",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "project",
+        "tools": [],
+        "unit": "",
+        "weight": 1.0
+      },
+      {
+        "check": "ci-lint",
+        "ecosystem": "",
+        "extra": 0,
+        "filled": 0.5,
+        "place": "check-ci-lint--project",
+        "status": "WARN",
+        "strength": 1,
+        "tier": "project",
+        "tools": [],
+        "unit": "",
+        "weight": 1.0
+      },
+      {
+        "check": "ci-present",
+        "ecosystem": "",
+        "extra": 0,
+        "filled": 2.0,
+        "place": "check-ci-present--project",
+        "status": "PASS",
+        "strength": 1,
+        "tier": "project",
+        "tools": [],
+        "unit": "",
+        "weight": 2.0
+      },
+      {
+        "check": "code-formatting",
+        "ecosystem": "Shell",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-code-formatting--shell--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.5
+      },
+      {
+        "check": "compiler-warnings",
+        "ecosystem": "Emacs Lisp",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-compiler-warnings--emacs-lisp--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 1.9964489400624126
+      },
+      {
+        "check": "compiler-warnings",
+        "ecosystem": "Shell",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-compiler-warnings--shell--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 2.0
+      },
+      {
+        "check": "copy-paste-detection",
+        "ecosystem": "",
+        "extra": 0,
+        "filled": 0.5,
+        "place": "check-copy-paste-detection--project",
+        "status": "WARN",
+        "strength": 1,
+        "tier": "project",
+        "tools": [],
+        "unit": "",
+        "weight": 1.0
+      },
+      {
+        "check": "coverage",
+        "ecosystem": "Emacs Lisp",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-coverage--emacs-lisp--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 1.9964489400624126
+      },
+      {
+        "check": "coverage",
+        "ecosystem": "Shell",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-coverage--shell--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 2.0
+      },
+      {
+        "check": "dependency-updates",
+        "ecosystem": "",
+        "extra": 0,
+        "filled": 0.5,
+        "place": "check-dependency-updates--project",
+        "status": "WARN",
+        "strength": 1,
+        "tier": "project",
+        "tools": [],
+        "unit": "",
+        "weight": 1.0
+      },
+      {
+        "check": "license",
+        "ecosystem": "",
+        "extra": 0,
+        "filled": 0.5,
+        "place": "check-license--project",
+        "status": "PASS",
+        "strength": 1,
+        "tier": "project",
+        "tools": [],
+        "unit": "",
+        "weight": 0.5
+      },
+      {
+        "check": "link-check",
+        "ecosystem": "Documentation site",
+        "extra": 0,
+        "filled": 0.05,
+        "place": "check-link-check--documentation-site--root",
+        "status": "WARN",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.1
+      },
+      {
+        "check": "platform-matrix",
+        "ecosystem": "Emacs Lisp",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-platform-matrix--emacs-lisp--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.9982244700312063
+      },
+      {
+        "check": "secret-scanning",
+        "ecosystem": "",
+        "extra": 0,
+        "filled": 0.5,
+        "place": "check-secret-scanning--project",
+        "status": "WARN",
+        "strength": 1,
+        "tier": "project",
+        "tools": [],
+        "unit": "",
+        "weight": 1.0
+      },
+      {
+        "check": "security-policy",
+        "ecosystem": "",
+        "extra": 0,
+        "filled": 0.5,
+        "place": "check-security-policy--project",
+        "status": "WARN",
+        "strength": 1,
+        "tier": "project",
+        "tools": [],
+        "unit": "",
+        "weight": 1.0
+      },
+      {
+        "check": "static-analysis",
+        "ecosystem": "Documentation site",
+        "extra": 0,
+        "filled": 0.1,
+        "place": "check-static-analysis--documentation-site--root",
+        "status": "WARN",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.2
+      },
+      {
+        "check": "static-analysis",
+        "ecosystem": "Emacs Lisp",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-static-analysis--emacs-lisp--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 1.9964489400624126
+      },
+      {
+        "check": "static-analysis",
+        "ecosystem": "Shell",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-static-analysis--shell--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 2.0
+      },
+      {
+        "check": "tests-run",
+        "ecosystem": "Emacs Lisp",
+        "extra": 0,
+        "filled": 0.9982244700312063,
+        "place": "check-tests-run--emacs-lisp--root",
+        "status": "WARN",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 1.9964489400624126
+      },
+      {
+        "check": "tests-run",
+        "ecosystem": "Shell",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-tests-run--shell--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 2.0
+      },
+      {
+        "check": "vcs-ignore",
+        "ecosystem": "Emacs Lisp",
+        "extra": 0,
+        "filled": 0.49911223501560315,
+        "place": "check-vcs-ignore--emacs-lisp--root",
+        "status": "PASS",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.49911223501560315
+      },
+      {
+        "check": "warnings-as-errors",
+        "ecosystem": "Emacs Lisp",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-warnings-as-errors--emacs-lisp--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 1.9964489400624126
+      },
+      {
+        "check": "warnings-as-errors",
+        "ecosystem": "Shell",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-warnings-as-errors--shell--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 2.0
+      }
+    ],
+    "extra": 0.0,
+    "filled": 6.65,
+    "held": 0.0,
+    "losses": [
+      {
+        "cause": "failing",
+        "correct": "put the gate in place in CI (each is a next step)",
+        "points": 66.55,
+        "slots": [
+          {
+            "check": "compiler-warnings",
+            "detail": "",
+            "ecosystem": "Shell",
+            "place": "check-compiler-warnings--shell--root",
+            "points": 6.5,
+            "unit": "."
+          },
+          {
+            "check": "coverage",
+            "detail": "",
+            "ecosystem": "Shell",
+            "place": "check-coverage--shell--root",
+            "points": 6.5,
+            "unit": "."
+          },
+          {
+            "check": "static-analysis",
+            "detail": "",
+            "ecosystem": "Shell",
+            "place": "check-static-analysis--shell--root",
+            "points": 6.5,
+            "unit": "."
+          },
+          {
+            "check": "tests-run",
+            "detail": "",
+            "ecosystem": "Shell",
+            "place": "check-tests-run--shell--root",
+            "points": 6.5,
+            "unit": "."
+          },
+          {
+            "check": "warnings-as-errors",
+            "detail": "",
+            "ecosystem": "Shell",
+            "place": "check-warnings-as-errors--shell--root",
+            "points": 6.5,
+            "unit": "."
+          },
+          {
+            "check": "compiler-warnings",
+            "detail": "",
+            "ecosystem": "Emacs Lisp",
+            "place": "check-compiler-warnings--emacs-lisp--root",
+            "points": 6.49,
+            "unit": "."
+          },
+          {
+            "check": "coverage",
+            "detail": "",
+            "ecosystem": "Emacs Lisp",
+            "place": "check-coverage--emacs-lisp--root",
+            "points": 6.49,
+            "unit": "."
+          },
+          {
+            "check": "static-analysis",
+            "detail": "",
+            "ecosystem": "Emacs Lisp",
+            "place": "check-static-analysis--emacs-lisp--root",
+            "points": 6.49,
+            "unit": "."
+          },
+          {
+            "check": "warnings-as-errors",
+            "detail": "",
+            "ecosystem": "Emacs Lisp",
+            "place": "check-warnings-as-errors--emacs-lisp--root",
+            "points": 6.49,
+            "unit": "."
+          },
+          {
+            "check": "action-pinning",
+            "detail": "",
+            "ecosystem": "",
+            "place": "check-action-pinning--project",
+            "points": 3.25,
+            "unit": ""
+          },
+          {
+            "check": "platform-matrix",
+            "detail": "",
+            "ecosystem": "Emacs Lisp",
+            "place": "check-platform-matrix--emacs-lisp--root",
+            "points": 3.24,
+            "unit": "."
+          },
+          {
+            "check": "code-formatting",
+            "detail": "",
+            "ecosystem": "Shell",
+            "place": "check-code-formatting--shell--root",
+            "points": 1.62,
+            "unit": "."
+          }
+        ],
+        "title": "Gates that fail"
+      },
+      {
+        "cause": "warning",
+        "correct": "let the step fail CI: no `|| true`, `continue-on-error` or pipe without pipefail, and warnings as errors",
+        "points": 11.85,
+        "slots": [
+          {
+            "check": "tests-run",
+            "detail": "",
+            "ecosystem": "Emacs Lisp",
+            "place": "check-tests-run--emacs-lisp--root",
+            "points": 3.24,
+            "unit": "."
+          },
+          {
+            "check": "ci-lint",
+            "detail": "",
+            "ecosystem": "",
+            "place": "check-ci-lint--project",
+            "points": 1.62,
+            "unit": ""
+          },
+          {
+            "check": "copy-paste-detection",
+            "detail": "",
+            "ecosystem": "",
+            "place": "check-copy-paste-detection--project",
+            "points": 1.62,
+            "unit": ""
+          },
+          {
+            "check": "dependency-updates",
+            "detail": "",
+            "ecosystem": "",
+            "place": "check-dependency-updates--project",
+            "points": 1.62,
+            "unit": ""
+          },
+          {
+            "check": "secret-scanning",
+            "detail": "",
+            "ecosystem": "",
+            "place": "check-secret-scanning--project",
+            "points": 1.62,
+            "unit": ""
+          },
+          {
+            "check": "security-policy",
+            "detail": "",
+            "ecosystem": "",
+            "place": "check-security-policy--project",
+            "points": 1.62,
+            "unit": ""
+          },
+          {
+            "check": "static-analysis",
+            "detail": "",
+            "ecosystem": "Documentation site",
+            "place": "check-static-analysis--documentation-site--root",
+            "points": 0.32,
+            "unit": "."
+          },
+          {
+            "check": "link-check",
+            "detail": "",
+            "ecosystem": "Documentation site",
+            "place": "check-link-check--documentation-site--root",
+            "points": 0.16,
+            "unit": "."
+          }
+        ],
+        "title": "Gates in place but not enforced"
+      }
+    ],
+    "next_steps": [
+      {
+        "check": "compiler-warnings",
+        "ecosystem": "Shell",
+        "hint": "run shellcheck over the scripts in CI (shellcheck scripts/*.sh, or ludeeus/action-shellcheck); .shellcheckrc holds its settings",
+        "id": "step-compiler-warnings--shell--root",
+        "message": "no shell lints found; enable at least shellcheck",
+        "place": "check-compiler-warnings--shell--root",
+        "points": 6.5,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": "."
+      },
+      {
+        "check": "coverage",
+        "ecosystem": "Shell",
+        "hint": "consider measuring line coverage in CI: kcov <report directory> bats tests (or shellspec --kcov)",
+        "id": "step-coverage--shell--root",
+        "message": "no line coverage measurement found in what CI runs",
+        "place": "check-coverage--shell--root",
+        "points": 6.5,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": "."
+      },
+      {
+        "check": "static-analysis",
+        "ecosystem": "Shell",
+        "hint": "consider running shellcheck <scripts> (or ludeeus/action-shellcheck) in CI",
+        "id": "step-static-analysis--shell--root",
+        "message": "no static analyzer runs",
+        "place": "check-static-analysis--shell--root",
+        "points": 6.5,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": "."
+      },
+      {
+        "check": "tests-run",
+        "ecosystem": "Shell",
+        "hint": "add tests (bats tests (*.bats), zunit tests (*.zunit), urchin tests (shell scripts without a suffix under test/), shellspec specs (spec/*_spec.sh) or shunit2 tests (*_test.sh)), and run them in CI with bats tests, zunit, urchin test, shellspec or ./tests/shop_test.sh (a script that sources shunit2)",
+        "id": "step-tests-run--shell--root",
+        "message": "no tests found (bats tests (*.bats), zunit tests (*.zunit), urchin tests (shell scripts without a suffix under test/), shellspec specs (spec/*_spec.sh) or shunit2 tests (*_test.sh))",
+        "place": "check-tests-run--shell--root",
+        "points": 6.5,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": "."
+      },
+      {
+        "check": "warnings-as-errors",
+        "ecosystem": "Shell",
+        "hint": "run shellcheck in CI: it fails on any finding",
+        "id": "step-warnings-as-errors--shell--root",
+        "message": "warnings are not treated as errors in CI configuration",
+        "place": "check-warnings-as-errors--shell--root",
+        "points": 6.5,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": "."
+      },
+      {
+        "check": "compiler-warnings",
+        "ecosystem": "Emacs Lisp",
+        "hint": "run eask lint package and eask lint checkdoc (or melpazoid) in CI",
+        "id": "step-compiler-warnings--emacs-lisp--root",
+        "message": "no Emacs Lisp lints found; enable at least package-lint, checkdoc",
+        "place": "check-compiler-warnings--emacs-lisp--root",
+        "points": 6.49,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": "."
+      },
+      {
+        "check": "coverage",
+        "ecosystem": "Emacs Lisp",
+        "hint": "consider measuring line coverage in CI: (undercover \"*.el\") in the test files, run by eask test ert",
+        "id": "step-coverage--emacs-lisp--root",
+        "message": "no line coverage measurement found in what CI runs",
+        "place": "check-coverage--emacs-lisp--root",
+        "points": 6.49,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": "."
+      },
+      {
+        "check": "static-analysis",
+        "ecosystem": "Emacs Lisp",
+        "hint": "consider running eask lint package, eask lint checkdoc or relint in CI",
+        "id": "step-static-analysis--emacs-lisp--root",
+        "message": "no static analyzer runs",
+        "place": "check-static-analysis--emacs-lisp--root",
+        "points": 6.49,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": "."
+      },
+      {
+        "check": "warnings-as-errors",
+        "ecosystem": "Emacs Lisp",
+        "hint": "byte-compile with eask compile --strict, or (setq byte-compile-error-on-warn t) before batch-byte-compile",
+        "id": "step-warnings-as-errors--emacs-lisp--root",
+        "message": "warnings are not treated as errors in CI configuration, the Eask or Cask file, the Makefile and the sources",
+        "place": "check-warnings-as-errors--emacs-lisp--root",
+        "points": 6.49,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": "."
+      },
+      {
+        "check": "action-pinning",
+        "ecosystem": "",
+        "hint": "pin each action to the full commit of its release, e.g. actions/checkout@<40-character SHA> # v4.2.2; Dependabot and Renovate keep such pins up to date",
+        "id": "step-action-pinning--project",
+        "message": "4 of 4 reusable workflows are not pinned to a commit",
+        "place": "check-action-pinning--project",
+        "points": 3.25,
+        "status": "FAIL",
+        "tier": "project",
+        "unit": ""
+      },
+      {
+        "check": "platform-matrix",
+        "ecosystem": "Emacs Lisp",
+        "hint": "add to the CI matrix, so that it runs on 2 operating systems and 2 Emacs versions, 3 combinations in all",
+        "id": "step-platform-matrix--emacs-lisp--root",
+        "message": "CI covers 0 OS(es) (none), 0 Emacs version(s) (none), 0 combination(s); expected at least 2 operating systems (found 0), at least 2 Emacs versions (found 0), at least 3 OS/Emacs version combinations (found 0)",
+        "place": "check-platform-matrix--emacs-lisp--root",
+        "points": 3.24,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": "."
+      },
+      {
+        "check": "tests-run",
+        "ecosystem": "Emacs Lisp",
+        "hint": "run them in CI with eask test ert test/*.el (or cask exec ert-runner, emacs -batch -l test/x.el -f ert-run-tests-batch-and-exit)",
+        "id": "step-tests-run--emacs-lisp--root",
+        "message": "ERT (ert-deftest) or Buttercup tests in test/*.el: 1 file(s), but no CI configuration runs eask test ert test/*.el (or cask exec ert-runner, emacs -batch -l test/x.el -f ert-run-tests-batch-and-exit)",
+        "place": "check-tests-run--emacs-lisp--root",
+        "points": 3.24,
+        "status": "WARN",
+        "tier": "core",
+        "unit": "."
+      },
+      {
+        "check": "ci-lint",
+        "ecosystem": "",
+        "hint": "GitHub Actions: run actionlint (rhysd/actionlint) or zizmor (zizmorcore/zizmor-action) in CI",
+        "id": "step-ci-lint--project",
+        "message": "CI does not lint its GitHub Actions configuration",
+        "place": "check-ci-lint--project",
+        "points": 1.62,
+        "status": "WARN",
+        "tier": "project",
+        "unit": ""
+      },
+      {
+        "check": "code-formatting",
+        "ecosystem": "Shell",
+        "hint": "consider a CI job that runs shfmt -d .",
+        "id": "step-code-formatting--shell--root",
+        "message": "CI never runs shfmt; its formatting is not enforced",
+        "place": "check-code-formatting--shell--root",
+        "points": 1.62,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": "."
+      },
+      {
+        "check": "copy-paste-detection",
+        "ecosystem": "",
+        "hint": "consider adding jscpd (npx jscpd .), which reads most languages, or PMD CPD, Duplo or Simian",
+        "id": "step-copy-paste-detection--project",
+        "message": "no copy-paste detection found in CI configuration",
+        "place": "check-copy-paste-detection--project",
+        "points": 1.62,
+        "status": "WARN",
+        "tier": "project",
+        "unit": ""
+      },
+      {
+        "check": "dependency-updates",
+        "ecosystem": "",
+        "hint": "consider adding .github/dependabot.yml or a Renovate configuration (renovate.json)",
+        "id": "step-dependency-updates--project",
+        "message": "no automated dependency updates configured",
+        "place": "check-dependency-updates--project",
+        "points": 1.62,
+        "status": "WARN",
+        "tier": "project",
+        "unit": ""
+      },
+      {
+        "check": "secret-scanning",
+        "ecosystem": "",
+        "hint": "consider running gitleaks, TruffleHog (trufflesecurity/trufflehog) or detect-secrets in CI or as a pre-commit hook; GitHub's secret scanning and push protection are repository settings, which cannot be seen from here",
+        "id": "step-secret-scanning--project",
+        "message": "no secret scanning found in CI configuration",
+        "place": "check-secret-scanning--project",
+        "points": 1.62,
+        "status": "WARN",
+        "tier": "project",
+        "unit": ""
+      },
+      {
+        "check": "security-policy",
+        "ecosystem": "",
+        "hint": "add a SECURITY.md that says how to report a vulnerability privately: an email address, or GitHub's private vulnerability reporting (Settings > Code security, then link to /security/advisories/new)",
+        "id": "step-security-policy--project",
+        "message": "no security policy",
+        "place": "check-security-policy--project",
+        "points": 1.62,
+        "status": "WARN",
+        "tier": "project",
+        "unit": ""
+      },
+      {
+        "check": "static-analysis",
+        "ecosystem": "Documentation site",
+        "hint": "consider running markdownlint-cli2 (or DavidAnson/markdownlint-cli2-action) or vale docs (or errata-ai/vale-action) in CI",
+        "id": "step-static-analysis--documentation-site--root",
+        "message": "no static analyzer runs",
+        "place": "check-static-analysis--documentation-site--root",
+        "points": 0.32,
+        "status": "WARN",
+        "tier": "core",
+        "unit": "."
+      },
+      {
+        "check": "link-check",
+        "ecosystem": "Documentation site",
+        "hint": "consider running in CI: lychee --no-progress 'docs/**/*.md' (or lycheeverse/lychee-action), markdown-link-check docs/*.md (or gaurav-nelson/github-action-markdown-link-check), linkinator site --recurse, muffet http://localhost:8000 (the served site), htmltest site, htmlproofer ./_site or linkchecker site/index.html",
+        "id": "step-link-check--documentation-site--root",
+        "message": "no link check found in CI configuration",
+        "place": "check-link-check--documentation-site--root",
+        "points": 0.16,
+        "status": "WARN",
+        "tier": "core",
+        "unit": "."
+      }
+    ],
+    "percent": 21.6,
+    "slots": 30.78,
+    "summary": "21% · 11 of 23 gates in place",
+    "units": {
+      "": [
+        5,
+        8.5
+      ],
+      ".": [
+        1.65,
+        22.28
+      ]
+    },
+    "version": "13"
+  },
+  "seed": true,
+  "unknowns": 8,
+  "validator": "82d81c700b6b9fed173ae9b7cb7fab5108ab2d72"
+}

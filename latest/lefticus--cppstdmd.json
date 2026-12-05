@@ -1,0 +1,2089 @@
+{
+  "checks": [
+    {
+      "check": "action-pinning",
+      "message": "no CI configuration with reusable steps",
+      "status": "SKIP"
+    },
+    {
+      "check": "ci-build-types",
+      "message": "not applicable to JavaScript, Lua, Python, Shell",
+      "status": "SKIP"
+    },
+    {
+      "check": "ci-current",
+      "message": "no CI configuration is known to be defunct",
+      "status": "PASS"
+    },
+    {
+      "check": "ci-lint",
+      "message": "no configuration linter is known for local checks",
+      "status": "SKIP"
+    },
+    {
+      "check": "ci-present",
+      "message": "no CI configuration; the local checks (pre-commit run --all-files) are read as the pipeline, so the project is judged at an entry level",
+      "status": "WARN"
+    },
+    {
+      "check": "code-formatting",
+      "message": "JavaScript: CI never runs prettier, deno fmt, oxfmt, dprint, standard or biome; its formatting is not enforced; JSON Schema: CI never runs prettier or biome; its formatting is not enforced; Lua: CI never runs StyLua; its formatting is not enforced; Python: pyproject.toml is defined and CI runs black, ruff format; Shell: CI never runs shfmt; its formatting is not enforced",
+      "status": "FAIL"
+    },
+    {
+      "check": "committed-artifacts",
+      "message": "no build outputs are committed",
+      "status": "PASS"
+    },
+    {
+      "check": "compile-commands",
+      "message": "not applicable to JavaScript, Lua, Python, Shell",
+      "status": "SKIP"
+    },
+    {
+      "check": "compiler-extensions",
+      "message": "not applicable to JavaScript, Lua, Python, Shell",
+      "status": "SKIP"
+    },
+    {
+      "check": "compiler-warnings",
+      "message": "JavaScript: no JavaScript linters found; enable at least eslint; Lua: strict Lua linters are enabled: luacheck; Python: no Python warning settings found; enable at least warnings as errors; Shell: no shell lints found; enable at least shellcheck",
+      "status": "FAIL"
+    },
+    {
+      "check": "copy-paste-detection",
+      "message": "no copy-paste detection found in CI configuration",
+      "status": "WARN"
+    },
+    {
+      "check": "coverage",
+      "message": "JavaScript: no branch coverage measurement found in what CI runs; Lua: no line coverage measurement found in what CI runs; Python: no branch coverage measurement found in what CI runs; Shell: no line coverage measurement found in what CI runs",
+      "status": "FAIL"
+    },
+    {
+      "check": "data-wellformed",
+      "message": "Data: JSON: 4 JSON files parse; TOML: 1 TOML file parses; YAML: 26 YAML files parse; File formats: 40 SVG files parse",
+      "status": "PASS"
+    },
+    {
+      "check": "dependency-audit",
+      "message": "JavaScript: no dependency vulnerability audit found in CI configuration; Python: no dependency vulnerability audit found in CI configuration",
+      "status": "WARN"
+    },
+    {
+      "check": "dependency-management",
+      "message": "JavaScript: no dependencies are declared; Python: dependencies are declared in requirements.txt (Python packages) but not locked",
+      "status": "WARN"
+    },
+    {
+      "check": "dependency-updates",
+      "message": "no automated dependency updates configured",
+      "status": "WARN"
+    },
+    {
+      "check": "file-soundness",
+      "message": "no tool checks the font files (templates/fonts/SourceCodeProNerdFont-Bold.woff2, templates/fonts/SourceCodeProNerdFont-Regular.woff2, templates/fonts/SourceSansPro-Bold.woff2 and 5 more)",
+      "status": "WARN"
+    },
+    {
+      "check": "function-limits",
+      "message": "JavaScript: function length is never limited; Lua: function length is never limited; Python: function length is never limited",
+      "status": "FAIL"
+    },
+    {
+      "check": "fuzz-testing",
+      "message": "JavaScript: no fuzz targets found (Jazzer.js fuzz targets (an exported fuzz function or .fuzz())); Python: no fuzz targets found (atheris fuzz targets (atheris.Setup or atheris.Fuzz))",
+      "status": "FAIL"
+    },
+    {
+      "check": "hardening",
+      "message": "not applicable to JavaScript, Lua, Python, Shell",
+      "status": "SKIP"
+    },
+    {
+      "check": "large-files",
+      "message": "no committed file is larger than 5 MiB",
+      "status": "PASS"
+    },
+    {
+      "check": "license",
+      "message": "the project is licensed under Unlicense",
+      "status": "PASS"
+    },
+    {
+      "check": "link-check",
+      "message": "no link check found in CI configuration",
+      "status": "WARN"
+    },
+    {
+      "check": "migration-safety",
+      "message": "not applicable to JavaScript, Lua, Python, Shell",
+      "status": "SKIP"
+    },
+    {
+      "check": "mutation-testing",
+      "message": "JavaScript: no mutation testing runs; Python: no mutation testing runs",
+      "status": "WARN"
+    },
+    {
+      "check": "out-of-source-build",
+      "message": "not applicable to JavaScript, Lua, Python, Shell",
+      "status": "SKIP"
+    },
+    {
+      "check": "platform-matrix",
+      "message": "JavaScript: CI covers 0 OS(es) (none), 0 runtime version(s) (none), 0 combination(s); expected at least 2 operating systems (found 0), at least 2 runtime versions (found 0), at least 3 OS/runtime version combinations (found 0); Lua: CI covers 0 OS(es) (none), 0 Lua version(s) (none), 0 combination(s); 1 job(s) run on runners of unknown OS; expected at least 2 operating systems (found 0), at least 2 Lua versions (found 0), at least 3 OS/Lua version combinations (found 0); Python: CI covers 0 OS(es) (none), 0 Python version(s) (none), 0 combination(s); expected at least 2 operating systems (found 0), at least 2 Python versions (found 0), at least 3 OS/Python version combinations (found 0)",
+      "status": "WARN"
+    },
+    {
+      "check": "repository-hygiene",
+      "message": "no conflict markers, control characters, unportable paths or broken links",
+      "status": "PASS"
+    },
+    {
+      "check": "sanitizers",
+      "message": "not applicable to JavaScript, Lua, Python, Shell",
+      "status": "SKIP"
+    },
+    {
+      "check": "schema-compatibility",
+      "message": "no check for breaking schema changes found in CI configuration",
+      "status": "WARN"
+    },
+    {
+      "check": "schema-declared",
+      "message": "4 JSON Schema files declare a superseded dialect",
+      "status": "WARN"
+    },
+    {
+      "check": "schema-examples",
+      "message": "no check of the schemas' examples found in CI configuration",
+      "status": "WARN"
+    },
+    {
+      "check": "schema-validation",
+      "message": "no schema validation found in CI configuration",
+      "status": "FAIL"
+    },
+    {
+      "check": "secret-scanning",
+      "message": "no secret scanning found in CI configuration",
+      "status": "WARN"
+    },
+    {
+      "check": "security-policy",
+      "message": "no security policy",
+      "status": "WARN"
+    },
+    {
+      "check": "security-scanning",
+      "message": "JavaScript: no code security scanning found in CI configuration; Lua: no code security scanning found in CI configuration; Python: no code security scanning found in CI configuration",
+      "status": "WARN"
+    },
+    {
+      "check": "static-analysis",
+      "message": "Documentation site: markdownlint runs; JavaScript: no static analyzer runs; Lua: luacheck (.luacheckrc) runs; Python: ruff check (pyproject.toml) runs; Shell: no static analyzer runs",
+      "status": "FAIL"
+    },
+    {
+      "check": "status-badges",
+      "message": "README.md shows no status badges",
+      "status": "FAIL"
+    },
+    {
+      "check": "tests-run",
+      "message": "JavaScript: no tests found (*.test.*, *.spec.*, __tests__/ or test/ files); Lua: no tests found (busted specs (spec/**/*_spec.lua)); Python: test_*.py, *_test.py or tests/*_tests.py files: 28 file(s), but no CI configuration runs pytest, unittest or nox; Shell: no tests found (bats tests (*.bats), zunit tests (*.zunit), urchin tests (shell scripts without a suffix under test/), shellspec specs (spec/*_spec.sh) or shunit2 tests (*_test.sh))",
+      "status": "FAIL"
+    },
+    {
+      "check": "top-level-guard",
+      "message": "not applicable to JavaScript, Lua, Python, Shell",
+      "status": "SKIP"
+    },
+    {
+      "check": "type-checking",
+      "message": "Lua: no type checker runs; Python: mypy (pyproject.toml) runs",
+      "status": "FAIL"
+    },
+    {
+      "check": "vcs-ignore",
+      "message": "JavaScript: .gitignore ignores node_modules/; Lua: .gitignore does not ignore luacov's output; Python: .gitignore ignores __pycache__/",
+      "status": "WARN"
+    },
+    {
+      "check": "warnings-as-errors",
+      "message": "JavaScript: warnings are not treated as errors in CI configuration or the package scripts it runs; Shell: warnings are not treated as errors in CI configuration",
+      "status": "FAIL"
+    }
+  ],
+  "commit": "1ef40e3d656c6e77e07ead58308e76b7b55ebf4a",
+  "evaluated": "2026-12-04T13:48:30Z",
+  "kind": "tool",
+  "language": "Lua",
+  "lines": 36192,
+  "name": "lefticus/cppstdmd",
+  "score": {
+    "base": 37.17,
+    "breakdown": {
+      "": [
+        4,
+        7.5
+      ],
+      "Documentation site": [
+        0.25,
+        0.3
+      ],
+      "JSON Schema": [
+        1.5,
+        4.5
+      ],
+      "JavaScript": [
+        0.43,
+        2.02
+      ],
+      "Lua": [
+        2.27,
+        7.54
+      ],
+      "Python": [
+        1.37,
+        3.52
+      ],
+      "Shell": [
+        0,
+        1.05
+      ]
+    },
+    "cells": [
+      {
+        "check": "ci-present",
+        "ecosystem": "",
+        "extra": 0,
+        "filled": 1.0,
+        "place": "check-ci-present--project",
+        "status": "WARN",
+        "strength": 1,
+        "tier": "project",
+        "tools": [],
+        "unit": "",
+        "weight": 2.0
+      },
+      {
+        "check": "code-formatting",
+        "ecosystem": "JavaScript",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-code-formatting--javascript--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.05050282695337844
+      },
+      {
+        "check": "code-formatting",
+        "ecosystem": "JSON Schema",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-code-formatting--json-schema--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.5
+      },
+      {
+        "check": "code-formatting",
+        "ecosystem": "Lua",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-code-formatting--lua--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.2693831680415238
+      },
+      {
+        "check": "code-formatting",
+        "ecosystem": "Python",
+        "extra": 0,
+        "filled": 0.0903814069885995,
+        "place": "check-code-formatting--python--root",
+        "status": "PASS",
+        "strength": 1,
+        "tier": "core",
+        "tools": [
+          "black",
+          "ruff format"
+        ],
+        "unit": ".",
+        "weight": 0.0903814069885995
+      },
+      {
+        "check": "code-formatting",
+        "ecosystem": "Shell",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-code-formatting--shell--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.05
+      },
+      {
+        "check": "compiler-warnings",
+        "ecosystem": "JavaScript",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-compiler-warnings--javascript--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.20201130781351376
+      },
+      {
+        "check": "compiler-warnings",
+        "ecosystem": "Lua",
+        "extra": 0,
+        "filled": 1.0775326721660952,
+        "place": "check-compiler-warnings--lua--root",
+        "status": "PASS",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 1.0775326721660952
+      },
+      {
+        "check": "compiler-warnings",
+        "ecosystem": "Python",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-compiler-warnings--python--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.361525627954398
+      },
+      {
+        "check": "compiler-warnings",
+        "ecosystem": "Shell",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-compiler-warnings--shell--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.2
+      },
+      {
+        "check": "copy-paste-detection",
+        "ecosystem": "",
+        "extra": 0,
+        "filled": 0.5,
+        "place": "check-copy-paste-detection--project",
+        "status": "WARN",
+        "strength": 1,
+        "tier": "project",
+        "tools": [],
+        "unit": "",
+        "weight": 1.0
+      },
+      {
+        "check": "coverage",
+        "ecosystem": "JavaScript",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-coverage--javascript--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.20201130781351376
+      },
+      {
+        "check": "coverage",
+        "ecosystem": "Lua",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-coverage--lua--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 1.0775326721660952
+      },
+      {
+        "check": "coverage",
+        "ecosystem": "Python",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-coverage--python--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.361525627954398
+      },
+      {
+        "check": "coverage",
+        "ecosystem": "Shell",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-coverage--shell--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.2
+      },
+      {
+        "check": "dependency-audit",
+        "ecosystem": "JavaScript",
+        "extra": 0,
+        "filled": 0.07575424043006766,
+        "place": "check-dependency-audit--javascript--root",
+        "status": "WARN",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.15150848086013533
+      },
+      {
+        "check": "dependency-audit",
+        "ecosystem": "Python",
+        "extra": 0,
+        "filled": 0.13557211048289924,
+        "place": "check-dependency-audit--python--root",
+        "status": "WARN",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.2711442209657985
+      },
+      {
+        "check": "dependency-management",
+        "ecosystem": "JavaScript",
+        "extra": 0,
+        "filled": 0.10100565390675688,
+        "place": "check-dependency-management--javascript--root",
+        "status": "PASS",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.10100565390675688
+      },
+      {
+        "check": "dependency-management",
+        "ecosystem": "Python",
+        "extra": 0,
+        "filled": 0.0903814069885995,
+        "place": "check-dependency-management--python--root",
+        "status": "WARN",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.180762813977199
+      },
+      {
+        "check": "dependency-updates",
+        "ecosystem": "",
+        "extra": 0,
+        "filled": 0.5,
+        "place": "check-dependency-updates--project",
+        "status": "WARN",
+        "strength": 1,
+        "tier": "project",
+        "tools": [],
+        "unit": "",
+        "weight": 1.0
+      },
+      {
+        "check": "file-soundness",
+        "ecosystem": "",
+        "extra": 0,
+        "filled": 0.5,
+        "place": "check-file-soundness--project",
+        "status": "WARN",
+        "strength": 1,
+        "tier": "project",
+        "tools": [],
+        "unit": "",
+        "weight": 1.0
+      },
+      {
+        "check": "function-limits",
+        "ecosystem": "JavaScript",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-function-limits--javascript--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.10100565390675688
+      },
+      {
+        "check": "function-limits",
+        "ecosystem": "Lua",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-function-limits--lua--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.5387663360830476
+      },
+      {
+        "check": "function-limits",
+        "ecosystem": "Python",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-function-limits--python--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.180762813977199
+      },
+      {
+        "check": "fuzz-testing",
+        "ecosystem": "JavaScript",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-fuzz-testing--javascript--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.15150848086013533
+      },
+      {
+        "check": "fuzz-testing",
+        "ecosystem": "Python",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-fuzz-testing--python--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.2711442209657985
+      },
+      {
+        "check": "license",
+        "ecosystem": "",
+        "extra": 0,
+        "filled": 0.5,
+        "place": "check-license--project",
+        "status": "PASS",
+        "strength": 1,
+        "tier": "project",
+        "tools": [],
+        "unit": "",
+        "weight": 0.5
+      },
+      {
+        "check": "link-check",
+        "ecosystem": "Documentation site",
+        "extra": 0,
+        "filled": 0.05,
+        "place": "check-link-check--documentation-site--root",
+        "status": "WARN",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.1
+      },
+      {
+        "check": "mutation-testing",
+        "ecosystem": "JavaScript",
+        "extra": 0,
+        "filled": 0.07575424043006766,
+        "place": "check-mutation-testing--javascript--root",
+        "status": "WARN",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.15150848086013533
+      },
+      {
+        "check": "mutation-testing",
+        "ecosystem": "Python",
+        "extra": 0,
+        "filled": 0.13557211048289924,
+        "place": "check-mutation-testing--python--root",
+        "status": "WARN",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.2711442209657985
+      },
+      {
+        "check": "platform-matrix",
+        "ecosystem": "JavaScript",
+        "extra": 0,
+        "filled": 0.05050282695337844,
+        "place": "check-platform-matrix--javascript--root",
+        "status": "WARN",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.10100565390675688
+      },
+      {
+        "check": "platform-matrix",
+        "ecosystem": "Lua",
+        "extra": 0,
+        "filled": 0.2693831680415238,
+        "place": "check-platform-matrix--lua--root",
+        "status": "WARN",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.5387663360830476
+      },
+      {
+        "check": "platform-matrix",
+        "ecosystem": "Python",
+        "extra": 0,
+        "filled": 0.0903814069885995,
+        "place": "check-platform-matrix--python--root",
+        "status": "WARN",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.180762813977199
+      },
+      {
+        "check": "schema-compatibility",
+        "ecosystem": "JSON Schema",
+        "extra": 0,
+        "filled": 0.5,
+        "place": "check-schema-compatibility--json-schema--root",
+        "status": "WARN",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 1.0
+      },
+      {
+        "check": "schema-declared",
+        "ecosystem": "JSON Schema",
+        "extra": 0,
+        "filled": 0.5,
+        "place": "check-schema-declared--json-schema--root",
+        "status": "WARN",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 1.0
+      },
+      {
+        "check": "schema-examples",
+        "ecosystem": "JSON Schema",
+        "extra": 0,
+        "filled": 0.5,
+        "place": "check-schema-examples--json-schema--root",
+        "status": "WARN",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 1.0
+      },
+      {
+        "check": "schema-validation",
+        "ecosystem": "JSON Schema",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-schema-validation--json-schema--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 1.0
+      },
+      {
+        "check": "secret-scanning",
+        "ecosystem": "",
+        "extra": 0,
+        "filled": 0.5,
+        "place": "check-secret-scanning--project",
+        "status": "WARN",
+        "strength": 1,
+        "tier": "project",
+        "tools": [],
+        "unit": "",
+        "weight": 1.0
+      },
+      {
+        "check": "security-policy",
+        "ecosystem": "",
+        "extra": 0,
+        "filled": 0.5,
+        "place": "check-security-policy--project",
+        "status": "WARN",
+        "strength": 1,
+        "tier": "project",
+        "tools": [],
+        "unit": "",
+        "weight": 1.0
+      },
+      {
+        "check": "security-scanning",
+        "ecosystem": "JavaScript",
+        "extra": 0,
+        "filled": 0.07575424043006766,
+        "place": "check-security-scanning--javascript--root",
+        "status": "WARN",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.15150848086013533
+      },
+      {
+        "check": "security-scanning",
+        "ecosystem": "Lua",
+        "extra": 0,
+        "filled": 0.4040747520622857,
+        "place": "check-security-scanning--lua--root",
+        "status": "WARN",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.8081495041245714
+      },
+      {
+        "check": "security-scanning",
+        "ecosystem": "Python",
+        "extra": 0,
+        "filled": 0.13557211048289924,
+        "place": "check-security-scanning--python--root",
+        "status": "WARN",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.2711442209657985
+      },
+      {
+        "check": "static-analysis",
+        "ecosystem": "Documentation site",
+        "extra": 0,
+        "filled": 0.2,
+        "place": "check-static-analysis--documentation-site--root",
+        "status": "PASS",
+        "strength": 1,
+        "tier": "core",
+        "tools": [
+          "markdownlint"
+        ],
+        "unit": ".",
+        "weight": 0.2
+      },
+      {
+        "check": "static-analysis",
+        "ecosystem": "JavaScript",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-static-analysis--javascript--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.20201130781351376
+      },
+      {
+        "check": "static-analysis",
+        "ecosystem": "Lua",
+        "extra": 0,
+        "filled": 0.3871999258504032,
+        "place": "check-static-analysis--lua--root",
+        "status": "PASS",
+        "strength": 1,
+        "tier": "core",
+        "tools": [
+          "luacheck"
+        ],
+        "unit": ".",
+        "weight": 1.0775326721660952
+      },
+      {
+        "check": "static-analysis",
+        "ecosystem": "Python",
+        "extra": 0,
+        "filled": 0.26029845212716657,
+        "place": "check-static-analysis--python--root",
+        "status": "PASS",
+        "strength": 0.72,
+        "tier": "core",
+        "tools": [
+          "ruff check"
+        ],
+        "unit": ".",
+        "weight": 0.361525627954398
+      },
+      {
+        "check": "static-analysis",
+        "ecosystem": "Shell",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-static-analysis--shell--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.2
+      },
+      {
+        "check": "tests-run",
+        "ecosystem": "JavaScript",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-tests-run--javascript--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.20201130781351376
+      },
+      {
+        "check": "tests-run",
+        "ecosystem": "Lua",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-tests-run--lua--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 1.0775326721660952
+      },
+      {
+        "check": "tests-run",
+        "ecosystem": "Python",
+        "extra": 0,
+        "filled": 0.180762813977199,
+        "place": "check-tests-run--python--root",
+        "status": "WARN",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.361525627954398
+      },
+      {
+        "check": "tests-run",
+        "ecosystem": "Shell",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-tests-run--shell--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.2
+      },
+      {
+        "check": "type-checking",
+        "ecosystem": "Lua",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-type-checking--lua--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.8081495041245714
+      },
+      {
+        "check": "type-checking",
+        "ecosystem": "Python",
+        "extra": 0,
+        "filled": 0.16489016590972286,
+        "place": "check-type-checking--python--root",
+        "status": "PASS",
+        "strength": 1,
+        "tier": "core",
+        "tools": [
+          "mypy"
+        ],
+        "unit": ".",
+        "weight": 0.2711442209657985
+      },
+      {
+        "check": "vcs-ignore",
+        "ecosystem": "JavaScript",
+        "extra": 0,
+        "filled": 0.05050282695337844,
+        "place": "check-vcs-ignore--javascript--root",
+        "status": "PASS",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.05050282695337844
+      },
+      {
+        "check": "vcs-ignore",
+        "ecosystem": "Lua",
+        "extra": 0,
+        "filled": 0.1346915840207619,
+        "place": "check-vcs-ignore--lua--root",
+        "status": "WARN",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.2693831680415238
+      },
+      {
+        "check": "vcs-ignore",
+        "ecosystem": "Python",
+        "extra": 0,
+        "filled": 0.0903814069885995,
+        "place": "check-vcs-ignore--python--root",
+        "status": "PASS",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.0903814069885995
+      },
+      {
+        "check": "warnings-as-errors",
+        "ecosystem": "JavaScript",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-warnings-as-errors--javascript--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.20201130781351376
+      },
+      {
+        "check": "warnings-as-errors",
+        "ecosystem": "Shell",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-warnings-as-errors--shell--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.2
+      }
+    ],
+    "extra": 0.0,
+    "filled": 9.83,
+    "held": 0.0,
+    "losses": [
+      {
+        "cause": "failing",
+        "correct": "put the gate in place in CI (each is a next step)",
+        "points": 33.32,
+        "slots": [
+          {
+            "check": "coverage",
+            "detail": "",
+            "ecosystem": "Lua",
+            "place": "check-coverage--lua--root",
+            "points": 4.08,
+            "unit": "."
+          },
+          {
+            "check": "tests-run",
+            "detail": "",
+            "ecosystem": "Lua",
+            "place": "check-tests-run--lua--root",
+            "points": 4.08,
+            "unit": "."
+          },
+          {
+            "check": "schema-validation",
+            "detail": "",
+            "ecosystem": "JSON Schema",
+            "place": "check-schema-validation--json-schema--root",
+            "points": 3.78,
+            "unit": "."
+          },
+          {
+            "check": "type-checking",
+            "detail": "",
+            "ecosystem": "Lua",
+            "place": "check-type-checking--lua--root",
+            "points": 3.06,
+            "unit": "."
+          },
+          {
+            "check": "function-limits",
+            "detail": "",
+            "ecosystem": "Lua",
+            "place": "check-function-limits--lua--root",
+            "points": 2.04,
+            "unit": "."
+          },
+          {
+            "check": "code-formatting",
+            "detail": "",
+            "ecosystem": "JSON Schema",
+            "place": "check-code-formatting--json-schema--root",
+            "points": 1.89,
+            "unit": "."
+          },
+          {
+            "check": "compiler-warnings",
+            "detail": "",
+            "ecosystem": "Python",
+            "place": "check-compiler-warnings--python--root",
+            "points": 1.37,
+            "unit": "."
+          },
+          {
+            "check": "coverage",
+            "detail": "",
+            "ecosystem": "Python",
+            "place": "check-coverage--python--root",
+            "points": 1.37,
+            "unit": "."
+          },
+          {
+            "check": "fuzz-testing",
+            "detail": "",
+            "ecosystem": "Python",
+            "place": "check-fuzz-testing--python--root",
+            "points": 1.03,
+            "unit": "."
+          },
+          {
+            "check": "code-formatting",
+            "detail": "",
+            "ecosystem": "Lua",
+            "place": "check-code-formatting--lua--root",
+            "points": 1.02,
+            "unit": "."
+          },
+          {
+            "check": "compiler-warnings",
+            "detail": "",
+            "ecosystem": "JavaScript",
+            "place": "check-compiler-warnings--javascript--root",
+            "points": 0.76,
+            "unit": "."
+          },
+          {
+            "check": "coverage",
+            "detail": "",
+            "ecosystem": "JavaScript",
+            "place": "check-coverage--javascript--root",
+            "points": 0.76,
+            "unit": "."
+          },
+          {
+            "check": "static-analysis",
+            "detail": "",
+            "ecosystem": "JavaScript",
+            "place": "check-static-analysis--javascript--root",
+            "points": 0.76,
+            "unit": "."
+          },
+          {
+            "check": "tests-run",
+            "detail": "",
+            "ecosystem": "JavaScript",
+            "place": "check-tests-run--javascript--root",
+            "points": 0.76,
+            "unit": "."
+          },
+          {
+            "check": "warnings-as-errors",
+            "detail": "",
+            "ecosystem": "JavaScript",
+            "place": "check-warnings-as-errors--javascript--root",
+            "points": 0.76,
+            "unit": "."
+          },
+          {
+            "check": "compiler-warnings",
+            "detail": "",
+            "ecosystem": "Shell",
+            "place": "check-compiler-warnings--shell--root",
+            "points": 0.76,
+            "unit": "."
+          },
+          {
+            "check": "coverage",
+            "detail": "",
+            "ecosystem": "Shell",
+            "place": "check-coverage--shell--root",
+            "points": 0.76,
+            "unit": "."
+          },
+          {
+            "check": "static-analysis",
+            "detail": "",
+            "ecosystem": "Shell",
+            "place": "check-static-analysis--shell--root",
+            "points": 0.76,
+            "unit": "."
+          },
+          {
+            "check": "tests-run",
+            "detail": "",
+            "ecosystem": "Shell",
+            "place": "check-tests-run--shell--root",
+            "points": 0.76,
+            "unit": "."
+          },
+          {
+            "check": "warnings-as-errors",
+            "detail": "",
+            "ecosystem": "Shell",
+            "place": "check-warnings-as-errors--shell--root",
+            "points": 0.76,
+            "unit": "."
+          },
+          {
+            "check": "function-limits",
+            "detail": "",
+            "ecosystem": "Python",
+            "place": "check-function-limits--python--root",
+            "points": 0.68,
+            "unit": "."
+          },
+          {
+            "check": "fuzz-testing",
+            "detail": "",
+            "ecosystem": "JavaScript",
+            "place": "check-fuzz-testing--javascript--root",
+            "points": 0.57,
+            "unit": "."
+          },
+          {
+            "check": "function-limits",
+            "detail": "",
+            "ecosystem": "JavaScript",
+            "place": "check-function-limits--javascript--root",
+            "points": 0.38,
+            "unit": "."
+          },
+          {
+            "check": "code-formatting",
+            "detail": "",
+            "ecosystem": "JavaScript",
+            "place": "check-code-formatting--javascript--root",
+            "points": 0.19,
+            "unit": "."
+          },
+          {
+            "check": "code-formatting",
+            "detail": "",
+            "ecosystem": "Shell",
+            "place": "check-code-formatting--shell--root",
+            "points": 0.19,
+            "unit": "."
+          }
+        ],
+        "title": "Gates that fail"
+      },
+      {
+        "cause": "warning",
+        "correct": "let the step fail CI: no `|| true`, `continue-on-error` or pipe without pipefail, and warnings as errors",
+        "points": 26.11,
+        "slots": [
+          {
+            "check": "ci-present",
+            "detail": "",
+            "ecosystem": "",
+            "place": "check-ci-present--project",
+            "points": 3.78,
+            "unit": ""
+          },
+          {
+            "check": "copy-paste-detection",
+            "detail": "",
+            "ecosystem": "",
+            "place": "check-copy-paste-detection--project",
+            "points": 1.89,
+            "unit": ""
+          },
+          {
+            "check": "dependency-updates",
+            "detail": "",
+            "ecosystem": "",
+            "place": "check-dependency-updates--project",
+            "points": 1.89,
+            "unit": ""
+          },
+          {
+            "check": "file-soundness",
+            "detail": "",
+            "ecosystem": "",
+            "place": "check-file-soundness--project",
+            "points": 1.89,
+            "unit": ""
+          },
+          {
+            "check": "schema-compatibility",
+            "detail": "",
+            "ecosystem": "JSON Schema",
+            "place": "check-schema-compatibility--json-schema--root",
+            "points": 1.89,
+            "unit": "."
+          },
+          {
+            "check": "schema-declared",
+            "detail": "",
+            "ecosystem": "JSON Schema",
+            "place": "check-schema-declared--json-schema--root",
+            "points": 1.89,
+            "unit": "."
+          },
+          {
+            "check": "schema-examples",
+            "detail": "",
+            "ecosystem": "JSON Schema",
+            "place": "check-schema-examples--json-schema--root",
+            "points": 1.89,
+            "unit": "."
+          },
+          {
+            "check": "secret-scanning",
+            "detail": "",
+            "ecosystem": "",
+            "place": "check-secret-scanning--project",
+            "points": 1.89,
+            "unit": ""
+          },
+          {
+            "check": "security-policy",
+            "detail": "",
+            "ecosystem": "",
+            "place": "check-security-policy--project",
+            "points": 1.89,
+            "unit": ""
+          },
+          {
+            "check": "security-scanning",
+            "detail": "",
+            "ecosystem": "Lua",
+            "place": "check-security-scanning--lua--root",
+            "points": 1.53,
+            "unit": "."
+          },
+          {
+            "check": "platform-matrix",
+            "detail": "",
+            "ecosystem": "Lua",
+            "place": "check-platform-matrix--lua--root",
+            "points": 1.02,
+            "unit": "."
+          },
+          {
+            "check": "tests-run",
+            "detail": "",
+            "ecosystem": "Python",
+            "place": "check-tests-run--python--root",
+            "points": 0.68,
+            "unit": "."
+          },
+          {
+            "check": "dependency-audit",
+            "detail": "",
+            "ecosystem": "Python",
+            "place": "check-dependency-audit--python--root",
+            "points": 0.51,
+            "unit": "."
+          },
+          {
+            "check": "mutation-testing",
+            "detail": "",
+            "ecosystem": "Python",
+            "place": "check-mutation-testing--python--root",
+            "points": 0.51,
+            "unit": "."
+          },
+          {
+            "check": "security-scanning",
+            "detail": "",
+            "ecosystem": "Python",
+            "place": "check-security-scanning--python--root",
+            "points": 0.51,
+            "unit": "."
+          },
+          {
+            "check": "vcs-ignore",
+            "detail": "",
+            "ecosystem": "Lua",
+            "place": "check-vcs-ignore--lua--root",
+            "points": 0.51,
+            "unit": "."
+          },
+          {
+            "check": "dependency-management",
+            "detail": "",
+            "ecosystem": "Python",
+            "place": "check-dependency-management--python--root",
+            "points": 0.34,
+            "unit": "."
+          },
+          {
+            "check": "platform-matrix",
+            "detail": "",
+            "ecosystem": "Python",
+            "place": "check-platform-matrix--python--root",
+            "points": 0.34,
+            "unit": "."
+          },
+          {
+            "check": "dependency-audit",
+            "detail": "",
+            "ecosystem": "JavaScript",
+            "place": "check-dependency-audit--javascript--root",
+            "points": 0.29,
+            "unit": "."
+          },
+          {
+            "check": "mutation-testing",
+            "detail": "",
+            "ecosystem": "JavaScript",
+            "place": "check-mutation-testing--javascript--root",
+            "points": 0.29,
+            "unit": "."
+          },
+          {
+            "check": "security-scanning",
+            "detail": "",
+            "ecosystem": "JavaScript",
+            "place": "check-security-scanning--javascript--root",
+            "points": 0.29,
+            "unit": "."
+          },
+          {
+            "check": "platform-matrix",
+            "detail": "",
+            "ecosystem": "JavaScript",
+            "place": "check-platform-matrix--javascript--root",
+            "points": 0.19,
+            "unit": "."
+          },
+          {
+            "check": "link-check",
+            "detail": "",
+            "ecosystem": "Documentation site",
+            "place": "check-link-check--documentation-site--root",
+            "points": 0.19,
+            "unit": "."
+          }
+        ],
+        "title": "Gates in place but not enforced"
+      },
+      {
+        "cause": "reach",
+        "correct": "point the tools at all of the product's code",
+        "points": 3.01,
+        "slots": [
+          {
+            "check": "static-analysis",
+            "detail": "",
+            "ecosystem": "Lua",
+            "place": "check-static-analysis--lua--root",
+            "points": 2.61,
+            "unit": "."
+          },
+          {
+            "check": "type-checking",
+            "detail": "",
+            "ecosystem": "Python",
+            "place": "check-type-checking--python--root",
+            "points": 0.4,
+            "unit": "."
+          }
+        ],
+        "title": "Tools that reach only part of the code"
+      },
+      {
+        "cause": "turned-off",
+        "correct": "turn the rules that find bugs back on, in the configuration and in comments, and fix what they find; code that needs a rule off belongs in one small, well-tested place",
+        "points": 0.38,
+        "slots": [
+          {
+            "check": "static-analysis",
+            "detail": "ruff check at 0.72",
+            "ecosystem": "Python",
+            "place": "check-static-analysis--python--root",
+            "points": 0.38,
+            "unit": "."
+          }
+        ],
+        "title": "Tools weakened by what is turned off"
+      }
+    ],
+    "next_steps": [
+      {
+        "check": "coverage",
+        "ecosystem": "Lua",
+        "hint": "consider measuring line coverage in CI: busted --coverage (luacov)",
+        "id": "step-coverage--lua--root",
+        "message": "no line coverage measurement found in what CI runs",
+        "place": "check-coverage--lua--root",
+        "points": 4.08,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": "."
+      },
+      {
+        "check": "tests-run",
+        "ecosystem": "Lua",
+        "hint": "add tests (busted specs (spec/**/*_spec.lua)), and run them in CI with busted (or luarocks test)",
+        "id": "step-tests-run--lua--root",
+        "message": "no tests found (busted specs (spec/**/*_spec.lua))",
+        "place": "check-tests-run--lua--root",
+        "points": 4.08,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": "."
+      },
+      {
+        "check": "ci-present",
+        "ecosystem": "",
+        "hint": "run the same checks in CI (GitHub Actions, GitLab CI, ...) on every change",
+        "id": "step-ci-present--project",
+        "message": "no CI configuration; the local checks (pre-commit run --all-files) are read as the pipeline, so the project is judged at an entry level",
+        "place": "check-ci-present--project",
+        "points": 3.78,
+        "status": "WARN",
+        "tier": "project",
+        "unit": ""
+      },
+      {
+        "check": "schema-validation",
+        "ecosystem": "JSON Schema",
+        "hint": "consider running in CI: check-jsonschema --schemafile <schema> <documents>, ajv validate -s <schema> -d <documents> (ajv-cli), jsonschema -i <document> <schema> or jv <schema> <documents>",
+        "id": "step-schema-validation--json-schema--root",
+        "message": "no schema validation found in CI configuration",
+        "place": "check-schema-validation--json-schema--root",
+        "points": 3.78,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": "."
+      },
+      {
+        "check": "type-checking",
+        "ecosystem": "Lua",
+        "hint": "consider running a type checker in CI: lua-language-server --check . (with LuaCATS annotations), emmylua_check . (with LuaCATS annotations), luau-analyze . or tl check <file.tl> (Teal)",
+        "id": "step-type-checking--lua--root",
+        "message": "no type checker runs",
+        "place": "check-type-checking--lua--root",
+        "points": 3.06,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": "."
+      },
+      {
+        "check": "function-limits",
+        "ecosystem": "Lua",
+        "hint": "consider running in CI: lizard --length 30",
+        "id": "step-function-limits--lua--root",
+        "message": "function length is never limited",
+        "place": "check-function-limits--lua--root",
+        "points": 2.04,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": "."
+      },
+      {
+        "check": "code-formatting",
+        "ecosystem": "JSON Schema",
+        "hint": "consider a CI job that runs prettier --check . (or biome format . (or biome ci .))",
+        "id": "step-code-formatting--json-schema--root",
+        "message": "CI never runs prettier or biome; its formatting is not enforced",
+        "place": "check-code-formatting--json-schema--root",
+        "points": 1.89,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": "."
+      },
+      {
+        "check": "copy-paste-detection",
+        "ecosystem": "",
+        "hint": "consider adding jscpd (npx jscpd .), which reads most languages, or PMD CPD, Duplo or Simian",
+        "id": "step-copy-paste-detection--project",
+        "message": "no copy-paste detection found in CI configuration",
+        "place": "check-copy-paste-detection--project",
+        "points": 1.89,
+        "status": "WARN",
+        "tier": "project",
+        "unit": ""
+      },
+      {
+        "check": "dependency-updates",
+        "ecosystem": "",
+        "hint": "consider adding .github/dependabot.yml or a Renovate configuration (renovate.json)",
+        "id": "step-dependency-updates--project",
+        "message": "no automated dependency updates configured",
+        "place": "check-dependency-updates--project",
+        "points": 1.89,
+        "status": "WARN",
+        "tier": "project",
+        "unit": ""
+      },
+      {
+        "check": "file-soundness",
+        "ecosystem": "",
+        "hint": "run ClamAV (clamscan -r .) over the repository, or a tool that decodes each kind of file (magick identify -regard-warnings, pngcheck, qpdf --check, fontbakery, ffprobe -v error, gltf_validator)",
+        "id": "step-file-soundness--project",
+        "message": "no tool checks the font files (templates/fonts/SourceCodeProNerdFont-Bold.woff2, templates/fonts/SourceCodeProNerdFont-Regular.woff2, templates/fonts/SourceSansPro-Bold.woff2 and 5 more)",
+        "place": "check-file-soundness--project",
+        "points": 1.89,
+        "status": "WARN",
+        "tier": "project",
+        "unit": ""
+      },
+      {
+        "check": "schema-compatibility",
+        "ecosystem": "JSON Schema",
+        "hint": "consider running in CI: json-schema-diff <main branch's schema> <schema> (Sentry's crate: cargo install json-schema-diff) or npx json-schema-diff <main branch's schema> <schema> (draft-07 and before)",
+        "id": "step-schema-compatibility--json-schema--root",
+        "message": "no check for breaking schema changes found in CI configuration",
+        "place": "check-schema-compatibility--json-schema--root",
+        "points": 1.89,
+        "status": "WARN",
+        "tier": "core",
+        "unit": "."
+      },
+      {
+        "check": "schema-declared",
+        "ecosystem": "JSON Schema",
+        "hint": "update adventure-content/schemas/item.schema.json, adventure-content/schemas/npc.schema.json, adventure-content/schemas/puzzle.schema.json and 1 more to a current dialect",
+        "id": "step-schema-declared--json-schema--root",
+        "message": "4 JSON Schema files declare a superseded dialect",
+        "place": "check-schema-declared--json-schema--root",
+        "points": 1.89,
+        "status": "WARN",
+        "tier": "core",
+        "unit": "."
+      },
+      {
+        "check": "schema-examples",
+        "ecosystem": "JSON Schema",
+        "hint": "consider running in CI: check-jsonschema --schemafile <schema> examples/valid/*.json, ajv test -s <schema> -d 'examples/valid/*.json' --valid (and -d 'examples/invalid/*.json' --invalid), jsonschema -i examples/valid/<document> <schema> or jv <schema> examples/valid/*.json",
+        "id": "step-schema-examples--json-schema--root",
+        "message": "no check of the schemas' examples found in CI configuration",
+        "place": "check-schema-examples--json-schema--root",
+        "points": 1.89,
+        "status": "WARN",
+        "tier": "core",
+        "unit": "."
+      },
+      {
+        "check": "secret-scanning",
+        "ecosystem": "",
+        "hint": "consider running gitleaks, TruffleHog (trufflesecurity/trufflehog) or detect-secrets in CI or as a pre-commit hook; GitHub's secret scanning and push protection are repository settings, which cannot be seen from here",
+        "id": "step-secret-scanning--project",
+        "message": "no secret scanning found in CI configuration",
+        "place": "check-secret-scanning--project",
+        "points": 1.89,
+        "status": "WARN",
+        "tier": "project",
+        "unit": ""
+      },
+      {
+        "check": "security-policy",
+        "ecosystem": "",
+        "hint": "add a SECURITY.md that says how to report a vulnerability privately: an email address, or GitHub's private vulnerability reporting (Settings > Code security, then link to /security/advisories/new)",
+        "id": "step-security-policy--project",
+        "message": "no security policy",
+        "place": "check-security-policy--project",
+        "points": 1.89,
+        "status": "WARN",
+        "tier": "project",
+        "unit": ""
+      },
+      {
+        "check": "security-scanning",
+        "ecosystem": "Lua",
+        "hint": "consider running in CI: semgrep ci",
+        "id": "step-security-scanning--lua--root",
+        "message": "no code security scanning found in CI configuration",
+        "place": "check-security-scanning--lua--root",
+        "points": 1.53,
+        "status": "WARN",
+        "tier": "core",
+        "unit": "."
+      },
+      {
+        "check": "compiler-warnings",
+        "ecosystem": "Python",
+        "hint": "run the tests with -W error (or filterwarnings = [\"error\"] in the pytest settings)",
+        "id": "step-compiler-warnings--python--root",
+        "message": "no Python warning settings found; enable at least warnings as errors",
+        "place": "check-compiler-warnings--python--root",
+        "points": 1.37,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": "."
+      },
+      {
+        "check": "coverage",
+        "ecosystem": "Python",
+        "hint": "consider measuring branch coverage in CI: coverage run --branch, pytest --cov --cov-branch",
+        "id": "step-coverage--python--root",
+        "message": "no branch coverage measurement found in what CI runs",
+        "place": "check-coverage--python--root",
+        "points": 1.37,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": "."
+      },
+      {
+        "check": "fuzz-testing",
+        "ecosystem": "Python",
+        "hint": "consider adding python <fuzz target>.py",
+        "id": "step-fuzz-testing--python--root",
+        "message": "no fuzz targets found (atheris fuzz targets (atheris.Setup or atheris.Fuzz))",
+        "place": "check-fuzz-testing--python--root",
+        "points": 1.03,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": "."
+      },
+      {
+        "check": "code-formatting",
+        "ecosystem": "Lua",
+        "hint": "consider a CI job that runs stylua --check .",
+        "id": "step-code-formatting--lua--root",
+        "message": "CI never runs StyLua; its formatting is not enforced",
+        "place": "check-code-formatting--lua--root",
+        "points": 1.02,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": "."
+      },
+      {
+        "check": "platform-matrix",
+        "ecosystem": "Lua",
+        "hint": "add to the CI matrix, so that it runs on 2 operating systems and 2 Lua versions, 3 combinations in all",
+        "id": "step-platform-matrix--lua--root",
+        "message": "CI covers 0 OS(es) (none), 0 Lua version(s) (none), 0 combination(s); 1 job(s) run on runners of unknown OS; expected at least 2 operating systems (found 0), at least 2 Lua versions (found 0), at least 3 OS/Lua version combinations (found 0)",
+        "place": "check-platform-matrix--lua--root",
+        "points": 1.02,
+        "status": "WARN",
+        "tier": "core",
+        "unit": "."
+      },
+      {
+        "check": "compiler-warnings",
+        "ecosystem": "JavaScript",
+        "hint": "run eslint (or biome lint, deno lint or oxlint) in CI",
+        "id": "step-compiler-warnings--javascript--root",
+        "message": "no JavaScript linters found; enable at least eslint",
+        "place": "check-compiler-warnings--javascript--root",
+        "points": 0.76,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": "."
+      },
+      {
+        "check": "coverage",
+        "ecosystem": "JavaScript",
+        "hint": "consider measuring branch coverage in CI: c8, nyc, jest --coverage, vitest --coverage, deno test --coverage, node --test --experimental-test-coverage",
+        "id": "step-coverage--javascript--root",
+        "message": "no branch coverage measurement found in what CI runs",
+        "place": "check-coverage--javascript--root",
+        "points": 0.76,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": "."
+      },
+      {
+        "check": "static-analysis",
+        "ecosystem": "JavaScript",
+        "hint": "consider running eslint, xo, standard, oxlint, deno lint or biome lint in CI",
+        "id": "step-static-analysis--javascript--root",
+        "message": "no static analyzer runs",
+        "place": "check-static-analysis--javascript--root",
+        "points": 0.76,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": "."
+      },
+      {
+        "check": "tests-run",
+        "ecosystem": "JavaScript",
+        "hint": "add tests (*.test.*, *.spec.*, __tests__/ or test/ files), and run them in CI with jest, vitest, mocha, node --test, deno test, bun test or playwright (or npm test)",
+        "id": "step-tests-run--javascript--root",
+        "message": "no tests found (*.test.*, *.spec.*, __tests__/ or test/ files)",
+        "place": "check-tests-run--javascript--root",
+        "points": 0.76,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": "."
+      },
+      {
+        "check": "warnings-as-errors",
+        "ecosystem": "JavaScript",
+        "hint": "run eslint with --max-warnings 0 (or biome ci, deno lint or oxlint --deny-warnings), so that a lint warning fails CI",
+        "id": "step-warnings-as-errors--javascript--root",
+        "message": "warnings are not treated as errors in CI configuration or the package scripts it runs",
+        "place": "check-warnings-as-errors--javascript--root",
+        "points": 0.76,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": "."
+      },
+      {
+        "check": "compiler-warnings",
+        "ecosystem": "Shell",
+        "hint": "run shellcheck over the scripts in CI (shellcheck scripts/*.sh, or ludeeus/action-shellcheck); .shellcheckrc holds its settings",
+        "id": "step-compiler-warnings--shell--root",
+        "message": "no shell lints found; enable at least shellcheck",
+        "place": "check-compiler-warnings--shell--root",
+        "points": 0.76,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": "."
+      },
+      {
+        "check": "coverage",
+        "ecosystem": "Shell",
+        "hint": "consider measuring line coverage in CI: kcov <report directory> bats tests (or shellspec --kcov)",
+        "id": "step-coverage--shell--root",
+        "message": "no line coverage measurement found in what CI runs",
+        "place": "check-coverage--shell--root",
+        "points": 0.76,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": "."
+      },
+      {
+        "check": "static-analysis",
+        "ecosystem": "Shell",
+        "hint": "consider running shellcheck <scripts> (or ludeeus/action-shellcheck) in CI",
+        "id": "step-static-analysis--shell--root",
+        "message": "no static analyzer runs",
+        "place": "check-static-analysis--shell--root",
+        "points": 0.76,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": "."
+      },
+      {
+        "check": "tests-run",
+        "ecosystem": "Shell",
+        "hint": "add tests (bats tests (*.bats), zunit tests (*.zunit), urchin tests (shell scripts without a suffix under test/), shellspec specs (spec/*_spec.sh) or shunit2 tests (*_test.sh)), and run them in CI with bats tests, zunit, urchin test, shellspec or ./tests/shop_test.sh (a script that sources shunit2)",
+        "id": "step-tests-run--shell--root",
+        "message": "no tests found (bats tests (*.bats), zunit tests (*.zunit), urchin tests (shell scripts without a suffix under test/), shellspec specs (spec/*_spec.sh) or shunit2 tests (*_test.sh))",
+        "place": "check-tests-run--shell--root",
+        "points": 0.76,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": "."
+      },
+      {
+        "check": "warnings-as-errors",
+        "ecosystem": "Shell",
+        "hint": "run shellcheck in CI: it fails on any finding",
+        "id": "step-warnings-as-errors--shell--root",
+        "message": "warnings are not treated as errors in CI configuration",
+        "place": "check-warnings-as-errors--shell--root",
+        "points": 0.76,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": "."
+      },
+      {
+        "check": "function-limits",
+        "ecosystem": "Python",
+        "hint": "consider running in CI: lizard --length 30",
+        "id": "step-function-limits--python--root",
+        "message": "function length is never limited",
+        "place": "check-function-limits--python--root",
+        "points": 0.68,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": "."
+      },
+      {
+        "check": "tests-run",
+        "ecosystem": "Python",
+        "hint": "run them in CI with pytest, unittest or nox",
+        "id": "step-tests-run--python--root",
+        "message": "test_*.py, *_test.py or tests/*_tests.py files: 28 file(s), but no CI configuration runs pytest, unittest or nox",
+        "place": "check-tests-run--python--root",
+        "points": 0.68,
+        "status": "WARN",
+        "tier": "core",
+        "unit": "."
+      },
+      {
+        "check": "fuzz-testing",
+        "ecosystem": "JavaScript",
+        "hint": "consider adding npx jazzer <target> -- -max_total_time=30 (or jest with JAZZER_FUZZ=1)",
+        "id": "step-fuzz-testing--javascript--root",
+        "message": "no fuzz targets found (Jazzer.js fuzz targets (an exported fuzz function or .fuzz()))",
+        "place": "check-fuzz-testing--javascript--root",
+        "points": 0.57,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": "."
+      },
+      {
+        "check": "dependency-audit",
+        "ecosystem": "Python",
+        "hint": "consider running in CI: pip-audit, safety scan, GitLab Dependency Scanning (Security/Dependency-Scanning.gitlab-ci.yml), osv-scanner, trivy fs, snyk test or actions/dependency-review-action",
+        "id": "step-dependency-audit--python--root",
+        "message": "no dependency vulnerability audit found in CI configuration",
+        "place": "check-dependency-audit--python--root",
+        "points": 0.51,
+        "status": "WARN",
+        "tier": "core",
+        "unit": "."
+      },
+      {
+        "check": "mutation-testing",
+        "ecosystem": "Python",
+        "hint": "consider running mutmut run, cosmic-ray exec or mutatest in CI",
+        "id": "step-mutation-testing--python--root",
+        "message": "no mutation testing runs",
+        "place": "check-mutation-testing--python--root",
+        "points": 0.51,
+        "status": "WARN",
+        "tier": "core",
+        "unit": "."
+      },
+      {
+        "check": "security-scanning",
+        "ecosystem": "Python",
+        "hint": "consider running in CI: bandit -r ., ruff check with S selected, CodeQL (github/codeql-action), GitLab SAST (Security/SAST.gitlab-ci.yml) or semgrep ci",
+        "id": "step-security-scanning--python--root",
+        "message": "no code security scanning found in CI configuration",
+        "place": "check-security-scanning--python--root",
+        "points": 0.51,
+        "status": "WARN",
+        "tier": "core",
+        "unit": "."
+      },
+      {
+        "check": "vcs-ignore",
+        "ecosystem": "Lua",
+        "hint": "consider ignoring luacov.*.out",
+        "id": "step-vcs-ignore--lua--root",
+        "message": ".gitignore does not ignore luacov's output",
+        "place": "check-vcs-ignore--lua--root",
+        "points": 0.51,
+        "status": "WARN",
+        "tier": "core",
+        "unit": "."
+      },
+      {
+        "check": "function-limits",
+        "ecosystem": "JavaScript",
+        "hint": "consider running in CI: eslint with max-lines-per-function on or lizard --length 30",
+        "id": "step-function-limits--javascript--root",
+        "message": "function length is never limited",
+        "place": "check-function-limits--javascript--root",
+        "points": 0.38,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": "."
+      },
+      {
+        "check": "dependency-management",
+        "ecosystem": "Python",
+        "hint": "lock them: commit uv.lock (uv lock), poetry.lock, pdm.lock or pylock.toml, or pin requirements with hashes (pip-compile --generate-hashes) and install them with --require-hashes",
+        "id": "step-dependency-management--python--root",
+        "message": "dependencies are declared in requirements.txt (Python packages) but not locked",
+        "place": "check-dependency-management--python--root",
+        "points": 0.34,
+        "status": "WARN",
+        "tier": "core",
+        "unit": "."
+      },
+      {
+        "check": "platform-matrix",
+        "ecosystem": "Python",
+        "hint": "add to the CI matrix, so that it runs on 2 operating systems and 2 Python versions, 3 combinations in all",
+        "id": "step-platform-matrix--python--root",
+        "message": "CI covers 0 OS(es) (none), 0 Python version(s) (none), 0 combination(s); expected at least 2 operating systems (found 0), at least 2 Python versions (found 0), at least 3 OS/Python version combinations (found 0)",
+        "place": "check-platform-matrix--python--root",
+        "points": 0.34,
+        "status": "WARN",
+        "tier": "core",
+        "unit": "."
+      },
+      {
+        "check": "dependency-audit",
+        "ecosystem": "JavaScript",
+        "hint": "consider running in CI: npm audit, pnpm audit, yarn npm audit, bun audit, yarn audit, GitLab Dependency Scanning (Security/Dependency-Scanning.gitlab-ci.yml), osv-scanner, trivy fs, snyk test or actions/dependency-review-action",
+        "id": "step-dependency-audit--javascript--root",
+        "message": "no dependency vulnerability audit found in CI configuration",
+        "place": "check-dependency-audit--javascript--root",
+        "points": 0.29,
+        "status": "WARN",
+        "tier": "core",
+        "unit": "."
+      },
+      {
+        "check": "mutation-testing",
+        "ecosystem": "JavaScript",
+        "hint": "consider running stryker run in CI",
+        "id": "step-mutation-testing--javascript--root",
+        "message": "no mutation testing runs",
+        "place": "check-mutation-testing--javascript--root",
+        "points": 0.29,
+        "status": "WARN",
+        "tier": "core",
+        "unit": "."
+      },
+      {
+        "check": "security-scanning",
+        "ecosystem": "JavaScript",
+        "hint": "consider running in CI: eslint with eslint-plugin-security, CodeQL (github/codeql-action), GitLab SAST (Security/SAST.gitlab-ci.yml) or semgrep ci",
+        "id": "step-security-scanning--javascript--root",
+        "message": "no code security scanning found in CI configuration",
+        "place": "check-security-scanning--javascript--root",
+        "points": 0.29,
+        "status": "WARN",
+        "tier": "core",
+        "unit": "."
+      },
+      {
+        "check": "code-formatting",
+        "ecosystem": "JavaScript",
+        "hint": "consider a CI job that runs prettier --check . (or deno fmt --check, oxfmt --check, dprint check, standard or biome ci)",
+        "id": "step-code-formatting--javascript--root",
+        "message": "CI never runs prettier, deno fmt, oxfmt, dprint, standard or biome; its formatting is not enforced",
+        "place": "check-code-formatting--javascript--root",
+        "points": 0.19,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": "."
+      },
+      {
+        "check": "platform-matrix",
+        "ecosystem": "JavaScript",
+        "hint": "add to the CI matrix, so that it runs on 2 operating systems and 2 runtime versions, 3 combinations in all",
+        "id": "step-platform-matrix--javascript--root",
+        "message": "CI covers 0 OS(es) (none), 0 runtime version(s) (none), 0 combination(s); expected at least 2 operating systems (found 0), at least 2 runtime versions (found 0), at least 3 OS/runtime version combinations (found 0)",
+        "place": "check-platform-matrix--javascript--root",
+        "points": 0.19,
+        "status": "WARN",
+        "tier": "core",
+        "unit": "."
+      },
+      {
+        "check": "code-formatting",
+        "ecosystem": "Shell",
+        "hint": "consider a CI job that runs shfmt -d .",
+        "id": "step-code-formatting--shell--root",
+        "message": "CI never runs shfmt; its formatting is not enforced",
+        "place": "check-code-formatting--shell--root",
+        "points": 0.19,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": "."
+      },
+      {
+        "check": "link-check",
+        "ecosystem": "Documentation site",
+        "hint": "consider running in CI: lychee --no-progress 'docs/**/*.md' (or lycheeverse/lychee-action), markdown-link-check docs/*.md (or gaurav-nelson/github-action-markdown-link-check), linkinator site --recurse, muffet http://localhost:8000 (the served site), htmltest site, htmlproofer ./_site or linkchecker site/index.html",
+        "id": "step-link-check--documentation-site--root",
+        "message": "no link check found in CI configuration",
+        "place": "check-link-check--documentation-site--root",
+        "points": 0.19,
+        "status": "WARN",
+        "tier": "core",
+        "unit": "."
+      },
+      {
+        "check": "static-analysis",
+        "ecosystem": "Python",
+        "hint": "re-enable B008 in pyproject.toml and fix what ruff check finds",
+        "id": "step-static-analysis--python--root",
+        "message": "re-enable B008 in pyproject.toml (ruff check)",
+        "place": "check-static-analysis--python--root",
+        "points": 0.16,
+        "status": "PASS",
+        "tier": "core",
+        "unit": "."
+      },
+      {
+        "check": "static-analysis",
+        "ecosystem": "Python",
+        "hint": "re-enable B904 in pyproject.toml and fix what ruff check finds",
+        "id": "step-static-analysis--python--root",
+        "message": "re-enable B904 in pyproject.toml (ruff check)",
+        "place": "check-static-analysis--python--root",
+        "points": 0.16,
+        "status": "PASS",
+        "tier": "core",
+        "unit": "."
+      }
+    ],
+    "percent": 37.17,
+    "slots": 26.44,
+    "summary": "37% · 33 of 58 gates in place",
+    "units": {
+      "": [
+        4,
+        7.5
+      ],
+      ".": [
+        5.83,
+        18.94
+      ]
+    },
+    "version": "13"
+  },
+  "seed": false,
+  "unknowns": 0,
+  "validator": "82d81c700b6b9fed173ae9b7cb7fab5108ab2d72"
+}

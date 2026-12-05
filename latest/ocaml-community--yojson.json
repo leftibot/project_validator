@@ -1,0 +1,748 @@
+{
+  "checks": [
+    {
+      "check": "action-pinning",
+      "message": "2 of 2 actions are pinned to a tag rather than a commit",
+      "status": "WARN"
+    },
+    {
+      "check": "ci-build-types",
+      "message": "not applicable to OCaml",
+      "status": "SKIP"
+    },
+    {
+      "check": "ci-current",
+      "message": "no CI configuration is known to be defunct",
+      "status": "PASS"
+    },
+    {
+      "check": "ci-lint",
+      "message": "CI does not lint its GitHub Actions configuration",
+      "status": "WARN"
+    },
+    {
+      "check": "ci-present",
+      "message": "CI configuration found for GitHub Actions",
+      "status": "PASS"
+    },
+    {
+      "check": "code-formatting",
+      "message": ".ocamlformat is defined but CI does not run ocamlformat",
+      "status": "WARN"
+    },
+    {
+      "check": "committed-artifacts",
+      "message": "no build outputs are committed",
+      "status": "PASS"
+    },
+    {
+      "check": "compile-commands",
+      "message": "not applicable to OCaml",
+      "status": "SKIP"
+    },
+    {
+      "check": "compiler-extensions",
+      "message": "not applicable to OCaml",
+      "status": "SKIP"
+    },
+    {
+      "check": "compiler-warnings",
+      "message": "no OCaml warning settings found; enable at least dune's dev profile warning set (or -w +a)",
+      "status": "FAIL"
+    },
+    {
+      "check": "copy-paste-detection",
+      "message": "no copy-paste detection found in CI configuration",
+      "status": "WARN"
+    },
+    {
+      "check": "coverage",
+      "message": "no branch coverage measurement found in what CI runs",
+      "status": "FAIL"
+    },
+    {
+      "check": "data-wellformed",
+      "message": "JSON: 3 JSON files parse; YAML: 2 YAML files parse",
+      "status": "PASS"
+    },
+    {
+      "check": "dependency-audit",
+      "message": "not applicable to OCaml",
+      "status": "SKIP"
+    },
+    {
+      "check": "dependency-management",
+      "message": "not applicable to OCaml",
+      "status": "SKIP"
+    },
+    {
+      "check": "dependency-updates",
+      "message": "no automated dependency updates configured",
+      "status": "WARN"
+    },
+    {
+      "check": "file-soundness",
+      "message": "the project holds no binary or asset files (images, PDFs, fonts, media, archives)",
+      "status": "SKIP"
+    },
+    {
+      "check": "function-limits",
+      "message": "not applicable to OCaml",
+      "status": "SKIP"
+    },
+    {
+      "check": "fuzz-testing",
+      "message": "not applicable to OCaml",
+      "status": "SKIP"
+    },
+    {
+      "check": "hardening",
+      "message": "not applicable to OCaml",
+      "status": "SKIP"
+    },
+    {
+      "check": "large-files",
+      "message": "no committed file is larger than 5 MiB",
+      "status": "PASS"
+    },
+    {
+      "check": "license",
+      "message": "the project is licensed under BSD-3-Clause",
+      "status": "PASS"
+    },
+    {
+      "check": "link-check",
+      "message": "not applicable to OCaml",
+      "status": "SKIP"
+    },
+    {
+      "check": "migration-safety",
+      "message": "not applicable to OCaml",
+      "status": "SKIP"
+    },
+    {
+      "check": "mutation-testing",
+      "message": "not applicable to OCaml",
+      "status": "SKIP"
+    },
+    {
+      "check": "out-of-source-build",
+      "message": "not applicable to OCaml",
+      "status": "SKIP"
+    },
+    {
+      "check": "platform-matrix",
+      "message": "CI covers 0 OS(es) (none), 0 OCaml version(s) (none), 0 combination(s); expected at least 2 operating systems (found 0), at least 2 OCaml versions (found 0), at least 3 OS/OCaml version combinations (found 0)",
+      "status": "FAIL"
+    },
+    {
+      "check": "repository-hygiene",
+      "message": "no conflict markers, control characters, unportable paths or broken links",
+      "status": "PASS"
+    },
+    {
+      "check": "sanitizers",
+      "message": "not applicable to OCaml",
+      "status": "SKIP"
+    },
+    {
+      "check": "schema-compatibility",
+      "message": "not applicable to OCaml",
+      "status": "SKIP"
+    },
+    {
+      "check": "schema-declared",
+      "message": "not applicable to OCaml",
+      "status": "SKIP"
+    },
+    {
+      "check": "schema-examples",
+      "message": "not applicable to OCaml",
+      "status": "SKIP"
+    },
+    {
+      "check": "schema-validation",
+      "message": "not applicable to OCaml",
+      "status": "SKIP"
+    },
+    {
+      "check": "secret-scanning",
+      "message": "no secret scanning found in CI configuration",
+      "status": "WARN"
+    },
+    {
+      "check": "security-policy",
+      "message": "no security policy",
+      "status": "WARN"
+    },
+    {
+      "check": "security-scanning",
+      "message": "no code security scanning found in CI configuration",
+      "status": "WARN"
+    },
+    {
+      "check": "static-analysis",
+      "message": "not applicable to OCaml",
+      "status": "SKIP"
+    },
+    {
+      "check": "status-badges",
+      "message": "README.md shows no status badges",
+      "status": "FAIL"
+    },
+    {
+      "check": "tests-run",
+      "message": "test stanzas, inline_tests, cram tests or runtest rules in dune files: 3 file(s), but no CI configuration runs dune test (or dune runtest, dune build @runtest)",
+      "status": "WARN"
+    },
+    {
+      "check": "top-level-guard",
+      "message": "not applicable to OCaml",
+      "status": "SKIP"
+    },
+    {
+      "check": "type-checking",
+      "message": "not applicable to OCaml",
+      "status": "SKIP"
+    },
+    {
+      "check": "vcs-ignore",
+      "message": ".gitignore ignores /_build/; .gitignore ignores /_opam/",
+      "status": "PASS"
+    },
+    {
+      "check": "warnings-as-errors",
+      "message": "warnings are not treated as errors in CI configuration and the dune files",
+      "status": "FAIL"
+    }
+  ],
+  "commit": "df9e87cdef7c0fcddf7fa7d4e8e6d8a45c95bcab",
+  "evaluated": "2026-12-04T13:48:34Z",
+  "kind": "library",
+  "language": "OCaml",
+  "lines": 3862,
+  "name": "ocaml-community/yojson",
+  "score": {
+    "base": 40.06,
+    "breakdown": {
+      "": [
+        5.5,
+        8.5
+      ],
+      "OCaml": [
+        2.49,
+        11.44
+      ]
+    },
+    "cells": [
+      {
+        "check": "action-pinning",
+        "ecosystem": "",
+        "extra": 0,
+        "filled": 0.5,
+        "place": "check-action-pinning--project",
+        "status": "WARN",
+        "strength": 1,
+        "tier": "project",
+        "tools": [],
+        "unit": "",
+        "weight": 1.0
+      },
+      {
+        "check": "ci-lint",
+        "ecosystem": "",
+        "extra": 0,
+        "filled": 0.5,
+        "place": "check-ci-lint--project",
+        "status": "WARN",
+        "strength": 1,
+        "tier": "project",
+        "tools": [],
+        "unit": "",
+        "weight": 1.0
+      },
+      {
+        "check": "ci-present",
+        "ecosystem": "",
+        "extra": 0,
+        "filled": 2.0,
+        "place": "check-ci-present--project",
+        "status": "PASS",
+        "strength": 1,
+        "tier": "project",
+        "tools": [],
+        "unit": "",
+        "weight": 2.0
+      },
+      {
+        "check": "code-formatting",
+        "ecosystem": "OCaml",
+        "extra": 0,
+        "filled": 0.24864795261395828,
+        "place": "check-code-formatting--ocaml--root",
+        "status": "WARN",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.49729590522791656
+      },
+      {
+        "check": "compiler-warnings",
+        "ecosystem": "OCaml",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-compiler-warnings--ocaml--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 1.9891836209116662
+      },
+      {
+        "check": "copy-paste-detection",
+        "ecosystem": "",
+        "extra": 0,
+        "filled": 0.5,
+        "place": "check-copy-paste-detection--project",
+        "status": "WARN",
+        "strength": 1,
+        "tier": "project",
+        "tools": [],
+        "unit": "",
+        "weight": 1.0
+      },
+      {
+        "check": "coverage",
+        "ecosystem": "OCaml",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-coverage--ocaml--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 1.9891836209116662
+      },
+      {
+        "check": "dependency-updates",
+        "ecosystem": "",
+        "extra": 0,
+        "filled": 0.5,
+        "place": "check-dependency-updates--project",
+        "status": "WARN",
+        "strength": 1,
+        "tier": "project",
+        "tools": [],
+        "unit": "",
+        "weight": 1.0
+      },
+      {
+        "check": "license",
+        "ecosystem": "",
+        "extra": 0,
+        "filled": 0.5,
+        "place": "check-license--project",
+        "status": "PASS",
+        "strength": 1,
+        "tier": "project",
+        "tools": [],
+        "unit": "",
+        "weight": 0.5
+      },
+      {
+        "check": "platform-matrix",
+        "ecosystem": "OCaml",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-platform-matrix--ocaml--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.9945918104558331
+      },
+      {
+        "check": "secret-scanning",
+        "ecosystem": "",
+        "extra": 0,
+        "filled": 0.5,
+        "place": "check-secret-scanning--project",
+        "status": "WARN",
+        "strength": 1,
+        "tier": "project",
+        "tools": [],
+        "unit": "",
+        "weight": 1.0
+      },
+      {
+        "check": "security-policy",
+        "ecosystem": "",
+        "extra": 0,
+        "filled": 0.5,
+        "place": "check-security-policy--project",
+        "status": "WARN",
+        "strength": 1,
+        "tier": "project",
+        "tools": [],
+        "unit": "",
+        "weight": 1.0
+      },
+      {
+        "check": "security-scanning",
+        "ecosystem": "OCaml",
+        "extra": 0,
+        "filled": 0.7459438578418749,
+        "place": "check-security-scanning--ocaml--root",
+        "status": "WARN",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 1.4918877156837498
+      },
+      {
+        "check": "tests-run",
+        "ecosystem": "OCaml",
+        "extra": 0,
+        "filled": 0.9945918104558331,
+        "place": "check-tests-run--ocaml--root",
+        "status": "WARN",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 1.9891836209116662
+      },
+      {
+        "check": "vcs-ignore",
+        "ecosystem": "OCaml",
+        "extra": 0,
+        "filled": 0.49729590522791656,
+        "place": "check-vcs-ignore--ocaml--root",
+        "status": "PASS",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.49729590522791656
+      },
+      {
+        "check": "warnings-as-errors",
+        "ecosystem": "OCaml",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-warnings-as-errors--ocaml--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 1.9891836209116662
+      }
+    ],
+    "extra": 0.0,
+    "filled": 7.99,
+    "held": 0.0,
+    "losses": [
+      {
+        "cause": "failing",
+        "correct": "put the gate in place in CI (each is a next step)",
+        "points": 34.92,
+        "slots": [
+          {
+            "check": "compiler-warnings",
+            "detail": "",
+            "ecosystem": "OCaml",
+            "place": "check-compiler-warnings--ocaml--root",
+            "points": 9.98,
+            "unit": "."
+          },
+          {
+            "check": "coverage",
+            "detail": "",
+            "ecosystem": "OCaml",
+            "place": "check-coverage--ocaml--root",
+            "points": 9.98,
+            "unit": "."
+          },
+          {
+            "check": "warnings-as-errors",
+            "detail": "",
+            "ecosystem": "OCaml",
+            "place": "check-warnings-as-errors--ocaml--root",
+            "points": 9.98,
+            "unit": "."
+          },
+          {
+            "check": "platform-matrix",
+            "detail": "",
+            "ecosystem": "OCaml",
+            "place": "check-platform-matrix--ocaml--root",
+            "points": 4.99,
+            "unit": "."
+          }
+        ],
+        "title": "Gates that fail"
+      },
+      {
+        "cause": "warning",
+        "correct": "let the step fail CI: no `|| true`, `continue-on-error` or pipe without pipefail, and warnings as errors",
+        "points": 25.02,
+        "slots": [
+          {
+            "check": "tests-run",
+            "detail": "",
+            "ecosystem": "OCaml",
+            "place": "check-tests-run--ocaml--root",
+            "points": 4.99,
+            "unit": "."
+          },
+          {
+            "check": "security-scanning",
+            "detail": "",
+            "ecosystem": "OCaml",
+            "place": "check-security-scanning--ocaml--root",
+            "points": 3.74,
+            "unit": "."
+          },
+          {
+            "check": "action-pinning",
+            "detail": "",
+            "ecosystem": "",
+            "place": "check-action-pinning--project",
+            "points": 2.51,
+            "unit": ""
+          },
+          {
+            "check": "ci-lint",
+            "detail": "",
+            "ecosystem": "",
+            "place": "check-ci-lint--project",
+            "points": 2.51,
+            "unit": ""
+          },
+          {
+            "check": "copy-paste-detection",
+            "detail": "",
+            "ecosystem": "",
+            "place": "check-copy-paste-detection--project",
+            "points": 2.51,
+            "unit": ""
+          },
+          {
+            "check": "dependency-updates",
+            "detail": "",
+            "ecosystem": "",
+            "place": "check-dependency-updates--project",
+            "points": 2.51,
+            "unit": ""
+          },
+          {
+            "check": "secret-scanning",
+            "detail": "",
+            "ecosystem": "",
+            "place": "check-secret-scanning--project",
+            "points": 2.51,
+            "unit": ""
+          },
+          {
+            "check": "security-policy",
+            "detail": "",
+            "ecosystem": "",
+            "place": "check-security-policy--project",
+            "points": 2.51,
+            "unit": ""
+          },
+          {
+            "check": "code-formatting",
+            "detail": "",
+            "ecosystem": "OCaml",
+            "place": "check-code-formatting--ocaml--root",
+            "points": 1.25,
+            "unit": "."
+          }
+        ],
+        "title": "Gates in place but not enforced"
+      }
+    ],
+    "next_steps": [
+      {
+        "check": "compiler-warnings",
+        "ecosystem": "OCaml",
+        "hint": "build and test in dune's dev profile in CI (no --profile release or -p), and keep :standard in every (flags …) field",
+        "id": "step-compiler-warnings--ocaml--root",
+        "message": "no OCaml warning settings found; enable at least dune's dev profile warning set (or -w +a)",
+        "place": "check-compiler-warnings--ocaml--root",
+        "points": 9.98,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": "."
+      },
+      {
+        "check": "coverage",
+        "ecosystem": "OCaml",
+        "hint": "consider measuring branch coverage in CI: dune test --instrument-with bisect_ppx, then bisect-ppx-report",
+        "id": "step-coverage--ocaml--root",
+        "message": "no branch coverage measurement found in what CI runs",
+        "place": "check-coverage--ocaml--root",
+        "points": 9.98,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": "."
+      },
+      {
+        "check": "warnings-as-errors",
+        "ecosystem": "OCaml",
+        "hint": "build and test in dune's dev profile in CI, which makes its warnings errors (the release profile does not), and keep :standard in every (flags …) field",
+        "id": "step-warnings-as-errors--ocaml--root",
+        "message": "warnings are not treated as errors in CI configuration and the dune files",
+        "place": "check-warnings-as-errors--ocaml--root",
+        "points": 9.98,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": "."
+      },
+      {
+        "check": "platform-matrix",
+        "ecosystem": "OCaml",
+        "hint": "add to the CI matrix, so that it runs on 2 operating systems and 2 OCaml versions, 3 combinations in all",
+        "id": "step-platform-matrix--ocaml--root",
+        "message": "CI covers 0 OS(es) (none), 0 OCaml version(s) (none), 0 combination(s); expected at least 2 operating systems (found 0), at least 2 OCaml versions (found 0), at least 3 OS/OCaml version combinations (found 0)",
+        "place": "check-platform-matrix--ocaml--root",
+        "points": 4.99,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": "."
+      },
+      {
+        "check": "tests-run",
+        "ecosystem": "OCaml",
+        "hint": "run them in CI with dune test (or dune runtest, dune build @runtest)",
+        "id": "step-tests-run--ocaml--root",
+        "message": "test stanzas, inline_tests, cram tests or runtest rules in dune files: 3 file(s), but no CI configuration runs dune test (or dune runtest, dune build @runtest)",
+        "place": "check-tests-run--ocaml--root",
+        "points": 4.99,
+        "status": "WARN",
+        "tier": "core",
+        "unit": "."
+      },
+      {
+        "check": "security-scanning",
+        "ecosystem": "OCaml",
+        "hint": "consider running in CI: semgrep ci",
+        "id": "step-security-scanning--ocaml--root",
+        "message": "no code security scanning found in CI configuration",
+        "place": "check-security-scanning--ocaml--root",
+        "points": 3.74,
+        "status": "WARN",
+        "tier": "core",
+        "unit": "."
+      },
+      {
+        "check": "action-pinning",
+        "ecosystem": "",
+        "hint": "pin each action to the full commit of its release, e.g. actions/checkout@<40-character SHA> # v4.2.2; Dependabot and Renovate keep such pins up to date",
+        "id": "step-action-pinning--project",
+        "message": "2 of 2 actions are pinned to a tag rather than a commit",
+        "place": "check-action-pinning--project",
+        "points": 2.51,
+        "status": "WARN",
+        "tier": "project",
+        "unit": ""
+      },
+      {
+        "check": "ci-lint",
+        "ecosystem": "",
+        "hint": "GitHub Actions: run actionlint (rhysd/actionlint) or zizmor (zizmorcore/zizmor-action) in CI",
+        "id": "step-ci-lint--project",
+        "message": "CI does not lint its GitHub Actions configuration",
+        "place": "check-ci-lint--project",
+        "points": 2.51,
+        "status": "WARN",
+        "tier": "project",
+        "unit": ""
+      },
+      {
+        "check": "copy-paste-detection",
+        "ecosystem": "",
+        "hint": "consider adding jscpd (npx jscpd .), which reads most languages, or PMD CPD, Duplo or Simian",
+        "id": "step-copy-paste-detection--project",
+        "message": "no copy-paste detection found in CI configuration",
+        "place": "check-copy-paste-detection--project",
+        "points": 2.51,
+        "status": "WARN",
+        "tier": "project",
+        "unit": ""
+      },
+      {
+        "check": "dependency-updates",
+        "ecosystem": "",
+        "hint": "consider adding .github/dependabot.yml or a Renovate configuration (renovate.json)",
+        "id": "step-dependency-updates--project",
+        "message": "no automated dependency updates configured",
+        "place": "check-dependency-updates--project",
+        "points": 2.51,
+        "status": "WARN",
+        "tier": "project",
+        "unit": ""
+      },
+      {
+        "check": "secret-scanning",
+        "ecosystem": "",
+        "hint": "consider running gitleaks, TruffleHog (trufflesecurity/trufflehog) or detect-secrets in CI or as a pre-commit hook; GitHub's secret scanning and push protection are repository settings, which cannot be seen from here",
+        "id": "step-secret-scanning--project",
+        "message": "no secret scanning found in CI configuration",
+        "place": "check-secret-scanning--project",
+        "points": 2.51,
+        "status": "WARN",
+        "tier": "project",
+        "unit": ""
+      },
+      {
+        "check": "security-policy",
+        "ecosystem": "",
+        "hint": "add a SECURITY.md that says how to report a vulnerability privately: an email address, or GitHub's private vulnerability reporting (Settings > Code security, then link to /security/advisories/new)",
+        "id": "step-security-policy--project",
+        "message": "no security policy",
+        "place": "check-security-policy--project",
+        "points": 2.51,
+        "status": "WARN",
+        "tier": "project",
+        "unit": ""
+      },
+      {
+        "check": "code-formatting",
+        "ecosystem": "OCaml",
+        "hint": "consider a CI job that runs dune build @fmt (or ocamlformat --check)",
+        "id": "step-code-formatting--ocaml--root",
+        "message": ".ocamlformat is defined but CI does not run ocamlformat",
+        "place": "check-code-formatting--ocaml--root",
+        "points": 1.25,
+        "status": "WARN",
+        "tier": "core",
+        "unit": "."
+      }
+    ],
+    "percent": 40.06,
+    "slots": 19.94,
+    "summary": "40% · 12 of 16 gates in place",
+    "units": {
+      "": [
+        5.5,
+        8.5
+      ],
+      ".": [
+        2.49,
+        11.44
+      ]
+    },
+    "version": "13"
+  },
+  "seed": true,
+  "unknowns": 0,
+  "validator": "82d81c700b6b9fed173ae9b7cb7fab5108ab2d72"
+}

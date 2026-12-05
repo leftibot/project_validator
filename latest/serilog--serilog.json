@@ -1,0 +1,1272 @@
+{
+  "checks": [
+    {
+      "check": "action-pinning",
+      "message": "5 of 5 actions are pinned to a tag rather than a commit",
+      "status": "WARN"
+    },
+    {
+      "check": "ci-build-types",
+      "message": "not applicable to C#, JavaScript, PowerShell",
+      "status": "SKIP"
+    },
+    {
+      "check": "ci-current",
+      "message": "no CI configuration is known to be defunct",
+      "status": "PASS"
+    },
+    {
+      "check": "ci-lint",
+      "message": "CI does not lint its GitHub Actions configuration",
+      "status": "WARN"
+    },
+    {
+      "check": "ci-present",
+      "message": "CI configuration found for GitHub Actions",
+      "status": "PASS"
+    },
+    {
+      "check": "code-formatting",
+      "message": ".NET: .editorconfig is defined but CI does not run dotnet format or CSharpier; JavaScript (examples only): CI never runs prettier, deno fmt, oxfmt, dprint, standard or biome; its formatting is not enforced",
+      "status": "WARN"
+    },
+    {
+      "check": "committed-artifacts",
+      "message": "no build outputs are committed",
+      "status": "PASS"
+    },
+    {
+      "check": "compile-commands",
+      "message": "not applicable to C#, JavaScript, PowerShell",
+      "status": "SKIP"
+    },
+    {
+      "check": "compiler-extensions",
+      "message": "not applicable to C#, JavaScript, PowerShell",
+      "status": "SKIP"
+    },
+    {
+      "check": "compiler-warnings",
+      "message": ".NET: missing .NET analyzer settings: EnforceCodeStyleInBuild; JavaScript (examples only): no JavaScript linters found; enable at least eslint; Shell (only in a few stray files): no PowerShell lints found; enable at least PSScriptAnalyzer",
+      "status": "WARN"
+    },
+    {
+      "check": "copy-paste-detection",
+      "message": "no copy-paste detection found in CI configuration",
+      "status": "WARN"
+    },
+    {
+      "check": "coverage",
+      "message": ".NET: no branch coverage measurement found in what CI runs; JavaScript (examples only): no branch coverage measurement found in what CI runs; Shell (only in a few stray files): no statement coverage measurement found in what CI runs",
+      "status": "FAIL"
+    },
+    {
+      "check": "data-wellformed",
+      "message": "Data: JSON: 15 JSON files parse; XML: 1 XML file parses; YAML: 3 YAML files parse; File formats: ICO: 1 ICO file parses; INI: 1 INI file parses; PNG: 4 PNG files parse; SVG: 1 SVG file parses",
+      "status": "PASS"
+    },
+    {
+      "check": "dependency-audit",
+      "message": ".NET: no dependency vulnerability audit found in CI configuration; JavaScript (examples only): no dependency vulnerability audit found in CI configuration",
+      "status": "WARN"
+    },
+    {
+      "check": "dependency-management",
+      "message": ".NET: dependencies are declared in benchmark/Serilog.Expressions.PerformanceTests/Serilog.Expressions.PerformanceTests.csproj, benchmark/Serilog.Extensions.Logging.PerformanceTests/Serilog.Extensions.Logging.PerformanceTests.csproj, benchmark/Serilog.Formatting.Compact.PerformanceTests/Serilog.Formatting.Compact.PerformanceTests.csproj and 28 more (NuGet) but not locked; JavaScript (examples only): no dependencies are declared",
+      "status": "WARN"
+    },
+    {
+      "check": "dependency-updates",
+      "message": "no automated dependency updates configured",
+      "status": "WARN"
+    },
+    {
+      "check": "file-soundness",
+      "message": "no tool checks the image files (assets/icon.png, assets/serilog-expressions-screenshot.png, assets/serilog-sinks-console-screenshot.png and 2 more)",
+      "status": "WARN"
+    },
+    {
+      "check": "function-limits",
+      "message": ".NET: function length is never limited; JavaScript (examples only): function length is never limited",
+      "status": "FAIL"
+    },
+    {
+      "check": "fuzz-testing",
+      "message": ".NET: no fuzz targets found (SharpFuzz fuzz targets (Fuzzer.Run, Fuzzer.LibFuzzer.Run)); JavaScript (examples only): no fuzz targets found (Jazzer.js fuzz targets (an exported fuzz function or .fuzz()))",
+      "status": "FAIL"
+    },
+    {
+      "check": "hardening",
+      "message": "not applicable to C#, JavaScript, PowerShell",
+      "status": "SKIP"
+    },
+    {
+      "check": "large-files",
+      "message": "no committed file is larger than 5 MiB",
+      "status": "PASS"
+    },
+    {
+      "check": "license",
+      "message": "the project is licensed under Apache-2.0",
+      "status": "PASS"
+    },
+    {
+      "check": "link-check",
+      "message": "not applicable to C#, JavaScript, PowerShell",
+      "status": "SKIP"
+    },
+    {
+      "check": "migration-safety",
+      "message": "not applicable to C#, JavaScript, PowerShell",
+      "status": "SKIP"
+    },
+    {
+      "check": "mutation-testing",
+      "message": ".NET: no mutation testing runs; JavaScript (examples only): no mutation testing runs",
+      "status": "WARN"
+    },
+    {
+      "check": "out-of-source-build",
+      "message": "not applicable to C#, JavaScript, PowerShell",
+      "status": "SKIP"
+    },
+    {
+      "check": "platform-matrix",
+      "message": ".NET: CI covers 1 OS(es) (windows), 3 .NET SDK version(s) (10.0.x, 8.0.x, 9.0.x), 3 combination(s); expected at least 2 operating systems (found 1); JavaScript (examples only): CI covers 0 OS(es) (none), 0 runtime version(s) (none), 0 combination(s); expected at least 2 operating systems (found 0), at least 2 runtime versions (found 0), at least 3 OS/runtime version combinations (found 0)",
+      "status": "FAIL"
+    },
+    {
+      "check": "repository-hygiene",
+      "message": "no conflict markers, control characters, unportable paths or broken links",
+      "status": "PASS"
+    },
+    {
+      "check": "sanitizers",
+      "message": "not applicable to C#, JavaScript, PowerShell",
+      "status": "SKIP"
+    },
+    {
+      "check": "schema-compatibility",
+      "message": "not applicable to C#, JavaScript, PowerShell",
+      "status": "SKIP"
+    },
+    {
+      "check": "schema-declared",
+      "message": "not applicable to C#, JavaScript, PowerShell",
+      "status": "SKIP"
+    },
+    {
+      "check": "schema-examples",
+      "message": "not applicable to C#, JavaScript, PowerShell",
+      "status": "SKIP"
+    },
+    {
+      "check": "schema-validation",
+      "message": "not applicable to C#, JavaScript, PowerShell",
+      "status": "SKIP"
+    },
+    {
+      "check": "secret-scanning",
+      "message": "no secret scanning found in CI configuration",
+      "status": "WARN"
+    },
+    {
+      "check": "security-policy",
+      "message": "SECURITY.md says how to report a vulnerability",
+      "status": "PASS"
+    },
+    {
+      "check": "security-scanning",
+      "message": ".NET: no code security scanning found in CI configuration; JavaScript (examples only): no code security scanning found in CI configuration",
+      "status": "WARN"
+    },
+    {
+      "check": "static-analysis",
+      "message": ".NET: no static analyzer runs; JavaScript (examples only): no static analyzer runs; Shell (only in a few stray files): no static analyzer runs",
+      "status": "FAIL"
+    },
+    {
+      "check": "status-badges",
+      "message": "README.md shows no status badges",
+      "status": "FAIL"
+    },
+    {
+      "check": "tests-run",
+      "message": ".NET: [Fact], [Test] or [TestMethod] methods in a test project (one referencing the test SDK or a test framework): 108 file(s), run by dotnet test; JavaScript (examples only): no tests found (*.test.*, *.spec.*, __tests__/ or test/ files); Shell (only in a few stray files): no tests found (Pester tests (*.Tests.ps1))",
+      "status": "WARN"
+    },
+    {
+      "check": "top-level-guard",
+      "message": "not applicable to C#, JavaScript, PowerShell",
+      "status": "SKIP"
+    },
+    {
+      "check": "type-checking",
+      "message": "not applicable to C#, JavaScript, PowerShell",
+      "status": "SKIP"
+    },
+    {
+      "check": "vcs-ignore",
+      "message": ".NET: .gitignore ignores [Bb]in/; JavaScript: .gitignore ignores node_modules/",
+      "status": "PASS"
+    },
+    {
+      "check": "warnings-as-errors",
+      "message": ".NET: warnings are treated as errors with TreatWarningsAsErrors; JavaScript (examples only): warnings are not treated as errors in CI configuration or the package scripts it runs; Shell (only in a few stray files): warnings are not treated as errors in CI configuration",
+      "status": "WARN"
+    }
+  ],
+  "commit": "4591c03ab076027498ce064ed89b549e9979f0a6",
+  "evaluated": "2026-12-04T13:47:39Z",
+  "kind": "library",
+  "language": ".NET",
+  "lines": 37500,
+  "name": "serilog/serilog",
+  "score": {
+    "base": 50.97,
+    "breakdown": {
+      "": [
+        6.5,
+        9.5
+      ],
+      ".NET": [
+        8.36,
+        19.66
+      ],
+      "JavaScript": [
+        0.53,
+        1
+      ],
+      "Shell": [
+        0.4,
+        0.8
+      ]
+    },
+    "cells": [
+      {
+        "check": "action-pinning",
+        "ecosystem": "",
+        "extra": 0,
+        "filled": 0.5,
+        "place": "check-action-pinning--project",
+        "status": "WARN",
+        "strength": 1,
+        "tier": "project",
+        "tools": [],
+        "unit": "",
+        "weight": 1.0
+      },
+      {
+        "check": "ci-lint",
+        "ecosystem": "",
+        "extra": 0,
+        "filled": 0.5,
+        "place": "check-ci-lint--project",
+        "status": "WARN",
+        "strength": 1,
+        "tier": "project",
+        "tools": [],
+        "unit": "",
+        "weight": 1.0
+      },
+      {
+        "check": "ci-present",
+        "ecosystem": "",
+        "extra": 0,
+        "filled": 2.0,
+        "place": "check-ci-present--project",
+        "status": "PASS",
+        "strength": 1,
+        "tier": "project",
+        "tools": [],
+        "unit": "",
+        "weight": 2.0
+      },
+      {
+        "check": "code-formatting",
+        "ecosystem": ".NET",
+        "extra": 0,
+        "filled": 0.24575980586109572,
+        "place": "check-code-formatting--dotnet--root",
+        "status": "WARN",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.49151961172219144
+      },
+      {
+        "check": "code-formatting",
+        "ecosystem": "JavaScript",
+        "extra": 0,
+        "filled": 0.025,
+        "place": "check-code-formatting--javascript--root",
+        "status": "WARN",
+        "strength": 1,
+        "tier": "auxiliary",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.05
+      },
+      {
+        "check": "compiler-warnings",
+        "ecosystem": ".NET",
+        "extra": 0,
+        "filled": 0.9830392234443829,
+        "place": "check-compiler-warnings--dotnet--root",
+        "status": "WARN",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 1.9660784468887658
+      },
+      {
+        "check": "compiler-warnings",
+        "ecosystem": "JavaScript",
+        "extra": 0,
+        "filled": 0.1,
+        "place": "check-compiler-warnings--javascript--root",
+        "status": "WARN",
+        "strength": 1,
+        "tier": "auxiliary",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.2
+      },
+      {
+        "check": "compiler-warnings",
+        "ecosystem": "Shell",
+        "extra": 0,
+        "filled": 0.1,
+        "place": "check-compiler-warnings--shell--root",
+        "status": "WARN",
+        "strength": 1,
+        "tier": "auxiliary",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.2
+      },
+      {
+        "check": "copy-paste-detection",
+        "ecosystem": "",
+        "extra": 0,
+        "filled": 0.5,
+        "place": "check-copy-paste-detection--project",
+        "status": "WARN",
+        "strength": 1,
+        "tier": "project",
+        "tools": [],
+        "unit": "",
+        "weight": 1.0
+      },
+      {
+        "check": "coverage",
+        "ecosystem": ".NET",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-coverage--dotnet--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 1.9660784468887658
+      },
+      {
+        "check": "dependency-audit",
+        "ecosystem": ".NET",
+        "extra": 0,
+        "filled": 0.7372794175832872,
+        "place": "check-dependency-audit--dotnet--root",
+        "status": "WARN",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 1.4745588351665744
+      },
+      {
+        "check": "dependency-management",
+        "ecosystem": ".NET",
+        "extra": 0,
+        "filled": 0.49151961172219144,
+        "place": "check-dependency-management--dotnet--root",
+        "status": "WARN",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.9830392234443829
+      },
+      {
+        "check": "dependency-updates",
+        "ecosystem": "",
+        "extra": 0,
+        "filled": 0.5,
+        "place": "check-dependency-updates--project",
+        "status": "WARN",
+        "strength": 1,
+        "tier": "project",
+        "tools": [],
+        "unit": "",
+        "weight": 1.0
+      },
+      {
+        "check": "file-soundness",
+        "ecosystem": "",
+        "extra": 0,
+        "filled": 0.5,
+        "place": "check-file-soundness--project",
+        "status": "WARN",
+        "strength": 1,
+        "tier": "project",
+        "tools": [],
+        "unit": "",
+        "weight": 1.0
+      },
+      {
+        "check": "function-limits",
+        "ecosystem": ".NET",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-function-limits--dotnet--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.9830392234443829
+      },
+      {
+        "check": "function-limits",
+        "ecosystem": "JavaScript",
+        "extra": 0,
+        "filled": 0.05,
+        "place": "check-function-limits--javascript--root",
+        "status": "WARN",
+        "strength": 1,
+        "tier": "auxiliary",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.1
+      },
+      {
+        "check": "fuzz-testing",
+        "ecosystem": ".NET",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-fuzz-testing--dotnet--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 1.4745588351665744
+      },
+      {
+        "check": "license",
+        "ecosystem": "",
+        "extra": 0,
+        "filled": 0.5,
+        "place": "check-license--project",
+        "status": "PASS",
+        "strength": 1,
+        "tier": "project",
+        "tools": [],
+        "unit": "",
+        "weight": 0.5
+      },
+      {
+        "check": "mutation-testing",
+        "ecosystem": ".NET",
+        "extra": 0,
+        "filled": 0.7372794175832872,
+        "place": "check-mutation-testing--dotnet--root",
+        "status": "WARN",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 1.4745588351665744
+      },
+      {
+        "check": "platform-matrix",
+        "ecosystem": ".NET",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-platform-matrix--dotnet--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.9830392234443829
+      },
+      {
+        "check": "secret-scanning",
+        "ecosystem": "",
+        "extra": 0,
+        "filled": 0.5,
+        "place": "check-secret-scanning--project",
+        "status": "WARN",
+        "strength": 1,
+        "tier": "project",
+        "tools": [],
+        "unit": "",
+        "weight": 1.0
+      },
+      {
+        "check": "security-policy",
+        "ecosystem": "",
+        "extra": 0,
+        "filled": 1.0,
+        "place": "check-security-policy--project",
+        "status": "PASS",
+        "strength": 1,
+        "tier": "project",
+        "tools": [],
+        "unit": "",
+        "weight": 1.0
+      },
+      {
+        "check": "security-scanning",
+        "ecosystem": ".NET",
+        "extra": 0,
+        "filled": 0.7372794175832872,
+        "place": "check-security-scanning--dotnet--root",
+        "status": "WARN",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 1.4745588351665744
+      },
+      {
+        "check": "static-analysis",
+        "ecosystem": ".NET",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-static-analysis--dotnet--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 1.9660784468887658
+      },
+      {
+        "check": "static-analysis",
+        "ecosystem": "JavaScript",
+        "extra": 0,
+        "filled": 0.1,
+        "place": "check-static-analysis--javascript--root",
+        "status": "WARN",
+        "strength": 1,
+        "tier": "auxiliary",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.2
+      },
+      {
+        "check": "static-analysis",
+        "ecosystem": "Shell",
+        "extra": 0,
+        "filled": 0.1,
+        "place": "check-static-analysis--shell--root",
+        "status": "WARN",
+        "strength": 1,
+        "tier": "auxiliary",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.2
+      },
+      {
+        "check": "tests-run",
+        "ecosystem": ".NET",
+        "extra": 0,
+        "filled": 1.9660784468887658,
+        "place": "check-tests-run--dotnet--root",
+        "status": "PASS",
+        "strength": 1,
+        "tier": "core",
+        "tools": [
+          "dotnet test"
+        ],
+        "unit": ".",
+        "weight": 1.9660784468887658
+      },
+      {
+        "check": "tests-run",
+        "ecosystem": "JavaScript",
+        "extra": 0,
+        "filled": 0.1,
+        "place": "check-tests-run--javascript--root",
+        "status": "WARN",
+        "strength": 1,
+        "tier": "auxiliary",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.2
+      },
+      {
+        "check": "tests-run",
+        "ecosystem": "Shell",
+        "extra": 0,
+        "filled": 0.1,
+        "place": "check-tests-run--shell--root",
+        "status": "WARN",
+        "strength": 1,
+        "tier": "auxiliary",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.2
+      },
+      {
+        "check": "vcs-ignore",
+        "ecosystem": ".NET",
+        "extra": 0,
+        "filled": 0.49151961172219144,
+        "place": "check-vcs-ignore--dotnet--root",
+        "status": "PASS",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.49151961172219144
+      },
+      {
+        "check": "vcs-ignore",
+        "ecosystem": "JavaScript",
+        "extra": 0,
+        "filled": 0.05,
+        "place": "check-vcs-ignore--javascript--root",
+        "status": "PASS",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.05
+      },
+      {
+        "check": "warnings-as-errors",
+        "ecosystem": ".NET",
+        "extra": 0,
+        "filled": 1.9660784468887658,
+        "place": "check-warnings-as-errors--dotnet--root",
+        "status": "PASS",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 1.9660784468887658
+      },
+      {
+        "check": "warnings-as-errors",
+        "ecosystem": "JavaScript",
+        "extra": 0,
+        "filled": 0.1,
+        "place": "check-warnings-as-errors--javascript--root",
+        "status": "WARN",
+        "strength": 1,
+        "tier": "auxiliary",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.2
+      },
+      {
+        "check": "warnings-as-errors",
+        "ecosystem": "Shell",
+        "extra": 0,
+        "filled": 0.1,
+        "place": "check-warnings-as-errors--shell--root",
+        "status": "WARN",
+        "strength": 1,
+        "tier": "auxiliary",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.2
+      }
+    ],
+    "extra": 0.0,
+    "filled": 15.78,
+    "held": 0.0,
+    "losses": [
+      {
+        "cause": "warning",
+        "correct": "let the step fail CI: no `|| true`, `continue-on-error` or pipe without pipefail, and warnings as errors",
+        "points": 25.22,
+        "slots": [
+          {
+            "check": "compiler-warnings",
+            "detail": "",
+            "ecosystem": ".NET",
+            "place": "check-compiler-warnings--dotnet--root",
+            "points": 3.18,
+            "unit": "."
+          },
+          {
+            "check": "dependency-audit",
+            "detail": "",
+            "ecosystem": ".NET",
+            "place": "check-dependency-audit--dotnet--root",
+            "points": 2.38,
+            "unit": "."
+          },
+          {
+            "check": "mutation-testing",
+            "detail": "",
+            "ecosystem": ".NET",
+            "place": "check-mutation-testing--dotnet--root",
+            "points": 2.38,
+            "unit": "."
+          },
+          {
+            "check": "security-scanning",
+            "detail": "",
+            "ecosystem": ".NET",
+            "place": "check-security-scanning--dotnet--root",
+            "points": 2.38,
+            "unit": "."
+          },
+          {
+            "check": "action-pinning",
+            "detail": "",
+            "ecosystem": "",
+            "place": "check-action-pinning--project",
+            "points": 1.61,
+            "unit": ""
+          },
+          {
+            "check": "ci-lint",
+            "detail": "",
+            "ecosystem": "",
+            "place": "check-ci-lint--project",
+            "points": 1.61,
+            "unit": ""
+          },
+          {
+            "check": "copy-paste-detection",
+            "detail": "",
+            "ecosystem": "",
+            "place": "check-copy-paste-detection--project",
+            "points": 1.61,
+            "unit": ""
+          },
+          {
+            "check": "dependency-updates",
+            "detail": "",
+            "ecosystem": "",
+            "place": "check-dependency-updates--project",
+            "points": 1.61,
+            "unit": ""
+          },
+          {
+            "check": "file-soundness",
+            "detail": "",
+            "ecosystem": "",
+            "place": "check-file-soundness--project",
+            "points": 1.61,
+            "unit": ""
+          },
+          {
+            "check": "secret-scanning",
+            "detail": "",
+            "ecosystem": "",
+            "place": "check-secret-scanning--project",
+            "points": 1.61,
+            "unit": ""
+          },
+          {
+            "check": "dependency-management",
+            "detail": "",
+            "ecosystem": ".NET",
+            "place": "check-dependency-management--dotnet--root",
+            "points": 1.59,
+            "unit": "."
+          },
+          {
+            "check": "code-formatting",
+            "detail": "",
+            "ecosystem": ".NET",
+            "place": "check-code-formatting--dotnet--root",
+            "points": 0.79,
+            "unit": "."
+          },
+          {
+            "check": "compiler-warnings",
+            "detail": "",
+            "ecosystem": "JavaScript",
+            "place": "check-compiler-warnings--javascript--root",
+            "points": 0.32,
+            "unit": "."
+          },
+          {
+            "check": "compiler-warnings",
+            "detail": "",
+            "ecosystem": "Shell",
+            "place": "check-compiler-warnings--shell--root",
+            "points": 0.32,
+            "unit": "."
+          },
+          {
+            "check": "static-analysis",
+            "detail": "",
+            "ecosystem": "JavaScript",
+            "place": "check-static-analysis--javascript--root",
+            "points": 0.32,
+            "unit": "."
+          },
+          {
+            "check": "static-analysis",
+            "detail": "",
+            "ecosystem": "Shell",
+            "place": "check-static-analysis--shell--root",
+            "points": 0.32,
+            "unit": "."
+          },
+          {
+            "check": "tests-run",
+            "detail": "",
+            "ecosystem": "JavaScript",
+            "place": "check-tests-run--javascript--root",
+            "points": 0.32,
+            "unit": "."
+          },
+          {
+            "check": "tests-run",
+            "detail": "",
+            "ecosystem": "Shell",
+            "place": "check-tests-run--shell--root",
+            "points": 0.32,
+            "unit": "."
+          },
+          {
+            "check": "warnings-as-errors",
+            "detail": "",
+            "ecosystem": "JavaScript",
+            "place": "check-warnings-as-errors--javascript--root",
+            "points": 0.32,
+            "unit": "."
+          },
+          {
+            "check": "warnings-as-errors",
+            "detail": "",
+            "ecosystem": "Shell",
+            "place": "check-warnings-as-errors--shell--root",
+            "points": 0.32,
+            "unit": "."
+          },
+          {
+            "check": "function-limits",
+            "detail": "",
+            "ecosystem": "JavaScript",
+            "place": "check-function-limits--javascript--root",
+            "points": 0.16,
+            "unit": "."
+          },
+          {
+            "check": "code-formatting",
+            "detail": "",
+            "ecosystem": "JavaScript",
+            "place": "check-code-formatting--javascript--root",
+            "points": 0.08,
+            "unit": "."
+          }
+        ],
+        "title": "Gates in place but not enforced"
+      },
+      {
+        "cause": "failing",
+        "correct": "put the gate in place in CI (each is a next step)",
+        "points": 23.81,
+        "slots": [
+          {
+            "check": "coverage",
+            "detail": "",
+            "ecosystem": ".NET",
+            "place": "check-coverage--dotnet--root",
+            "points": 6.35,
+            "unit": "."
+          },
+          {
+            "check": "static-analysis",
+            "detail": "",
+            "ecosystem": ".NET",
+            "place": "check-static-analysis--dotnet--root",
+            "points": 6.35,
+            "unit": "."
+          },
+          {
+            "check": "fuzz-testing",
+            "detail": "",
+            "ecosystem": ".NET",
+            "place": "check-fuzz-testing--dotnet--root",
+            "points": 4.76,
+            "unit": "."
+          },
+          {
+            "check": "function-limits",
+            "detail": "",
+            "ecosystem": ".NET",
+            "place": "check-function-limits--dotnet--root",
+            "points": 3.18,
+            "unit": "."
+          },
+          {
+            "check": "platform-matrix",
+            "detail": "",
+            "ecosystem": ".NET",
+            "place": "check-platform-matrix--dotnet--root",
+            "points": 3.18,
+            "unit": "."
+          }
+        ],
+        "title": "Gates that fail"
+      }
+    ],
+    "next_steps": [
+      {
+        "check": "coverage",
+        "ecosystem": ".NET",
+        "hint": "consider measuring branch coverage in CI: dotnet test --collect \"XPlat Code Coverage\", dotnet-coverage collect",
+        "id": "step-coverage--dotnet--root",
+        "message": "no branch coverage measurement found in what CI runs",
+        "place": "check-coverage--dotnet--root",
+        "points": 6.35,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": "."
+      },
+      {
+        "check": "static-analysis",
+        "ecosystem": ".NET",
+        "hint": "consider running Roslynator, SonarAnalyzer, StyleCop.Analyzers or Meziantou.Analyzer in CI",
+        "id": "step-static-analysis--dotnet--root",
+        "message": "no static analyzer runs",
+        "place": "check-static-analysis--dotnet--root",
+        "points": 6.35,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": "."
+      },
+      {
+        "check": "fuzz-testing",
+        "ecosystem": ".NET",
+        "hint": "consider adding libfuzzer-dotnet --target_path=<fuzz project> (or afl-fuzz -i <corpus> -o <findings> -- dotnet <fuzz>.dll)",
+        "id": "step-fuzz-testing--dotnet--root",
+        "message": "no fuzz targets found (SharpFuzz fuzz targets (Fuzzer.Run, Fuzzer.LibFuzzer.Run))",
+        "place": "check-fuzz-testing--dotnet--root",
+        "points": 4.76,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": "."
+      },
+      {
+        "check": "compiler-warnings",
+        "ecosystem": ".NET",
+        "hint": "enable EnforceCodeStyleInBuild",
+        "id": "step-compiler-warnings--dotnet--root",
+        "message": "missing .NET analyzer settings: EnforceCodeStyleInBuild",
+        "place": "check-compiler-warnings--dotnet--root",
+        "points": 3.18,
+        "status": "WARN",
+        "tier": "core",
+        "unit": "."
+      },
+      {
+        "check": "function-limits",
+        "ecosystem": ".NET",
+        "hint": "consider running in CI: lizard --length 30",
+        "id": "step-function-limits--dotnet--root",
+        "message": "function length is never limited",
+        "place": "check-function-limits--dotnet--root",
+        "points": 3.18,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": "."
+      },
+      {
+        "check": "platform-matrix",
+        "ecosystem": ".NET",
+        "hint": "add to the CI matrix, so that it runs on 2 operating systems and 2 .NET SDK versions, 3 combinations in all",
+        "id": "step-platform-matrix--dotnet--root",
+        "message": "CI covers 1 OS(es) (windows), 3 .NET SDK version(s) (10.0.x, 8.0.x, 9.0.x), 3 combination(s); expected at least 2 operating systems (found 1)",
+        "place": "check-platform-matrix--dotnet--root",
+        "points": 3.18,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": "."
+      },
+      {
+        "check": "dependency-audit",
+        "ecosystem": ".NET",
+        "hint": "consider running in CI: a restore with <NuGetAuditMode>all</NuGetAuditMode>, dotnet list package --vulnerable --include-transitive, GitLab Dependency Scanning (Security/Dependency-Scanning.gitlab-ci.yml), osv-scanner, trivy fs, snyk test or actions/dependency-review-action",
+        "id": "step-dependency-audit--dotnet--root",
+        "message": "no dependency vulnerability audit found in CI configuration",
+        "place": "check-dependency-audit--dotnet--root",
+        "points": 2.38,
+        "status": "WARN",
+        "tier": "core",
+        "unit": "."
+      },
+      {
+        "check": "mutation-testing",
+        "ecosystem": ".NET",
+        "hint": "consider running dotnet stryker in CI",
+        "id": "step-mutation-testing--dotnet--root",
+        "message": "no mutation testing runs",
+        "place": "check-mutation-testing--dotnet--root",
+        "points": 2.38,
+        "status": "WARN",
+        "tier": "core",
+        "unit": "."
+      },
+      {
+        "check": "security-scanning",
+        "ecosystem": ".NET",
+        "hint": "consider running in CI: <AnalysisModeSecurity>Recommended</AnalysisModeSecurity> (or Security Code Scan), CodeQL (github/codeql-action), GitLab SAST (Security/SAST.gitlab-ci.yml) or semgrep ci",
+        "id": "step-security-scanning--dotnet--root",
+        "message": "no code security scanning found in CI configuration",
+        "place": "check-security-scanning--dotnet--root",
+        "points": 2.38,
+        "status": "WARN",
+        "tier": "core",
+        "unit": "."
+      },
+      {
+        "check": "action-pinning",
+        "ecosystem": "",
+        "hint": "pin each action to the full commit of its release, e.g. actions/checkout@<40-character SHA> # v4.2.2; Dependabot and Renovate keep such pins up to date",
+        "id": "step-action-pinning--project",
+        "message": "5 of 5 actions are pinned to a tag rather than a commit",
+        "place": "check-action-pinning--project",
+        "points": 1.61,
+        "status": "WARN",
+        "tier": "project",
+        "unit": ""
+      },
+      {
+        "check": "ci-lint",
+        "ecosystem": "",
+        "hint": "GitHub Actions: run actionlint (rhysd/actionlint) or zizmor (zizmorcore/zizmor-action) in CI",
+        "id": "step-ci-lint--project",
+        "message": "CI does not lint its GitHub Actions configuration",
+        "place": "check-ci-lint--project",
+        "points": 1.61,
+        "status": "WARN",
+        "tier": "project",
+        "unit": ""
+      },
+      {
+        "check": "copy-paste-detection",
+        "ecosystem": "",
+        "hint": "consider adding jscpd (npx jscpd .), which reads most languages, or PMD CPD, Duplo or Simian",
+        "id": "step-copy-paste-detection--project",
+        "message": "no copy-paste detection found in CI configuration",
+        "place": "check-copy-paste-detection--project",
+        "points": 1.61,
+        "status": "WARN",
+        "tier": "project",
+        "unit": ""
+      },
+      {
+        "check": "dependency-updates",
+        "ecosystem": "",
+        "hint": "consider adding .github/dependabot.yml or a Renovate configuration (renovate.json)",
+        "id": "step-dependency-updates--project",
+        "message": "no automated dependency updates configured",
+        "place": "check-dependency-updates--project",
+        "points": 1.61,
+        "status": "WARN",
+        "tier": "project",
+        "unit": ""
+      },
+      {
+        "check": "file-soundness",
+        "ecosystem": "",
+        "hint": "run ClamAV (clamscan -r .) over the repository, or a tool that decodes each kind of file (magick identify -regard-warnings, pngcheck, qpdf --check, fontbakery, ffprobe -v error, gltf_validator)",
+        "id": "step-file-soundness--project",
+        "message": "no tool checks the image files (assets/icon.png, assets/serilog-expressions-screenshot.png, assets/serilog-sinks-console-screenshot.png and 2 more)",
+        "place": "check-file-soundness--project",
+        "points": 1.61,
+        "status": "WARN",
+        "tier": "project",
+        "unit": ""
+      },
+      {
+        "check": "secret-scanning",
+        "ecosystem": "",
+        "hint": "consider running gitleaks, TruffleHog (trufflesecurity/trufflehog) or detect-secrets in CI or as a pre-commit hook; GitHub's secret scanning and push protection are repository settings, which cannot be seen from here",
+        "id": "step-secret-scanning--project",
+        "message": "no secret scanning found in CI configuration",
+        "place": "check-secret-scanning--project",
+        "points": 1.61,
+        "status": "WARN",
+        "tier": "project",
+        "unit": ""
+      },
+      {
+        "check": "dependency-management",
+        "ecosystem": ".NET",
+        "hint": "set <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>, commit the packages.lock.json files, and restore them in CI with --locked-mode",
+        "id": "step-dependency-management--dotnet--root",
+        "message": "dependencies are declared in benchmark/Serilog.Expressions.PerformanceTests/Serilog.Expressions.PerformanceTests.csproj, benchmark/Serilog.Extensions.Logging.PerformanceTests/Serilog.Extensions.Logging.PerformanceTests.csproj, benchmark/Serilog.Formatting.Compact.PerformanceTests/Serilog.Formatting.Compact.PerformanceTests.csproj and 28 more (NuGet) but not locked",
+        "place": "check-dependency-management--dotnet--root",
+        "points": 1.59,
+        "status": "WARN",
+        "tier": "core",
+        "unit": "."
+      },
+      {
+        "check": "code-formatting",
+        "ecosystem": ".NET",
+        "hint": "consider a CI job that runs dotnet format --verify-no-changes (or csharpier check .)",
+        "id": "step-code-formatting--dotnet--root",
+        "message": ".editorconfig is defined but CI does not run dotnet format or CSharpier",
+        "place": "check-code-formatting--dotnet--root",
+        "points": 0.79,
+        "status": "WARN",
+        "tier": "core",
+        "unit": "."
+      },
+      {
+        "check": "compiler-warnings",
+        "ecosystem": "JavaScript",
+        "hint": "run eslint (or biome lint, deno lint or oxlint) in CI",
+        "id": "step-compiler-warnings--javascript--root",
+        "message": "no JavaScript linters found; enable at least eslint",
+        "place": "check-compiler-warnings--javascript--root",
+        "points": 0.32,
+        "status": "WARN",
+        "tier": "auxiliary",
+        "unit": "."
+      },
+      {
+        "check": "compiler-warnings",
+        "ecosystem": "Shell",
+        "hint": "run Invoke-ScriptAnalyzer -Path . -Recurse in CI; PSScriptAnalyzerSettings.psd1 holds its settings",
+        "id": "step-compiler-warnings--shell--root",
+        "message": "no PowerShell lints found; enable at least PSScriptAnalyzer",
+        "place": "check-compiler-warnings--shell--root",
+        "points": 0.32,
+        "status": "WARN",
+        "tier": "auxiliary",
+        "unit": "."
+      },
+      {
+        "check": "static-analysis",
+        "ecosystem": "JavaScript",
+        "hint": "consider running eslint, xo, standard, oxlint, deno lint or biome lint in CI",
+        "id": "step-static-analysis--javascript--root",
+        "message": "no static analyzer runs",
+        "place": "check-static-analysis--javascript--root",
+        "points": 0.32,
+        "status": "WARN",
+        "tier": "auxiliary",
+        "unit": "."
+      },
+      {
+        "check": "static-analysis",
+        "ecosystem": "Shell",
+        "hint": "consider running Invoke-ScriptAnalyzer -Path . -Recurse -EnableExit in CI",
+        "id": "step-static-analysis--shell--root",
+        "message": "no static analyzer runs",
+        "place": "check-static-analysis--shell--root",
+        "points": 0.32,
+        "status": "WARN",
+        "tier": "auxiliary",
+        "unit": "."
+      },
+      {
+        "check": "tests-run",
+        "ecosystem": "JavaScript",
+        "hint": "add tests (*.test.*, *.spec.*, __tests__/ or test/ files), and run them in CI with jest, vitest, mocha, node --test, deno test, bun test or playwright (or npm test)",
+        "id": "step-tests-run--javascript--root",
+        "message": "no tests found (*.test.*, *.spec.*, __tests__/ or test/ files)",
+        "place": "check-tests-run--javascript--root",
+        "points": 0.32,
+        "status": "WARN",
+        "tier": "auxiliary",
+        "unit": "."
+      },
+      {
+        "check": "tests-run",
+        "ecosystem": "Shell",
+        "hint": "add tests (Pester tests (*.Tests.ps1)), and run them in CI with Invoke-Pester -Path tests",
+        "id": "step-tests-run--shell--root",
+        "message": "no tests found (Pester tests (*.Tests.ps1))",
+        "place": "check-tests-run--shell--root",
+        "points": 0.32,
+        "status": "WARN",
+        "tier": "auxiliary",
+        "unit": "."
+      },
+      {
+        "check": "warnings-as-errors",
+        "ecosystem": "JavaScript",
+        "hint": "run eslint with --max-warnings 0 (or biome ci, deno lint or oxlint --deny-warnings), so that a lint warning fails CI",
+        "id": "step-warnings-as-errors--javascript--root",
+        "message": "warnings are not treated as errors in CI configuration or the package scripts it runs",
+        "place": "check-warnings-as-errors--javascript--root",
+        "points": 0.32,
+        "status": "WARN",
+        "tier": "auxiliary",
+        "unit": "."
+      },
+      {
+        "check": "warnings-as-errors",
+        "ecosystem": "Shell",
+        "hint": "give Invoke-ScriptAnalyzer -EnableExit, so that a finding fails the job",
+        "id": "step-warnings-as-errors--shell--root",
+        "message": "warnings are not treated as errors in CI configuration",
+        "place": "check-warnings-as-errors--shell--root",
+        "points": 0.32,
+        "status": "WARN",
+        "tier": "auxiliary",
+        "unit": "."
+      },
+      {
+        "check": "function-limits",
+        "ecosystem": "JavaScript",
+        "hint": "consider running in CI: eslint with max-lines-per-function on or lizard --length 30",
+        "id": "step-function-limits--javascript--root",
+        "message": "function length is never limited",
+        "place": "check-function-limits--javascript--root",
+        "points": 0.16,
+        "status": "WARN",
+        "tier": "auxiliary",
+        "unit": "."
+      },
+      {
+        "check": "code-formatting",
+        "ecosystem": "JavaScript",
+        "hint": "consider a CI job that runs prettier --check . (or deno fmt --check, oxfmt --check, dprint check, standard or biome ci)",
+        "id": "step-code-formatting--javascript--root",
+        "message": "CI never runs prettier, deno fmt, oxfmt, dprint, standard or biome; its formatting is not enforced",
+        "place": "check-code-formatting--javascript--root",
+        "points": 0.08,
+        "status": "WARN",
+        "tier": "auxiliary",
+        "unit": "."
+      }
+    ],
+    "percent": 50.97,
+    "slots": 30.96,
+    "summary": "50% · 29 of 34 gates in place",
+    "units": {
+      "": [
+        6.5,
+        9.5
+      ],
+      ".": [
+        9.28,
+        21.46
+      ]
+    },
+    "version": "13"
+  },
+  "seed": true,
+  "unknowns": 0,
+  "validator": "82d81c700b6b9fed173ae9b7cb7fab5108ab2d72"
+}

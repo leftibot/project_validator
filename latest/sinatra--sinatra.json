@@ -1,0 +1,1486 @@
+{
+  "checks": [
+    {
+      "check": "action-pinning",
+      "message": "6 of 6 actions are pinned to a tag rather than a commit",
+      "status": "WARN"
+    },
+    {
+      "check": "ci-build-types",
+      "message": "not applicable to Ruby",
+      "status": "SKIP"
+    },
+    {
+      "check": "ci-current",
+      "message": "no CI configuration is known to be defunct",
+      "status": "PASS"
+    },
+    {
+      "check": "ci-lint",
+      "message": "CI does not lint its GitHub Actions configuration",
+      "status": "WARN"
+    },
+    {
+      "check": "ci-present",
+      "message": "CI configuration found for GitHub Actions",
+      "status": "PASS"
+    },
+    {
+      "check": "code-formatting",
+      "message": ".rubocop.yml is defined but CI does not run RuboCop, Standard or syntax_tree",
+      "status": "WARN"
+    },
+    {
+      "check": "committed-artifacts",
+      "message": "no build outputs are committed",
+      "status": "PASS"
+    },
+    {
+      "check": "compile-commands",
+      "message": "not applicable to Ruby",
+      "status": "SKIP"
+    },
+    {
+      "check": "compiler-extensions",
+      "message": "not applicable to Ruby",
+      "status": "SKIP"
+    },
+    {
+      "check": "compiler-warnings",
+      "message": "missing Ruby warning settings: RuboCop or Standard",
+      "status": "WARN"
+    },
+    {
+      "check": "copy-paste-detection",
+      "message": "no copy-paste detection found in CI configuration",
+      "status": "WARN"
+    },
+    {
+      "check": "coverage",
+      "message": "no branch coverage measurement found in what CI runs",
+      "status": "FAIL"
+    },
+    {
+      "check": "data-wellformed",
+      "message": "Data: the root: 3 YAML files parse; sinatra-contrib: 7 YAML files of test data, not judged; File formats: ICO: 1 ICO file of test data, not judged; PNG: 2 PNG files parse",
+      "status": "PASS"
+    },
+    {
+      "check": "dependency-audit",
+      "message": "no dependency vulnerability audit found in CI configuration",
+      "status": "WARN"
+    },
+    {
+      "check": "dependency-management",
+      "message": "the root: dependencies are declared in Gemfile, sinatra.gemspec (Bundler); rack-protection: dependencies are declared in rack-protection/Gemfile, rack-protection/rack-protection.gemspec (Bundler); sinatra-contrib: dependencies are declared in sinatra-contrib/Gemfile, sinatra-contrib/sinatra-contrib.gemspec (Bundler)",
+      "status": "PASS"
+    },
+    {
+      "check": "dependency-updates",
+      "message": "no automated dependency updates configured",
+      "status": "WARN"
+    },
+    {
+      "check": "file-soundness",
+      "message": "no tool checks the image files (lib/sinatra/images/404.png, lib/sinatra/images/500.png, test/public/favicon.ico)",
+      "status": "WARN"
+    },
+    {
+      "check": "function-limits",
+      "message": "function length is never limited",
+      "status": "FAIL"
+    },
+    {
+      "check": "fuzz-testing",
+      "message": "not applicable to Ruby",
+      "status": "SKIP"
+    },
+    {
+      "check": "hardening",
+      "message": "not applicable to Ruby",
+      "status": "SKIP"
+    },
+    {
+      "check": "large-files",
+      "message": "no committed file is larger than 5 MiB",
+      "status": "PASS"
+    },
+    {
+      "check": "license",
+      "message": "the project is licensed under MIT",
+      "status": "PASS"
+    },
+    {
+      "check": "link-check",
+      "message": "not applicable to Ruby",
+      "status": "SKIP"
+    },
+    {
+      "check": "migration-safety",
+      "message": "not applicable to Ruby",
+      "status": "SKIP"
+    },
+    {
+      "check": "mutation-testing",
+      "message": "no mutation testing runs",
+      "status": "WARN"
+    },
+    {
+      "check": "out-of-source-build",
+      "message": "not applicable to Ruby",
+      "status": "SKIP"
+    },
+    {
+      "check": "platform-matrix",
+      "message": "CI covers 1 OS(es) (linux), 12 Ruby version(s) (2.7, 3.0, 3.1, 3.2, 3.3, 3.4, 4.0, 4.1.0, jruby, jruby-head, truffleruby, truffleruby-head), 12 combination(s); expected at least 2 operating systems (found 1)",
+      "status": "FAIL"
+    },
+    {
+      "check": "repository-hygiene",
+      "message": "no conflict markers, control characters, unportable paths or broken links",
+      "status": "PASS"
+    },
+    {
+      "check": "sanitizers",
+      "message": "not applicable to Ruby",
+      "status": "SKIP"
+    },
+    {
+      "check": "schema-compatibility",
+      "message": "not applicable to Ruby",
+      "status": "SKIP"
+    },
+    {
+      "check": "schema-declared",
+      "message": "not applicable to Ruby",
+      "status": "SKIP"
+    },
+    {
+      "check": "schema-examples",
+      "message": "not applicable to Ruby",
+      "status": "SKIP"
+    },
+    {
+      "check": "schema-validation",
+      "message": "not applicable to Ruby",
+      "status": "SKIP"
+    },
+    {
+      "check": "secret-scanning",
+      "message": "no secret scanning found in CI configuration",
+      "status": "WARN"
+    },
+    {
+      "check": "security-policy",
+      "message": "SECURITY.md says how to report a vulnerability",
+      "status": "PASS"
+    },
+    {
+      "check": "security-scanning",
+      "message": "no code security scanning found in CI configuration",
+      "status": "WARN"
+    },
+    {
+      "check": "static-analysis",
+      "message": "RuboCop is configured (.rubocop.yml) but does not run",
+      "status": "WARN"
+    },
+    {
+      "check": "status-badges",
+      "message": "README.md shows a CI badge (GitHub Actions) but no quality badge",
+      "status": "WARN"
+    },
+    {
+      "check": "tests-run",
+      "message": "the root: spec/**/*_spec.rb or test/**/*_test.rb files: 42 file(s), run by rspec, rake test or rails test; rack-protection: spec/**/*_spec.rb or test/**/*_test.rb files: 18 file(s), run by rspec, rake test or rails test; sinatra-contrib: spec/**/*_spec.rb or test/**/*_test.rb files: 16 file(s), run by rspec, rake test or rails test",
+      "status": "PASS"
+    },
+    {
+      "check": "top-level-guard",
+      "message": "not applicable to Ruby",
+      "status": "SKIP"
+    },
+    {
+      "check": "type-checking",
+      "message": "no type checker runs",
+      "status": "FAIL"
+    },
+    {
+      "check": "vcs-ignore",
+      "message": ".gitignore ignores .bundle",
+      "status": "PASS"
+    },
+    {
+      "check": "warnings-as-errors",
+      "message": "not applicable to Ruby",
+      "status": "SKIP"
+    }
+  ],
+  "commit": "2e3f79139154b8bfdaad7ad516f35dcb0e70446a",
+  "evaluated": "2026-12-04T13:48:49Z",
+  "kind": "library",
+  "language": "Ruby",
+  "lines": 7832,
+  "name": "sinatra/sinatra",
+  "score": {
+    "base": 48.83,
+    "breakdown": {
+      "": [
+        6.5,
+        9.5
+      ],
+      "Ruby": [
+        20.1,
+        44.98
+      ]
+    },
+    "cells": [
+      {
+        "check": "action-pinning",
+        "ecosystem": "",
+        "extra": 0,
+        "filled": 0.5,
+        "place": "check-action-pinning--project",
+        "status": "WARN",
+        "strength": 1,
+        "tier": "project",
+        "tools": [],
+        "unit": "",
+        "weight": 1.0
+      },
+      {
+        "check": "ci-lint",
+        "ecosystem": "",
+        "extra": 0,
+        "filled": 0.5,
+        "place": "check-ci-lint--project",
+        "status": "WARN",
+        "strength": 1,
+        "tier": "project",
+        "tools": [],
+        "unit": "",
+        "weight": 1.0
+      },
+      {
+        "check": "ci-present",
+        "ecosystem": "",
+        "extra": 0,
+        "filled": 2.0,
+        "place": "check-ci-present--project",
+        "status": "PASS",
+        "strength": 1,
+        "tier": "project",
+        "tools": [],
+        "unit": "",
+        "weight": 2.0
+      },
+      {
+        "check": "code-formatting",
+        "ecosystem": "Ruby",
+        "extra": 0,
+        "filled": 0.2219171634766238,
+        "place": "check-code-formatting--ruby--root",
+        "status": "WARN",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.4438343269532476
+      },
+      {
+        "check": "code-formatting",
+        "ecosystem": "Ruby",
+        "extra": 0,
+        "filled": 0.25,
+        "place": "check-code-formatting--ruby--rack-protection",
+        "status": "WARN",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": "rack-protection",
+        "weight": 0.5
+      },
+      {
+        "check": "code-formatting",
+        "ecosystem": "Ruby",
+        "extra": 0,
+        "filled": 0.25,
+        "place": "check-code-formatting--ruby--sinatra-contrib",
+        "status": "WARN",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": "sinatra-contrib",
+        "weight": 0.5
+      },
+      {
+        "check": "compiler-warnings",
+        "ecosystem": "Ruby",
+        "extra": 0,
+        "filled": 0.8876686539064952,
+        "place": "check-compiler-warnings--ruby--root",
+        "status": "WARN",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 1.7753373078129904
+      },
+      {
+        "check": "copy-paste-detection",
+        "ecosystem": "",
+        "extra": 0,
+        "filled": 0.5,
+        "place": "check-copy-paste-detection--project",
+        "status": "WARN",
+        "strength": 1,
+        "tier": "project",
+        "tools": [],
+        "unit": "",
+        "weight": 1.0
+      },
+      {
+        "check": "coverage",
+        "ecosystem": "Ruby",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-coverage--ruby--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [
+          "SimpleCov"
+        ],
+        "unit": ".",
+        "weight": 1.7753373078129904
+      },
+      {
+        "check": "coverage",
+        "ecosystem": "Ruby",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-coverage--ruby--rack-protection",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [
+          "SimpleCov"
+        ],
+        "unit": "rack-protection",
+        "weight": 2.0
+      },
+      {
+        "check": "coverage",
+        "ecosystem": "Ruby",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-coverage--ruby--sinatra-contrib",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [
+          "SimpleCov"
+        ],
+        "unit": "sinatra-contrib",
+        "weight": 2.0
+      },
+      {
+        "check": "dependency-audit",
+        "ecosystem": "Ruby",
+        "extra": 0,
+        "filled": 0.6657514904298714,
+        "place": "check-dependency-audit--ruby--root",
+        "status": "WARN",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 1.3315029808597427
+      },
+      {
+        "check": "dependency-audit",
+        "ecosystem": "Ruby",
+        "extra": 0,
+        "filled": 0.75,
+        "place": "check-dependency-audit--ruby--rack-protection",
+        "status": "WARN",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": "rack-protection",
+        "weight": 1.5
+      },
+      {
+        "check": "dependency-audit",
+        "ecosystem": "Ruby",
+        "extra": 0,
+        "filled": 0.75,
+        "place": "check-dependency-audit--ruby--sinatra-contrib",
+        "status": "WARN",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": "sinatra-contrib",
+        "weight": 1.5
+      },
+      {
+        "check": "dependency-management",
+        "ecosystem": "Ruby",
+        "extra": 0,
+        "filled": 0.8876686539064952,
+        "place": "check-dependency-management--ruby--root",
+        "status": "PASS",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.8876686539064952
+      },
+      {
+        "check": "dependency-management",
+        "ecosystem": "Ruby",
+        "extra": 0,
+        "filled": 1.0,
+        "place": "check-dependency-management--ruby--rack-protection",
+        "status": "PASS",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": "rack-protection",
+        "weight": 1.0
+      },
+      {
+        "check": "dependency-management",
+        "ecosystem": "Ruby",
+        "extra": 0,
+        "filled": 1.0,
+        "place": "check-dependency-management--ruby--sinatra-contrib",
+        "status": "PASS",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": "sinatra-contrib",
+        "weight": 1.0
+      },
+      {
+        "check": "dependency-updates",
+        "ecosystem": "",
+        "extra": 0,
+        "filled": 0.5,
+        "place": "check-dependency-updates--project",
+        "status": "WARN",
+        "strength": 1,
+        "tier": "project",
+        "tools": [],
+        "unit": "",
+        "weight": 1.0
+      },
+      {
+        "check": "file-soundness",
+        "ecosystem": "",
+        "extra": 0,
+        "filled": 0.5,
+        "place": "check-file-soundness--project",
+        "status": "WARN",
+        "strength": 1,
+        "tier": "project",
+        "tools": [],
+        "unit": "",
+        "weight": 1.0
+      },
+      {
+        "check": "function-limits",
+        "ecosystem": "Ruby",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-function-limits--ruby--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.8876686539064952
+      },
+      {
+        "check": "function-limits",
+        "ecosystem": "Ruby",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-function-limits--ruby--rack-protection",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": "rack-protection",
+        "weight": 1.0
+      },
+      {
+        "check": "function-limits",
+        "ecosystem": "Ruby",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-function-limits--ruby--sinatra-contrib",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": "sinatra-contrib",
+        "weight": 1.0
+      },
+      {
+        "check": "license",
+        "ecosystem": "",
+        "extra": 0,
+        "filled": 0.5,
+        "place": "check-license--project",
+        "status": "PASS",
+        "strength": 1,
+        "tier": "project",
+        "tools": [],
+        "unit": "",
+        "weight": 0.5
+      },
+      {
+        "check": "mutation-testing",
+        "ecosystem": "Ruby",
+        "extra": 0,
+        "filled": 0.6657514904298714,
+        "place": "check-mutation-testing--ruby--root",
+        "status": "WARN",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 1.3315029808597427
+      },
+      {
+        "check": "mutation-testing",
+        "ecosystem": "Ruby",
+        "extra": 0,
+        "filled": 0.75,
+        "place": "check-mutation-testing--ruby--rack-protection",
+        "status": "WARN",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": "rack-protection",
+        "weight": 1.5
+      },
+      {
+        "check": "mutation-testing",
+        "ecosystem": "Ruby",
+        "extra": 0,
+        "filled": 0.75,
+        "place": "check-mutation-testing--ruby--sinatra-contrib",
+        "status": "WARN",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": "sinatra-contrib",
+        "weight": 1.5
+      },
+      {
+        "check": "platform-matrix",
+        "ecosystem": "Ruby",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-platform-matrix--ruby--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.8876686539064952
+      },
+      {
+        "check": "secret-scanning",
+        "ecosystem": "",
+        "extra": 0,
+        "filled": 0.5,
+        "place": "check-secret-scanning--project",
+        "status": "WARN",
+        "strength": 1,
+        "tier": "project",
+        "tools": [],
+        "unit": "",
+        "weight": 1.0
+      },
+      {
+        "check": "security-policy",
+        "ecosystem": "",
+        "extra": 0,
+        "filled": 1.0,
+        "place": "check-security-policy--project",
+        "status": "PASS",
+        "strength": 1,
+        "tier": "project",
+        "tools": [],
+        "unit": "",
+        "weight": 1.0
+      },
+      {
+        "check": "security-scanning",
+        "ecosystem": "Ruby",
+        "extra": 0,
+        "filled": 0.6657514904298714,
+        "place": "check-security-scanning--ruby--root",
+        "status": "WARN",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 1.3315029808597427
+      },
+      {
+        "check": "security-scanning",
+        "ecosystem": "Ruby",
+        "extra": 0,
+        "filled": 0.75,
+        "place": "check-security-scanning--ruby--rack-protection",
+        "status": "WARN",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": "rack-protection",
+        "weight": 1.5
+      },
+      {
+        "check": "security-scanning",
+        "ecosystem": "Ruby",
+        "extra": 0,
+        "filled": 0.75,
+        "place": "check-security-scanning--ruby--sinatra-contrib",
+        "status": "WARN",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": "sinatra-contrib",
+        "weight": 1.5
+      },
+      {
+        "check": "static-analysis",
+        "ecosystem": "Ruby",
+        "extra": 0,
+        "filled": 0.8876686539064952,
+        "place": "check-static-analysis--ruby--root",
+        "status": "WARN",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 1.7753373078129904
+      },
+      {
+        "check": "static-analysis",
+        "ecosystem": "Ruby",
+        "extra": 0,
+        "filled": 1.0,
+        "place": "check-static-analysis--ruby--rack-protection",
+        "status": "WARN",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": "rack-protection",
+        "weight": 2.0
+      },
+      {
+        "check": "static-analysis",
+        "ecosystem": "Ruby",
+        "extra": 0,
+        "filled": 1.0,
+        "place": "check-static-analysis--ruby--sinatra-contrib",
+        "status": "WARN",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": "sinatra-contrib",
+        "weight": 2.0
+      },
+      {
+        "check": "tests-run",
+        "ecosystem": "Ruby",
+        "extra": 0,
+        "filled": 1.7753373078129904,
+        "place": "check-tests-run--ruby--root",
+        "status": "PASS",
+        "strength": 1,
+        "tier": "core",
+        "tools": [
+          "rspec, rake test or rails test"
+        ],
+        "unit": ".",
+        "weight": 1.7753373078129904
+      },
+      {
+        "check": "tests-run",
+        "ecosystem": "Ruby",
+        "extra": 0,
+        "filled": 2.0,
+        "place": "check-tests-run--ruby--rack-protection",
+        "status": "PASS",
+        "strength": 1,
+        "tier": "core",
+        "tools": [
+          "rspec, rake test or rails test"
+        ],
+        "unit": "rack-protection",
+        "weight": 2.0
+      },
+      {
+        "check": "tests-run",
+        "ecosystem": "Ruby",
+        "extra": 0,
+        "filled": 2.0,
+        "place": "check-tests-run--ruby--sinatra-contrib",
+        "status": "PASS",
+        "strength": 1,
+        "tier": "core",
+        "tools": [
+          "rspec, rake test or rails test"
+        ],
+        "unit": "sinatra-contrib",
+        "weight": 2.0
+      },
+      {
+        "check": "type-checking",
+        "ecosystem": "Ruby",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-type-checking--ruby--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 1.3315029808597427
+      },
+      {
+        "check": "type-checking",
+        "ecosystem": "Ruby",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-type-checking--ruby--rack-protection",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": "rack-protection",
+        "weight": 1.5
+      },
+      {
+        "check": "type-checking",
+        "ecosystem": "Ruby",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-type-checking--ruby--sinatra-contrib",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": "sinatra-contrib",
+        "weight": 1.5
+      },
+      {
+        "check": "vcs-ignore",
+        "ecosystem": "Ruby",
+        "extra": 0,
+        "filled": 0.4438343269532476,
+        "place": "check-vcs-ignore--ruby--root",
+        "status": "PASS",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.4438343269532476
+      }
+    ],
+    "extra": 0.0,
+    "filled": 26.6,
+    "held": 0.0,
+    "losses": [
+      {
+        "cause": "warning",
+        "correct": "let the step fail CI: no `|| true`, `continue-on-error` or pipe without pipefail, and warnings as errors",
+        "points": 25.69,
+        "slots": [
+          {
+            "check": "static-analysis",
+            "detail": "",
+            "ecosystem": "Ruby",
+            "place": "check-static-analysis--ruby--rack-protection",
+            "points": 1.84,
+            "unit": "rack-protection"
+          },
+          {
+            "check": "static-analysis",
+            "detail": "",
+            "ecosystem": "Ruby",
+            "place": "check-static-analysis--ruby--sinatra-contrib",
+            "points": 1.84,
+            "unit": "sinatra-contrib"
+          },
+          {
+            "check": "compiler-warnings",
+            "detail": "",
+            "ecosystem": "Ruby",
+            "place": "check-compiler-warnings--ruby--root",
+            "points": 1.63,
+            "unit": "."
+          },
+          {
+            "check": "static-analysis",
+            "detail": "",
+            "ecosystem": "Ruby",
+            "place": "check-static-analysis--ruby--root",
+            "points": 1.63,
+            "unit": "."
+          },
+          {
+            "check": "dependency-audit",
+            "detail": "",
+            "ecosystem": "Ruby",
+            "place": "check-dependency-audit--ruby--rack-protection",
+            "points": 1.38,
+            "unit": "rack-protection"
+          },
+          {
+            "check": "dependency-audit",
+            "detail": "",
+            "ecosystem": "Ruby",
+            "place": "check-dependency-audit--ruby--sinatra-contrib",
+            "points": 1.38,
+            "unit": "sinatra-contrib"
+          },
+          {
+            "check": "mutation-testing",
+            "detail": "",
+            "ecosystem": "Ruby",
+            "place": "check-mutation-testing--ruby--rack-protection",
+            "points": 1.38,
+            "unit": "rack-protection"
+          },
+          {
+            "check": "mutation-testing",
+            "detail": "",
+            "ecosystem": "Ruby",
+            "place": "check-mutation-testing--ruby--sinatra-contrib",
+            "points": 1.38,
+            "unit": "sinatra-contrib"
+          },
+          {
+            "check": "security-scanning",
+            "detail": "",
+            "ecosystem": "Ruby",
+            "place": "check-security-scanning--ruby--rack-protection",
+            "points": 1.38,
+            "unit": "rack-protection"
+          },
+          {
+            "check": "security-scanning",
+            "detail": "",
+            "ecosystem": "Ruby",
+            "place": "check-security-scanning--ruby--sinatra-contrib",
+            "points": 1.38,
+            "unit": "sinatra-contrib"
+          },
+          {
+            "check": "dependency-audit",
+            "detail": "",
+            "ecosystem": "Ruby",
+            "place": "check-dependency-audit--ruby--root",
+            "points": 1.22,
+            "unit": "."
+          },
+          {
+            "check": "mutation-testing",
+            "detail": "",
+            "ecosystem": "Ruby",
+            "place": "check-mutation-testing--ruby--root",
+            "points": 1.22,
+            "unit": "."
+          },
+          {
+            "check": "security-scanning",
+            "detail": "",
+            "ecosystem": "Ruby",
+            "place": "check-security-scanning--ruby--root",
+            "points": 1.22,
+            "unit": "."
+          },
+          {
+            "check": "action-pinning",
+            "detail": "",
+            "ecosystem": "",
+            "place": "check-action-pinning--project",
+            "points": 0.92,
+            "unit": ""
+          },
+          {
+            "check": "ci-lint",
+            "detail": "",
+            "ecosystem": "",
+            "place": "check-ci-lint--project",
+            "points": 0.92,
+            "unit": ""
+          },
+          {
+            "check": "copy-paste-detection",
+            "detail": "",
+            "ecosystem": "",
+            "place": "check-copy-paste-detection--project",
+            "points": 0.92,
+            "unit": ""
+          },
+          {
+            "check": "dependency-updates",
+            "detail": "",
+            "ecosystem": "",
+            "place": "check-dependency-updates--project",
+            "points": 0.92,
+            "unit": ""
+          },
+          {
+            "check": "file-soundness",
+            "detail": "",
+            "ecosystem": "",
+            "place": "check-file-soundness--project",
+            "points": 0.92,
+            "unit": ""
+          },
+          {
+            "check": "secret-scanning",
+            "detail": "",
+            "ecosystem": "",
+            "place": "check-secret-scanning--project",
+            "points": 0.92,
+            "unit": ""
+          },
+          {
+            "check": "code-formatting",
+            "detail": "",
+            "ecosystem": "Ruby",
+            "place": "check-code-formatting--ruby--rack-protection",
+            "points": 0.46,
+            "unit": "rack-protection"
+          },
+          {
+            "check": "code-formatting",
+            "detail": "",
+            "ecosystem": "Ruby",
+            "place": "check-code-formatting--ruby--sinatra-contrib",
+            "points": 0.46,
+            "unit": "sinatra-contrib"
+          },
+          {
+            "check": "code-formatting",
+            "detail": "",
+            "ecosystem": "Ruby",
+            "place": "check-code-formatting--ruby--root",
+            "points": 0.41,
+            "unit": "."
+          }
+        ],
+        "title": "Gates in place but not enforced"
+      },
+      {
+        "cause": "failing",
+        "correct": "put the gate in place in CI (each is a next step)",
+        "points": 25.48,
+        "slots": [
+          {
+            "check": "coverage",
+            "detail": "",
+            "ecosystem": "Ruby",
+            "place": "check-coverage--ruby--rack-protection",
+            "points": 3.67,
+            "unit": "rack-protection"
+          },
+          {
+            "check": "coverage",
+            "detail": "",
+            "ecosystem": "Ruby",
+            "place": "check-coverage--ruby--sinatra-contrib",
+            "points": 3.67,
+            "unit": "sinatra-contrib"
+          },
+          {
+            "check": "coverage",
+            "detail": "",
+            "ecosystem": "Ruby",
+            "place": "check-coverage--ruby--root",
+            "points": 3.26,
+            "unit": "."
+          },
+          {
+            "check": "type-checking",
+            "detail": "",
+            "ecosystem": "Ruby",
+            "place": "check-type-checking--ruby--rack-protection",
+            "points": 2.75,
+            "unit": "rack-protection"
+          },
+          {
+            "check": "type-checking",
+            "detail": "",
+            "ecosystem": "Ruby",
+            "place": "check-type-checking--ruby--sinatra-contrib",
+            "points": 2.75,
+            "unit": "sinatra-contrib"
+          },
+          {
+            "check": "type-checking",
+            "detail": "",
+            "ecosystem": "Ruby",
+            "place": "check-type-checking--ruby--root",
+            "points": 2.44,
+            "unit": "."
+          },
+          {
+            "check": "function-limits",
+            "detail": "",
+            "ecosystem": "Ruby",
+            "place": "check-function-limits--ruby--rack-protection",
+            "points": 1.84,
+            "unit": "rack-protection"
+          },
+          {
+            "check": "function-limits",
+            "detail": "",
+            "ecosystem": "Ruby",
+            "place": "check-function-limits--ruby--sinatra-contrib",
+            "points": 1.84,
+            "unit": "sinatra-contrib"
+          },
+          {
+            "check": "function-limits",
+            "detail": "",
+            "ecosystem": "Ruby",
+            "place": "check-function-limits--ruby--root",
+            "points": 1.63,
+            "unit": "."
+          },
+          {
+            "check": "platform-matrix",
+            "detail": "",
+            "ecosystem": "Ruby",
+            "place": "check-platform-matrix--ruby--root",
+            "points": 1.63,
+            "unit": "."
+          }
+        ],
+        "title": "Gates that fail"
+      }
+    ],
+    "next_steps": [
+      {
+        "check": "coverage",
+        "ecosystem": "Ruby",
+        "hint": "consider measuring branch coverage in CI: SimpleCov enable_coverage :branch",
+        "id": "step-coverage--ruby--rack-protection",
+        "message": "no branch coverage measurement found in what CI runs",
+        "place": "check-coverage--ruby--rack-protection",
+        "points": 3.67,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": "rack-protection"
+      },
+      {
+        "check": "coverage",
+        "ecosystem": "Ruby",
+        "hint": "consider measuring branch coverage in CI: SimpleCov enable_coverage :branch",
+        "id": "step-coverage--ruby--sinatra-contrib",
+        "message": "no branch coverage measurement found in what CI runs",
+        "place": "check-coverage--ruby--sinatra-contrib",
+        "points": 3.67,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": "sinatra-contrib"
+      },
+      {
+        "check": "coverage",
+        "ecosystem": "Ruby",
+        "hint": "consider measuring branch coverage in CI: SimpleCov enable_coverage :branch",
+        "id": "step-coverage--ruby--root",
+        "message": "no branch coverage measurement found in what CI runs",
+        "place": "check-coverage--ruby--root",
+        "points": 3.26,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": "."
+      },
+      {
+        "check": "type-checking",
+        "ecosystem": "Ruby",
+        "hint": "consider running a type checker in CI: srb tc (Sorbet) or steep check (Steep, with RBS signatures)",
+        "id": "step-type-checking--ruby--rack-protection",
+        "message": "no type checker runs",
+        "place": "check-type-checking--ruby--rack-protection",
+        "points": 2.75,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": "rack-protection"
+      },
+      {
+        "check": "type-checking",
+        "ecosystem": "Ruby",
+        "hint": "consider running a type checker in CI: srb tc (Sorbet) or steep check (Steep, with RBS signatures)",
+        "id": "step-type-checking--ruby--sinatra-contrib",
+        "message": "no type checker runs",
+        "place": "check-type-checking--ruby--sinatra-contrib",
+        "points": 2.75,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": "sinatra-contrib"
+      },
+      {
+        "check": "type-checking",
+        "ecosystem": "Ruby",
+        "hint": "consider running a type checker in CI: srb tc (Sorbet) or steep check (Steep, with RBS signatures)",
+        "id": "step-type-checking--ruby--root",
+        "message": "no type checker runs",
+        "place": "check-type-checking--ruby--root",
+        "points": 2.44,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": "."
+      },
+      {
+        "check": "function-limits",
+        "ecosystem": "Ruby",
+        "hint": "consider running in CI: rubocop or lizard --length 30",
+        "id": "step-function-limits--ruby--rack-protection",
+        "message": "function length is never limited",
+        "place": "check-function-limits--ruby--rack-protection",
+        "points": 1.84,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": "rack-protection"
+      },
+      {
+        "check": "function-limits",
+        "ecosystem": "Ruby",
+        "hint": "consider running in CI: rubocop or lizard --length 30",
+        "id": "step-function-limits--ruby--sinatra-contrib",
+        "message": "function length is never limited",
+        "place": "check-function-limits--ruby--sinatra-contrib",
+        "points": 1.84,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": "sinatra-contrib"
+      },
+      {
+        "check": "static-analysis",
+        "ecosystem": "Ruby",
+        "hint": "consider running rubocop, standardrb or reek in CI",
+        "id": "step-static-analysis--ruby--rack-protection",
+        "message": "RuboCop is configured (.rubocop.yml) but does not run",
+        "place": "check-static-analysis--ruby--rack-protection",
+        "points": 1.84,
+        "status": "WARN",
+        "tier": "core",
+        "unit": "rack-protection"
+      },
+      {
+        "check": "static-analysis",
+        "ecosystem": "Ruby",
+        "hint": "consider running rubocop, standardrb or reek in CI",
+        "id": "step-static-analysis--ruby--sinatra-contrib",
+        "message": "RuboCop is configured (.rubocop.yml) but does not run",
+        "place": "check-static-analysis--ruby--sinatra-contrib",
+        "points": 1.84,
+        "status": "WARN",
+        "tier": "core",
+        "unit": "sinatra-contrib"
+      },
+      {
+        "check": "compiler-warnings",
+        "ecosystem": "Ruby",
+        "hint": "enable RuboCop or Standard",
+        "id": "step-compiler-warnings--ruby--root",
+        "message": "missing Ruby warning settings: RuboCop or Standard",
+        "place": "check-compiler-warnings--ruby--root",
+        "points": 1.63,
+        "status": "WARN",
+        "tier": "core",
+        "unit": "."
+      },
+      {
+        "check": "function-limits",
+        "ecosystem": "Ruby",
+        "hint": "consider running in CI: rubocop or lizard --length 30",
+        "id": "step-function-limits--ruby--root",
+        "message": "function length is never limited",
+        "place": "check-function-limits--ruby--root",
+        "points": 1.63,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": "."
+      },
+      {
+        "check": "platform-matrix",
+        "ecosystem": "Ruby",
+        "hint": "add to the CI matrix, so that it runs on 2 operating systems and 2 Ruby versions, 3 combinations in all",
+        "id": "step-platform-matrix--ruby--root",
+        "message": "CI covers 1 OS(es) (linux), 12 Ruby version(s) (2.7, 3.0, 3.1, 3.2, 3.3, 3.4, 4.0, 4.1.0, jruby, jruby-head, truffleruby, truffleruby-head), 12 combination(s); expected at least 2 operating systems (found 1)",
+        "place": "check-platform-matrix--ruby--root",
+        "points": 1.63,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": "."
+      },
+      {
+        "check": "static-analysis",
+        "ecosystem": "Ruby",
+        "hint": "consider running rubocop, standardrb or reek in CI",
+        "id": "step-static-analysis--ruby--root",
+        "message": "RuboCop is configured (.rubocop.yml) but does not run",
+        "place": "check-static-analysis--ruby--root",
+        "points": 1.63,
+        "status": "WARN",
+        "tier": "core",
+        "unit": "."
+      },
+      {
+        "check": "dependency-audit",
+        "ecosystem": "Ruby",
+        "hint": "consider running in CI: bundle audit check --update, GitLab Dependency Scanning (Security/Dependency-Scanning.gitlab-ci.yml), osv-scanner, trivy fs, snyk test or actions/dependency-review-action",
+        "id": "step-dependency-audit--ruby--rack-protection",
+        "message": "no dependency vulnerability audit found in CI configuration",
+        "place": "check-dependency-audit--ruby--rack-protection",
+        "points": 1.38,
+        "status": "WARN",
+        "tier": "core",
+        "unit": "rack-protection"
+      },
+      {
+        "check": "dependency-audit",
+        "ecosystem": "Ruby",
+        "hint": "consider running in CI: bundle audit check --update, GitLab Dependency Scanning (Security/Dependency-Scanning.gitlab-ci.yml), osv-scanner, trivy fs, snyk test or actions/dependency-review-action",
+        "id": "step-dependency-audit--ruby--sinatra-contrib",
+        "message": "no dependency vulnerability audit found in CI configuration",
+        "place": "check-dependency-audit--ruby--sinatra-contrib",
+        "points": 1.38,
+        "status": "WARN",
+        "tier": "core",
+        "unit": "sinatra-contrib"
+      },
+      {
+        "check": "mutation-testing",
+        "ecosystem": "Ruby",
+        "hint": "consider running mutant run in CI",
+        "id": "step-mutation-testing--ruby--rack-protection",
+        "message": "no mutation testing runs",
+        "place": "check-mutation-testing--ruby--rack-protection",
+        "points": 1.38,
+        "status": "WARN",
+        "tier": "core",
+        "unit": "rack-protection"
+      },
+      {
+        "check": "mutation-testing",
+        "ecosystem": "Ruby",
+        "hint": "consider running mutant run in CI",
+        "id": "step-mutation-testing--ruby--sinatra-contrib",
+        "message": "no mutation testing runs",
+        "place": "check-mutation-testing--ruby--sinatra-contrib",
+        "points": 1.38,
+        "status": "WARN",
+        "tier": "core",
+        "unit": "sinatra-contrib"
+      },
+      {
+        "check": "security-scanning",
+        "ecosystem": "Ruby",
+        "hint": "consider running in CI: brakeman, rubocop, CodeQL (github/codeql-action), GitLab SAST (Security/SAST.gitlab-ci.yml) or semgrep ci",
+        "id": "step-security-scanning--ruby--rack-protection",
+        "message": "no code security scanning found in CI configuration",
+        "place": "check-security-scanning--ruby--rack-protection",
+        "points": 1.38,
+        "status": "WARN",
+        "tier": "core",
+        "unit": "rack-protection"
+      },
+      {
+        "check": "security-scanning",
+        "ecosystem": "Ruby",
+        "hint": "consider running in CI: brakeman, rubocop, CodeQL (github/codeql-action), GitLab SAST (Security/SAST.gitlab-ci.yml) or semgrep ci",
+        "id": "step-security-scanning--ruby--sinatra-contrib",
+        "message": "no code security scanning found in CI configuration",
+        "place": "check-security-scanning--ruby--sinatra-contrib",
+        "points": 1.38,
+        "status": "WARN",
+        "tier": "core",
+        "unit": "sinatra-contrib"
+      },
+      {
+        "check": "dependency-audit",
+        "ecosystem": "Ruby",
+        "hint": "consider running in CI: bundle audit check --update, GitLab Dependency Scanning (Security/Dependency-Scanning.gitlab-ci.yml), osv-scanner, trivy fs, snyk test or actions/dependency-review-action",
+        "id": "step-dependency-audit--ruby--root",
+        "message": "no dependency vulnerability audit found in CI configuration",
+        "place": "check-dependency-audit--ruby--root",
+        "points": 1.22,
+        "status": "WARN",
+        "tier": "core",
+        "unit": "."
+      },
+      {
+        "check": "mutation-testing",
+        "ecosystem": "Ruby",
+        "hint": "consider running mutant run in CI",
+        "id": "step-mutation-testing--ruby--root",
+        "message": "no mutation testing runs",
+        "place": "check-mutation-testing--ruby--root",
+        "points": 1.22,
+        "status": "WARN",
+        "tier": "core",
+        "unit": "."
+      },
+      {
+        "check": "security-scanning",
+        "ecosystem": "Ruby",
+        "hint": "consider running in CI: brakeman, rubocop, CodeQL (github/codeql-action), GitLab SAST (Security/SAST.gitlab-ci.yml) or semgrep ci",
+        "id": "step-security-scanning--ruby--root",
+        "message": "no code security scanning found in CI configuration",
+        "place": "check-security-scanning--ruby--root",
+        "points": 1.22,
+        "status": "WARN",
+        "tier": "core",
+        "unit": "."
+      },
+      {
+        "check": "action-pinning",
+        "ecosystem": "",
+        "hint": "pin each action to the full commit of its release, e.g. actions/checkout@<40-character SHA> # v4.2.2; Dependabot and Renovate keep such pins up to date",
+        "id": "step-action-pinning--project",
+        "message": "6 of 6 actions are pinned to a tag rather than a commit",
+        "place": "check-action-pinning--project",
+        "points": 0.92,
+        "status": "WARN",
+        "tier": "project",
+        "unit": ""
+      },
+      {
+        "check": "ci-lint",
+        "ecosystem": "",
+        "hint": "GitHub Actions: run actionlint (rhysd/actionlint) or zizmor (zizmorcore/zizmor-action) in CI",
+        "id": "step-ci-lint--project",
+        "message": "CI does not lint its GitHub Actions configuration",
+        "place": "check-ci-lint--project",
+        "points": 0.92,
+        "status": "WARN",
+        "tier": "project",
+        "unit": ""
+      },
+      {
+        "check": "copy-paste-detection",
+        "ecosystem": "",
+        "hint": "consider adding jscpd (npx jscpd .), which reads most languages, or PMD CPD, Duplo or Simian",
+        "id": "step-copy-paste-detection--project",
+        "message": "no copy-paste detection found in CI configuration",
+        "place": "check-copy-paste-detection--project",
+        "points": 0.92,
+        "status": "WARN",
+        "tier": "project",
+        "unit": ""
+      },
+      {
+        "check": "dependency-updates",
+        "ecosystem": "",
+        "hint": "consider adding .github/dependabot.yml or a Renovate configuration (renovate.json)",
+        "id": "step-dependency-updates--project",
+        "message": "no automated dependency updates configured",
+        "place": "check-dependency-updates--project",
+        "points": 0.92,
+        "status": "WARN",
+        "tier": "project",
+        "unit": ""
+      },
+      {
+        "check": "file-soundness",
+        "ecosystem": "",
+        "hint": "run ClamAV (clamscan -r .) over the repository, or a tool that decodes each kind of file (magick identify -regard-warnings, pngcheck, qpdf --check, fontbakery, ffprobe -v error, gltf_validator)",
+        "id": "step-file-soundness--project",
+        "message": "no tool checks the image files (lib/sinatra/images/404.png, lib/sinatra/images/500.png, test/public/favicon.ico)",
+        "place": "check-file-soundness--project",
+        "points": 0.92,
+        "status": "WARN",
+        "tier": "project",
+        "unit": ""
+      },
+      {
+        "check": "secret-scanning",
+        "ecosystem": "",
+        "hint": "consider running gitleaks, TruffleHog (trufflesecurity/trufflehog) or detect-secrets in CI or as a pre-commit hook; GitHub's secret scanning and push protection are repository settings, which cannot be seen from here",
+        "id": "step-secret-scanning--project",
+        "message": "no secret scanning found in CI configuration",
+        "place": "check-secret-scanning--project",
+        "points": 0.92,
+        "status": "WARN",
+        "tier": "project",
+        "unit": ""
+      },
+      {
+        "check": "code-formatting",
+        "ecosystem": "Ruby",
+        "hint": "consider a CI job that runs rubocop (or standardrb or stree check)",
+        "id": "step-code-formatting--ruby--rack-protection",
+        "message": ".rubocop.yml is defined but CI does not run RuboCop, Standard or syntax_tree",
+        "place": "check-code-formatting--ruby--rack-protection",
+        "points": 0.46,
+        "status": "WARN",
+        "tier": "core",
+        "unit": "rack-protection"
+      },
+      {
+        "check": "code-formatting",
+        "ecosystem": "Ruby",
+        "hint": "consider a CI job that runs rubocop (or standardrb or stree check)",
+        "id": "step-code-formatting--ruby--sinatra-contrib",
+        "message": ".rubocop.yml is defined but CI does not run RuboCop, Standard or syntax_tree",
+        "place": "check-code-formatting--ruby--sinatra-contrib",
+        "points": 0.46,
+        "status": "WARN",
+        "tier": "core",
+        "unit": "sinatra-contrib"
+      },
+      {
+        "check": "code-formatting",
+        "ecosystem": "Ruby",
+        "hint": "consider a CI job that runs rubocop (or standardrb or stree check)",
+        "id": "step-code-formatting--ruby--root",
+        "message": ".rubocop.yml is defined but CI does not run RuboCop, Standard or syntax_tree",
+        "place": "check-code-formatting--ruby--root",
+        "points": 0.41,
+        "status": "WARN",
+        "tier": "core",
+        "unit": "."
+      }
+    ],
+    "percent": 48.83,
+    "slots": 54.48,
+    "summary": "48% · 32 of 42 gates in place",
+    "units": {
+      "": [
+        6.5,
+        9.5
+      ],
+      ".": [
+        7.1,
+        15.98
+      ],
+      "rack-protection": [
+        6.5,
+        14.5
+      ],
+      "sinatra-contrib": [
+        6.5,
+        14.5
+      ]
+    },
+    "version": "13"
+  },
+  "seed": true,
+  "unknowns": 0,
+  "validator": "82d81c700b6b9fed173ae9b7cb7fab5108ab2d72"
+}
