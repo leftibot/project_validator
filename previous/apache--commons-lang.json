@@ -1,0 +1,831 @@
+{
+  "checks": [
+    {
+      "check": "action-pinning",
+      "message": "all 14 actions are pinned to a commit",
+      "status": "PASS"
+    },
+    {
+      "check": "ci-build-types",
+      "message": "not applicable to Java",
+      "status": "SKIP"
+    },
+    {
+      "check": "ci-current",
+      "message": "no CI configuration is known to be defunct",
+      "status": "PASS"
+    },
+    {
+      "check": "ci-lint",
+      "message": "CI does not lint its GitHub Actions configuration",
+      "status": "WARN"
+    },
+    {
+      "check": "ci-present",
+      "message": "CI configuration found for GitHub Actions",
+      "status": "PASS"
+    },
+    {
+      "check": "code-formatting",
+      "message": "CI never runs Spotless, fmt-maven-plugin or google-java-format; its formatting is not enforced",
+      "status": "FAIL"
+    },
+    {
+      "check": "committed-artifacts",
+      "message": "no build outputs are committed",
+      "status": "PASS"
+    },
+    {
+      "check": "compile-commands",
+      "message": "not applicable to Java",
+      "status": "SKIP"
+    },
+    {
+      "check": "compiler-extensions",
+      "message": "not applicable to Java",
+      "status": "SKIP"
+    },
+    {
+      "check": "compiler-warnings",
+      "message": "no JVM compiler warnings found; enable at least -Xlint:all",
+      "status": "FAIL"
+    },
+    {
+      "check": "copy-paste-detection",
+      "message": "no copy-paste detection found in CI configuration",
+      "status": "WARN"
+    },
+    {
+      "check": "coverage",
+      "message": "no branch coverage measurement found in what CI runs",
+      "status": "FAIL"
+    },
+    {
+      "check": "data-wellformed",
+      "message": "Data: JSON: 1 JSON file of test data, not judged; XML: 31 XML files parse; YAML: 6 YAML files parse; File formats: 3 PNG files parse",
+      "status": "PASS"
+    },
+    {
+      "check": "dependency-audit",
+      "message": "CI audits the dependencies with dependency review",
+      "status": "PASS"
+    },
+    {
+      "check": "dependency-management",
+      "message": "dependencies are declared in pom.xml (Maven) but not locked",
+      "status": "WARN"
+    },
+    {
+      "check": "dependency-updates",
+      "message": "automated dependency updates are configured with Dependabot",
+      "status": "PASS"
+    },
+    {
+      "check": "file-soundness",
+      "message": "no tool checks the image files (src/main/java/org/apache/commons/lang3/doc-files/logo.png, src/media/logo.png, src/site/resources/images/logo.png)",
+      "status": "WARN"
+    },
+    {
+      "check": "function-limits",
+      "message": "CI runs Checkstyle, but its MethodLength rule is off or has no limit; set the MethodLength module in the Checkstyle configuration",
+      "status": "FAIL"
+    },
+    {
+      "check": "fuzz-testing",
+      "message": "no fuzz targets found (Jazzer fuzz tests (@FuzzTest or fuzzerTestOneInput))",
+      "status": "FAIL"
+    },
+    {
+      "check": "hardening",
+      "message": "not applicable to Java",
+      "status": "SKIP"
+    },
+    {
+      "check": "large-files",
+      "message": "no committed file is larger than 5 MiB",
+      "status": "PASS"
+    },
+    {
+      "check": "license",
+      "message": "the project is licensed under Apache-2.0",
+      "status": "PASS"
+    },
+    {
+      "check": "link-check",
+      "message": "not applicable to Java",
+      "status": "SKIP"
+    },
+    {
+      "check": "migration-safety",
+      "message": "not applicable to Java",
+      "status": "SKIP"
+    },
+    {
+      "check": "mutation-testing",
+      "message": "no mutation testing runs",
+      "status": "WARN"
+    },
+    {
+      "check": "out-of-source-build",
+      "message": "not applicable to Java",
+      "status": "SKIP"
+    },
+    {
+      "check": "platform-matrix",
+      "message": "CI covers 3 OS(es) (linux, macos, windows), 8 JDK version(s) (11, 17, 21, 25, 27, 28, 28-ea, 8), 20 combination(s)",
+      "status": "PASS"
+    },
+    {
+      "check": "repository-hygiene",
+      "message": "no conflict markers, control characters, unportable paths or broken links",
+      "status": "PASS"
+    },
+    {
+      "check": "sanitizers",
+      "message": "not applicable to Java",
+      "status": "SKIP"
+    },
+    {
+      "check": "schema-compatibility",
+      "message": "not applicable to Java",
+      "status": "SKIP"
+    },
+    {
+      "check": "schema-declared",
+      "message": "not applicable to Java",
+      "status": "SKIP"
+    },
+    {
+      "check": "schema-examples",
+      "message": "not applicable to Java",
+      "status": "SKIP"
+    },
+    {
+      "check": "schema-validation",
+      "message": "not applicable to Java",
+      "status": "SKIP"
+    },
+    {
+      "check": "secret-scanning",
+      "message": "no secret scanning found in CI configuration",
+      "status": "WARN"
+    },
+    {
+      "check": "security-policy",
+      "message": "SECURITY.md says how to report a vulnerability",
+      "status": "PASS"
+    },
+    {
+      "check": "security-scanning",
+      "message": "CI scans the code for security problems with CodeQL",
+      "status": "PASS"
+    },
+    {
+      "check": "static-analysis",
+      "message": "SpotBugs (pom.xml), PMD (pom.xml) and Checkstyle (src/site/resources/checkstyle/checkstyle.xml) run",
+      "status": "PASS"
+    },
+    {
+      "check": "status-badges",
+      "message": "README.md shows CI (GitHub Actions) and quality (OpenSSF Scorecard) badges",
+      "status": "PASS"
+    },
+    {
+      "check": "tests-run",
+      "message": "@Test methods, JUnit 3 TestCase classes, Kotest specs or Spock specifications under src/test (or another test source set): 326 file(s), run by mvn test or gradle test",
+      "status": "PASS"
+    },
+    {
+      "check": "top-level-guard",
+      "message": "not applicable to Java",
+      "status": "SKIP"
+    },
+    {
+      "check": "type-checking",
+      "message": "not applicable to Java",
+      "status": "SKIP"
+    },
+    {
+      "check": "vcs-ignore",
+      "message": ".gitignore ignores target",
+      "status": "PASS"
+    },
+    {
+      "check": "warnings-as-errors",
+      "message": "warnings are not treated as errors in the Maven or Gradle build, or CI configuration",
+      "status": "FAIL"
+    }
+  ],
+  "commit": "30975d5750c33b38b6bf19d7c2d129360416fff5",
+  "evaluated": "2026-12-09T16:53:12Z",
+  "kind": "library",
+  "language": "JVM",
+  "lines": 107251,
+  "name": "apache/commons-lang",
+  "score": {
+    "base": 58.95,
+    "breakdown": {
+      "": [
+        7.5,
+        9.5
+      ],
+      "JVM": [
+        9.08,
+        18.62
+      ]
+    },
+    "cells": [
+      {
+        "check": "action-pinning",
+        "ecosystem": "",
+        "extra": 0,
+        "filled": 1.0,
+        "place": "check-action-pinning--project",
+        "status": "PASS",
+        "strength": 1,
+        "tier": "project",
+        "tools": [],
+        "unit": "",
+        "weight": 1.0
+      },
+      {
+        "check": "ci-lint",
+        "ecosystem": "",
+        "extra": 0,
+        "filled": 0.5,
+        "place": "check-ci-lint--project",
+        "status": "WARN",
+        "strength": 1,
+        "tier": "project",
+        "tools": [],
+        "unit": "",
+        "weight": 1.0
+      },
+      {
+        "check": "ci-present",
+        "ecosystem": "",
+        "extra": 0,
+        "filled": 2.0,
+        "place": "check-ci-present--project",
+        "status": "PASS",
+        "strength": 1,
+        "tier": "project",
+        "tools": [],
+        "unit": "",
+        "weight": 2.0
+      },
+      {
+        "check": "code-formatting",
+        "ecosystem": "JVM",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-code-formatting--jvm--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.46541025151446774
+      },
+      {
+        "check": "compiler-warnings",
+        "ecosystem": "JVM",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-compiler-warnings--jvm--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 1.861641006057871
+      },
+      {
+        "check": "copy-paste-detection",
+        "ecosystem": "",
+        "extra": 0,
+        "filled": 0.5,
+        "place": "check-copy-paste-detection--project",
+        "status": "WARN",
+        "strength": 1,
+        "tier": "project",
+        "tools": [],
+        "unit": "",
+        "weight": 1.0
+      },
+      {
+        "check": "coverage",
+        "ecosystem": "JVM",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-coverage--jvm--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 1.861641006057871
+      },
+      {
+        "check": "dependency-audit",
+        "ecosystem": "JVM",
+        "extra": 0,
+        "filled": 1.3962307545434032,
+        "place": "check-dependency-audit--jvm--root",
+        "status": "PASS",
+        "strength": 1,
+        "tier": "core",
+        "tools": [
+          "dependency review"
+        ],
+        "unit": ".",
+        "weight": 1.3962307545434032
+      },
+      {
+        "check": "dependency-management",
+        "ecosystem": "JVM",
+        "extra": 0,
+        "filled": 0.46541025151446774,
+        "place": "check-dependency-management--jvm--root",
+        "status": "WARN",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.9308205030289355
+      },
+      {
+        "check": "dependency-updates",
+        "ecosystem": "",
+        "extra": 0,
+        "filled": 1.0,
+        "place": "check-dependency-updates--project",
+        "status": "PASS",
+        "strength": 1,
+        "tier": "project",
+        "tools": [],
+        "unit": "",
+        "weight": 1.0
+      },
+      {
+        "check": "file-soundness",
+        "ecosystem": "",
+        "extra": 0,
+        "filled": 0.5,
+        "place": "check-file-soundness--project",
+        "status": "WARN",
+        "strength": 1,
+        "tier": "project",
+        "tools": [],
+        "unit": "",
+        "weight": 1.0
+      },
+      {
+        "check": "function-limits",
+        "ecosystem": "JVM",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-function-limits--jvm--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [
+          "Checkstyle's MethodLength"
+        ],
+        "unit": ".",
+        "weight": 0.9308205030289355
+      },
+      {
+        "check": "fuzz-testing",
+        "ecosystem": "JVM",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-fuzz-testing--jvm--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 1.3962307545434032
+      },
+      {
+        "check": "license",
+        "ecosystem": "",
+        "extra": 0,
+        "filled": 0.5,
+        "place": "check-license--project",
+        "status": "PASS",
+        "strength": 1,
+        "tier": "project",
+        "tools": [],
+        "unit": "",
+        "weight": 0.5
+      },
+      {
+        "check": "mutation-testing",
+        "ecosystem": "JVM",
+        "extra": 0,
+        "filled": 0.6981153772717016,
+        "place": "check-mutation-testing--jvm--root",
+        "status": "WARN",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 1.3962307545434032
+      },
+      {
+        "check": "platform-matrix",
+        "ecosystem": "JVM",
+        "extra": 0,
+        "filled": 0.9308205030289355,
+        "place": "check-platform-matrix--jvm--root",
+        "status": "PASS",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.9308205030289355
+      },
+      {
+        "check": "secret-scanning",
+        "ecosystem": "",
+        "extra": 0,
+        "filled": 0.5,
+        "place": "check-secret-scanning--project",
+        "status": "WARN",
+        "strength": 1,
+        "tier": "project",
+        "tools": [],
+        "unit": "",
+        "weight": 1.0
+      },
+      {
+        "check": "security-policy",
+        "ecosystem": "",
+        "extra": 0,
+        "filled": 1.0,
+        "place": "check-security-policy--project",
+        "status": "PASS",
+        "strength": 1,
+        "tier": "project",
+        "tools": [],
+        "unit": "",
+        "weight": 1.0
+      },
+      {
+        "check": "security-scanning",
+        "ecosystem": "JVM",
+        "extra": 0,
+        "filled": 1.3962307545434032,
+        "place": "check-security-scanning--jvm--root",
+        "status": "PASS",
+        "strength": 1,
+        "tier": "core",
+        "tools": [
+          "CodeQL"
+        ],
+        "unit": ".",
+        "weight": 1.3962307545434032
+      },
+      {
+        "check": "static-analysis",
+        "ecosystem": "JVM",
+        "extra": 0.65,
+        "filled": 1.861641006057871,
+        "place": "check-static-analysis--jvm--root",
+        "status": "PASS",
+        "strength": 1,
+        "tier": "core",
+        "tools": [
+          "SpotBugs",
+          "PMD",
+          "Checkstyle"
+        ],
+        "unit": ".",
+        "weight": 1.861641006057871
+      },
+      {
+        "check": "tests-run",
+        "ecosystem": "JVM",
+        "extra": 0,
+        "filled": 1.861641006057871,
+        "place": "check-tests-run--jvm--root",
+        "status": "PASS",
+        "strength": 1,
+        "tier": "core",
+        "tools": [
+          "mvn test or gradle test"
+        ],
+        "unit": ".",
+        "weight": 1.861641006057871
+      },
+      {
+        "check": "vcs-ignore",
+        "ecosystem": "JVM",
+        "extra": 0,
+        "filled": 0.46541025151446774,
+        "place": "check-vcs-ignore--jvm--root",
+        "status": "PASS",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.46541025151446774
+      },
+      {
+        "check": "warnings-as-errors",
+        "ecosystem": "JVM",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-warnings-as-errors--jvm--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 1.861641006057871
+      }
+    ],
+    "extra": 0.0,
+    "filled": 16.58,
+    "held": 2.32,
+    "losses": [
+      {
+        "cause": "failing",
+        "correct": "put the gate in place in CI (each is a next step)",
+        "points": 29.8,
+        "slots": [
+          {
+            "check": "compiler-warnings",
+            "detail": "",
+            "ecosystem": "JVM",
+            "place": "check-compiler-warnings--jvm--root",
+            "points": 6.62,
+            "unit": "."
+          },
+          {
+            "check": "coverage",
+            "detail": "",
+            "ecosystem": "JVM",
+            "place": "check-coverage--jvm--root",
+            "points": 6.62,
+            "unit": "."
+          },
+          {
+            "check": "warnings-as-errors",
+            "detail": "",
+            "ecosystem": "JVM",
+            "place": "check-warnings-as-errors--jvm--root",
+            "points": 6.62,
+            "unit": "."
+          },
+          {
+            "check": "fuzz-testing",
+            "detail": "",
+            "ecosystem": "JVM",
+            "place": "check-fuzz-testing--jvm--root",
+            "points": 4.97,
+            "unit": "."
+          },
+          {
+            "check": "function-limits",
+            "detail": "",
+            "ecosystem": "JVM",
+            "place": "check-function-limits--jvm--root",
+            "points": 3.31,
+            "unit": "."
+          },
+          {
+            "check": "code-formatting",
+            "detail": "",
+            "ecosystem": "JVM",
+            "place": "check-code-formatting--jvm--root",
+            "points": 1.66,
+            "unit": "."
+          }
+        ],
+        "title": "Gates that fail"
+      },
+      {
+        "cause": "warning",
+        "correct": "let the step fail CI: no `|| true`, `continue-on-error` or pipe without pipefail, and warnings as errors",
+        "points": 11.25,
+        "slots": [
+          {
+            "check": "mutation-testing",
+            "detail": "",
+            "ecosystem": "JVM",
+            "place": "check-mutation-testing--jvm--root",
+            "points": 2.48,
+            "unit": "."
+          },
+          {
+            "check": "ci-lint",
+            "detail": "",
+            "ecosystem": "",
+            "place": "check-ci-lint--project",
+            "points": 1.78,
+            "unit": ""
+          },
+          {
+            "check": "copy-paste-detection",
+            "detail": "",
+            "ecosystem": "",
+            "place": "check-copy-paste-detection--project",
+            "points": 1.78,
+            "unit": ""
+          },
+          {
+            "check": "file-soundness",
+            "detail": "",
+            "ecosystem": "",
+            "place": "check-file-soundness--project",
+            "points": 1.78,
+            "unit": ""
+          },
+          {
+            "check": "secret-scanning",
+            "detail": "",
+            "ecosystem": "",
+            "place": "check-secret-scanning--project",
+            "points": 1.78,
+            "unit": ""
+          },
+          {
+            "check": "dependency-management",
+            "detail": "",
+            "ecosystem": "JVM",
+            "place": "check-dependency-management--jvm--root",
+            "points": 1.66,
+            "unit": "."
+          }
+        ],
+        "title": "Gates in place but not enforced"
+      }
+    ],
+    "next_steps": [
+      {
+        "check": "compiler-warnings",
+        "ecosystem": "JVM",
+        "hint": "add -Xlint:all to javac's compilerArgs",
+        "id": "step-compiler-warnings--jvm--root",
+        "message": "no JVM compiler warnings found; enable at least -Xlint:all",
+        "place": "check-compiler-warnings--jvm--root",
+        "points": 6.62,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": "."
+      },
+      {
+        "check": "coverage",
+        "ecosystem": "JVM",
+        "hint": "consider measuring branch coverage in CI: jacoco:report or jacocoTestReport, koverXmlReport",
+        "id": "step-coverage--jvm--root",
+        "message": "no branch coverage measurement found in what CI runs",
+        "place": "check-coverage--jvm--root",
+        "points": 6.62,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": "."
+      },
+      {
+        "check": "warnings-as-errors",
+        "ecosystem": "JVM",
+        "hint": "set maven-compiler-plugin's <failOnWarning>true</failOnWarning>, or add -Werror to javac's compilerArgs (Kotlin: allWarningsAsErrors = true)",
+        "id": "step-warnings-as-errors--jvm--root",
+        "message": "warnings are not treated as errors in the Maven or Gradle build, or CI configuration",
+        "place": "check-warnings-as-errors--jvm--root",
+        "points": 6.62,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": "."
+      },
+      {
+        "check": "fuzz-testing",
+        "ecosystem": "JVM",
+        "hint": "consider adding mvn test or gradle test with JAZZER_FUZZ=1 (or the jazzer CLI)",
+        "id": "step-fuzz-testing--jvm--root",
+        "message": "no fuzz targets found (Jazzer fuzz tests (@FuzzTest or fuzzerTestOneInput))",
+        "place": "check-fuzz-testing--jvm--root",
+        "points": 4.97,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": "."
+      },
+      {
+        "check": "function-limits",
+        "ecosystem": "JVM",
+        "hint": "set the MethodLength module in the Checkstyle configuration",
+        "id": "step-function-limits--jvm--root",
+        "message": "CI runs Checkstyle, but its MethodLength rule is off or has no limit; set the MethodLength module in the Checkstyle configuration",
+        "place": "check-function-limits--jvm--root",
+        "points": 3.31,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": "."
+      },
+      {
+        "check": "mutation-testing",
+        "ecosystem": "JVM",
+        "hint": "consider running pitest:mutationCoverage or the pitest Gradle task in CI",
+        "id": "step-mutation-testing--jvm--root",
+        "message": "no mutation testing runs",
+        "place": "check-mutation-testing--jvm--root",
+        "points": 2.48,
+        "status": "WARN",
+        "tier": "core",
+        "unit": "."
+      },
+      {
+        "check": "ci-lint",
+        "ecosystem": "",
+        "hint": "GitHub Actions: run actionlint (rhysd/actionlint) or zizmor (zizmorcore/zizmor-action) in CI",
+        "id": "step-ci-lint--project",
+        "message": "CI does not lint its GitHub Actions configuration",
+        "place": "check-ci-lint--project",
+        "points": 1.78,
+        "status": "WARN",
+        "tier": "project",
+        "unit": ""
+      },
+      {
+        "check": "copy-paste-detection",
+        "ecosystem": "",
+        "hint": "consider adding jscpd (npx jscpd .), which reads most languages, or PMD CPD, Duplo or Simian",
+        "id": "step-copy-paste-detection--project",
+        "message": "no copy-paste detection found in CI configuration",
+        "place": "check-copy-paste-detection--project",
+        "points": 1.78,
+        "status": "WARN",
+        "tier": "project",
+        "unit": ""
+      },
+      {
+        "check": "file-soundness",
+        "ecosystem": "",
+        "hint": "run ClamAV (clamscan -r .) over the repository, or a tool that decodes each kind of file (magick identify -regard-warnings, pngcheck, qpdf --check, fontbakery, ffprobe -v error, gltf_validator)",
+        "id": "step-file-soundness--project",
+        "message": "no tool checks the image files (src/main/java/org/apache/commons/lang3/doc-files/logo.png, src/media/logo.png, src/site/resources/images/logo.png)",
+        "place": "check-file-soundness--project",
+        "points": 1.78,
+        "status": "WARN",
+        "tier": "project",
+        "unit": ""
+      },
+      {
+        "check": "secret-scanning",
+        "ecosystem": "",
+        "hint": "consider running gitleaks, TruffleHog (trufflesecurity/trufflehog) or detect-secrets in CI or as a pre-commit hook; GitHub's secret scanning and push protection are repository settings, which cannot be seen from here",
+        "id": "step-secret-scanning--project",
+        "message": "no secret scanning found in CI configuration",
+        "place": "check-secret-scanning--project",
+        "points": 1.78,
+        "status": "WARN",
+        "tier": "project",
+        "unit": ""
+      },
+      {
+        "check": "code-formatting",
+        "ecosystem": "JVM",
+        "hint": "consider a CI job that runs mvn spotless:check or gradle spotlessCheck (or mvn fmt:check or google-java-format --set-exit-if-changed)",
+        "id": "step-code-formatting--jvm--root",
+        "message": "CI never runs Spotless, fmt-maven-plugin or google-java-format; its formatting is not enforced",
+        "place": "check-code-formatting--jvm--root",
+        "points": 1.66,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": "."
+      },
+      {
+        "check": "dependency-management",
+        "ecosystem": "JVM",
+        "hint": "verify them: run Maven with --strict-checksums (in .mvn/maven.config)",
+        "id": "step-dependency-management--jvm--root",
+        "message": "dependencies are declared in pom.xml (Maven) but not locked",
+        "place": "check-dependency-management--jvm--root",
+        "points": 1.66,
+        "status": "WARN",
+        "tier": "core",
+        "unit": "."
+      }
+    ],
+    "percent": 58.95,
+    "slots": 28.12,
+    "summary": "58% · 17 of 23 gates in place (+2 extra credit held until every gate is in place)",
+    "units": {
+      "": [
+        7.5,
+        9.5
+      ],
+      ".": [
+        9.08,
+        18.62
+      ]
+    },
+    "version": "13"
+  },
+  "seed": true,
+  "unknowns": 0,
+  "validator": "82d81c700b6b9fed173ae9b7cb7fab5108ab2d72"
+}

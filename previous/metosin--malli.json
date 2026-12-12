@@ -1,0 +1,1294 @@
+{
+  "checks": [
+    {
+      "check": "action-pinning",
+      "message": "8 of 8 actions are pinned to a tag rather than a commit",
+      "status": "WARN"
+    },
+    {
+      "check": "ci-build-types",
+      "message": "not applicable to Clojure, JavaScript, Shell",
+      "status": "SKIP"
+    },
+    {
+      "check": "ci-current",
+      "message": "no CI configuration is known to be defunct",
+      "status": "PASS"
+    },
+    {
+      "check": "ci-lint",
+      "message": "CI does not lint its GitHub Actions configuration",
+      "status": "WARN"
+    },
+    {
+      "check": "ci-present",
+      "message": "CI configuration found for GitHub Actions",
+      "status": "PASS"
+    },
+    {
+      "check": "code-formatting",
+      "message": "Clojure: CI never runs cljfmt, cljstyle or zprint; its formatting is not enforced; JavaScript (tests only): CI never runs prettier, deno fmt, oxfmt, dprint, standard or biome; its formatting is not enforced; Shell: CI never runs shfmt; its formatting is not enforced",
+      "status": "FAIL"
+    },
+    {
+      "check": "committed-artifacts",
+      "message": "no build outputs are committed",
+      "status": "PASS"
+    },
+    {
+      "check": "compile-commands",
+      "message": "not applicable to Clojure, JavaScript, Shell",
+      "status": "SKIP"
+    },
+    {
+      "check": "compiler-extensions",
+      "message": "not applicable to Clojure, JavaScript, Shell",
+      "status": "SKIP"
+    },
+    {
+      "check": "compiler-warnings",
+      "message": "Clojure: strict Clojure lints are enabled: clj-kondo, *warn-on-reflection*; JavaScript (tests only): no JavaScript linters found; enable at least eslint; Shell: no shell lints found; enable at least shellcheck",
+      "status": "FAIL"
+    },
+    {
+      "check": "copy-paste-detection",
+      "message": "no copy-paste detection found in CI configuration",
+      "status": "WARN"
+    },
+    {
+      "check": "coverage",
+      "message": "Clojure: no statement coverage measurement found in what CI runs; JavaScript (tests only): no branch coverage measurement found in what CI runs; Shell: no line coverage measurement found in what CI runs",
+      "status": "FAIL"
+    },
+    {
+      "check": "data-wellformed",
+      "message": "Data: JSON: 2 JSON files parse; XML: 1 XML file parses; YAML: 2 YAML files parse; File formats (documentation only): 15 PNG files parse",
+      "status": "PASS"
+    },
+    {
+      "check": "dependency-audit",
+      "message": "Clojure: no dependency vulnerability audit found in CI configuration; JavaScript (tests only): no dependency vulnerability audit found in CI configuration",
+      "status": "WARN"
+    },
+    {
+      "check": "dependency-management",
+      "message": "JavaScript (tests only): dependencies are declared in package.json (npm packages) and locked in package-lock.json",
+      "status": "PASS"
+    },
+    {
+      "check": "dependency-updates",
+      "message": "no automated dependency updates configured",
+      "status": "WARN"
+    },
+    {
+      "check": "file-soundness",
+      "message": "no tool checks the image files (docs/img/bats-in-the-attic.png, docs/img/clj-kondo-instrumentation.png, docs/img/clj-kondo.png and 12 more)",
+      "status": "WARN"
+    },
+    {
+      "check": "function-limits",
+      "message": "JavaScript (tests only): function length is never limited",
+      "status": "WARN"
+    },
+    {
+      "check": "fuzz-testing",
+      "message": "JavaScript (tests only): no fuzz targets found (Jazzer.js fuzz targets (an exported fuzz function or .fuzz()))",
+      "status": "WARN"
+    },
+    {
+      "check": "hardening",
+      "message": "not applicable to Clojure, JavaScript, Shell",
+      "status": "SKIP"
+    },
+    {
+      "check": "large-files",
+      "message": "no committed file is larger than 5 MiB",
+      "status": "PASS"
+    },
+    {
+      "check": "license",
+      "message": "the project is licensed under EPL-2.0",
+      "status": "PASS"
+    },
+    {
+      "check": "link-check",
+      "message": "no link check found in CI configuration",
+      "status": "WARN"
+    },
+    {
+      "check": "migration-safety",
+      "message": "not applicable to Clojure, JavaScript, Shell",
+      "status": "SKIP"
+    },
+    {
+      "check": "mutation-testing",
+      "message": "JavaScript (tests only): no mutation testing runs",
+      "status": "WARN"
+    },
+    {
+      "check": "out-of-source-build",
+      "message": "not applicable to Clojure, JavaScript, Shell",
+      "status": "SKIP"
+    },
+    {
+      "check": "platform-matrix",
+      "message": "Clojure: CI covers 1 OS(es) (linux), 6 JDK version(s) (11, 17, 21, 25, 26, 8), 6 combination(s); expected at least 2 operating systems (found 1); JavaScript (tests only): CI covers 1 OS(es) (linux), 1 runtime version(s) (26), 1 combination(s); expected at least 2 operating systems (found 1), at least 2 runtime versions (found 1), at least 3 OS/runtime version combinations (found 1)",
+      "status": "FAIL"
+    },
+    {
+      "check": "repository-hygiene",
+      "message": "no conflict markers, control characters, unportable paths or broken links",
+      "status": "PASS"
+    },
+    {
+      "check": "sanitizers",
+      "message": "not applicable to Clojure, JavaScript, Shell",
+      "status": "SKIP"
+    },
+    {
+      "check": "schema-compatibility",
+      "message": "not applicable to Clojure, JavaScript, Shell",
+      "status": "SKIP"
+    },
+    {
+      "check": "schema-declared",
+      "message": "not applicable to Clojure, JavaScript, Shell",
+      "status": "SKIP"
+    },
+    {
+      "check": "schema-examples",
+      "message": "not applicable to Clojure, JavaScript, Shell",
+      "status": "SKIP"
+    },
+    {
+      "check": "schema-validation",
+      "message": "not applicable to Clojure, JavaScript, Shell",
+      "status": "SKIP"
+    },
+    {
+      "check": "secret-scanning",
+      "message": "no secret scanning found in CI configuration",
+      "status": "WARN"
+    },
+    {
+      "check": "security-policy",
+      "message": "no security policy",
+      "status": "WARN"
+    },
+    {
+      "check": "security-scanning",
+      "message": "Clojure: no code security scanning found in CI configuration; JavaScript (tests only): no code security scanning found in CI configuration",
+      "status": "WARN"
+    },
+    {
+      "check": "static-analysis",
+      "message": "Clojure: clj-kondo (.clj-kondo/config.edn) runs; Documentation site: no static analyzer runs; JavaScript (tests only): no static analyzer runs; Shell: no static analyzer runs",
+      "status": "FAIL"
+    },
+    {
+      "check": "status-badges",
+      "message": "README.md shows a CI badge (GitHub Actions) but no quality badge",
+      "status": "WARN"
+    },
+    {
+      "check": "tests-run",
+      "message": "Clojure: deftest (clojure.test) or describe (speclj) under test/: 34 file(s), run by clojure.test; JavaScript (tests only): *.test.*, *.spec.*, __tests__/ or test/ files: 1 file(s), but no CI configuration runs jest, vitest, mocha, node --test, deno test, bun test or playwright (or npm test); Shell: no tests found (bats tests (*.bats), zunit tests (*.zunit), urchin tests (shell scripts without a suffix under test/), shellspec specs (spec/*_spec.sh) or shunit2 tests (*_test.sh))",
+      "status": "FAIL"
+    },
+    {
+      "check": "top-level-guard",
+      "message": "not applicable to Clojure, JavaScript, Shell",
+      "status": "SKIP"
+    },
+    {
+      "check": "type-checking",
+      "message": "not applicable to Clojure, JavaScript, Shell",
+      "status": "SKIP"
+    },
+    {
+      "check": "vcs-ignore",
+      "message": "Clojure: .gitignore ignores .cpcache; .gitignore ignores /target; .gitignore ignores .shadow-cljs; .gitignore ignores .nrepl-port; JavaScript: .gitignore ignores node_modules",
+      "status": "PASS"
+    },
+    {
+      "check": "warnings-as-errors",
+      "message": "Clojure: warnings are not treated as errors in CI configuration; JavaScript (tests only): warnings are not treated as errors in CI configuration or the package scripts it runs; Shell: warnings are not treated as errors in CI configuration",
+      "status": "FAIL"
+    }
+  ],
+  "commit": "ec2717d676e08a809ae1d102d66bfe2e06a56bb5",
+  "evaluated": "2026-12-06T12:12:23Z",
+  "kind": "library",
+  "language": "Clojure",
+  "lines": 10451,
+  "name": "metosin/malli",
+  "score": {
+    "base": 39.49,
+    "breakdown": {
+      "": [
+        6,
+        9.5
+      ],
+      "Clojure": [
+        7.36,
+        14.24
+      ],
+      "Documentation site": [
+        0.15,
+        0.3
+      ],
+      "JavaScript": [
+        0.53,
+        1
+      ],
+      "Shell": [
+        0,
+        10.5
+      ]
+    },
+    "cells": [
+      {
+        "check": "action-pinning",
+        "ecosystem": "",
+        "extra": 0,
+        "filled": 0.5,
+        "place": "check-action-pinning--project",
+        "status": "WARN",
+        "strength": 1,
+        "tier": "project",
+        "tools": [],
+        "unit": "",
+        "weight": 1.0
+      },
+      {
+        "check": "ci-lint",
+        "ecosystem": "",
+        "extra": 0,
+        "filled": 0.5,
+        "place": "check-ci-lint--project",
+        "status": "WARN",
+        "strength": 1,
+        "tier": "project",
+        "tools": [],
+        "unit": "",
+        "weight": 1.0
+      },
+      {
+        "check": "ci-present",
+        "ecosystem": "",
+        "extra": 0,
+        "filled": 2.0,
+        "place": "check-ci-present--project",
+        "status": "PASS",
+        "strength": 1,
+        "tier": "project",
+        "tools": [],
+        "unit": "",
+        "weight": 2.0
+      },
+      {
+        "check": "code-formatting",
+        "ecosystem": "Clojure",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-code-formatting--clojure--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.4745277878677806
+      },
+      {
+        "check": "code-formatting",
+        "ecosystem": "JavaScript",
+        "extra": 0,
+        "filled": 0.025,
+        "place": "check-code-formatting--javascript--root",
+        "status": "WARN",
+        "strength": 1,
+        "tier": "auxiliary",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.05
+      },
+      {
+        "check": "code-formatting",
+        "ecosystem": "Shell",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-code-formatting--shell--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.5
+      },
+      {
+        "check": "compiler-warnings",
+        "ecosystem": "Clojure",
+        "extra": 0,
+        "filled": 1.8981111514711224,
+        "place": "check-compiler-warnings--clojure--root",
+        "status": "PASS",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 1.8981111514711224
+      },
+      {
+        "check": "compiler-warnings",
+        "ecosystem": "JavaScript",
+        "extra": 0,
+        "filled": 0.1,
+        "place": "check-compiler-warnings--javascript--root",
+        "status": "WARN",
+        "strength": 1,
+        "tier": "auxiliary",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.2
+      },
+      {
+        "check": "compiler-warnings",
+        "ecosystem": "Shell",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-compiler-warnings--shell--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 2.0
+      },
+      {
+        "check": "copy-paste-detection",
+        "ecosystem": "",
+        "extra": 0,
+        "filled": 0.5,
+        "place": "check-copy-paste-detection--project",
+        "status": "WARN",
+        "strength": 1,
+        "tier": "project",
+        "tools": [],
+        "unit": "",
+        "weight": 1.0
+      },
+      {
+        "check": "coverage",
+        "ecosystem": "Clojure",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-coverage--clojure--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 1.8981111514711224
+      },
+      {
+        "check": "coverage",
+        "ecosystem": "Shell",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-coverage--shell--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 2.0
+      },
+      {
+        "check": "dependency-audit",
+        "ecosystem": "Clojure",
+        "extra": 0,
+        "filled": 0.711791681801671,
+        "place": "check-dependency-audit--clojure--root",
+        "status": "WARN",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 1.423583363603342
+      },
+      {
+        "check": "dependency-updates",
+        "ecosystem": "",
+        "extra": 0,
+        "filled": 0.5,
+        "place": "check-dependency-updates--project",
+        "status": "WARN",
+        "strength": 1,
+        "tier": "project",
+        "tools": [],
+        "unit": "",
+        "weight": 1.0
+      },
+      {
+        "check": "file-soundness",
+        "ecosystem": "",
+        "extra": 0,
+        "filled": 0.5,
+        "place": "check-file-soundness--project",
+        "status": "WARN",
+        "strength": 1,
+        "tier": "project",
+        "tools": [],
+        "unit": "",
+        "weight": 1.0
+      },
+      {
+        "check": "function-limits",
+        "ecosystem": "JavaScript",
+        "extra": 0,
+        "filled": 0.05,
+        "place": "check-function-limits--javascript--root",
+        "status": "WARN",
+        "strength": 1,
+        "tier": "auxiliary",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.1
+      },
+      {
+        "check": "license",
+        "ecosystem": "",
+        "extra": 0,
+        "filled": 0.5,
+        "place": "check-license--project",
+        "status": "PASS",
+        "strength": 1,
+        "tier": "project",
+        "tools": [],
+        "unit": "",
+        "weight": 0.5
+      },
+      {
+        "check": "link-check",
+        "ecosystem": "Documentation site",
+        "extra": 0,
+        "filled": 0.05,
+        "place": "check-link-check--documentation-site--root",
+        "status": "WARN",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.1
+      },
+      {
+        "check": "platform-matrix",
+        "ecosystem": "Clojure",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-platform-matrix--clojure--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.9490555757355612
+      },
+      {
+        "check": "secret-scanning",
+        "ecosystem": "",
+        "extra": 0,
+        "filled": 0.5,
+        "place": "check-secret-scanning--project",
+        "status": "WARN",
+        "strength": 1,
+        "tier": "project",
+        "tools": [],
+        "unit": "",
+        "weight": 1.0
+      },
+      {
+        "check": "security-policy",
+        "ecosystem": "",
+        "extra": 0,
+        "filled": 0.5,
+        "place": "check-security-policy--project",
+        "status": "WARN",
+        "strength": 1,
+        "tier": "project",
+        "tools": [],
+        "unit": "",
+        "weight": 1.0
+      },
+      {
+        "check": "security-scanning",
+        "ecosystem": "Clojure",
+        "extra": 0,
+        "filled": 0.711791681801671,
+        "place": "check-security-scanning--clojure--root",
+        "status": "WARN",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 1.423583363603342
+      },
+      {
+        "check": "static-analysis",
+        "ecosystem": "Clojure",
+        "extra": 0,
+        "filled": 1.6634580457682528,
+        "place": "check-static-analysis--clojure--root",
+        "status": "PASS",
+        "strength": 1,
+        "tier": "core",
+        "tools": [
+          "clj-kondo"
+        ],
+        "unit": ".",
+        "weight": 1.8981111514711224
+      },
+      {
+        "check": "static-analysis",
+        "ecosystem": "Documentation site",
+        "extra": 0,
+        "filled": 0.1,
+        "place": "check-static-analysis--documentation-site--root",
+        "status": "WARN",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.2
+      },
+      {
+        "check": "static-analysis",
+        "ecosystem": "JavaScript",
+        "extra": 0,
+        "filled": 0.1,
+        "place": "check-static-analysis--javascript--root",
+        "status": "WARN",
+        "strength": 1,
+        "tier": "auxiliary",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.2
+      },
+      {
+        "check": "static-analysis",
+        "ecosystem": "Shell",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-static-analysis--shell--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 2.0
+      },
+      {
+        "check": "tests-run",
+        "ecosystem": "Clojure",
+        "extra": 0,
+        "filled": 1.8981111514711224,
+        "place": "check-tests-run--clojure--root",
+        "status": "PASS",
+        "strength": 1,
+        "tier": "core",
+        "tools": [
+          "clojure.test"
+        ],
+        "unit": ".",
+        "weight": 1.8981111514711224
+      },
+      {
+        "check": "tests-run",
+        "ecosystem": "JavaScript",
+        "extra": 0,
+        "filled": 0.1,
+        "place": "check-tests-run--javascript--root",
+        "status": "WARN",
+        "strength": 1,
+        "tier": "auxiliary",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.2
+      },
+      {
+        "check": "tests-run",
+        "ecosystem": "Shell",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-tests-run--shell--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 2.0
+      },
+      {
+        "check": "vcs-ignore",
+        "ecosystem": "Clojure",
+        "extra": 0,
+        "filled": 0.4745277878677806,
+        "place": "check-vcs-ignore--clojure--root",
+        "status": "PASS",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.4745277878677806
+      },
+      {
+        "check": "vcs-ignore",
+        "ecosystem": "JavaScript",
+        "extra": 0,
+        "filled": 0.05,
+        "place": "check-vcs-ignore--javascript--root",
+        "status": "PASS",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.05
+      },
+      {
+        "check": "warnings-as-errors",
+        "ecosystem": "Clojure",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-warnings-as-errors--clojure--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 1.8981111514711224
+      },
+      {
+        "check": "warnings-as-errors",
+        "ecosystem": "JavaScript",
+        "extra": 0,
+        "filled": 0.1,
+        "place": "check-warnings-as-errors--javascript--root",
+        "status": "WARN",
+        "strength": 1,
+        "tier": "auxiliary",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.2
+      },
+      {
+        "check": "warnings-as-errors",
+        "ecosystem": "Shell",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-warnings-as-errors--shell--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 2.0
+      }
+    ],
+    "extra": 0.0,
+    "filled": 14.03,
+    "held": 0.0,
+    "losses": [
+      {
+        "cause": "failing",
+        "correct": "put the gate in place in CI (each is a next step)",
+        "points": 44.24,
+        "slots": [
+          {
+            "check": "compiler-warnings",
+            "detail": "",
+            "ecosystem": "Shell",
+            "place": "check-compiler-warnings--shell--root",
+            "points": 5.63,
+            "unit": "."
+          },
+          {
+            "check": "coverage",
+            "detail": "",
+            "ecosystem": "Shell",
+            "place": "check-coverage--shell--root",
+            "points": 5.63,
+            "unit": "."
+          },
+          {
+            "check": "static-analysis",
+            "detail": "",
+            "ecosystem": "Shell",
+            "place": "check-static-analysis--shell--root",
+            "points": 5.63,
+            "unit": "."
+          },
+          {
+            "check": "tests-run",
+            "detail": "",
+            "ecosystem": "Shell",
+            "place": "check-tests-run--shell--root",
+            "points": 5.63,
+            "unit": "."
+          },
+          {
+            "check": "warnings-as-errors",
+            "detail": "",
+            "ecosystem": "Shell",
+            "place": "check-warnings-as-errors--shell--root",
+            "points": 5.63,
+            "unit": "."
+          },
+          {
+            "check": "coverage",
+            "detail": "",
+            "ecosystem": "Clojure",
+            "place": "check-coverage--clojure--root",
+            "points": 5.34,
+            "unit": "."
+          },
+          {
+            "check": "warnings-as-errors",
+            "detail": "",
+            "ecosystem": "Clojure",
+            "place": "check-warnings-as-errors--clojure--root",
+            "points": 5.34,
+            "unit": "."
+          },
+          {
+            "check": "platform-matrix",
+            "detail": "",
+            "ecosystem": "Clojure",
+            "place": "check-platform-matrix--clojure--root",
+            "points": 2.67,
+            "unit": "."
+          },
+          {
+            "check": "code-formatting",
+            "detail": "",
+            "ecosystem": "Shell",
+            "place": "check-code-formatting--shell--root",
+            "points": 1.41,
+            "unit": "."
+          },
+          {
+            "check": "code-formatting",
+            "detail": "",
+            "ecosystem": "Clojure",
+            "place": "check-code-formatting--clojure--root",
+            "points": 1.34,
+            "unit": "."
+          }
+        ],
+        "title": "Gates that fail"
+      },
+      {
+        "cause": "warning",
+        "correct": "let the step fail CI: no `|| true`, `continue-on-error` or pipe without pipefail, and warnings as errors",
+        "points": 15.61,
+        "slots": [
+          {
+            "check": "dependency-audit",
+            "detail": "",
+            "ecosystem": "Clojure",
+            "place": "check-dependency-audit--clojure--root",
+            "points": 2.0,
+            "unit": "."
+          },
+          {
+            "check": "security-scanning",
+            "detail": "",
+            "ecosystem": "Clojure",
+            "place": "check-security-scanning--clojure--root",
+            "points": 2.0,
+            "unit": "."
+          },
+          {
+            "check": "action-pinning",
+            "detail": "",
+            "ecosystem": "",
+            "place": "check-action-pinning--project",
+            "points": 1.41,
+            "unit": ""
+          },
+          {
+            "check": "ci-lint",
+            "detail": "",
+            "ecosystem": "",
+            "place": "check-ci-lint--project",
+            "points": 1.41,
+            "unit": ""
+          },
+          {
+            "check": "copy-paste-detection",
+            "detail": "",
+            "ecosystem": "",
+            "place": "check-copy-paste-detection--project",
+            "points": 1.41,
+            "unit": ""
+          },
+          {
+            "check": "dependency-updates",
+            "detail": "",
+            "ecosystem": "",
+            "place": "check-dependency-updates--project",
+            "points": 1.41,
+            "unit": ""
+          },
+          {
+            "check": "file-soundness",
+            "detail": "",
+            "ecosystem": "",
+            "place": "check-file-soundness--project",
+            "points": 1.41,
+            "unit": ""
+          },
+          {
+            "check": "secret-scanning",
+            "detail": "",
+            "ecosystem": "",
+            "place": "check-secret-scanning--project",
+            "points": 1.41,
+            "unit": ""
+          },
+          {
+            "check": "security-policy",
+            "detail": "",
+            "ecosystem": "",
+            "place": "check-security-policy--project",
+            "points": 1.41,
+            "unit": ""
+          },
+          {
+            "check": "compiler-warnings",
+            "detail": "",
+            "ecosystem": "JavaScript",
+            "place": "check-compiler-warnings--javascript--root",
+            "points": 0.28,
+            "unit": "."
+          },
+          {
+            "check": "static-analysis",
+            "detail": "",
+            "ecosystem": "Documentation site",
+            "place": "check-static-analysis--documentation-site--root",
+            "points": 0.28,
+            "unit": "."
+          },
+          {
+            "check": "static-analysis",
+            "detail": "",
+            "ecosystem": "JavaScript",
+            "place": "check-static-analysis--javascript--root",
+            "points": 0.28,
+            "unit": "."
+          },
+          {
+            "check": "tests-run",
+            "detail": "",
+            "ecosystem": "JavaScript",
+            "place": "check-tests-run--javascript--root",
+            "points": 0.28,
+            "unit": "."
+          },
+          {
+            "check": "warnings-as-errors",
+            "detail": "",
+            "ecosystem": "JavaScript",
+            "place": "check-warnings-as-errors--javascript--root",
+            "points": 0.28,
+            "unit": "."
+          },
+          {
+            "check": "function-limits",
+            "detail": "",
+            "ecosystem": "JavaScript",
+            "place": "check-function-limits--javascript--root",
+            "points": 0.14,
+            "unit": "."
+          },
+          {
+            "check": "link-check",
+            "detail": "",
+            "ecosystem": "Documentation site",
+            "place": "check-link-check--documentation-site--root",
+            "points": 0.14,
+            "unit": "."
+          },
+          {
+            "check": "code-formatting",
+            "detail": "",
+            "ecosystem": "JavaScript",
+            "place": "check-code-formatting--javascript--root",
+            "points": 0.07,
+            "unit": "."
+          }
+        ],
+        "title": "Gates in place but not enforced"
+      },
+      {
+        "cause": "reach",
+        "correct": "point the tools at all of the product's code",
+        "points": 0.66,
+        "slots": [
+          {
+            "check": "static-analysis",
+            "detail": "",
+            "ecosystem": "Clojure",
+            "place": "check-static-analysis--clojure--root",
+            "points": 0.66,
+            "unit": "."
+          }
+        ],
+        "title": "Tools that reach only part of the code"
+      }
+    ],
+    "next_steps": [
+      {
+        "check": "compiler-warnings",
+        "ecosystem": "Shell",
+        "hint": "run shellcheck over the scripts in CI (shellcheck scripts/*.sh, or ludeeus/action-shellcheck); .shellcheckrc holds its settings",
+        "id": "step-compiler-warnings--shell--root",
+        "message": "no shell lints found; enable at least shellcheck",
+        "place": "check-compiler-warnings--shell--root",
+        "points": 5.63,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": "."
+      },
+      {
+        "check": "coverage",
+        "ecosystem": "Shell",
+        "hint": "consider measuring line coverage in CI: kcov <report directory> bats tests (or shellspec --kcov)",
+        "id": "step-coverage--shell--root",
+        "message": "no line coverage measurement found in what CI runs",
+        "place": "check-coverage--shell--root",
+        "points": 5.63,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": "."
+      },
+      {
+        "check": "static-analysis",
+        "ecosystem": "Shell",
+        "hint": "consider running shellcheck <scripts> (or ludeeus/action-shellcheck) in CI",
+        "id": "step-static-analysis--shell--root",
+        "message": "no static analyzer runs",
+        "place": "check-static-analysis--shell--root",
+        "points": 5.63,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": "."
+      },
+      {
+        "check": "tests-run",
+        "ecosystem": "Shell",
+        "hint": "add tests (bats tests (*.bats), zunit tests (*.zunit), urchin tests (shell scripts without a suffix under test/), shellspec specs (spec/*_spec.sh) or shunit2 tests (*_test.sh)), and run them in CI with bats tests, zunit, urchin test, shellspec or ./tests/shop_test.sh (a script that sources shunit2)",
+        "id": "step-tests-run--shell--root",
+        "message": "no tests found (bats tests (*.bats), zunit tests (*.zunit), urchin tests (shell scripts without a suffix under test/), shellspec specs (spec/*_spec.sh) or shunit2 tests (*_test.sh))",
+        "place": "check-tests-run--shell--root",
+        "points": 5.63,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": "."
+      },
+      {
+        "check": "warnings-as-errors",
+        "ecosystem": "Shell",
+        "hint": "run shellcheck in CI: it fails on any finding",
+        "id": "step-warnings-as-errors--shell--root",
+        "message": "warnings are not treated as errors in CI configuration",
+        "place": "check-warnings-as-errors--shell--root",
+        "points": 5.63,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": "."
+      },
+      {
+        "check": "coverage",
+        "ecosystem": "Clojure",
+        "hint": "consider measuring statement coverage in CI: lein cloverage (or clojure -M:coverage, an alias running cloverage): form coverage",
+        "id": "step-coverage--clojure--root",
+        "message": "no statement coverage measurement found in what CI runs",
+        "place": "check-coverage--clojure--root",
+        "points": 5.34,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": "."
+      },
+      {
+        "check": "warnings-as-errors",
+        "ecosystem": "Clojure",
+        "hint": "run clj-kondo in CI without --fail-level error, so that a warning fails the job (its default)",
+        "id": "step-warnings-as-errors--clojure--root",
+        "message": "warnings are not treated as errors in CI configuration",
+        "place": "check-warnings-as-errors--clojure--root",
+        "points": 5.34,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": "."
+      },
+      {
+        "check": "platform-matrix",
+        "ecosystem": "Clojure",
+        "hint": "add to the CI matrix, so that it runs on 2 operating systems and 2 JDK versions, 3 combinations in all",
+        "id": "step-platform-matrix--clojure--root",
+        "message": "CI covers 1 OS(es) (linux), 6 JDK version(s) (11, 17, 21, 25, 26, 8), 6 combination(s); expected at least 2 operating systems (found 1)",
+        "place": "check-platform-matrix--clojure--root",
+        "points": 2.67,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": "."
+      },
+      {
+        "check": "dependency-audit",
+        "ecosystem": "Clojure",
+        "hint": "consider running in CI: clojure -M:nvd (or lein nvd check) or clj-watson scan -p deps.edn",
+        "id": "step-dependency-audit--clojure--root",
+        "message": "no dependency vulnerability audit found in CI configuration",
+        "place": "check-dependency-audit--clojure--root",
+        "points": 2.0,
+        "status": "WARN",
+        "tier": "core",
+        "unit": "."
+      },
+      {
+        "check": "security-scanning",
+        "ecosystem": "Clojure",
+        "hint": "consider running in CI: semgrep ci",
+        "id": "step-security-scanning--clojure--root",
+        "message": "no code security scanning found in CI configuration",
+        "place": "check-security-scanning--clojure--root",
+        "points": 2.0,
+        "status": "WARN",
+        "tier": "core",
+        "unit": "."
+      },
+      {
+        "check": "action-pinning",
+        "ecosystem": "",
+        "hint": "pin each action to the full commit of its release, e.g. actions/checkout@<40-character SHA> # v4.2.2; Dependabot and Renovate keep such pins up to date",
+        "id": "step-action-pinning--project",
+        "message": "8 of 8 actions are pinned to a tag rather than a commit",
+        "place": "check-action-pinning--project",
+        "points": 1.41,
+        "status": "WARN",
+        "tier": "project",
+        "unit": ""
+      },
+      {
+        "check": "ci-lint",
+        "ecosystem": "",
+        "hint": "GitHub Actions: run actionlint (rhysd/actionlint) or zizmor (zizmorcore/zizmor-action) in CI",
+        "id": "step-ci-lint--project",
+        "message": "CI does not lint its GitHub Actions configuration",
+        "place": "check-ci-lint--project",
+        "points": 1.41,
+        "status": "WARN",
+        "tier": "project",
+        "unit": ""
+      },
+      {
+        "check": "code-formatting",
+        "ecosystem": "Shell",
+        "hint": "consider a CI job that runs shfmt -d .",
+        "id": "step-code-formatting--shell--root",
+        "message": "CI never runs shfmt; its formatting is not enforced",
+        "place": "check-code-formatting--shell--root",
+        "points": 1.41,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": "."
+      },
+      {
+        "check": "copy-paste-detection",
+        "ecosystem": "",
+        "hint": "consider adding jscpd (npx jscpd .), which reads most languages, or PMD CPD, Duplo or Simian",
+        "id": "step-copy-paste-detection--project",
+        "message": "no copy-paste detection found in CI configuration",
+        "place": "check-copy-paste-detection--project",
+        "points": 1.41,
+        "status": "WARN",
+        "tier": "project",
+        "unit": ""
+      },
+      {
+        "check": "dependency-updates",
+        "ecosystem": "",
+        "hint": "consider adding .github/dependabot.yml or a Renovate configuration (renovate.json)",
+        "id": "step-dependency-updates--project",
+        "message": "no automated dependency updates configured",
+        "place": "check-dependency-updates--project",
+        "points": 1.41,
+        "status": "WARN",
+        "tier": "project",
+        "unit": ""
+      },
+      {
+        "check": "file-soundness",
+        "ecosystem": "",
+        "hint": "run ClamAV (clamscan -r .) over the repository, or a tool that decodes each kind of file (magick identify -regard-warnings, pngcheck, qpdf --check, fontbakery, ffprobe -v error, gltf_validator)",
+        "id": "step-file-soundness--project",
+        "message": "no tool checks the image files (docs/img/bats-in-the-attic.png, docs/img/clj-kondo-instrumentation.png, docs/img/clj-kondo.png and 12 more)",
+        "place": "check-file-soundness--project",
+        "points": 1.41,
+        "status": "WARN",
+        "tier": "project",
+        "unit": ""
+      },
+      {
+        "check": "secret-scanning",
+        "ecosystem": "",
+        "hint": "consider running gitleaks, TruffleHog (trufflesecurity/trufflehog) or detect-secrets in CI or as a pre-commit hook; GitHub's secret scanning and push protection are repository settings, which cannot be seen from here",
+        "id": "step-secret-scanning--project",
+        "message": "no secret scanning found in CI configuration",
+        "place": "check-secret-scanning--project",
+        "points": 1.41,
+        "status": "WARN",
+        "tier": "project",
+        "unit": ""
+      },
+      {
+        "check": "security-policy",
+        "ecosystem": "",
+        "hint": "add a SECURITY.md that says how to report a vulnerability privately: an email address, or GitHub's private vulnerability reporting (Settings > Code security, then link to /security/advisories/new)",
+        "id": "step-security-policy--project",
+        "message": "no security policy",
+        "place": "check-security-policy--project",
+        "points": 1.41,
+        "status": "WARN",
+        "tier": "project",
+        "unit": ""
+      },
+      {
+        "check": "code-formatting",
+        "ecosystem": "Clojure",
+        "hint": "consider a CI job that runs cljfmt check (or lein cljfmt check) (or cljstyle check or zprint --check src/**/*.clj)",
+        "id": "step-code-formatting--clojure--root",
+        "message": "CI never runs cljfmt, cljstyle or zprint; its formatting is not enforced",
+        "place": "check-code-formatting--clojure--root",
+        "points": 1.34,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": "."
+      },
+      {
+        "check": "compiler-warnings",
+        "ecosystem": "JavaScript",
+        "hint": "run eslint (or biome lint, deno lint or oxlint) in CI",
+        "id": "step-compiler-warnings--javascript--root",
+        "message": "no JavaScript linters found; enable at least eslint",
+        "place": "check-compiler-warnings--javascript--root",
+        "points": 0.28,
+        "status": "WARN",
+        "tier": "auxiliary",
+        "unit": "."
+      },
+      {
+        "check": "static-analysis",
+        "ecosystem": "Documentation site",
+        "hint": "consider running markdownlint-cli2 (or DavidAnson/markdownlint-cli2-action) or vale docs (or errata-ai/vale-action) in CI",
+        "id": "step-static-analysis--documentation-site--root",
+        "message": "no static analyzer runs",
+        "place": "check-static-analysis--documentation-site--root",
+        "points": 0.28,
+        "status": "WARN",
+        "tier": "core",
+        "unit": "."
+      },
+      {
+        "check": "static-analysis",
+        "ecosystem": "JavaScript",
+        "hint": "consider running eslint, xo, standard, oxlint, deno lint or biome lint in CI",
+        "id": "step-static-analysis--javascript--root",
+        "message": "no static analyzer runs",
+        "place": "check-static-analysis--javascript--root",
+        "points": 0.28,
+        "status": "WARN",
+        "tier": "auxiliary",
+        "unit": "."
+      },
+      {
+        "check": "tests-run",
+        "ecosystem": "JavaScript",
+        "hint": "run them in CI with jest, vitest, mocha, node --test, deno test, bun test or playwright (or npm test)",
+        "id": "step-tests-run--javascript--root",
+        "message": "*.test.*, *.spec.*, __tests__/ or test/ files: 1 file(s), but no CI configuration runs jest, vitest, mocha, node --test, deno test, bun test or playwright (or npm test)",
+        "place": "check-tests-run--javascript--root",
+        "points": 0.28,
+        "status": "WARN",
+        "tier": "auxiliary",
+        "unit": "."
+      },
+      {
+        "check": "warnings-as-errors",
+        "ecosystem": "JavaScript",
+        "hint": "run eslint with --max-warnings 0 (or biome ci, deno lint or oxlint --deny-warnings), so that a lint warning fails CI",
+        "id": "step-warnings-as-errors--javascript--root",
+        "message": "warnings are not treated as errors in CI configuration or the package scripts it runs",
+        "place": "check-warnings-as-errors--javascript--root",
+        "points": 0.28,
+        "status": "WARN",
+        "tier": "auxiliary",
+        "unit": "."
+      },
+      {
+        "check": "function-limits",
+        "ecosystem": "JavaScript",
+        "hint": "consider running in CI: eslint with max-lines-per-function on or lizard --length 30",
+        "id": "step-function-limits--javascript--root",
+        "message": "function length is never limited",
+        "place": "check-function-limits--javascript--root",
+        "points": 0.14,
+        "status": "WARN",
+        "tier": "auxiliary",
+        "unit": "."
+      },
+      {
+        "check": "link-check",
+        "ecosystem": "Documentation site",
+        "hint": "consider running in CI: lychee --no-progress 'docs/**/*.md' (or lycheeverse/lychee-action), markdown-link-check docs/*.md (or gaurav-nelson/github-action-markdown-link-check), linkinator site --recurse, muffet http://localhost:8000 (the served site), htmltest site, htmlproofer ./_site or linkchecker site/index.html",
+        "id": "step-link-check--documentation-site--root",
+        "message": "no link check found in CI configuration",
+        "place": "check-link-check--documentation-site--root",
+        "points": 0.14,
+        "status": "WARN",
+        "tier": "core",
+        "unit": "."
+      },
+      {
+        "check": "code-formatting",
+        "ecosystem": "JavaScript",
+        "hint": "consider a CI job that runs prettier --check . (or deno fmt --check, oxfmt --check, dprint check, standard or biome ci)",
+        "id": "step-code-formatting--javascript--root",
+        "message": "CI never runs prettier, deno fmt, oxfmt, dprint, standard or biome; its formatting is not enforced",
+        "place": "check-code-formatting--javascript--root",
+        "points": 0.07,
+        "status": "WARN",
+        "tier": "auxiliary",
+        "unit": "."
+      }
+    ],
+    "percent": 39.49,
+    "slots": 35.54,
+    "summary": "39% · 24 of 34 gates in place",
+    "units": {
+      "": [
+        6,
+        9.5
+      ],
+      ".": [
+        8.03,
+        26.04
+      ]
+    },
+    "version": "13"
+  },
+  "seed": true,
+  "unknowns": 0,
+  "validator": "82d81c700b6b9fed173ae9b7cb7fab5108ab2d72"
+}

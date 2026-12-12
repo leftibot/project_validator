@@ -1,0 +1,1639 @@
+{
+  "checks": [
+    {
+      "check": "action-pinning",
+      "message": "11 of 11 actions are pinned to a tag rather than a commit",
+      "status": "WARN"
+    },
+    {
+      "check": "ci-build-types",
+      "message": "4 of 4 OS/compiler combination(s) do not build Debug and Release, each with and without sanitizers",
+      "status": "FAIL"
+    },
+    {
+      "check": "ci-current",
+      "message": "no CI configuration is known to be defunct",
+      "status": "PASS"
+    },
+    {
+      "check": "ci-lint",
+      "message": "CI does not lint its GitHub Actions configuration",
+      "status": "WARN"
+    },
+    {
+      "check": "ci-present",
+      "message": "CI configuration found for AppVeyor, GitHub Actions",
+      "status": "PASS"
+    },
+    {
+      "check": "code-formatting",
+      "message": "Bazel: CI never runs buildifier; its formatting is not enforced; CMake: CI never runs gersemi or cmake-format; its formatting is not enforced; C++: .clang-format is defined but CI does not run clang-format; Python (benchmarks only, tests only, tooling only, only in a few stray files): CI never runs ruff format, black, autopep8 or yapf; its formatting is not enforced; Shell: CI never runs shfmt; its formatting is not enforced",
+      "status": "FAIL"
+    },
+    {
+      "check": "committed-artifacts",
+      "message": "no build outputs are committed",
+      "status": "PASS"
+    },
+    {
+      "check": "compile-commands",
+      "message": "compile_commands.json is exported with CMAKE_EXPORT_COMPILE_COMMANDS ON in a preset, Meson, which writes it",
+      "status": "PASS"
+    },
+    {
+      "check": "compiler-extensions",
+      "message": "C++ compiler extensions are disabled with CMAKE_CXX_EXTENSIONS OFF in a preset",
+      "status": "PASS"
+    },
+    {
+      "check": "compiler-warnings",
+      "message": "C++: missing compiler warning flags: -Wconversion for appleclang and clang and gcc; Python (benchmarks only, tests only, tooling only, only in a few stray files): no Python warning settings found; enable at least warnings as errors; Shell: PowerShell: no PowerShell lints found; enable at least PSScriptAnalyzer; Shell: no shell lints found; enable at least shellcheck",
+      "status": "FAIL"
+    },
+    {
+      "check": "copy-paste-detection",
+      "message": "no copy-paste detection found in CI configuration",
+      "status": "WARN"
+    },
+    {
+      "check": "coverage",
+      "message": "C++: no branch coverage measurement found in what CI runs; Python (benchmarks only, tests only, tooling only, only in a few stray files): no branch coverage measurement found in what CI runs; Shell: PowerShell: no statement coverage measurement found in what CI runs; Shell: no line coverage measurement found in what CI runs",
+      "status": "FAIL"
+    },
+    {
+      "check": "data-wellformed",
+      "message": "Data: JSON: 3 JSON files parse; YAML: 12 YAML files parse; File formats: 4 SVG files parse",
+      "status": "PASS"
+    },
+    {
+      "check": "dependency-audit",
+      "message": "Python (benchmarks only, tests only, tooling only, only in a few stray files): no dependency vulnerability audit found in CI configuration",
+      "status": "WARN"
+    },
+    {
+      "check": "dependency-management",
+      "message": "third-party code is committed (third_party/); C++: dependencies are declared in conanfile.py (Conan); Python (benchmarks only, tests only, tooling only, only in a few stray files): no dependencies are declared",
+      "status": "WARN"
+    },
+    {
+      "check": "dependency-updates",
+      "message": "no automated dependency updates configured",
+      "status": "WARN"
+    },
+    {
+      "check": "file-soundness",
+      "message": "the project holds no binary or asset files (images, PDFs, fonts, media, archives)",
+      "status": "SKIP"
+    },
+    {
+      "check": "function-limits",
+      "message": "C++: CI runs clang-tidy, but its readability-function-size rule is off or has no limit; set readability-function-size with a LineThreshold or StatementThreshold in .clang-tidy; Python (benchmarks only, tests only, tooling only, only in a few stray files): function length is never limited",
+      "status": "FAIL"
+    },
+    {
+      "check": "fuzz-testing",
+      "message": "C++: fuzz targets in 3 file(s), but no CI configuration runs a fuzz target binary with -max_total_time= (or ClusterFuzzLite or CIFuzz) or afl-fuzz -i <corpus> -o <findings> -- <target>; Python (benchmarks only, tests only, tooling only, only in a few stray files): no fuzz targets found (atheris fuzz targets (atheris.Setup or atheris.Fuzz))",
+      "status": "WARN"
+    },
+    {
+      "check": "hardening",
+      "message": "no hardening options found; enable _FORTIFY_SOURCE, -fstack-protector-strong, -fcf-protection, -fstack-clash-protection, _GLIBCXX_ASSERTIONS or _LIBCPP_HARDENING_MODE, /sdl, /guard:cf, /DYNAMICBASE, /CETCOMPAT",
+      "status": "FAIL"
+    },
+    {
+      "check": "large-files",
+      "message": "no committed file is larger than 5 MiB",
+      "status": "PASS"
+    },
+    {
+      "check": "license",
+      "message": "the project is licensed under BSL-1.0",
+      "status": "PASS"
+    },
+    {
+      "check": "link-check",
+      "message": "no link check found in CI configuration",
+      "status": "WARN"
+    },
+    {
+      "check": "migration-safety",
+      "message": "not applicable to C++, PowerShell, Python, Shell",
+      "status": "SKIP"
+    },
+    {
+      "check": "mutation-testing",
+      "message": "C++: no mutation testing runs; Python (benchmarks only, tests only, tooling only, only in a few stray files): no mutation testing runs",
+      "status": "WARN"
+    },
+    {
+      "check": "out-of-source-build",
+      "message": "in-source builds are prevented by a check that the source and binary directories differ, Meson, which builds out of source",
+      "status": "PASS"
+    },
+    {
+      "check": "platform-matrix",
+      "message": "C++: CI covers 3 OS(es) (linux, macos, windows), 4 compiler(s) (appleclang, clang, gcc, msvc), 4 combination(s); Python (benchmarks only, tests only, tooling only, only in a few stray files): CI covers 1 OS(es) (linux), 1 Python version(s) (3.7), 1 combination(s); expected at least 2 operating systems (found 1), at least 2 Python versions (found 1), at least 3 OS/Python version combinations (found 1)",
+      "status": "WARN"
+    },
+    {
+      "check": "repository-hygiene",
+      "message": "no conflict markers, control characters, unportable paths or broken links",
+      "status": "PASS"
+    },
+    {
+      "check": "sanitizers",
+      "message": "sanitizers are enabled: AddressSanitizer, UndefinedBehaviorSanitizer",
+      "status": "PASS"
+    },
+    {
+      "check": "schema-compatibility",
+      "message": "not applicable to C++, PowerShell, Python, Shell",
+      "status": "SKIP"
+    },
+    {
+      "check": "schema-declared",
+      "message": "not applicable to C++, PowerShell, Python, Shell",
+      "status": "SKIP"
+    },
+    {
+      "check": "schema-examples",
+      "message": "not applicable to C++, PowerShell, Python, Shell",
+      "status": "SKIP"
+    },
+    {
+      "check": "schema-validation",
+      "message": "not applicable to C++, PowerShell, Python, Shell",
+      "status": "SKIP"
+    },
+    {
+      "check": "secret-scanning",
+      "message": "no secret scanning found in CI configuration",
+      "status": "WARN"
+    },
+    {
+      "check": "security-policy",
+      "message": "SECURITY.md says how to report a vulnerability",
+      "status": "PASS"
+    },
+    {
+      "check": "security-scanning",
+      "message": "C++: no code security scanning found in CI configuration; Python (benchmarks only, tests only, tooling only, only in a few stray files): no code security scanning found in CI configuration",
+      "status": "WARN"
+    },
+    {
+      "check": "static-analysis",
+      "message": "Bazel: no static analyzer runs; CMake: no static analyzer runs; C++: clang-tidy (.clang-tidy) runs; Documentation site: no static analyzer runs; Python (benchmarks only, tests only, tooling only, only in a few stray files): no static analyzer runs; Shell: PowerShell: no static analyzer runs; Shell: no static analyzer runs",
+      "status": "FAIL"
+    },
+    {
+      "check": "status-badges",
+      "message": "README.md shows CI (AppVeyor, GitHub Actions) and quality (Codecov) badges",
+      "status": "PASS"
+    },
+    {
+      "check": "tests-run",
+      "message": "C++: tests defined by Bazel test rules (cc_test, swift_test, sh_test, …) in BUILD files, tests registered with CTest (enable_testing(), then add_test or a *_discover_tests call), test executables (add_executable of test sources) that a custom target or CI runs and tests registered with Meson's test() in meson.build: 7 file(s), run by ctest and meson test; Python (benchmarks only, tests only, tooling only, only in a few stray files): no tests found (test_*.py, *_test.py or tests/*_tests.py files); Shell: PowerShell: no tests found (Pester tests (*.Tests.ps1)); Shell: no tests found (bats tests (*.bats), zunit tests (*.zunit), urchin tests (shell scripts without a suffix under test/), shellspec specs (spec/*_spec.sh) or shunit2 tests (*_test.sh))",
+      "status": "FAIL"
+    },
+    {
+      "check": "top-level-guard",
+      "message": "developer-only settings are guarded by CMAKE_PROJECT_NAME STREQUAL PROJECT_NAME",
+      "status": "PASS"
+    },
+    {
+      "check": "type-checking",
+      "message": "Python (benchmarks only, tests only, tooling only, only in a few stray files): no type checker runs",
+      "status": "WARN"
+    },
+    {
+      "check": "vcs-ignore",
+      "message": "C++: .gitignore ignores Build; Python: .gitignore ignores *.pyc",
+      "status": "PASS"
+    },
+    {
+      "check": "warnings-as-errors",
+      "message": "CMake: warnings are not treated as errors in CI configuration and CMakePresets.json; C++: warnings are treated as errors with -Werror, /WX; Shell: PowerShell: warnings are not treated as errors in CI configuration; Shell: warnings are not treated as errors in CI configuration",
+      "status": "FAIL"
+    }
+  ],
+  "commit": "35d98071b9871d8be82c136e7e4f223be5261ffc",
+  "evaluated": "2026-12-04T13:47:37Z",
+  "kind": "library",
+  "language": "C++",
+  "lines": 57889,
+  "name": "catchorg/Catch2",
+  "score": {
+    "base": 57.72,
+    "breakdown": {
+      "": [
+        6.5,
+        9.5
+      ],
+      "Bazel": [
+        0,
+        0.25
+      ],
+      "C++": [
+        13.51,
+        23.3
+      ],
+      "CMake": [
+        0,
+        0.45
+      ],
+      "Documentation site": [
+        0.15,
+        0.3
+      ],
+      "Python": [
+        0.5,
+        0.95
+      ],
+      "Shell": [
+        0,
+        1.05
+      ]
+    },
+    "cells": [
+      {
+        "check": "action-pinning",
+        "ecosystem": "",
+        "extra": 0,
+        "filled": 0.5,
+        "place": "check-action-pinning--project",
+        "status": "WARN",
+        "strength": 1,
+        "tier": "project",
+        "tools": [],
+        "unit": "",
+        "weight": 1.0
+      },
+      {
+        "check": "ci-build-types",
+        "ecosystem": "C++",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-ci-build-types--cpp--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.9318082823817897
+      },
+      {
+        "check": "ci-lint",
+        "ecosystem": "",
+        "extra": 0,
+        "filled": 0.5,
+        "place": "check-ci-lint--project",
+        "status": "WARN",
+        "strength": 1,
+        "tier": "project",
+        "tools": [],
+        "unit": "",
+        "weight": 1.0
+      },
+      {
+        "check": "ci-present",
+        "ecosystem": "",
+        "extra": 0,
+        "filled": 2.0,
+        "place": "check-ci-present--project",
+        "status": "PASS",
+        "strength": 1,
+        "tier": "project",
+        "tools": [],
+        "unit": "",
+        "weight": 2.0
+      },
+      {
+        "check": "code-formatting",
+        "ecosystem": "Bazel",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-code-formatting--bazel--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.05
+      },
+      {
+        "check": "code-formatting",
+        "ecosystem": "CMake",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-code-formatting--cmake--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.05
+      },
+      {
+        "check": "code-formatting",
+        "ecosystem": "C++",
+        "extra": 0,
+        "filled": 0.23295207059544742,
+        "place": "check-code-formatting--cpp--root",
+        "status": "WARN",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.46590414119089485
+      },
+      {
+        "check": "code-formatting",
+        "ecosystem": "Python",
+        "extra": 0,
+        "filled": 0.025,
+        "place": "check-code-formatting--python--root",
+        "status": "WARN",
+        "strength": 1,
+        "tier": "auxiliary",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.05
+      },
+      {
+        "check": "code-formatting",
+        "ecosystem": "Shell",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-code-formatting--shell--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.05
+      },
+      {
+        "check": "compile-commands",
+        "ecosystem": "C++",
+        "extra": 0,
+        "filled": 0.9318082823817897,
+        "place": "check-compile-commands--cpp--root",
+        "status": "PASS",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.9318082823817897
+      },
+      {
+        "check": "compiler-extensions",
+        "ecosystem": "C++",
+        "extra": 0,
+        "filled": 0.9318082823817897,
+        "place": "check-compiler-extensions--cpp--root",
+        "status": "PASS",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.9318082823817897
+      },
+      {
+        "check": "compiler-warnings",
+        "ecosystem": "C++",
+        "extra": 0,
+        "filled": 0.9318082823817897,
+        "place": "check-compiler-warnings--cpp--root",
+        "status": "WARN",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 1.8636165647635794
+      },
+      {
+        "check": "compiler-warnings",
+        "ecosystem": "Python",
+        "extra": 0,
+        "filled": 0.1,
+        "place": "check-compiler-warnings--python--root",
+        "status": "WARN",
+        "strength": 1,
+        "tier": "auxiliary",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.2
+      },
+      {
+        "check": "compiler-warnings",
+        "ecosystem": "Shell",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-compiler-warnings--shell--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.2
+      },
+      {
+        "check": "copy-paste-detection",
+        "ecosystem": "",
+        "extra": 0,
+        "filled": 0.5,
+        "place": "check-copy-paste-detection--project",
+        "status": "WARN",
+        "strength": 1,
+        "tier": "project",
+        "tools": [],
+        "unit": "",
+        "weight": 1.0
+      },
+      {
+        "check": "coverage",
+        "ecosystem": "C++",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-coverage--cpp--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 1.8636165647635794
+      },
+      {
+        "check": "coverage",
+        "ecosystem": "Shell",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-coverage--shell--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.2
+      },
+      {
+        "check": "dependency-management",
+        "ecosystem": "",
+        "extra": 0,
+        "filled": 0.5,
+        "place": "check-dependency-management--project",
+        "status": "WARN",
+        "strength": 1,
+        "tier": "project",
+        "tools": [],
+        "unit": "",
+        "weight": 1.0
+      },
+      {
+        "check": "dependency-updates",
+        "ecosystem": "",
+        "extra": 0,
+        "filled": 0.5,
+        "place": "check-dependency-updates--project",
+        "status": "WARN",
+        "strength": 1,
+        "tier": "project",
+        "tools": [],
+        "unit": "",
+        "weight": 1.0
+      },
+      {
+        "check": "function-limits",
+        "ecosystem": "C++",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-function-limits--cpp--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [
+          "clang-tidy's readability-function-size"
+        ],
+        "unit": ".",
+        "weight": 0.9318082823817897
+      },
+      {
+        "check": "function-limits",
+        "ecosystem": "Python",
+        "extra": 0,
+        "filled": 0.05,
+        "place": "check-function-limits--python--root",
+        "status": "WARN",
+        "strength": 1,
+        "tier": "auxiliary",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.1
+      },
+      {
+        "check": "fuzz-testing",
+        "ecosystem": "C++",
+        "extra": 0,
+        "filled": 0.6988562117863423,
+        "place": "check-fuzz-testing--cpp--root",
+        "status": "WARN",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 1.3977124235726845
+      },
+      {
+        "check": "hardening",
+        "ecosystem": "C++",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-hardening--cpp--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.9318082823817897
+      },
+      {
+        "check": "license",
+        "ecosystem": "",
+        "extra": 0,
+        "filled": 0.5,
+        "place": "check-license--project",
+        "status": "PASS",
+        "strength": 1,
+        "tier": "project",
+        "tools": [],
+        "unit": "",
+        "weight": 0.5
+      },
+      {
+        "check": "link-check",
+        "ecosystem": "Documentation site",
+        "extra": 0,
+        "filled": 0.05,
+        "place": "check-link-check--documentation-site--root",
+        "status": "WARN",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.1
+      },
+      {
+        "check": "mutation-testing",
+        "ecosystem": "C++",
+        "extra": 0,
+        "filled": 0.6988562117863423,
+        "place": "check-mutation-testing--cpp--root",
+        "status": "WARN",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 1.3977124235726845
+      },
+      {
+        "check": "out-of-source-build",
+        "ecosystem": "C++",
+        "extra": 0,
+        "filled": 0.9318082823817897,
+        "place": "check-out-of-source-build--cpp--root",
+        "status": "PASS",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.9318082823817897
+      },
+      {
+        "check": "platform-matrix",
+        "ecosystem": "C++",
+        "extra": 0,
+        "filled": 0.9318082823817897,
+        "place": "check-platform-matrix--cpp--root",
+        "status": "PASS",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.9318082823817897
+      },
+      {
+        "check": "sanitizers",
+        "ecosystem": "C++",
+        "extra": 0,
+        "filled": 1.3977124235726845,
+        "place": "check-sanitizers--cpp--root",
+        "status": "PASS",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 1.3977124235726845
+      },
+      {
+        "check": "secret-scanning",
+        "ecosystem": "",
+        "extra": 0,
+        "filled": 0.5,
+        "place": "check-secret-scanning--project",
+        "status": "WARN",
+        "strength": 1,
+        "tier": "project",
+        "tools": [],
+        "unit": "",
+        "weight": 1.0
+      },
+      {
+        "check": "security-policy",
+        "ecosystem": "",
+        "extra": 0,
+        "filled": 1.0,
+        "place": "check-security-policy--project",
+        "status": "PASS",
+        "strength": 1,
+        "tier": "project",
+        "tools": [],
+        "unit": "",
+        "weight": 1.0
+      },
+      {
+        "check": "security-scanning",
+        "ecosystem": "C++",
+        "extra": 0,
+        "filled": 0.6988562117863423,
+        "place": "check-security-scanning--cpp--root",
+        "status": "WARN",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 1.3977124235726845
+      },
+      {
+        "check": "static-analysis",
+        "ecosystem": "Bazel",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-static-analysis--bazel--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.2
+      },
+      {
+        "check": "static-analysis",
+        "ecosystem": "CMake",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-static-analysis--cmake--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.2
+      },
+      {
+        "check": "static-analysis",
+        "ecosystem": "C++",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-static-analysis--cpp--root",
+        "status": "PASS",
+        "strength": 0,
+        "tier": "core",
+        "tools": [
+          "clang-tidy"
+        ],
+        "unit": ".",
+        "weight": 1.8636165647635794
+      },
+      {
+        "check": "static-analysis",
+        "ecosystem": "Documentation site",
+        "extra": 0,
+        "filled": 0.1,
+        "place": "check-static-analysis--documentation-site--root",
+        "status": "WARN",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.2
+      },
+      {
+        "check": "static-analysis",
+        "ecosystem": "Python",
+        "extra": 0,
+        "filled": 0.1,
+        "place": "check-static-analysis--python--root",
+        "status": "WARN",
+        "strength": 1,
+        "tier": "auxiliary",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.2
+      },
+      {
+        "check": "static-analysis",
+        "ecosystem": "Shell",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-static-analysis--shell--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.2
+      },
+      {
+        "check": "tests-run",
+        "ecosystem": "C++",
+        "extra": 0,
+        "filled": 1.8636165647635794,
+        "place": "check-tests-run--cpp--root",
+        "status": "PASS",
+        "strength": 1,
+        "tier": "core",
+        "tools": [
+          "ctest",
+          "meson test"
+        ],
+        "unit": ".",
+        "weight": 1.8636165647635794
+      },
+      {
+        "check": "tests-run",
+        "ecosystem": "Python",
+        "extra": 0,
+        "filled": 0.1,
+        "place": "check-tests-run--python--root",
+        "status": "WARN",
+        "strength": 1,
+        "tier": "auxiliary",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.2
+      },
+      {
+        "check": "tests-run",
+        "ecosystem": "Shell",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-tests-run--shell--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.2
+      },
+      {
+        "check": "top-level-guard",
+        "ecosystem": "C++",
+        "extra": 0,
+        "filled": 0.9318082823817897,
+        "place": "check-top-level-guard--cpp--root",
+        "status": "PASS",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.9318082823817897
+      },
+      {
+        "check": "type-checking",
+        "ecosystem": "Python",
+        "extra": 0,
+        "filled": 0.07500000000000001,
+        "place": "check-type-checking--python--root",
+        "status": "WARN",
+        "strength": 1,
+        "tier": "auxiliary",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.15000000000000002
+      },
+      {
+        "check": "vcs-ignore",
+        "ecosystem": "C++",
+        "extra": 0,
+        "filled": 0.46590414119089485,
+        "place": "check-vcs-ignore--cpp--root",
+        "status": "PASS",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.46590414119089485
+      },
+      {
+        "check": "vcs-ignore",
+        "ecosystem": "Python",
+        "extra": 0,
+        "filled": 0.05,
+        "place": "check-vcs-ignore--python--root",
+        "status": "PASS",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.05
+      },
+      {
+        "check": "warnings-as-errors",
+        "ecosystem": "CMake",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-warnings-as-errors--cmake--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.2
+      },
+      {
+        "check": "warnings-as-errors",
+        "ecosystem": "C++",
+        "extra": 0,
+        "filled": 1.8636165647635794,
+        "place": "check-warnings-as-errors--cpp--root",
+        "status": "PASS",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 1.8636165647635794
+      },
+      {
+        "check": "warnings-as-errors",
+        "ecosystem": "Shell",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-warnings-as-errors--shell--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.2
+      }
+    ],
+    "extra": 0.0,
+    "filled": 20.66,
+    "held": 0.0,
+    "losses": [
+      {
+        "cause": "warning",
+        "correct": "let the step fail CI: no `|| true`, `continue-on-error` or pipe without pipefail, and warnings as errors",
+        "points": 19.17,
+        "slots": [
+          {
+            "check": "compiler-warnings",
+            "detail": "",
+            "ecosystem": "C++",
+            "place": "check-compiler-warnings--cpp--root",
+            "points": 2.6,
+            "unit": "."
+          },
+          {
+            "check": "fuzz-testing",
+            "detail": "",
+            "ecosystem": "C++",
+            "place": "check-fuzz-testing--cpp--root",
+            "points": 1.95,
+            "unit": "."
+          },
+          {
+            "check": "mutation-testing",
+            "detail": "",
+            "ecosystem": "C++",
+            "place": "check-mutation-testing--cpp--root",
+            "points": 1.95,
+            "unit": "."
+          },
+          {
+            "check": "security-scanning",
+            "detail": "",
+            "ecosystem": "C++",
+            "place": "check-security-scanning--cpp--root",
+            "points": 1.95,
+            "unit": "."
+          },
+          {
+            "check": "action-pinning",
+            "detail": "",
+            "ecosystem": "",
+            "place": "check-action-pinning--project",
+            "points": 1.4,
+            "unit": ""
+          },
+          {
+            "check": "ci-lint",
+            "detail": "",
+            "ecosystem": "",
+            "place": "check-ci-lint--project",
+            "points": 1.4,
+            "unit": ""
+          },
+          {
+            "check": "copy-paste-detection",
+            "detail": "",
+            "ecosystem": "",
+            "place": "check-copy-paste-detection--project",
+            "points": 1.4,
+            "unit": ""
+          },
+          {
+            "check": "dependency-management",
+            "detail": "",
+            "ecosystem": "",
+            "place": "check-dependency-management--project",
+            "points": 1.4,
+            "unit": ""
+          },
+          {
+            "check": "dependency-updates",
+            "detail": "",
+            "ecosystem": "",
+            "place": "check-dependency-updates--project",
+            "points": 1.4,
+            "unit": ""
+          },
+          {
+            "check": "secret-scanning",
+            "detail": "",
+            "ecosystem": "",
+            "place": "check-secret-scanning--project",
+            "points": 1.4,
+            "unit": ""
+          },
+          {
+            "check": "code-formatting",
+            "detail": "",
+            "ecosystem": "C++",
+            "place": "check-code-formatting--cpp--root",
+            "points": 0.65,
+            "unit": "."
+          },
+          {
+            "check": "compiler-warnings",
+            "detail": "",
+            "ecosystem": "Python",
+            "place": "check-compiler-warnings--python--root",
+            "points": 0.28,
+            "unit": "."
+          },
+          {
+            "check": "static-analysis",
+            "detail": "",
+            "ecosystem": "Documentation site",
+            "place": "check-static-analysis--documentation-site--root",
+            "points": 0.28,
+            "unit": "."
+          },
+          {
+            "check": "static-analysis",
+            "detail": "",
+            "ecosystem": "Python",
+            "place": "check-static-analysis--python--root",
+            "points": 0.28,
+            "unit": "."
+          },
+          {
+            "check": "tests-run",
+            "detail": "",
+            "ecosystem": "Python",
+            "place": "check-tests-run--python--root",
+            "points": 0.28,
+            "unit": "."
+          },
+          {
+            "check": "type-checking",
+            "detail": "",
+            "ecosystem": "Python",
+            "place": "check-type-checking--python--root",
+            "points": 0.21,
+            "unit": "."
+          },
+          {
+            "check": "function-limits",
+            "detail": "",
+            "ecosystem": "Python",
+            "place": "check-function-limits--python--root",
+            "points": 0.14,
+            "unit": "."
+          },
+          {
+            "check": "link-check",
+            "detail": "",
+            "ecosystem": "Documentation site",
+            "place": "check-link-check--documentation-site--root",
+            "points": 0.14,
+            "unit": "."
+          },
+          {
+            "check": "code-formatting",
+            "detail": "",
+            "ecosystem": "Python",
+            "place": "check-code-formatting--python--root",
+            "points": 0.07,
+            "unit": "."
+          }
+        ],
+        "title": "Gates in place but not enforced"
+      },
+      {
+        "cause": "failing",
+        "correct": "put the gate in place in CI (each is a next step)",
+        "points": 17.9,
+        "slots": [
+          {
+            "check": "coverage",
+            "detail": "",
+            "ecosystem": "C++",
+            "place": "check-coverage--cpp--root",
+            "points": 5.21,
+            "unit": "."
+          },
+          {
+            "check": "ci-build-types",
+            "detail": "",
+            "ecosystem": "C++",
+            "place": "check-ci-build-types--cpp--root",
+            "points": 2.6,
+            "unit": "."
+          },
+          {
+            "check": "function-limits",
+            "detail": "",
+            "ecosystem": "C++",
+            "place": "check-function-limits--cpp--root",
+            "points": 2.6,
+            "unit": "."
+          },
+          {
+            "check": "hardening",
+            "detail": "",
+            "ecosystem": "C++",
+            "place": "check-hardening--cpp--root",
+            "points": 2.6,
+            "unit": "."
+          },
+          {
+            "check": "compiler-warnings",
+            "detail": "",
+            "ecosystem": "Shell",
+            "place": "check-compiler-warnings--shell--root",
+            "points": 0.56,
+            "unit": "."
+          },
+          {
+            "check": "coverage",
+            "detail": "",
+            "ecosystem": "Shell",
+            "place": "check-coverage--shell--root",
+            "points": 0.56,
+            "unit": "."
+          },
+          {
+            "check": "static-analysis",
+            "detail": "",
+            "ecosystem": "Bazel",
+            "place": "check-static-analysis--bazel--root",
+            "points": 0.56,
+            "unit": "."
+          },
+          {
+            "check": "static-analysis",
+            "detail": "",
+            "ecosystem": "CMake",
+            "place": "check-static-analysis--cmake--root",
+            "points": 0.56,
+            "unit": "."
+          },
+          {
+            "check": "static-analysis",
+            "detail": "",
+            "ecosystem": "Shell",
+            "place": "check-static-analysis--shell--root",
+            "points": 0.56,
+            "unit": "."
+          },
+          {
+            "check": "tests-run",
+            "detail": "",
+            "ecosystem": "Shell",
+            "place": "check-tests-run--shell--root",
+            "points": 0.56,
+            "unit": "."
+          },
+          {
+            "check": "warnings-as-errors",
+            "detail": "",
+            "ecosystem": "CMake",
+            "place": "check-warnings-as-errors--cmake--root",
+            "points": 0.56,
+            "unit": "."
+          },
+          {
+            "check": "warnings-as-errors",
+            "detail": "",
+            "ecosystem": "Shell",
+            "place": "check-warnings-as-errors--shell--root",
+            "points": 0.56,
+            "unit": "."
+          },
+          {
+            "check": "code-formatting",
+            "detail": "",
+            "ecosystem": "Bazel",
+            "place": "check-code-formatting--bazel--root",
+            "points": 0.14,
+            "unit": "."
+          },
+          {
+            "check": "code-formatting",
+            "detail": "",
+            "ecosystem": "CMake",
+            "place": "check-code-formatting--cmake--root",
+            "points": 0.14,
+            "unit": "."
+          },
+          {
+            "check": "code-formatting",
+            "detail": "",
+            "ecosystem": "Shell",
+            "place": "check-code-formatting--shell--root",
+            "points": 0.14,
+            "unit": "."
+          }
+        ],
+        "title": "Gates that fail"
+      },
+      {
+        "cause": "turned-off",
+        "correct": "turn the rules that find bugs back on, in the configuration and in comments, and fix what they find; code that needs a rule off belongs in one small, well-tested place",
+        "points": 5.21,
+        "slots": [
+          {
+            "check": "static-analysis",
+            "detail": "clang-tidy at 0",
+            "ecosystem": "C++",
+            "place": "check-static-analysis--cpp--root",
+            "points": 5.21,
+            "unit": "."
+          }
+        ],
+        "title": "Tools weakened by what is turned off"
+      }
+    ],
+    "next_steps": [
+      {
+        "check": "coverage",
+        "ecosystem": "C++",
+        "hint": "consider measuring branch coverage in CI: gcovr --xml, lcov --rc branch_coverage=1, gcov --branch-counts, llvm-cov report",
+        "id": "step-coverage--cpp--root",
+        "message": "no branch coverage measurement found in what CI runs",
+        "place": "check-coverage--cpp--root",
+        "points": 5.21,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": "."
+      },
+      {
+        "check": "static-analysis",
+        "ecosystem": "C++",
+        "hint": "turn back on what their configuration and the code's suppressions turn off, and fix what they find",
+        "id": "step-static-analysis--cpp--root",
+        "message": "its tools are turned off more than half (strength 0.00)",
+        "place": "check-static-analysis--cpp--root",
+        "points": 5.21,
+        "status": "PASS",
+        "tier": "core",
+        "unit": "."
+      },
+      {
+        "check": "ci-build-types",
+        "ecosystem": "C++",
+        "hint": "build Debug and Release, each with and without sanitizers, on each OS and compiler CI runs on",
+        "id": "step-ci-build-types--cpp--root",
+        "message": "4 of 4 OS/compiler combination(s) do not build Debug and Release, each with and without sanitizers",
+        "place": "check-ci-build-types--cpp--root",
+        "points": 2.6,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": "."
+      },
+      {
+        "check": "compiler-warnings",
+        "ecosystem": "C++",
+        "hint": "enable -Wconversion for appleclang and clang and gcc",
+        "id": "step-compiler-warnings--cpp--root",
+        "message": "missing compiler warning flags: -Wconversion for appleclang and clang and gcc",
+        "place": "check-compiler-warnings--cpp--root",
+        "points": 2.6,
+        "status": "WARN",
+        "tier": "core",
+        "unit": "."
+      },
+      {
+        "check": "function-limits",
+        "ecosystem": "C++",
+        "hint": "set readability-function-size with a LineThreshold or StatementThreshold in .clang-tidy",
+        "id": "step-function-limits--cpp--root",
+        "message": "CI runs clang-tidy, but its readability-function-size rule is off or has no limit; set readability-function-size with a LineThreshold or StatementThreshold in .clang-tidy",
+        "place": "check-function-limits--cpp--root",
+        "points": 2.6,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": "."
+      },
+      {
+        "check": "hardening",
+        "ecosystem": "C++",
+        "hint": "enable -fhardened (GCC 14+) or _FORTIFY_SOURCE, -fstack-protector-strong, -fcf-protection, -fstack-clash-protection, _GLIBCXX_ASSERTIONS or _LIBCPP_HARDENING_MODE; for MSVC /sdl, /guard:cf, /DYNAMICBASE, /CETCOMPAT",
+        "id": "step-hardening--cpp--root",
+        "message": "no hardening options found; enable _FORTIFY_SOURCE, -fstack-protector-strong, -fcf-protection, -fstack-clash-protection, _GLIBCXX_ASSERTIONS or _LIBCPP_HARDENING_MODE, /sdl, /guard:cf, /DYNAMICBASE, /CETCOMPAT",
+        "place": "check-hardening--cpp--root",
+        "points": 2.6,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": "."
+      },
+      {
+        "check": "fuzz-testing",
+        "ecosystem": "C++",
+        "hint": "run a fuzz target binary with -max_total_time= (or ClusterFuzzLite or CIFuzz) or afl-fuzz -i <corpus> -o <findings> -- <target> in CI",
+        "id": "step-fuzz-testing--cpp--root",
+        "message": "fuzz targets in 3 file(s), but no CI configuration runs a fuzz target binary with -max_total_time= (or ClusterFuzzLite or CIFuzz) or afl-fuzz -i <corpus> -o <findings> -- <target>",
+        "place": "check-fuzz-testing--cpp--root",
+        "points": 1.95,
+        "status": "WARN",
+        "tier": "core",
+        "unit": "."
+      },
+      {
+        "check": "mutation-testing",
+        "ecosystem": "C++",
+        "hint": "consider running mull-runner or dextool mutate in CI",
+        "id": "step-mutation-testing--cpp--root",
+        "message": "no mutation testing runs",
+        "place": "check-mutation-testing--cpp--root",
+        "points": 1.95,
+        "status": "WARN",
+        "tier": "core",
+        "unit": "."
+      },
+      {
+        "check": "security-scanning",
+        "ecosystem": "C++",
+        "hint": "consider running in CI: CodeQL (github/codeql-action), GitLab SAST (Security/SAST.gitlab-ci.yml) or semgrep ci",
+        "id": "step-security-scanning--cpp--root",
+        "message": "no code security scanning found in CI configuration",
+        "place": "check-security-scanning--cpp--root",
+        "points": 1.95,
+        "status": "WARN",
+        "tier": "core",
+        "unit": "."
+      },
+      {
+        "check": "action-pinning",
+        "ecosystem": "",
+        "hint": "pin each action to the full commit of its release, e.g. actions/checkout@<40-character SHA> # v4.2.2; Dependabot and Renovate keep such pins up to date",
+        "id": "step-action-pinning--project",
+        "message": "11 of 11 actions are pinned to a tag rather than a commit",
+        "place": "check-action-pinning--project",
+        "points": 1.4,
+        "status": "WARN",
+        "tier": "project",
+        "unit": ""
+      },
+      {
+        "check": "ci-lint",
+        "ecosystem": "",
+        "hint": "GitHub Actions: run actionlint (rhysd/actionlint) or zizmor (zizmorcore/zizmor-action) in CI",
+        "id": "step-ci-lint--project",
+        "message": "CI does not lint its GitHub Actions configuration",
+        "place": "check-ci-lint--project",
+        "points": 1.4,
+        "status": "WARN",
+        "tier": "project",
+        "unit": ""
+      },
+      {
+        "check": "copy-paste-detection",
+        "ecosystem": "",
+        "hint": "consider adding jscpd (npx jscpd .), which reads most languages, or PMD CPD, Duplo or Simian",
+        "id": "step-copy-paste-detection--project",
+        "message": "no copy-paste detection found in CI configuration",
+        "place": "check-copy-paste-detection--project",
+        "points": 1.4,
+        "status": "WARN",
+        "tier": "project",
+        "unit": ""
+      },
+      {
+        "check": "dependency-management",
+        "ecosystem": "",
+        "hint": "fetch third-party code with the ecosystem's package manager instead of committing a copy of it",
+        "id": "step-dependency-management--project",
+        "message": "third-party code is committed (third_party/); C++: dependencies are declared in conanfile.py (Conan); Python (benchmarks only, tests only, tooling only, only in a few stray files): no dependencies are declared",
+        "place": "check-dependency-management--project",
+        "points": 1.4,
+        "status": "WARN",
+        "tier": "project",
+        "unit": ""
+      },
+      {
+        "check": "dependency-updates",
+        "ecosystem": "",
+        "hint": "consider adding .github/dependabot.yml or a Renovate configuration (renovate.json)",
+        "id": "step-dependency-updates--project",
+        "message": "no automated dependency updates configured",
+        "place": "check-dependency-updates--project",
+        "points": 1.4,
+        "status": "WARN",
+        "tier": "project",
+        "unit": ""
+      },
+      {
+        "check": "secret-scanning",
+        "ecosystem": "",
+        "hint": "consider running gitleaks, TruffleHog (trufflesecurity/trufflehog) or detect-secrets in CI or as a pre-commit hook; GitHub's secret scanning and push protection are repository settings, which cannot be seen from here",
+        "id": "step-secret-scanning--project",
+        "message": "no secret scanning found in CI configuration",
+        "place": "check-secret-scanning--project",
+        "points": 1.4,
+        "status": "WARN",
+        "tier": "project",
+        "unit": ""
+      },
+      {
+        "check": "code-formatting",
+        "ecosystem": "C++",
+        "hint": "consider a CI job that runs clang-format --dry-run -Werror",
+        "id": "step-code-formatting--cpp--root",
+        "message": ".clang-format is defined but CI does not run clang-format",
+        "place": "check-code-formatting--cpp--root",
+        "points": 0.65,
+        "status": "WARN",
+        "tier": "core",
+        "unit": "."
+      },
+      {
+        "check": "compiler-warnings",
+        "ecosystem": "Shell",
+        "hint": "PowerShell: run Invoke-ScriptAnalyzer -Path . -Recurse in CI; PSScriptAnalyzerSettings.psd1 holds its settings",
+        "id": "step-compiler-warnings--shell--root",
+        "message": "PowerShell: no PowerShell lints found; enable at least PSScriptAnalyzer; Shell: no shell lints found; enable at least shellcheck",
+        "place": "check-compiler-warnings--shell--root",
+        "points": 0.56,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": "."
+      },
+      {
+        "check": "coverage",
+        "ecosystem": "Shell",
+        "hint": "PowerShell: consider measuring statement coverage in CI: Invoke-Pester -CodeCoverage <scripts> (or -CI, or CodeCoverage.Enabled = $true in its configuration)",
+        "id": "step-coverage--shell--root",
+        "message": "PowerShell: no statement coverage measurement found in what CI runs; Shell: no line coverage measurement found in what CI runs",
+        "place": "check-coverage--shell--root",
+        "points": 0.56,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": "."
+      },
+      {
+        "check": "static-analysis",
+        "ecosystem": "Bazel",
+        "hint": "consider running buildifier -lint=warn -mode=check -r . in CI",
+        "id": "step-static-analysis--bazel--root",
+        "message": "no static analyzer runs",
+        "place": "check-static-analysis--bazel--root",
+        "points": 0.56,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": "."
+      },
+      {
+        "check": "static-analysis",
+        "ecosystem": "CMake",
+        "hint": "consider running cmake-lint CMakeLists.txt or cmakelint CMakeLists.txt in CI",
+        "id": "step-static-analysis--cmake--root",
+        "message": "no static analyzer runs",
+        "place": "check-static-analysis--cmake--root",
+        "points": 0.56,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": "."
+      },
+      {
+        "check": "static-analysis",
+        "ecosystem": "Shell",
+        "hint": "PowerShell: consider running Invoke-ScriptAnalyzer -Path . -Recurse -EnableExit in CI",
+        "id": "step-static-analysis--shell--root",
+        "message": "PowerShell: no static analyzer runs; Shell: no static analyzer runs",
+        "place": "check-static-analysis--shell--root",
+        "points": 0.56,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": "."
+      },
+      {
+        "check": "tests-run",
+        "ecosystem": "Shell",
+        "hint": "PowerShell: add tests (Pester tests (*.Tests.ps1)), and run them in CI with Invoke-Pester -Path tests",
+        "id": "step-tests-run--shell--root",
+        "message": "PowerShell: no tests found (Pester tests (*.Tests.ps1)); Shell: no tests found (bats tests (*.bats), zunit tests (*.zunit), urchin tests (shell scripts without a suffix under test/), shellspec specs (spec/*_spec.sh) or shunit2 tests (*_test.sh))",
+        "place": "check-tests-run--shell--root",
+        "points": 0.56,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": "."
+      },
+      {
+        "check": "warnings-as-errors",
+        "ecosystem": "CMake",
+        "hint": "configure with cmake -Werror=dev (or a preset's \"errors\": {\"dev\": true}), so CMake's warnings fail CI",
+        "id": "step-warnings-as-errors--cmake--root",
+        "message": "warnings are not treated as errors in CI configuration and CMakePresets.json",
+        "place": "check-warnings-as-errors--cmake--root",
+        "points": 0.56,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": "."
+      },
+      {
+        "check": "warnings-as-errors",
+        "ecosystem": "Shell",
+        "hint": "PowerShell: give Invoke-ScriptAnalyzer -EnableExit, so that a finding fails the job",
+        "id": "step-warnings-as-errors--shell--root",
+        "message": "PowerShell: warnings are not treated as errors in CI configuration; Shell: warnings are not treated as errors in CI configuration",
+        "place": "check-warnings-as-errors--shell--root",
+        "points": 0.56,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": "."
+      },
+      {
+        "check": "compiler-warnings",
+        "ecosystem": "Python",
+        "hint": "run the tests with -W error (or filterwarnings = [\"error\"] in the pytest settings)",
+        "id": "step-compiler-warnings--python--root",
+        "message": "no Python warning settings found; enable at least warnings as errors",
+        "place": "check-compiler-warnings--python--root",
+        "points": 0.28,
+        "status": "WARN",
+        "tier": "auxiliary",
+        "unit": "."
+      },
+      {
+        "check": "static-analysis",
+        "ecosystem": "Documentation site",
+        "hint": "consider running markdownlint-cli2 (or DavidAnson/markdownlint-cli2-action) or vale docs (or errata-ai/vale-action) in CI",
+        "id": "step-static-analysis--documentation-site--root",
+        "message": "no static analyzer runs",
+        "place": "check-static-analysis--documentation-site--root",
+        "points": 0.28,
+        "status": "WARN",
+        "tier": "core",
+        "unit": "."
+      },
+      {
+        "check": "static-analysis",
+        "ecosystem": "Python",
+        "hint": "consider running ruff check, pylint or flake8 in CI",
+        "id": "step-static-analysis--python--root",
+        "message": "no static analyzer runs",
+        "place": "check-static-analysis--python--root",
+        "points": 0.28,
+        "status": "WARN",
+        "tier": "auxiliary",
+        "unit": "."
+      },
+      {
+        "check": "tests-run",
+        "ecosystem": "Python",
+        "hint": "add tests (test_*.py, *_test.py or tests/*_tests.py files), and run them in CI with pytest, unittest or nox",
+        "id": "step-tests-run--python--root",
+        "message": "no tests found (test_*.py, *_test.py or tests/*_tests.py files)",
+        "place": "check-tests-run--python--root",
+        "points": 0.28,
+        "status": "WARN",
+        "tier": "auxiliary",
+        "unit": "."
+      },
+      {
+        "check": "type-checking",
+        "ecosystem": "Python",
+        "hint": "consider running a type checker in CI: mypy, pyright (or basedpyright), pyrefly check or ty check",
+        "id": "step-type-checking--python--root",
+        "message": "no type checker runs",
+        "place": "check-type-checking--python--root",
+        "points": 0.21,
+        "status": "WARN",
+        "tier": "auxiliary",
+        "unit": "."
+      },
+      {
+        "check": "code-formatting",
+        "ecosystem": "Bazel",
+        "hint": "consider a CI job that runs buildifier -mode=check -r .",
+        "id": "step-code-formatting--bazel--root",
+        "message": "CI never runs buildifier; its formatting is not enforced",
+        "place": "check-code-formatting--bazel--root",
+        "points": 0.14,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": "."
+      },
+      {
+        "check": "code-formatting",
+        "ecosystem": "CMake",
+        "hint": "consider a CI job that runs gersemi --check . (or cmake-format --check CMakeLists.txt)",
+        "id": "step-code-formatting--cmake--root",
+        "message": "CI never runs gersemi or cmake-format; its formatting is not enforced",
+        "place": "check-code-formatting--cmake--root",
+        "points": 0.14,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": "."
+      },
+      {
+        "check": "code-formatting",
+        "ecosystem": "Shell",
+        "hint": "consider a CI job that runs shfmt -d .",
+        "id": "step-code-formatting--shell--root",
+        "message": "CI never runs shfmt; its formatting is not enforced",
+        "place": "check-code-formatting--shell--root",
+        "points": 0.14,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": "."
+      },
+      {
+        "check": "function-limits",
+        "ecosystem": "Python",
+        "hint": "consider running in CI: lizard --length 30",
+        "id": "step-function-limits--python--root",
+        "message": "function length is never limited",
+        "place": "check-function-limits--python--root",
+        "points": 0.14,
+        "status": "WARN",
+        "tier": "auxiliary",
+        "unit": "."
+      },
+      {
+        "check": "link-check",
+        "ecosystem": "Documentation site",
+        "hint": "consider running in CI: lychee --no-progress 'docs/**/*.md' (or lycheeverse/lychee-action), markdown-link-check docs/*.md (or gaurav-nelson/github-action-markdown-link-check), linkinator site --recurse, muffet http://localhost:8000 (the served site), htmltest site, htmlproofer ./_site or linkchecker site/index.html",
+        "id": "step-link-check--documentation-site--root",
+        "message": "no link check found in CI configuration",
+        "place": "check-link-check--documentation-site--root",
+        "points": 0.14,
+        "status": "WARN",
+        "tier": "core",
+        "unit": "."
+      },
+      {
+        "check": "code-formatting",
+        "ecosystem": "Python",
+        "hint": "consider a CI job that runs ruff format --check (or black --check, autopep8 --diff --exit-code or yapf --diff)",
+        "id": "step-code-formatting--python--root",
+        "message": "CI never runs ruff format, black, autopep8 or yapf; its formatting is not enforced",
+        "place": "check-code-formatting--python--root",
+        "points": 0.07,
+        "status": "WARN",
+        "tier": "auxiliary",
+        "unit": "."
+      }
+    ],
+    "percent": 57.72,
+    "slots": 35.8,
+    "summary": "57% · 32 of 48 gates in place",
+    "units": {
+      "": [
+        6.5,
+        9.5
+      ],
+      ".": [
+        14.16,
+        26.3
+      ]
+    },
+    "version": "13"
+  },
+  "seed": true,
+  "unknowns": 14,
+  "validator": "82d81c700b6b9fed173ae9b7cb7fab5108ab2d72"
+}

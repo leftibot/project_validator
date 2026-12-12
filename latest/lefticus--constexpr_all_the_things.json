@@ -1,0 +1,1429 @@
+{
+  "checks": [
+    {
+      "check": "action-pinning",
+      "message": "no CI configuration with reusable steps",
+      "status": "SKIP"
+    },
+    {
+      "check": "ci-build-types",
+      "message": "no CI configuration found",
+      "status": "FAIL"
+    },
+    {
+      "check": "ci-current",
+      "message": "no CI configuration",
+      "status": "SKIP"
+    },
+    {
+      "check": "ci-lint",
+      "message": "no CI configuration",
+      "status": "SKIP"
+    },
+    {
+      "check": "ci-present",
+      "message": "no CI configuration found (looked for AppVeyor, Azure Pipelines, CircleCI, Cirrus CI, Google Cloud Build, GitHub Actions, GitLab CI, Jenkins, Buildkite, Drone, Bitbucket Pipelines, Woodpecker, pre-commit.ci, Read the Docs, sourcehut builds, Travis CI)",
+      "status": "FAIL"
+    },
+    {
+      "check": "code-formatting",
+      "message": "CMake: CI never runs gersemi or cmake-format; its formatting is not enforced; C++: .clang-format is defined but CI does not run clang-format; JavaScript (only in a few stray files): CI never runs prettier, deno fmt, oxfmt, dprint, standard or biome; its formatting is not enforced",
+      "status": "FAIL"
+    },
+    {
+      "check": "committed-artifacts",
+      "message": "no build outputs are committed",
+      "status": "PASS"
+    },
+    {
+      "check": "compile-commands",
+      "message": "compile_commands.json is exported with set(CMAKE_EXPORT_COMPILE_COMMANDS ON)",
+      "status": "PASS"
+    },
+    {
+      "check": "compiler-extensions",
+      "message": "C++ compiler extensions are never disabled",
+      "status": "FAIL"
+    },
+    {
+      "check": "compiler-warnings",
+      "message": "C++: no compiler warning flags found; enable at least -Wall -Wextra -Wpedantic -Wshadow -Wconversion; JavaScript (only in a few stray files): no JavaScript linters found; enable at least eslint",
+      "status": "FAIL"
+    },
+    {
+      "check": "copy-paste-detection",
+      "message": "no copy-paste detection found in CI configuration",
+      "status": "WARN"
+    },
+    {
+      "check": "coverage",
+      "message": "C++: no branch coverage measurement found in what CI runs; JavaScript (only in a few stray files): no branch coverage measurement found in what CI runs",
+      "status": "FAIL"
+    },
+    {
+      "check": "data-wellformed",
+      "message": "INI: 1 INI file parses; PNG: 9 PNG files parse; SVG: 4 SVG files parse",
+      "status": "PASS"
+    },
+    {
+      "check": "dependency-audit",
+      "message": "JavaScript (only in a few stray files): no dependency vulnerability audit found in CI configuration",
+      "status": "WARN"
+    },
+    {
+      "check": "dependency-management",
+      "message": "third-party code is committed (git submodules (.gitmodules)); C++: no dependencies are declared; JavaScript (only in a few stray files): no dependencies are declared",
+      "status": "WARN"
+    },
+    {
+      "check": "dependency-updates",
+      "message": "no automated dependency updates configured",
+      "status": "WARN"
+    },
+    {
+      "check": "file-soundness",
+      "message": "no tool checks the image files (presentation/bryce_tweet.png, presentation/constexpr_operator.png, presentation/constexpr_problem.png and 6 more)",
+      "status": "WARN"
+    },
+    {
+      "check": "function-limits",
+      "message": "C++: function length is never limited; JavaScript (only in a few stray files): function length is never limited",
+      "status": "FAIL"
+    },
+    {
+      "check": "fuzz-testing",
+      "message": "C++: no fuzz targets found (libFuzzer or AFL++ fuzz targets (LLVMFuzzerTestOneInput, __AFL_LOOP)); JavaScript (only in a few stray files): no fuzz targets found (Jazzer.js fuzz targets (an exported fuzz function or .fuzz()))",
+      "status": "FAIL"
+    },
+    {
+      "check": "hardening",
+      "message": "missing hardening options: _FORTIFY_SOURCE, -fcf-protection, -fstack-clash-protection, _GLIBCXX_ASSERTIONS or _LIBCPP_HARDENING_MODE",
+      "status": "WARN"
+    },
+    {
+      "check": "large-files",
+      "message": "no committed file is larger than 5 MiB",
+      "status": "PASS"
+    },
+    {
+      "check": "license",
+      "message": "the project is licensed under MIT",
+      "status": "PASS"
+    },
+    {
+      "check": "link-check",
+      "message": "not applicable to C++, JavaScript",
+      "status": "SKIP"
+    },
+    {
+      "check": "migration-safety",
+      "message": "not applicable to C++, JavaScript",
+      "status": "SKIP"
+    },
+    {
+      "check": "mutation-testing",
+      "message": "C++: no mutation testing runs; JavaScript (only in a few stray files): no mutation testing runs",
+      "status": "WARN"
+    },
+    {
+      "check": "out-of-source-build",
+      "message": "in-source builds are not prevented",
+      "status": "WARN"
+    },
+    {
+      "check": "platform-matrix",
+      "message": "C++: no CI configuration found; JavaScript (only in a few stray files): no CI configuration found",
+      "status": "FAIL"
+    },
+    {
+      "check": "repository-hygiene",
+      "message": "no conflict markers, control characters, unportable paths or broken links",
+      "status": "PASS"
+    },
+    {
+      "check": "sanitizers",
+      "message": "sanitizers are enabled: AddressSanitizer, UndefinedBehaviorSanitizer",
+      "status": "PASS"
+    },
+    {
+      "check": "schema-compatibility",
+      "message": "not applicable to C++, JavaScript",
+      "status": "SKIP"
+    },
+    {
+      "check": "schema-declared",
+      "message": "not applicable to C++, JavaScript",
+      "status": "SKIP"
+    },
+    {
+      "check": "schema-examples",
+      "message": "not applicable to C++, JavaScript",
+      "status": "SKIP"
+    },
+    {
+      "check": "schema-validation",
+      "message": "not applicable to C++, JavaScript",
+      "status": "SKIP"
+    },
+    {
+      "check": "secret-scanning",
+      "message": "no secret scanning found in CI configuration",
+      "status": "WARN"
+    },
+    {
+      "check": "security-policy",
+      "message": "no security policy",
+      "status": "WARN"
+    },
+    {
+      "check": "security-scanning",
+      "message": "C++: no code security scanning found in CI configuration; JavaScript (only in a few stray files): no code security scanning found in CI configuration",
+      "status": "WARN"
+    },
+    {
+      "check": "static-analysis",
+      "message": "CMake: no static analyzer runs; C++: no static analyzer runs; JavaScript (only in a few stray files): no static analyzer runs",
+      "status": "FAIL"
+    },
+    {
+      "check": "status-badges",
+      "message": "README.md shows no status badges",
+      "status": "FAIL"
+    },
+    {
+      "check": "tests-run",
+      "message": "C++: test executables (add_executable of test sources) that a custom target or CI runs: 1 file(s), but no CI configuration runs make check, bazel test, ctest, a test executable or meson test; JavaScript (only in a few stray files): no tests found (*.test.*, *.spec.*, __tests__/ or test/ files)",
+      "status": "WARN"
+    },
+    {
+      "check": "top-level-guard",
+      "message": "nothing is guarded for use as a subproject",
+      "status": "WARN"
+    },
+    {
+      "check": "type-checking",
+      "message": "not applicable to C++, JavaScript",
+      "status": "SKIP"
+    },
+    {
+      "check": "vcs-ignore",
+      "message": "C++: .gitignore ignores build/; JavaScript: .gitignore does not ignore node_modules",
+      "status": "WARN"
+    },
+    {
+      "check": "warnings-as-errors",
+      "message": "CMake: warnings are not treated as errors in CI configuration and CMakePresets.json; C++: warnings are not treated as errors in CI configuration or the build files; JavaScript (only in a few stray files): warnings are not treated as errors in CI configuration or the package scripts it runs",
+      "status": "FAIL"
+    }
+  ],
+  "commit": "2c2cd6b65ea2eb076195b088703914e633190903",
+  "evaluated": "2026-12-06T12:12:18Z",
+  "kind": "library",
+  "language": "C++",
+  "lines": 2214,
+  "name": "lefticus/constexpr_all_the_things",
+  "score": {
+    "base": 34.35,
+    "breakdown": {
+      "": [
+        3.5,
+        8.5
+      ],
+      "C++": [
+        3.16,
+        10.89
+      ],
+      "CMake": [
+        0,
+        0.45
+      ],
+      "JavaScript": [
+        0.5,
+        1
+      ]
+    },
+    "cells": [
+      {
+        "check": "ci-build-types",
+        "ecosystem": "C++",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-ci-build-types--cpp--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.4357453538948201
+      },
+      {
+        "check": "ci-present",
+        "ecosystem": "",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-ci-present--project",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "project",
+        "tools": [],
+        "unit": "",
+        "weight": 2.0
+      },
+      {
+        "check": "code-formatting",
+        "ecosystem": "CMake",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-code-formatting--cmake--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.05
+      },
+      {
+        "check": "code-formatting",
+        "ecosystem": "C++",
+        "extra": 0,
+        "filled": 0.10893633847370503,
+        "place": "check-code-formatting--cpp--root",
+        "status": "WARN",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.21787267694741005
+      },
+      {
+        "check": "code-formatting",
+        "ecosystem": "JavaScript",
+        "extra": 0,
+        "filled": 0.025,
+        "place": "check-code-formatting--javascript--root",
+        "status": "WARN",
+        "strength": 1,
+        "tier": "auxiliary",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.05
+      },
+      {
+        "check": "compile-commands",
+        "ecosystem": "C++",
+        "extra": 0,
+        "filled": 0.4357453538948201,
+        "place": "check-compile-commands--cpp--root",
+        "status": "PASS",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.4357453538948201
+      },
+      {
+        "check": "compiler-extensions",
+        "ecosystem": "C++",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-compiler-extensions--cpp--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.4357453538948201
+      },
+      {
+        "check": "compiler-warnings",
+        "ecosystem": "C++",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-compiler-warnings--cpp--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.8714907077896402
+      },
+      {
+        "check": "compiler-warnings",
+        "ecosystem": "JavaScript",
+        "extra": 0,
+        "filled": 0.1,
+        "place": "check-compiler-warnings--javascript--root",
+        "status": "WARN",
+        "strength": 1,
+        "tier": "auxiliary",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.2
+      },
+      {
+        "check": "copy-paste-detection",
+        "ecosystem": "",
+        "extra": 0,
+        "filled": 0.5,
+        "place": "check-copy-paste-detection--project",
+        "status": "WARN",
+        "strength": 1,
+        "tier": "project",
+        "tools": [],
+        "unit": "",
+        "weight": 1.0
+      },
+      {
+        "check": "coverage",
+        "ecosystem": "C++",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-coverage--cpp--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.8714907077896402
+      },
+      {
+        "check": "dependency-management",
+        "ecosystem": "",
+        "extra": 0,
+        "filled": 0.5,
+        "place": "check-dependency-management--project",
+        "status": "WARN",
+        "strength": 1,
+        "tier": "project",
+        "tools": [],
+        "unit": "",
+        "weight": 1.0
+      },
+      {
+        "check": "dependency-updates",
+        "ecosystem": "",
+        "extra": 0,
+        "filled": 0.5,
+        "place": "check-dependency-updates--project",
+        "status": "WARN",
+        "strength": 1,
+        "tier": "project",
+        "tools": [],
+        "unit": "",
+        "weight": 1.0
+      },
+      {
+        "check": "file-soundness",
+        "ecosystem": "",
+        "extra": 0,
+        "filled": 0.5,
+        "place": "check-file-soundness--project",
+        "status": "WARN",
+        "strength": 1,
+        "tier": "project",
+        "tools": [],
+        "unit": "",
+        "weight": 1.0
+      },
+      {
+        "check": "function-limits",
+        "ecosystem": "C++",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-function-limits--cpp--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.4357453538948201
+      },
+      {
+        "check": "function-limits",
+        "ecosystem": "JavaScript",
+        "extra": 0,
+        "filled": 0.05,
+        "place": "check-function-limits--javascript--root",
+        "status": "WARN",
+        "strength": 1,
+        "tier": "auxiliary",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.1
+      },
+      {
+        "check": "fuzz-testing",
+        "ecosystem": "C++",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-fuzz-testing--cpp--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.6536180308422301
+      },
+      {
+        "check": "hardening",
+        "ecosystem": "C++",
+        "extra": 0,
+        "filled": 0.21787267694741005,
+        "place": "check-hardening--cpp--root",
+        "status": "WARN",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.4357453538948201
+      },
+      {
+        "check": "license",
+        "ecosystem": "",
+        "extra": 0,
+        "filled": 0.5,
+        "place": "check-license--project",
+        "status": "PASS",
+        "strength": 1,
+        "tier": "project",
+        "tools": [],
+        "unit": "",
+        "weight": 0.5
+      },
+      {
+        "check": "mutation-testing",
+        "ecosystem": "C++",
+        "extra": 0,
+        "filled": 0.32680901542111507,
+        "place": "check-mutation-testing--cpp--root",
+        "status": "WARN",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.6536180308422301
+      },
+      {
+        "check": "out-of-source-build",
+        "ecosystem": "C++",
+        "extra": 0,
+        "filled": 0.21787267694741005,
+        "place": "check-out-of-source-build--cpp--root",
+        "status": "WARN",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.4357453538948201
+      },
+      {
+        "check": "platform-matrix",
+        "ecosystem": "C++",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-platform-matrix--cpp--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.4357453538948201
+      },
+      {
+        "check": "sanitizers",
+        "ecosystem": "C++",
+        "extra": 0,
+        "filled": 0.6536180308422301,
+        "place": "check-sanitizers--cpp--root",
+        "status": "PASS",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.6536180308422301
+      },
+      {
+        "check": "secret-scanning",
+        "ecosystem": "",
+        "extra": 0,
+        "filled": 0.5,
+        "place": "check-secret-scanning--project",
+        "status": "WARN",
+        "strength": 1,
+        "tier": "project",
+        "tools": [],
+        "unit": "",
+        "weight": 1.0
+      },
+      {
+        "check": "security-policy",
+        "ecosystem": "",
+        "extra": 0,
+        "filled": 0.5,
+        "place": "check-security-policy--project",
+        "status": "WARN",
+        "strength": 1,
+        "tier": "project",
+        "tools": [],
+        "unit": "",
+        "weight": 1.0
+      },
+      {
+        "check": "security-scanning",
+        "ecosystem": "C++",
+        "extra": 0,
+        "filled": 0.32680901542111507,
+        "place": "check-security-scanning--cpp--root",
+        "status": "WARN",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.6536180308422301
+      },
+      {
+        "check": "static-analysis",
+        "ecosystem": "CMake",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-static-analysis--cmake--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.2
+      },
+      {
+        "check": "static-analysis",
+        "ecosystem": "C++",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-static-analysis--cpp--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.8714907077896402
+      },
+      {
+        "check": "static-analysis",
+        "ecosystem": "JavaScript",
+        "extra": 0,
+        "filled": 0.1,
+        "place": "check-static-analysis--javascript--root",
+        "status": "WARN",
+        "strength": 1,
+        "tier": "auxiliary",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.2
+      },
+      {
+        "check": "tests-run",
+        "ecosystem": "C++",
+        "extra": 0,
+        "filled": 0.4357453538948201,
+        "place": "check-tests-run--cpp--root",
+        "status": "WARN",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.8714907077896402
+      },
+      {
+        "check": "tests-run",
+        "ecosystem": "JavaScript",
+        "extra": 0,
+        "filled": 0.1,
+        "place": "check-tests-run--javascript--root",
+        "status": "WARN",
+        "strength": 1,
+        "tier": "auxiliary",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.2
+      },
+      {
+        "check": "top-level-guard",
+        "ecosystem": "C++",
+        "extra": 0,
+        "filled": 0.21787267694741005,
+        "place": "check-top-level-guard--cpp--root",
+        "status": "WARN",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.4357453538948201
+      },
+      {
+        "check": "vcs-ignore",
+        "ecosystem": "C++",
+        "extra": 0,
+        "filled": 0.21787267694741005,
+        "place": "check-vcs-ignore--cpp--root",
+        "status": "PASS",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.21787267694741005
+      },
+      {
+        "check": "vcs-ignore",
+        "ecosystem": "JavaScript",
+        "extra": 0,
+        "filled": 0.025,
+        "place": "check-vcs-ignore--javascript--root",
+        "status": "WARN",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.05
+      },
+      {
+        "check": "warnings-as-errors",
+        "ecosystem": "CMake",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-warnings-as-errors--cmake--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.2
+      },
+      {
+        "check": "warnings-as-errors",
+        "ecosystem": "C++",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-warnings-as-errors--cpp--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.8714907077896402
+      },
+      {
+        "check": "warnings-as-errors",
+        "ecosystem": "JavaScript",
+        "extra": 0,
+        "filled": 0.1,
+        "place": "check-warnings-as-errors--javascript--root",
+        "status": "WARN",
+        "strength": 1,
+        "tier": "auxiliary",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.2
+      }
+    ],
+    "extra": 0.0,
+    "filled": 7.16,
+    "held": 0.0,
+    "losses": [
+      {
+        "cause": "failing",
+        "correct": "put the gate in place in CI (each is a next step)",
+        "points": 39.98,
+        "slots": [
+          {
+            "check": "ci-present",
+            "detail": "",
+            "ecosystem": "",
+            "place": "check-ci-present--project",
+            "points": 9.6,
+            "unit": ""
+          },
+          {
+            "check": "compiler-warnings",
+            "detail": "",
+            "ecosystem": "C++",
+            "place": "check-compiler-warnings--cpp--root",
+            "points": 4.18,
+            "unit": "."
+          },
+          {
+            "check": "coverage",
+            "detail": "",
+            "ecosystem": "C++",
+            "place": "check-coverage--cpp--root",
+            "points": 4.18,
+            "unit": "."
+          },
+          {
+            "check": "static-analysis",
+            "detail": "",
+            "ecosystem": "C++",
+            "place": "check-static-analysis--cpp--root",
+            "points": 4.18,
+            "unit": "."
+          },
+          {
+            "check": "warnings-as-errors",
+            "detail": "",
+            "ecosystem": "C++",
+            "place": "check-warnings-as-errors--cpp--root",
+            "points": 4.18,
+            "unit": "."
+          },
+          {
+            "check": "fuzz-testing",
+            "detail": "",
+            "ecosystem": "C++",
+            "place": "check-fuzz-testing--cpp--root",
+            "points": 3.14,
+            "unit": "."
+          },
+          {
+            "check": "ci-build-types",
+            "detail": "",
+            "ecosystem": "C++",
+            "place": "check-ci-build-types--cpp--root",
+            "points": 2.09,
+            "unit": "."
+          },
+          {
+            "check": "compiler-extensions",
+            "detail": "",
+            "ecosystem": "C++",
+            "place": "check-compiler-extensions--cpp--root",
+            "points": 2.09,
+            "unit": "."
+          },
+          {
+            "check": "function-limits",
+            "detail": "",
+            "ecosystem": "C++",
+            "place": "check-function-limits--cpp--root",
+            "points": 2.09,
+            "unit": "."
+          },
+          {
+            "check": "platform-matrix",
+            "detail": "",
+            "ecosystem": "C++",
+            "place": "check-platform-matrix--cpp--root",
+            "points": 2.09,
+            "unit": "."
+          },
+          {
+            "check": "static-analysis",
+            "detail": "",
+            "ecosystem": "CMake",
+            "place": "check-static-analysis--cmake--root",
+            "points": 0.96,
+            "unit": "."
+          },
+          {
+            "check": "warnings-as-errors",
+            "detail": "",
+            "ecosystem": "CMake",
+            "place": "check-warnings-as-errors--cmake--root",
+            "points": 0.96,
+            "unit": "."
+          },
+          {
+            "check": "code-formatting",
+            "detail": "",
+            "ecosystem": "CMake",
+            "place": "check-code-formatting--cmake--root",
+            "points": 0.24,
+            "unit": "."
+          }
+        ],
+        "title": "Gates that fail"
+      },
+      {
+        "cause": "warning",
+        "correct": "let the step fail CI: no `|| true`, `continue-on-error` or pipe without pipefail, and warnings as errors",
+        "points": 25.68,
+        "slots": [
+          {
+            "check": "copy-paste-detection",
+            "detail": "",
+            "ecosystem": "",
+            "place": "check-copy-paste-detection--project",
+            "points": 2.4,
+            "unit": ""
+          },
+          {
+            "check": "dependency-management",
+            "detail": "",
+            "ecosystem": "",
+            "place": "check-dependency-management--project",
+            "points": 2.4,
+            "unit": ""
+          },
+          {
+            "check": "dependency-updates",
+            "detail": "",
+            "ecosystem": "",
+            "place": "check-dependency-updates--project",
+            "points": 2.4,
+            "unit": ""
+          },
+          {
+            "check": "file-soundness",
+            "detail": "",
+            "ecosystem": "",
+            "place": "check-file-soundness--project",
+            "points": 2.4,
+            "unit": ""
+          },
+          {
+            "check": "secret-scanning",
+            "detail": "",
+            "ecosystem": "",
+            "place": "check-secret-scanning--project",
+            "points": 2.4,
+            "unit": ""
+          },
+          {
+            "check": "security-policy",
+            "detail": "",
+            "ecosystem": "",
+            "place": "check-security-policy--project",
+            "points": 2.4,
+            "unit": ""
+          },
+          {
+            "check": "tests-run",
+            "detail": "",
+            "ecosystem": "C++",
+            "place": "check-tests-run--cpp--root",
+            "points": 2.09,
+            "unit": "."
+          },
+          {
+            "check": "mutation-testing",
+            "detail": "",
+            "ecosystem": "C++",
+            "place": "check-mutation-testing--cpp--root",
+            "points": 1.57,
+            "unit": "."
+          },
+          {
+            "check": "security-scanning",
+            "detail": "",
+            "ecosystem": "C++",
+            "place": "check-security-scanning--cpp--root",
+            "points": 1.57,
+            "unit": "."
+          },
+          {
+            "check": "hardening",
+            "detail": "",
+            "ecosystem": "C++",
+            "place": "check-hardening--cpp--root",
+            "points": 1.05,
+            "unit": "."
+          },
+          {
+            "check": "out-of-source-build",
+            "detail": "",
+            "ecosystem": "C++",
+            "place": "check-out-of-source-build--cpp--root",
+            "points": 1.05,
+            "unit": "."
+          },
+          {
+            "check": "top-level-guard",
+            "detail": "",
+            "ecosystem": "C++",
+            "place": "check-top-level-guard--cpp--root",
+            "points": 1.05,
+            "unit": "."
+          },
+          {
+            "check": "code-formatting",
+            "detail": "",
+            "ecosystem": "C++",
+            "place": "check-code-formatting--cpp--root",
+            "points": 0.52,
+            "unit": "."
+          },
+          {
+            "check": "compiler-warnings",
+            "detail": "",
+            "ecosystem": "JavaScript",
+            "place": "check-compiler-warnings--javascript--root",
+            "points": 0.48,
+            "unit": "."
+          },
+          {
+            "check": "static-analysis",
+            "detail": "",
+            "ecosystem": "JavaScript",
+            "place": "check-static-analysis--javascript--root",
+            "points": 0.48,
+            "unit": "."
+          },
+          {
+            "check": "tests-run",
+            "detail": "",
+            "ecosystem": "JavaScript",
+            "place": "check-tests-run--javascript--root",
+            "points": 0.48,
+            "unit": "."
+          },
+          {
+            "check": "warnings-as-errors",
+            "detail": "",
+            "ecosystem": "JavaScript",
+            "place": "check-warnings-as-errors--javascript--root",
+            "points": 0.48,
+            "unit": "."
+          },
+          {
+            "check": "function-limits",
+            "detail": "",
+            "ecosystem": "JavaScript",
+            "place": "check-function-limits--javascript--root",
+            "points": 0.24,
+            "unit": "."
+          },
+          {
+            "check": "code-formatting",
+            "detail": "",
+            "ecosystem": "JavaScript",
+            "place": "check-code-formatting--javascript--root",
+            "points": 0.12,
+            "unit": "."
+          },
+          {
+            "check": "vcs-ignore",
+            "detail": "",
+            "ecosystem": "JavaScript",
+            "place": "check-vcs-ignore--javascript--root",
+            "points": 0.12,
+            "unit": "."
+          }
+        ],
+        "title": "Gates in place but not enforced"
+      }
+    ],
+    "next_steps": [
+      {
+        "check": "ci-present",
+        "ecosystem": "",
+        "hint": "add a CI configuration that builds the project and runs its tests and checks on every change",
+        "id": "step-ci-present--project",
+        "message": "no CI configuration found (looked for AppVeyor, Azure Pipelines, CircleCI, Cirrus CI, Google Cloud Build, GitHub Actions, GitLab CI, Jenkins, Buildkite, Drone, Bitbucket Pipelines, Woodpecker, pre-commit.ci, Read the Docs, sourcehut builds, Travis CI)",
+        "place": "check-ci-present--project",
+        "points": 9.6,
+        "status": "FAIL",
+        "tier": "project",
+        "unit": ""
+      },
+      {
+        "check": "compiler-warnings",
+        "ecosystem": "C++",
+        "hint": "enable -Wall -Wextra -Wpedantic -Wshadow -Wconversion (MSVC: /W4 /permissive-) for each compiler CI uses",
+        "id": "step-compiler-warnings--cpp--root",
+        "message": "no compiler warning flags found; enable at least -Wall -Wextra -Wpedantic -Wshadow -Wconversion",
+        "place": "check-compiler-warnings--cpp--root",
+        "points": 4.18,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": "."
+      },
+      {
+        "check": "coverage",
+        "ecosystem": "C++",
+        "hint": "consider measuring branch coverage in CI: gcovr --xml, lcov --rc branch_coverage=1, gcov --branch-counts, llvm-cov report",
+        "id": "step-coverage--cpp--root",
+        "message": "no branch coverage measurement found in what CI runs",
+        "place": "check-coverage--cpp--root",
+        "points": 4.18,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": "."
+      },
+      {
+        "check": "static-analysis",
+        "ecosystem": "C++",
+        "hint": "consider running clang-tidy (CMAKE_CXX_CLANG_TIDY, checks chosen in a .clang-tidy), cppcheck (CMAKE_CXX_CPPCHECK) or scan-build --status-bugs (the Clang Static Analyzer) in CI",
+        "id": "step-static-analysis--cpp--root",
+        "message": "no static analyzer runs",
+        "place": "check-static-analysis--cpp--root",
+        "points": 4.18,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": "."
+      },
+      {
+        "check": "warnings-as-errors",
+        "ecosystem": "C++",
+        "hint": "add -Werror (GCC/Clang) or /WX (MSVC), at least as an option (CMake: set CMAKE_COMPILE_WARNING_AS_ERROR)",
+        "id": "step-warnings-as-errors--cpp--root",
+        "message": "warnings are not treated as errors in CI configuration or the build files",
+        "place": "check-warnings-as-errors--cpp--root",
+        "points": 4.18,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": "."
+      },
+      {
+        "check": "fuzz-testing",
+        "ecosystem": "C++",
+        "hint": "consider adding a fuzz target binary with -max_total_time= (or ClusterFuzzLite or CIFuzz) or afl-fuzz -i <corpus> -o <findings> -- <target>",
+        "id": "step-fuzz-testing--cpp--root",
+        "message": "no fuzz targets found (libFuzzer or AFL++ fuzz targets (LLVMFuzzerTestOneInput, __AFL_LOOP))",
+        "place": "check-fuzz-testing--cpp--root",
+        "points": 3.14,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": "."
+      },
+      {
+        "check": "copy-paste-detection",
+        "ecosystem": "",
+        "hint": "consider adding jscpd (npx jscpd .), which reads most languages, or PMD CPD, Duplo or Simian",
+        "id": "step-copy-paste-detection--project",
+        "message": "no copy-paste detection found in CI configuration",
+        "place": "check-copy-paste-detection--project",
+        "points": 2.4,
+        "status": "WARN",
+        "tier": "project",
+        "unit": ""
+      },
+      {
+        "check": "dependency-management",
+        "ecosystem": "",
+        "hint": "fetch third-party code with the ecosystem's package manager instead of committing a copy of it",
+        "id": "step-dependency-management--project",
+        "message": "third-party code is committed (git submodules (.gitmodules)); C++: no dependencies are declared; JavaScript (only in a few stray files): no dependencies are declared",
+        "place": "check-dependency-management--project",
+        "points": 2.4,
+        "status": "WARN",
+        "tier": "project",
+        "unit": ""
+      },
+      {
+        "check": "dependency-updates",
+        "ecosystem": "",
+        "hint": "consider adding .github/dependabot.yml or a Renovate configuration (renovate.json)",
+        "id": "step-dependency-updates--project",
+        "message": "no automated dependency updates configured",
+        "place": "check-dependency-updates--project",
+        "points": 2.4,
+        "status": "WARN",
+        "tier": "project",
+        "unit": ""
+      },
+      {
+        "check": "file-soundness",
+        "ecosystem": "",
+        "hint": "run ClamAV (clamscan -r .) over the repository, or a tool that decodes each kind of file (magick identify -regard-warnings, pngcheck, qpdf --check, fontbakery, ffprobe -v error, gltf_validator)",
+        "id": "step-file-soundness--project",
+        "message": "no tool checks the image files (presentation/bryce_tweet.png, presentation/constexpr_operator.png, presentation/constexpr_problem.png and 6 more)",
+        "place": "check-file-soundness--project",
+        "points": 2.4,
+        "status": "WARN",
+        "tier": "project",
+        "unit": ""
+      },
+      {
+        "check": "secret-scanning",
+        "ecosystem": "",
+        "hint": "consider running gitleaks, TruffleHog (trufflesecurity/trufflehog) or detect-secrets in CI or as a pre-commit hook; GitHub's secret scanning and push protection are repository settings, which cannot be seen from here",
+        "id": "step-secret-scanning--project",
+        "message": "no secret scanning found in CI configuration",
+        "place": "check-secret-scanning--project",
+        "points": 2.4,
+        "status": "WARN",
+        "tier": "project",
+        "unit": ""
+      },
+      {
+        "check": "security-policy",
+        "ecosystem": "",
+        "hint": "add a SECURITY.md that says how to report a vulnerability privately: an email address, or GitHub's private vulnerability reporting (Settings > Code security, then link to /security/advisories/new)",
+        "id": "step-security-policy--project",
+        "message": "no security policy",
+        "place": "check-security-policy--project",
+        "points": 2.4,
+        "status": "WARN",
+        "tier": "project",
+        "unit": ""
+      },
+      {
+        "check": "ci-build-types",
+        "ecosystem": "C++",
+        "hint": "add a CI configuration that builds Debug and Release, each with and without sanitizers",
+        "id": "step-ci-build-types--cpp--root",
+        "message": "no CI configuration found",
+        "place": "check-ci-build-types--cpp--root",
+        "points": 2.09,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": "."
+      },
+      {
+        "check": "compiler-extensions",
+        "ecosystem": "C++",
+        "hint": "compile with -std=c++20, not its GNU dialect (CMake: set(CMAKE_CXX_EXTENSIONS OFF))",
+        "id": "step-compiler-extensions--cpp--root",
+        "message": "C++ compiler extensions are never disabled",
+        "place": "check-compiler-extensions--cpp--root",
+        "points": 2.09,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": "."
+      },
+      {
+        "check": "function-limits",
+        "ecosystem": "C++",
+        "hint": "consider running in CI: clang-tidy with readability-function-size and a LineThreshold in .clang-tidy or lizard --length 30",
+        "id": "step-function-limits--cpp--root",
+        "message": "function length is never limited",
+        "place": "check-function-limits--cpp--root",
+        "points": 2.09,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": "."
+      },
+      {
+        "check": "platform-matrix",
+        "ecosystem": "C++",
+        "hint": "add a CI configuration that runs on at least 2 operating systems and 2 compilers, 3 combinations in all",
+        "id": "step-platform-matrix--cpp--root",
+        "message": "no CI configuration found",
+        "place": "check-platform-matrix--cpp--root",
+        "points": 2.09,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": "."
+      },
+      {
+        "check": "tests-run",
+        "ecosystem": "C++",
+        "hint": "run them in CI with make check, bazel test, ctest, a test executable or meson test",
+        "id": "step-tests-run--cpp--root",
+        "message": "test executables (add_executable of test sources) that a custom target or CI runs: 1 file(s), but no CI configuration runs make check, bazel test, ctest, a test executable or meson test",
+        "place": "check-tests-run--cpp--root",
+        "points": 2.09,
+        "status": "WARN",
+        "tier": "core",
+        "unit": "."
+      },
+      {
+        "check": "mutation-testing",
+        "ecosystem": "C++",
+        "hint": "consider running mull-runner or dextool mutate in CI",
+        "id": "step-mutation-testing--cpp--root",
+        "message": "no mutation testing runs",
+        "place": "check-mutation-testing--cpp--root",
+        "points": 1.57,
+        "status": "WARN",
+        "tier": "core",
+        "unit": "."
+      },
+      {
+        "check": "security-scanning",
+        "ecosystem": "C++",
+        "hint": "consider running in CI: CodeQL (github/codeql-action), GitLab SAST (Security/SAST.gitlab-ci.yml) or semgrep ci",
+        "id": "step-security-scanning--cpp--root",
+        "message": "no code security scanning found in CI configuration",
+        "place": "check-security-scanning--cpp--root",
+        "points": 1.57,
+        "status": "WARN",
+        "tier": "core",
+        "unit": "."
+      },
+      {
+        "check": "hardening",
+        "ecosystem": "C++",
+        "hint": "enable _FORTIFY_SOURCE, -fcf-protection, -fstack-clash-protection, _GLIBCXX_ASSERTIONS or _LIBCPP_HARDENING_MODE",
+        "id": "step-hardening--cpp--root",
+        "message": "missing hardening options: _FORTIFY_SOURCE, -fcf-protection, -fstack-clash-protection, _GLIBCXX_ASSERTIONS or _LIBCPP_HARDENING_MODE",
+        "place": "check-hardening--cpp--root",
+        "points": 1.05,
+        "status": "WARN",
+        "tier": "core",
+        "unit": "."
+      },
+      {
+        "check": "out-of-source-build",
+        "ecosystem": "C++",
+        "hint": "compare CMAKE_SOURCE_DIR with CMAKE_BINARY_DIR and message(FATAL_ERROR) when they are equal (cmake_template's PreventInSourceBuilds.cmake)",
+        "id": "step-out-of-source-build--cpp--root",
+        "message": "in-source builds are not prevented",
+        "place": "check-out-of-source-build--cpp--root",
+        "points": 1.05,
+        "status": "WARN",
+        "tier": "core",
+        "unit": "."
+      },
+      {
+        "check": "top-level-guard",
+        "ecosystem": "C++",
+        "hint": "condition the tests and developer-only options on PROJECT_IS_TOP_LEVEL, so that the project works as a subproject through FetchContent, CPM or add_subdirectory",
+        "id": "step-top-level-guard--cpp--root",
+        "message": "nothing is guarded for use as a subproject",
+        "place": "check-top-level-guard--cpp--root",
+        "points": 1.05,
+        "status": "WARN",
+        "tier": "core",
+        "unit": "."
+      },
+      {
+        "check": "static-analysis",
+        "ecosystem": "CMake",
+        "hint": "consider running cmake-lint CMakeLists.txt or cmakelint CMakeLists.txt in CI",
+        "id": "step-static-analysis--cmake--root",
+        "message": "no static analyzer runs",
+        "place": "check-static-analysis--cmake--root",
+        "points": 0.96,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": "."
+      },
+      {
+        "check": "warnings-as-errors",
+        "ecosystem": "CMake",
+        "hint": "configure with cmake -Werror=dev (or a preset's \"errors\": {\"dev\": true}), so CMake's warnings fail CI",
+        "id": "step-warnings-as-errors--cmake--root",
+        "message": "warnings are not treated as errors in CI configuration and CMakePresets.json",
+        "place": "check-warnings-as-errors--cmake--root",
+        "points": 0.96,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": "."
+      },
+      {
+        "check": "code-formatting",
+        "ecosystem": "C++",
+        "hint": "consider a CI job that runs clang-format --dry-run -Werror",
+        "id": "step-code-formatting--cpp--root",
+        "message": ".clang-format is defined but CI does not run clang-format",
+        "place": "check-code-formatting--cpp--root",
+        "points": 0.52,
+        "status": "WARN",
+        "tier": "core",
+        "unit": "."
+      },
+      {
+        "check": "compiler-warnings",
+        "ecosystem": "JavaScript",
+        "hint": "run eslint (or biome lint, deno lint or oxlint) in CI",
+        "id": "step-compiler-warnings--javascript--root",
+        "message": "no JavaScript linters found; enable at least eslint",
+        "place": "check-compiler-warnings--javascript--root",
+        "points": 0.48,
+        "status": "WARN",
+        "tier": "auxiliary",
+        "unit": "."
+      },
+      {
+        "check": "static-analysis",
+        "ecosystem": "JavaScript",
+        "hint": "consider running eslint, xo, standard, oxlint, deno lint or biome lint in CI",
+        "id": "step-static-analysis--javascript--root",
+        "message": "no static analyzer runs",
+        "place": "check-static-analysis--javascript--root",
+        "points": 0.48,
+        "status": "WARN",
+        "tier": "auxiliary",
+        "unit": "."
+      },
+      {
+        "check": "tests-run",
+        "ecosystem": "JavaScript",
+        "hint": "add tests (*.test.*, *.spec.*, __tests__/ or test/ files), and run them in CI with jest, vitest, mocha, node --test, deno test, bun test or playwright (or npm test)",
+        "id": "step-tests-run--javascript--root",
+        "message": "no tests found (*.test.*, *.spec.*, __tests__/ or test/ files)",
+        "place": "check-tests-run--javascript--root",
+        "points": 0.48,
+        "status": "WARN",
+        "tier": "auxiliary",
+        "unit": "."
+      },
+      {
+        "check": "warnings-as-errors",
+        "ecosystem": "JavaScript",
+        "hint": "run eslint with --max-warnings 0 (or biome ci, deno lint or oxlint --deny-warnings), so that a lint warning fails CI",
+        "id": "step-warnings-as-errors--javascript--root",
+        "message": "warnings are not treated as errors in CI configuration or the package scripts it runs",
+        "place": "check-warnings-as-errors--javascript--root",
+        "points": 0.48,
+        "status": "WARN",
+        "tier": "auxiliary",
+        "unit": "."
+      },
+      {
+        "check": "code-formatting",
+        "ecosystem": "CMake",
+        "hint": "consider a CI job that runs gersemi --check . (or cmake-format --check CMakeLists.txt)",
+        "id": "step-code-formatting--cmake--root",
+        "message": "CI never runs gersemi or cmake-format; its formatting is not enforced",
+        "place": "check-code-formatting--cmake--root",
+        "points": 0.24,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": "."
+      },
+      {
+        "check": "function-limits",
+        "ecosystem": "JavaScript",
+        "hint": "consider running in CI: eslint with max-lines-per-function on or lizard --length 30",
+        "id": "step-function-limits--javascript--root",
+        "message": "function length is never limited",
+        "place": "check-function-limits--javascript--root",
+        "points": 0.24,
+        "status": "WARN",
+        "tier": "auxiliary",
+        "unit": "."
+      },
+      {
+        "check": "code-formatting",
+        "ecosystem": "JavaScript",
+        "hint": "consider a CI job that runs prettier --check . (or deno fmt --check, oxfmt --check, dprint check, standard or biome ci)",
+        "id": "step-code-formatting--javascript--root",
+        "message": "CI never runs prettier, deno fmt, oxfmt, dprint, standard or biome; its formatting is not enforced",
+        "place": "check-code-formatting--javascript--root",
+        "points": 0.12,
+        "status": "WARN",
+        "tier": "auxiliary",
+        "unit": "."
+      },
+      {
+        "check": "vcs-ignore",
+        "ecosystem": "JavaScript",
+        "hint": "consider ignoring node_modules/ (and coverage/ and dist/)",
+        "id": "step-vcs-ignore--javascript--root",
+        "message": ".gitignore does not ignore node_modules",
+        "place": "check-vcs-ignore--javascript--root",
+        "points": 0.12,
+        "status": "WARN",
+        "tier": "core",
+        "unit": "."
+      }
+    ],
+    "percent": 34.35,
+    "slots": 20.84,
+    "summary": "34% · 24 of 37 gates in place",
+    "units": {
+      "": [
+        3.5,
+        8.5
+      ],
+      ".": [
+        3.66,
+        12.34
+      ]
+    },
+    "version": "13"
+  },
+  "seed": false,
+  "unknowns": 0,
+  "validator": "82d81c700b6b9fed173ae9b7cb7fab5108ab2d72"
+}

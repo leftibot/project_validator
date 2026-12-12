@@ -1,0 +1,1089 @@
+{
+  "checks": [
+    {
+      "check": "action-pinning",
+      "message": "all 7 actions are pinned to a commit",
+      "status": "PASS"
+    },
+    {
+      "check": "ci-build-types",
+      "message": "4 of 4 OS/Zig version combination(s) do not build Debug and Release, each with and without sanitizers",
+      "status": "FAIL"
+    },
+    {
+      "check": "ci-current",
+      "message": "no CI configuration is known to be defunct",
+      "status": "PASS"
+    },
+    {
+      "check": "ci-lint",
+      "message": "CI does not lint its GitHub Actions configuration",
+      "status": "WARN"
+    },
+    {
+      "check": "ci-present",
+      "message": "CI configuration found for GitHub Actions",
+      "status": "PASS"
+    },
+    {
+      "check": "code-formatting",
+      "message": "JSON Schema: CI never runs prettier or biome; its formatting is not enforced; Nix: CI never runs nixfmt, alejandra or nix fmt; its formatting is not enforced; Zig: CI enforces the zig fmt style",
+      "status": "FAIL"
+    },
+    {
+      "check": "committed-artifacts",
+      "message": "no build outputs are committed",
+      "status": "PASS"
+    },
+    {
+      "check": "compile-commands",
+      "message": "not applicable to Nix, Zig",
+      "status": "SKIP"
+    },
+    {
+      "check": "compiler-extensions",
+      "message": "not applicable to Nix, Zig",
+      "status": "SKIP"
+    },
+    {
+      "check": "compiler-warnings",
+      "message": "no Nix lints found; enable at least statix, deadnix",
+      "status": "FAIL"
+    },
+    {
+      "check": "copy-paste-detection",
+      "message": "no copy-paste detection found in CI configuration",
+      "status": "WARN"
+    },
+    {
+      "check": "coverage",
+      "message": "no line coverage measurement found in what CI runs",
+      "status": "FAIL"
+    },
+    {
+      "check": "data-wellformed",
+      "message": "Data: JSON: 2 JSON files parse; YAML: 6 YAML files parse; File formats: 2 SVG files parse",
+      "status": "PASS"
+    },
+    {
+      "check": "dependency-audit",
+      "message": "not applicable to Nix, Zig",
+      "status": "SKIP"
+    },
+    {
+      "check": "dependency-management",
+      "message": "not applicable to Nix, Zig",
+      "status": "SKIP"
+    },
+    {
+      "check": "dependency-updates",
+      "message": "no automated dependency updates configured",
+      "status": "WARN"
+    },
+    {
+      "check": "file-soundness",
+      "message": "the project holds no binary or asset files (images, PDFs, fonts, media, archives)",
+      "status": "SKIP"
+    },
+    {
+      "check": "function-limits",
+      "message": "function length is never limited",
+      "status": "FAIL"
+    },
+    {
+      "check": "fuzz-testing",
+      "message": "no fuzz targets found (std.testing.fuzz tests (or a fuzz step in build.zig))",
+      "status": "FAIL"
+    },
+    {
+      "check": "hardening",
+      "message": "release builds drop Zig's safety checks: no ReleaseSafe build",
+      "status": "FAIL"
+    },
+    {
+      "check": "large-files",
+      "message": "no committed file is larger than 5 MiB",
+      "status": "PASS"
+    },
+    {
+      "check": "license",
+      "message": "the project is licensed under MIT",
+      "status": "PASS"
+    },
+    {
+      "check": "link-check",
+      "message": "not applicable to Nix, Zig",
+      "status": "SKIP"
+    },
+    {
+      "check": "migration-safety",
+      "message": "not applicable to Nix, Zig",
+      "status": "SKIP"
+    },
+    {
+      "check": "mutation-testing",
+      "message": "not applicable to Nix, Zig",
+      "status": "SKIP"
+    },
+    {
+      "check": "out-of-source-build",
+      "message": "not applicable to Nix, Zig",
+      "status": "SKIP"
+    },
+    {
+      "check": "platform-matrix",
+      "message": "Nix: CI covers 0 OS(es) (none), 0 system(s) (none), 0 combination(s); expected at least 2 operating systems (found 0), at least 2 systems (found 0), at least 3 OS/system combinations (found 0); Zig: CI covers 3 OS(es) (linux, macos, windows), 2 Zig version(s) (0.18.0-dev.1260+833623422, master), 4 combination(s)",
+      "status": "FAIL"
+    },
+    {
+      "check": "repository-hygiene",
+      "message": "no conflict markers, control characters, unportable paths or broken links",
+      "status": "PASS"
+    },
+    {
+      "check": "sanitizers",
+      "message": "not applicable to Nix, Zig",
+      "status": "SKIP"
+    },
+    {
+      "check": "schema-compatibility",
+      "message": "no check for breaking schema changes found in CI configuration",
+      "status": "WARN"
+    },
+    {
+      "check": "schema-declared",
+      "message": "1 JSON Schema file does not declare its dialect ($schema) and $id",
+      "status": "FAIL"
+    },
+    {
+      "check": "schema-examples",
+      "message": "no check of the schemas' examples found in CI configuration",
+      "status": "WARN"
+    },
+    {
+      "check": "schema-validation",
+      "message": "no schema validation found in CI configuration",
+      "status": "FAIL"
+    },
+    {
+      "check": "secret-scanning",
+      "message": "no secret scanning found in CI configuration",
+      "status": "WARN"
+    },
+    {
+      "check": "security-policy",
+      "message": "no security policy",
+      "status": "WARN"
+    },
+    {
+      "check": "security-scanning",
+      "message": "not applicable to Nix, Zig",
+      "status": "SKIP"
+    },
+    {
+      "check": "static-analysis",
+      "message": "no static analyzer runs",
+      "status": "FAIL"
+    },
+    {
+      "check": "status-badges",
+      "message": "README.md shows CI (GitHub Actions) and quality (Codecov) badges",
+      "status": "PASS"
+    },
+    {
+      "check": "tests-run",
+      "message": "Nix: no tests found (flake checks (a checks output in flake.nix)); Zig: test blocks in .zig files and run steps with checks in build.zig: 34 file(s), run by zig build test",
+      "status": "FAIL"
+    },
+    {
+      "check": "top-level-guard",
+      "message": "not applicable to Nix, Zig",
+      "status": "SKIP"
+    },
+    {
+      "check": "type-checking",
+      "message": "not applicable to Nix, Zig",
+      "status": "SKIP"
+    },
+    {
+      "check": "vcs-ignore",
+      "message": "Nix: .gitignore ignores result; Zig: .gitignore ignores .zig-cache/; .gitignore ignores zig-out/",
+      "status": "PASS"
+    },
+    {
+      "check": "warnings-as-errors",
+      "message": "warnings are not treated as errors in CI configuration",
+      "status": "FAIL"
+    }
+  ],
+  "commit": "d063b84f28f224834578babf7b46fb566eb8ef4f",
+  "evaluated": "2026-12-09T16:53:07Z",
+  "kind": "tool",
+  "language": "Zig",
+  "lines": 38805,
+  "name": "zigtools/zls",
+  "score": {
+    "base": 45.16,
+    "breakdown": {
+      "": [
+        6,
+        8.5
+      ],
+      "JSON Schema": [
+        1,
+        4.5
+      ],
+      "Nix": [
+        0.05,
+        1
+      ],
+      "Zig": [
+        3.93,
+        10.3
+      ]
+    },
+    "cells": [
+      {
+        "check": "action-pinning",
+        "ecosystem": "",
+        "extra": 0,
+        "filled": 1.0,
+        "place": "check-action-pinning--project",
+        "status": "PASS",
+        "strength": 1,
+        "tier": "project",
+        "tools": [],
+        "unit": "",
+        "weight": 1.0
+      },
+      {
+        "check": "ci-build-types",
+        "ecosystem": "Zig",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-ci-build-types--zig--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.9814086793314226
+      },
+      {
+        "check": "ci-lint",
+        "ecosystem": "",
+        "extra": 0,
+        "filled": 0.5,
+        "place": "check-ci-lint--project",
+        "status": "WARN",
+        "strength": 1,
+        "tier": "project",
+        "tools": [],
+        "unit": "",
+        "weight": 1.0
+      },
+      {
+        "check": "ci-present",
+        "ecosystem": "",
+        "extra": 0,
+        "filled": 2.0,
+        "place": "check-ci-present--project",
+        "status": "PASS",
+        "strength": 1,
+        "tier": "project",
+        "tools": [],
+        "unit": "",
+        "weight": 2.0
+      },
+      {
+        "check": "code-formatting",
+        "ecosystem": "JSON Schema",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-code-formatting--json-schema--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.5
+      },
+      {
+        "check": "code-formatting",
+        "ecosystem": "Nix",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-code-formatting--nix--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.05
+      },
+      {
+        "check": "code-formatting",
+        "ecosystem": "Zig",
+        "extra": 0,
+        "filled": 0.4907043396657113,
+        "place": "check-code-formatting--zig--root",
+        "status": "PASS",
+        "strength": 1,
+        "tier": "core",
+        "tools": [
+          "zig fmt"
+        ],
+        "unit": ".",
+        "weight": 0.4907043396657113
+      },
+      {
+        "check": "compiler-warnings",
+        "ecosystem": "Nix",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-compiler-warnings--nix--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.2
+      },
+      {
+        "check": "copy-paste-detection",
+        "ecosystem": "",
+        "extra": 0,
+        "filled": 0.5,
+        "place": "check-copy-paste-detection--project",
+        "status": "WARN",
+        "strength": 1,
+        "tier": "project",
+        "tools": [],
+        "unit": "",
+        "weight": 1.0
+      },
+      {
+        "check": "coverage",
+        "ecosystem": "Zig",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-coverage--zig--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 1.9628173586628452
+      },
+      {
+        "check": "dependency-updates",
+        "ecosystem": "",
+        "extra": 0,
+        "filled": 0.5,
+        "place": "check-dependency-updates--project",
+        "status": "WARN",
+        "strength": 1,
+        "tier": "project",
+        "tools": [],
+        "unit": "",
+        "weight": 1.0
+      },
+      {
+        "check": "function-limits",
+        "ecosystem": "Zig",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-function-limits--zig--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.9814086793314226
+      },
+      {
+        "check": "fuzz-testing",
+        "ecosystem": "Zig",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-fuzz-testing--zig--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 1.4721130189971339
+      },
+      {
+        "check": "hardening",
+        "ecosystem": "Zig",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-hardening--zig--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.9814086793314226
+      },
+      {
+        "check": "license",
+        "ecosystem": "",
+        "extra": 0,
+        "filled": 0.5,
+        "place": "check-license--project",
+        "status": "PASS",
+        "strength": 1,
+        "tier": "project",
+        "tools": [],
+        "unit": "",
+        "weight": 0.5
+      },
+      {
+        "check": "platform-matrix",
+        "ecosystem": "Nix",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-platform-matrix--nix--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.1
+      },
+      {
+        "check": "platform-matrix",
+        "ecosystem": "Zig",
+        "extra": 0,
+        "filled": 0.9814086793314226,
+        "place": "check-platform-matrix--zig--root",
+        "status": "PASS",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.9814086793314226
+      },
+      {
+        "check": "schema-compatibility",
+        "ecosystem": "JSON Schema",
+        "extra": 0,
+        "filled": 0.5,
+        "place": "check-schema-compatibility--json-schema--root",
+        "status": "WARN",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 1.0
+      },
+      {
+        "check": "schema-declared",
+        "ecosystem": "JSON Schema",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-schema-declared--json-schema--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 1.0
+      },
+      {
+        "check": "schema-examples",
+        "ecosystem": "JSON Schema",
+        "extra": 0,
+        "filled": 0.5,
+        "place": "check-schema-examples--json-schema--root",
+        "status": "WARN",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 1.0
+      },
+      {
+        "check": "schema-validation",
+        "ecosystem": "JSON Schema",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-schema-validation--json-schema--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 1.0
+      },
+      {
+        "check": "secret-scanning",
+        "ecosystem": "",
+        "extra": 0,
+        "filled": 0.5,
+        "place": "check-secret-scanning--project",
+        "status": "WARN",
+        "strength": 1,
+        "tier": "project",
+        "tools": [],
+        "unit": "",
+        "weight": 1.0
+      },
+      {
+        "check": "security-policy",
+        "ecosystem": "",
+        "extra": 0,
+        "filled": 0.5,
+        "place": "check-security-policy--project",
+        "status": "WARN",
+        "strength": 1,
+        "tier": "project",
+        "tools": [],
+        "unit": "",
+        "weight": 1.0
+      },
+      {
+        "check": "static-analysis",
+        "ecosystem": "Nix",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-static-analysis--nix--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.2
+      },
+      {
+        "check": "tests-run",
+        "ecosystem": "Nix",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-tests-run--nix--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.2
+      },
+      {
+        "check": "tests-run",
+        "ecosystem": "Zig",
+        "extra": 0,
+        "filled": 1.9628173586628452,
+        "place": "check-tests-run--zig--root",
+        "status": "PASS",
+        "strength": 1,
+        "tier": "core",
+        "tools": [
+          "zig build test"
+        ],
+        "unit": ".",
+        "weight": 1.9628173586628452
+      },
+      {
+        "check": "vcs-ignore",
+        "ecosystem": "Nix",
+        "extra": 0,
+        "filled": 0.05,
+        "place": "check-vcs-ignore--nix--root",
+        "status": "PASS",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.05
+      },
+      {
+        "check": "vcs-ignore",
+        "ecosystem": "Zig",
+        "extra": 0,
+        "filled": 0.4907043396657113,
+        "place": "check-vcs-ignore--zig--root",
+        "status": "PASS",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.4907043396657113
+      },
+      {
+        "check": "warnings-as-errors",
+        "ecosystem": "Nix",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-warnings-as-errors--nix--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.2
+      }
+    ],
+    "extra": 0.0,
+    "filled": 10.98,
+    "held": 0.0,
+    "losses": [
+      {
+        "cause": "failing",
+        "correct": "put the gate in place in CI (each is a next step)",
+        "points": 40.44,
+        "slots": [
+          {
+            "check": "coverage",
+            "detail": "",
+            "ecosystem": "Zig",
+            "place": "check-coverage--zig--root",
+            "points": 8.08,
+            "unit": "."
+          },
+          {
+            "check": "fuzz-testing",
+            "detail": "",
+            "ecosystem": "Zig",
+            "place": "check-fuzz-testing--zig--root",
+            "points": 6.06,
+            "unit": "."
+          },
+          {
+            "check": "schema-declared",
+            "detail": "",
+            "ecosystem": "JSON Schema",
+            "place": "check-schema-declared--json-schema--root",
+            "points": 4.11,
+            "unit": "."
+          },
+          {
+            "check": "schema-validation",
+            "detail": "",
+            "ecosystem": "JSON Schema",
+            "place": "check-schema-validation--json-schema--root",
+            "points": 4.11,
+            "unit": "."
+          },
+          {
+            "check": "ci-build-types",
+            "detail": "",
+            "ecosystem": "Zig",
+            "place": "check-ci-build-types--zig--root",
+            "points": 4.04,
+            "unit": "."
+          },
+          {
+            "check": "function-limits",
+            "detail": "",
+            "ecosystem": "Zig",
+            "place": "check-function-limits--zig--root",
+            "points": 4.04,
+            "unit": "."
+          },
+          {
+            "check": "hardening",
+            "detail": "",
+            "ecosystem": "Zig",
+            "place": "check-hardening--zig--root",
+            "points": 4.04,
+            "unit": "."
+          },
+          {
+            "check": "code-formatting",
+            "detail": "",
+            "ecosystem": "JSON Schema",
+            "place": "check-code-formatting--json-schema--root",
+            "points": 2.06,
+            "unit": "."
+          },
+          {
+            "check": "compiler-warnings",
+            "detail": "",
+            "ecosystem": "Nix",
+            "place": "check-compiler-warnings--nix--root",
+            "points": 0.82,
+            "unit": "."
+          },
+          {
+            "check": "static-analysis",
+            "detail": "",
+            "ecosystem": "Nix",
+            "place": "check-static-analysis--nix--root",
+            "points": 0.82,
+            "unit": "."
+          },
+          {
+            "check": "tests-run",
+            "detail": "",
+            "ecosystem": "Nix",
+            "place": "check-tests-run--nix--root",
+            "points": 0.82,
+            "unit": "."
+          },
+          {
+            "check": "warnings-as-errors",
+            "detail": "",
+            "ecosystem": "Nix",
+            "place": "check-warnings-as-errors--nix--root",
+            "points": 0.82,
+            "unit": "."
+          },
+          {
+            "check": "platform-matrix",
+            "detail": "",
+            "ecosystem": "Nix",
+            "place": "check-platform-matrix--nix--root",
+            "points": 0.41,
+            "unit": "."
+          },
+          {
+            "check": "code-formatting",
+            "detail": "",
+            "ecosystem": "Nix",
+            "place": "check-code-formatting--nix--root",
+            "points": 0.21,
+            "unit": "."
+          }
+        ],
+        "title": "Gates that fail"
+      },
+      {
+        "cause": "warning",
+        "correct": "let the step fail CI: no `|| true`, `continue-on-error` or pipe without pipefail, and warnings as errors",
+        "points": 14.4,
+        "slots": [
+          {
+            "check": "ci-lint",
+            "detail": "",
+            "ecosystem": "",
+            "place": "check-ci-lint--project",
+            "points": 2.06,
+            "unit": ""
+          },
+          {
+            "check": "copy-paste-detection",
+            "detail": "",
+            "ecosystem": "",
+            "place": "check-copy-paste-detection--project",
+            "points": 2.06,
+            "unit": ""
+          },
+          {
+            "check": "dependency-updates",
+            "detail": "",
+            "ecosystem": "",
+            "place": "check-dependency-updates--project",
+            "points": 2.06,
+            "unit": ""
+          },
+          {
+            "check": "schema-compatibility",
+            "detail": "",
+            "ecosystem": "JSON Schema",
+            "place": "check-schema-compatibility--json-schema--root",
+            "points": 2.06,
+            "unit": "."
+          },
+          {
+            "check": "schema-examples",
+            "detail": "",
+            "ecosystem": "JSON Schema",
+            "place": "check-schema-examples--json-schema--root",
+            "points": 2.06,
+            "unit": "."
+          },
+          {
+            "check": "secret-scanning",
+            "detail": "",
+            "ecosystem": "",
+            "place": "check-secret-scanning--project",
+            "points": 2.06,
+            "unit": ""
+          },
+          {
+            "check": "security-policy",
+            "detail": "",
+            "ecosystem": "",
+            "place": "check-security-policy--project",
+            "points": 2.06,
+            "unit": ""
+          }
+        ],
+        "title": "Gates in place but not enforced"
+      }
+    ],
+    "next_steps": [
+      {
+        "check": "coverage",
+        "ecosystem": "Zig",
+        "hint": "consider measuring line coverage in CI: zig test <your root .zig file> --test-cmd kcov --test-cmd kcov-output --test-cmd-bin",
+        "id": "step-coverage--zig--root",
+        "message": "no line coverage measurement found in what CI runs",
+        "place": "check-coverage--zig--root",
+        "points": 8.08,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": "."
+      },
+      {
+        "check": "fuzz-testing",
+        "ecosystem": "Zig",
+        "hint": "consider adding zig build test --fuzz (or a fuzz step: zig build fuzz)",
+        "id": "step-fuzz-testing--zig--root",
+        "message": "no fuzz targets found (std.testing.fuzz tests (or a fuzz step in build.zig))",
+        "place": "check-fuzz-testing--zig--root",
+        "points": 6.06,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": "."
+      },
+      {
+        "check": "schema-declared",
+        "ecosystem": "JSON Schema",
+        "hint": "declare dialect ($schema) and $id in schema.json",
+        "id": "step-schema-declared--json-schema--root",
+        "message": "1 JSON Schema file does not declare its dialect ($schema) and $id",
+        "place": "check-schema-declared--json-schema--root",
+        "points": 4.11,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": "."
+      },
+      {
+        "check": "schema-validation",
+        "ecosystem": "JSON Schema",
+        "hint": "consider running in CI: check-jsonschema --schemafile <schema> <documents>, ajv validate -s <schema> -d <documents> (ajv-cli), jsonschema -i <document> <schema> or jv <schema> <documents>",
+        "id": "step-schema-validation--json-schema--root",
+        "message": "no schema validation found in CI configuration",
+        "place": "check-schema-validation--json-schema--root",
+        "points": 4.11,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": "."
+      },
+      {
+        "check": "ci-build-types",
+        "ecosystem": "Zig",
+        "hint": "build Debug and Release, each with and without sanitizers, on each OS and Zig version CI runs on",
+        "id": "step-ci-build-types--zig--root",
+        "message": "4 of 4 OS/Zig version combination(s) do not build Debug and Release, each with and without sanitizers",
+        "place": "check-ci-build-types--zig--root",
+        "points": 4.04,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": "."
+      },
+      {
+        "check": "function-limits",
+        "ecosystem": "Zig",
+        "hint": "consider running in CI: lizard --length 30",
+        "id": "step-function-limits--zig--root",
+        "message": "function length is never limited",
+        "place": "check-function-limits--zig--root",
+        "points": 4.04,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": "."
+      },
+      {
+        "check": "hardening",
+        "ecosystem": "Zig",
+        "hint": "build the release with -Doptimize=ReleaseSafe (or make it the default: standardOptimizeOption(.{ .preferred_optimize_mode = .ReleaseSafe })), which keeps Zig's safety checks",
+        "id": "step-hardening--zig--root",
+        "message": "release builds drop Zig's safety checks: no ReleaseSafe build",
+        "place": "check-hardening--zig--root",
+        "points": 4.04,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": "."
+      },
+      {
+        "check": "ci-lint",
+        "ecosystem": "",
+        "hint": "GitHub Actions: run actionlint (rhysd/actionlint) or zizmor (zizmorcore/zizmor-action) in CI",
+        "id": "step-ci-lint--project",
+        "message": "CI does not lint its GitHub Actions configuration",
+        "place": "check-ci-lint--project",
+        "points": 2.06,
+        "status": "WARN",
+        "tier": "project",
+        "unit": ""
+      },
+      {
+        "check": "code-formatting",
+        "ecosystem": "JSON Schema",
+        "hint": "consider a CI job that runs prettier --check . (or biome format . (or biome ci .))",
+        "id": "step-code-formatting--json-schema--root",
+        "message": "CI never runs prettier or biome; its formatting is not enforced",
+        "place": "check-code-formatting--json-schema--root",
+        "points": 2.06,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": "."
+      },
+      {
+        "check": "copy-paste-detection",
+        "ecosystem": "",
+        "hint": "consider adding jscpd (npx jscpd .), which reads most languages, or PMD CPD, Duplo or Simian",
+        "id": "step-copy-paste-detection--project",
+        "message": "no copy-paste detection found in CI configuration",
+        "place": "check-copy-paste-detection--project",
+        "points": 2.06,
+        "status": "WARN",
+        "tier": "project",
+        "unit": ""
+      },
+      {
+        "check": "dependency-updates",
+        "ecosystem": "",
+        "hint": "consider adding .github/dependabot.yml or a Renovate configuration (renovate.json)",
+        "id": "step-dependency-updates--project",
+        "message": "no automated dependency updates configured",
+        "place": "check-dependency-updates--project",
+        "points": 2.06,
+        "status": "WARN",
+        "tier": "project",
+        "unit": ""
+      },
+      {
+        "check": "schema-compatibility",
+        "ecosystem": "JSON Schema",
+        "hint": "consider running in CI: json-schema-diff <main branch's schema> <schema> (Sentry's crate: cargo install json-schema-diff) or npx json-schema-diff <main branch's schema> <schema> (draft-07 and before)",
+        "id": "step-schema-compatibility--json-schema--root",
+        "message": "no check for breaking schema changes found in CI configuration",
+        "place": "check-schema-compatibility--json-schema--root",
+        "points": 2.06,
+        "status": "WARN",
+        "tier": "core",
+        "unit": "."
+      },
+      {
+        "check": "schema-examples",
+        "ecosystem": "JSON Schema",
+        "hint": "consider running in CI: check-jsonschema --schemafile <schema> examples/valid/*.json, ajv test -s <schema> -d 'examples/valid/*.json' --valid (and -d 'examples/invalid/*.json' --invalid), jsonschema -i examples/valid/<document> <schema> or jv <schema> examples/valid/*.json",
+        "id": "step-schema-examples--json-schema--root",
+        "message": "no check of the schemas' examples found in CI configuration",
+        "place": "check-schema-examples--json-schema--root",
+        "points": 2.06,
+        "status": "WARN",
+        "tier": "core",
+        "unit": "."
+      },
+      {
+        "check": "secret-scanning",
+        "ecosystem": "",
+        "hint": "consider running gitleaks, TruffleHog (trufflesecurity/trufflehog) or detect-secrets in CI or as a pre-commit hook; GitHub's secret scanning and push protection are repository settings, which cannot be seen from here",
+        "id": "step-secret-scanning--project",
+        "message": "no secret scanning found in CI configuration",
+        "place": "check-secret-scanning--project",
+        "points": 2.06,
+        "status": "WARN",
+        "tier": "project",
+        "unit": ""
+      },
+      {
+        "check": "security-policy",
+        "ecosystem": "",
+        "hint": "add a SECURITY.md that says how to report a vulnerability privately: an email address, or GitHub's private vulnerability reporting (Settings > Code security, then link to /security/advisories/new)",
+        "id": "step-security-policy--project",
+        "message": "no security policy",
+        "place": "check-security-policy--project",
+        "points": 2.06,
+        "status": "WARN",
+        "tier": "project",
+        "unit": ""
+      },
+      {
+        "check": "compiler-warnings",
+        "ecosystem": "Nix",
+        "hint": "run statix check and deadnix over the expressions in CI (nix run nixpkgs#statix -- check .)",
+        "id": "step-compiler-warnings--nix--root",
+        "message": "no Nix lints found; enable at least statix, deadnix",
+        "place": "check-compiler-warnings--nix--root",
+        "points": 0.82,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": "."
+      },
+      {
+        "check": "static-analysis",
+        "ecosystem": "Nix",
+        "hint": "consider running statix check . or deadnix --fail . in CI",
+        "id": "step-static-analysis--nix--root",
+        "message": "no static analyzer runs",
+        "place": "check-static-analysis--nix--root",
+        "points": 0.82,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": "."
+      },
+      {
+        "check": "tests-run",
+        "ecosystem": "Nix",
+        "hint": "add tests (flake checks (a checks output in flake.nix)), and run them in CI with nix flake check (or nix build .#checks.<system>.<check>)",
+        "id": "step-tests-run--nix--root",
+        "message": "no tests found (flake checks (a checks output in flake.nix))",
+        "place": "check-tests-run--nix--root",
+        "points": 0.82,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": "."
+      },
+      {
+        "check": "warnings-as-errors",
+        "ecosystem": "Nix",
+        "hint": "run statix check (which fails on any finding) and deadnix --fail in CI",
+        "id": "step-warnings-as-errors--nix--root",
+        "message": "warnings are not treated as errors in CI configuration",
+        "place": "check-warnings-as-errors--nix--root",
+        "points": 0.82,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": "."
+      },
+      {
+        "check": "platform-matrix",
+        "ecosystem": "Nix",
+        "hint": "add to the CI matrix, so that it runs on 2 operating systems and 2 systems, 3 combinations in all",
+        "id": "step-platform-matrix--nix--root",
+        "message": "CI covers 0 OS(es) (none), 0 system(s) (none), 0 combination(s); expected at least 2 operating systems (found 0), at least 2 systems (found 0), at least 3 OS/system combinations (found 0)",
+        "place": "check-platform-matrix--nix--root",
+        "points": 0.41,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": "."
+      },
+      {
+        "check": "code-formatting",
+        "ecosystem": "Nix",
+        "hint": "consider a CI job that runs nixfmt --check . (or alejandra --check . or nix fmt -- --check .)",
+        "id": "step-code-formatting--nix--root",
+        "message": "CI never runs nixfmt, alejandra or nix fmt; its formatting is not enforced",
+        "place": "check-code-formatting--nix--root",
+        "points": 0.21,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": "."
+      }
+    ],
+    "percent": 45.16,
+    "slots": 24.3,
+    "summary": "45% · 15 of 29 gates in place",
+    "units": {
+      "": [
+        6,
+        8.5
+      ],
+      ".": [
+        4.98,
+        15.8
+      ]
+    },
+    "version": "13"
+  },
+  "seed": true,
+  "unknowns": 0,
+  "validator": "82d81c700b6b9fed173ae9b7cb7fab5108ab2d72"
+}

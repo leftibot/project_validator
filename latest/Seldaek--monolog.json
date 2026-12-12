@@ -1,0 +1,879 @@
+{
+  "checks": [
+    {
+      "check": "action-pinning",
+      "message": "all 18 actions are pinned to a commit",
+      "status": "PASS"
+    },
+    {
+      "check": "ci-build-types",
+      "message": "not applicable to PHP",
+      "status": "SKIP"
+    },
+    {
+      "check": "ci-current",
+      "message": "no CI configuration is known to be defunct",
+      "status": "PASS"
+    },
+    {
+      "check": "ci-lint",
+      "message": "CI lints its configuration (GitHub Actions: zizmor)",
+      "status": "PASS"
+    },
+    {
+      "check": "ci-present",
+      "message": "CI configuration found for GitHub Actions",
+      "status": "PASS"
+    },
+    {
+      "check": "code-formatting",
+      "message": ".php-cs-fixer.php is defined but CI does not run PHP-CS-Fixer, PHP_CodeSniffer, Pint or Mago",
+      "status": "WARN"
+    },
+    {
+      "check": "committed-artifacts",
+      "message": "no build outputs are committed",
+      "status": "PASS"
+    },
+    {
+      "check": "compile-commands",
+      "message": "not applicable to PHP",
+      "status": "SKIP"
+    },
+    {
+      "check": "compiler-extensions",
+      "message": "not applicable to PHP",
+      "status": "SKIP"
+    },
+    {
+      "check": "compiler-warnings",
+      "message": "no PHP error reporting settings found; enable at least error_reporting = E_ALL",
+      "status": "FAIL"
+    },
+    {
+      "check": "copy-paste-detection",
+      "message": "no copy-paste detection found in CI configuration",
+      "status": "WARN"
+    },
+    {
+      "check": "coverage",
+      "message": "no branch coverage measurement found in what CI runs",
+      "status": "FAIL"
+    },
+    {
+      "check": "data-wellformed",
+      "message": "Data: JSON: 1 JSON file parses; XML: 1 XML file parses; YAML: 9 YAML files parse; File formats: ICO: 1 ICO file parses; INI: 1 INI file parses; PNG: 1 PNG file parses",
+      "status": "PASS"
+    },
+    {
+      "check": "dependency-audit",
+      "message": "no dependency vulnerability audit found in CI configuration",
+      "status": "WARN"
+    },
+    {
+      "check": "dependency-management",
+      "message": "dependencies are declared in composer.json (Composer)",
+      "status": "PASS"
+    },
+    {
+      "check": "dependency-updates",
+      "message": "automated dependency updates are configured with Dependabot",
+      "status": "PASS"
+    },
+    {
+      "check": "file-soundness",
+      "message": "no tool checks the image files (favicon.ico, logo.png)",
+      "status": "WARN"
+    },
+    {
+      "check": "function-limits",
+      "message": "function length is never limited",
+      "status": "FAIL"
+    },
+    {
+      "check": "fuzz-testing",
+      "message": "not applicable to PHP",
+      "status": "SKIP"
+    },
+    {
+      "check": "hardening",
+      "message": "not applicable to PHP",
+      "status": "SKIP"
+    },
+    {
+      "check": "large-files",
+      "message": "no committed file is larger than 5 MiB",
+      "status": "PASS"
+    },
+    {
+      "check": "license",
+      "message": "the project is licensed under MIT",
+      "status": "PASS"
+    },
+    {
+      "check": "link-check",
+      "message": "no link check found in CI configuration",
+      "status": "WARN"
+    },
+    {
+      "check": "migration-safety",
+      "message": "not applicable to PHP",
+      "status": "SKIP"
+    },
+    {
+      "check": "mutation-testing",
+      "message": "no mutation testing runs",
+      "status": "WARN"
+    },
+    {
+      "check": "out-of-source-build",
+      "message": "not applicable to PHP",
+      "status": "SKIP"
+    },
+    {
+      "check": "platform-matrix",
+      "message": "CI covers 1 OS(es) (linux), 6 PHP version(s) (8.1, 8.2, 8.3, 8.4, 8.5, 8.6), 6 combination(s); expected at least 2 operating systems (found 1)",
+      "status": "FAIL"
+    },
+    {
+      "check": "repository-hygiene",
+      "message": "no conflict markers, control characters, unportable paths or broken links",
+      "status": "PASS"
+    },
+    {
+      "check": "sanitizers",
+      "message": "not applicable to PHP",
+      "status": "SKIP"
+    },
+    {
+      "check": "schema-compatibility",
+      "message": "not applicable to PHP",
+      "status": "SKIP"
+    },
+    {
+      "check": "schema-declared",
+      "message": "not applicable to PHP",
+      "status": "SKIP"
+    },
+    {
+      "check": "schema-examples",
+      "message": "not applicable to PHP",
+      "status": "SKIP"
+    },
+    {
+      "check": "schema-validation",
+      "message": "not applicable to PHP",
+      "status": "SKIP"
+    },
+    {
+      "check": "secret-scanning",
+      "message": "no secret scanning found in CI configuration",
+      "status": "WARN"
+    },
+    {
+      "check": "security-policy",
+      "message": ".github/SECURITY.md says how to report a vulnerability",
+      "status": "PASS"
+    },
+    {
+      "check": "security-scanning",
+      "message": "CI scans the code for security problems with Psalm taint analysis",
+      "status": "PASS"
+    },
+    {
+      "check": "static-analysis",
+      "message": "Documentation site: no static analyzer runs; PHP: PHPStan (phpstan.neon.dist) and Psalm (psalm.xml.dist) run",
+      "status": "WARN"
+    },
+    {
+      "check": "status-badges",
+      "message": "README.md shows a CI badge (GitHub Actions) but no quality badge",
+      "status": "WARN"
+    },
+    {
+      "check": "tests-run",
+      "message": "*Test.php files with PHPUnit test cases or Pest tests: 98 file(s), run by phpunit, pest or composer test",
+      "status": "PASS"
+    },
+    {
+      "check": "top-level-guard",
+      "message": "not applicable to PHP",
+      "status": "SKIP"
+    },
+    {
+      "check": "type-checking",
+      "message": "PHPStan (phpstan.neon.dist) and Psalm (psalm.xml.dist) run; strict mode bonus: PHPStan (phpstan.neon.dist), Psalm (psalm.xml.dist)",
+      "status": "PASS"
+    },
+    {
+      "check": "vcs-ignore",
+      "message": ".gitignore ignores vendor",
+      "status": "PASS"
+    },
+    {
+      "check": "warnings-as-errors",
+      "message": "warnings are not treated as errors in phpunit.xml, CI configuration or the Composer scripts it runs",
+      "status": "FAIL"
+    }
+  ],
+  "commit": "daf2f4f652e85687434322173714cb8968c35ef0",
+  "evaluated": "2026-12-10T18:22:32Z",
+  "kind": "library",
+  "language": "PHP",
+  "lines": 16426,
+  "name": "Seldaek/monolog",
+  "score": {
+    "base": 62.49,
+    "breakdown": {
+      "": [
+        8,
+        9.5
+      ],
+      "Documentation site": [
+        0.15,
+        0.3
+      ],
+      "PHP": [
+        9.24,
+        18.04
+      ]
+    },
+    "cells": [
+      {
+        "check": "action-pinning",
+        "ecosystem": "",
+        "extra": 0,
+        "filled": 1.0,
+        "place": "check-action-pinning--project",
+        "status": "PASS",
+        "strength": 1,
+        "tier": "project",
+        "tools": [],
+        "unit": "",
+        "weight": 1.0
+      },
+      {
+        "check": "ci-lint",
+        "ecosystem": "",
+        "extra": 0,
+        "filled": 1.0,
+        "place": "check-ci-lint--project",
+        "status": "PASS",
+        "strength": 1,
+        "tier": "project",
+        "tools": [],
+        "unit": "",
+        "weight": 1.0
+      },
+      {
+        "check": "ci-present",
+        "ecosystem": "",
+        "extra": 0,
+        "filled": 2.0,
+        "place": "check-ci-present--project",
+        "status": "PASS",
+        "strength": 1,
+        "tier": "project",
+        "tools": [],
+        "unit": "",
+        "weight": 2.0
+      },
+      {
+        "check": "code-formatting",
+        "ecosystem": "PHP",
+        "extra": 0,
+        "filled": 0.22544606093878672,
+        "place": "check-code-formatting--php--root",
+        "status": "WARN",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.45089212187757344
+      },
+      {
+        "check": "compiler-warnings",
+        "ecosystem": "PHP",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-compiler-warnings--php--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 1.8035684875102937
+      },
+      {
+        "check": "copy-paste-detection",
+        "ecosystem": "",
+        "extra": 0,
+        "filled": 0.5,
+        "place": "check-copy-paste-detection--project",
+        "status": "WARN",
+        "strength": 1,
+        "tier": "project",
+        "tools": [],
+        "unit": "",
+        "weight": 1.0
+      },
+      {
+        "check": "coverage",
+        "ecosystem": "PHP",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-coverage--php--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 1.8035684875102937
+      },
+      {
+        "check": "dependency-audit",
+        "ecosystem": "PHP",
+        "extra": 0,
+        "filled": 0.6763381828163602,
+        "place": "check-dependency-audit--php--root",
+        "status": "WARN",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 1.3526763656327203
+      },
+      {
+        "check": "dependency-management",
+        "ecosystem": "PHP",
+        "extra": 0,
+        "filled": 0.9017842437551469,
+        "place": "check-dependency-management--php--root",
+        "status": "PASS",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.9017842437551469
+      },
+      {
+        "check": "dependency-updates",
+        "ecosystem": "",
+        "extra": 0,
+        "filled": 1.0,
+        "place": "check-dependency-updates--project",
+        "status": "PASS",
+        "strength": 1,
+        "tier": "project",
+        "tools": [],
+        "unit": "",
+        "weight": 1.0
+      },
+      {
+        "check": "file-soundness",
+        "ecosystem": "",
+        "extra": 0,
+        "filled": 0.5,
+        "place": "check-file-soundness--project",
+        "status": "WARN",
+        "strength": 1,
+        "tier": "project",
+        "tools": [],
+        "unit": "",
+        "weight": 1.0
+      },
+      {
+        "check": "function-limits",
+        "ecosystem": "PHP",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-function-limits--php--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.9017842437551469
+      },
+      {
+        "check": "license",
+        "ecosystem": "",
+        "extra": 0,
+        "filled": 0.5,
+        "place": "check-license--project",
+        "status": "PASS",
+        "strength": 1,
+        "tier": "project",
+        "tools": [],
+        "unit": "",
+        "weight": 0.5
+      },
+      {
+        "check": "link-check",
+        "ecosystem": "Documentation site",
+        "extra": 0,
+        "filled": 0.05,
+        "place": "check-link-check--documentation-site--root",
+        "status": "WARN",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.1
+      },
+      {
+        "check": "mutation-testing",
+        "ecosystem": "PHP",
+        "extra": 0,
+        "filled": 0.6763381828163602,
+        "place": "check-mutation-testing--php--root",
+        "status": "WARN",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 1.3526763656327203
+      },
+      {
+        "check": "platform-matrix",
+        "ecosystem": "PHP",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-platform-matrix--php--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.9017842437551469
+      },
+      {
+        "check": "secret-scanning",
+        "ecosystem": "",
+        "extra": 0,
+        "filled": 0.5,
+        "place": "check-secret-scanning--project",
+        "status": "WARN",
+        "strength": 1,
+        "tier": "project",
+        "tools": [],
+        "unit": "",
+        "weight": 1.0
+      },
+      {
+        "check": "security-policy",
+        "ecosystem": "",
+        "extra": 0,
+        "filled": 1.0,
+        "place": "check-security-policy--project",
+        "status": "PASS",
+        "strength": 1,
+        "tier": "project",
+        "tools": [],
+        "unit": "",
+        "weight": 1.0
+      },
+      {
+        "check": "security-scanning",
+        "ecosystem": "PHP",
+        "extra": 0,
+        "filled": 1.3526763656327203,
+        "place": "check-security-scanning--php--root",
+        "status": "PASS",
+        "strength": 1,
+        "tier": "core",
+        "tools": [
+          "Psalm taint analysis"
+        ],
+        "unit": ".",
+        "weight": 1.3526763656327203
+      },
+      {
+        "check": "static-analysis",
+        "ecosystem": "Documentation site",
+        "extra": 0,
+        "filled": 0.1,
+        "place": "check-static-analysis--documentation-site--root",
+        "status": "WARN",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.2
+      },
+      {
+        "check": "static-analysis",
+        "ecosystem": "PHP",
+        "extra": 0.45,
+        "filled": 1.8035684875102937,
+        "place": "check-static-analysis--php--root",
+        "status": "PASS",
+        "strength": 1,
+        "tier": "core",
+        "tools": [
+          "PHPStan",
+          "Psalm"
+        ],
+        "unit": ".",
+        "weight": 1.8035684875102937
+      },
+      {
+        "check": "tests-run",
+        "ecosystem": "PHP",
+        "extra": 0,
+        "filled": 1.8035684875102937,
+        "place": "check-tests-run--php--root",
+        "status": "PASS",
+        "strength": 1,
+        "tier": "core",
+        "tools": [
+          "phpunit, pest or composer test"
+        ],
+        "unit": ".",
+        "weight": 1.8035684875102937
+      },
+      {
+        "check": "type-checking",
+        "ecosystem": "PHP",
+        "extra": 0.34,
+        "filled": 1.3526763656327203,
+        "place": "check-type-checking--php--root",
+        "status": "PASS",
+        "strength": 1,
+        "tier": "core",
+        "tools": [
+          "PHPStan",
+          "Psalm"
+        ],
+        "unit": ".",
+        "weight": 1.3526763656327203
+      },
+      {
+        "check": "vcs-ignore",
+        "ecosystem": "PHP",
+        "extra": 0,
+        "filled": 0.45089212187757344,
+        "place": "check-vcs-ignore--php--root",
+        "status": "PASS",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.45089212187757344
+      },
+      {
+        "check": "warnings-as-errors",
+        "ecosystem": "PHP",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-warnings-as-errors--php--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 1.8035684875102937
+      }
+    ],
+    "extra": 0.0,
+    "filled": 17.39,
+    "held": 2.82,
+    "losses": [
+      {
+        "cause": "failing",
+        "correct": "put the gate in place in CI (each is a next step)",
+        "points": 25.92,
+        "slots": [
+          {
+            "check": "compiler-warnings",
+            "detail": "",
+            "ecosystem": "PHP",
+            "place": "check-compiler-warnings--php--root",
+            "points": 6.48,
+            "unit": "."
+          },
+          {
+            "check": "coverage",
+            "detail": "",
+            "ecosystem": "PHP",
+            "place": "check-coverage--php--root",
+            "points": 6.48,
+            "unit": "."
+          },
+          {
+            "check": "warnings-as-errors",
+            "detail": "",
+            "ecosystem": "PHP",
+            "place": "check-warnings-as-errors--php--root",
+            "points": 6.48,
+            "unit": "."
+          },
+          {
+            "check": "function-limits",
+            "detail": "",
+            "ecosystem": "PHP",
+            "place": "check-function-limits--php--root",
+            "points": 3.24,
+            "unit": "."
+          },
+          {
+            "check": "platform-matrix",
+            "detail": "",
+            "ecosystem": "PHP",
+            "place": "check-platform-matrix--php--root",
+            "points": 3.24,
+            "unit": "."
+          }
+        ],
+        "title": "Gates that fail"
+      },
+      {
+        "cause": "warning",
+        "correct": "let the step fail CI: no `|| true`, `continue-on-error` or pipe without pipefail, and warnings as errors",
+        "points": 11.6,
+        "slots": [
+          {
+            "check": "dependency-audit",
+            "detail": "",
+            "ecosystem": "PHP",
+            "place": "check-dependency-audit--php--root",
+            "points": 2.43,
+            "unit": "."
+          },
+          {
+            "check": "mutation-testing",
+            "detail": "",
+            "ecosystem": "PHP",
+            "place": "check-mutation-testing--php--root",
+            "points": 2.43,
+            "unit": "."
+          },
+          {
+            "check": "copy-paste-detection",
+            "detail": "",
+            "ecosystem": "",
+            "place": "check-copy-paste-detection--project",
+            "points": 1.8,
+            "unit": ""
+          },
+          {
+            "check": "file-soundness",
+            "detail": "",
+            "ecosystem": "",
+            "place": "check-file-soundness--project",
+            "points": 1.8,
+            "unit": ""
+          },
+          {
+            "check": "secret-scanning",
+            "detail": "",
+            "ecosystem": "",
+            "place": "check-secret-scanning--project",
+            "points": 1.8,
+            "unit": ""
+          },
+          {
+            "check": "code-formatting",
+            "detail": "",
+            "ecosystem": "PHP",
+            "place": "check-code-formatting--php--root",
+            "points": 0.81,
+            "unit": "."
+          },
+          {
+            "check": "static-analysis",
+            "detail": "",
+            "ecosystem": "Documentation site",
+            "place": "check-static-analysis--documentation-site--root",
+            "points": 0.36,
+            "unit": "."
+          },
+          {
+            "check": "link-check",
+            "detail": "",
+            "ecosystem": "Documentation site",
+            "place": "check-link-check--documentation-site--root",
+            "points": 0.18,
+            "unit": "."
+          }
+        ],
+        "title": "Gates in place but not enforced"
+      }
+    ],
+    "next_steps": [
+      {
+        "check": "compiler-warnings",
+        "ecosystem": "PHP",
+        "hint": "set <ini name=\"error_reporting\" value=\"-1\"/> in phpunit.xml",
+        "id": "step-compiler-warnings--php--root",
+        "message": "no PHP error reporting settings found; enable at least error_reporting = E_ALL",
+        "place": "check-compiler-warnings--php--root",
+        "points": 6.48,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": "."
+      },
+      {
+        "check": "coverage",
+        "ecosystem": "PHP",
+        "hint": "consider measuring branch coverage in CI: phpunit --path-coverage",
+        "id": "step-coverage--php--root",
+        "message": "no branch coverage measurement found in what CI runs",
+        "place": "check-coverage--php--root",
+        "points": 6.48,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": "."
+      },
+      {
+        "check": "warnings-as-errors",
+        "ecosystem": "PHP",
+        "hint": "set failOnWarning=\"true\", failOnNotice=\"true\" and failOnDeprecation=\"true\" in phpunit.xml",
+        "id": "step-warnings-as-errors--php--root",
+        "message": "warnings are not treated as errors in phpunit.xml, CI configuration or the Composer scripts it runs",
+        "place": "check-warnings-as-errors--php--root",
+        "points": 6.48,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": "."
+      },
+      {
+        "check": "function-limits",
+        "ecosystem": "PHP",
+        "hint": "consider running in CI: phpmd with its codesize rules (ExcessiveMethodLength) or lizard --length 30",
+        "id": "step-function-limits--php--root",
+        "message": "function length is never limited",
+        "place": "check-function-limits--php--root",
+        "points": 3.24,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": "."
+      },
+      {
+        "check": "platform-matrix",
+        "ecosystem": "PHP",
+        "hint": "add to the CI matrix, so that it runs on 2 operating systems and 2 PHP versions, 3 combinations in all",
+        "id": "step-platform-matrix--php--root",
+        "message": "CI covers 1 OS(es) (linux), 6 PHP version(s) (8.1, 8.2, 8.3, 8.4, 8.5, 8.6), 6 combination(s); expected at least 2 operating systems (found 1)",
+        "place": "check-platform-matrix--php--root",
+        "points": 3.24,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": "."
+      },
+      {
+        "check": "dependency-audit",
+        "ecosystem": "PHP",
+        "hint": "consider running in CI: composer audit, requiring roave/security-advisories, GitLab Dependency Scanning (Security/Dependency-Scanning.gitlab-ci.yml), osv-scanner, trivy fs, snyk test or actions/dependency-review-action",
+        "id": "step-dependency-audit--php--root",
+        "message": "no dependency vulnerability audit found in CI configuration",
+        "place": "check-dependency-audit--php--root",
+        "points": 2.43,
+        "status": "WARN",
+        "tier": "core",
+        "unit": "."
+      },
+      {
+        "check": "mutation-testing",
+        "ecosystem": "PHP",
+        "hint": "consider running vendor/bin/infection in CI",
+        "id": "step-mutation-testing--php--root",
+        "message": "no mutation testing runs",
+        "place": "check-mutation-testing--php--root",
+        "points": 2.43,
+        "status": "WARN",
+        "tier": "core",
+        "unit": "."
+      },
+      {
+        "check": "copy-paste-detection",
+        "ecosystem": "",
+        "hint": "consider adding jscpd (npx jscpd .), which reads most languages, or PMD CPD, Duplo or Simian",
+        "id": "step-copy-paste-detection--project",
+        "message": "no copy-paste detection found in CI configuration",
+        "place": "check-copy-paste-detection--project",
+        "points": 1.8,
+        "status": "WARN",
+        "tier": "project",
+        "unit": ""
+      },
+      {
+        "check": "file-soundness",
+        "ecosystem": "",
+        "hint": "run ClamAV (clamscan -r .) over the repository, or a tool that decodes each kind of file (magick identify -regard-warnings, pngcheck, qpdf --check, fontbakery, ffprobe -v error, gltf_validator)",
+        "id": "step-file-soundness--project",
+        "message": "no tool checks the image files (favicon.ico, logo.png)",
+        "place": "check-file-soundness--project",
+        "points": 1.8,
+        "status": "WARN",
+        "tier": "project",
+        "unit": ""
+      },
+      {
+        "check": "secret-scanning",
+        "ecosystem": "",
+        "hint": "consider running gitleaks, TruffleHog (trufflesecurity/trufflehog) or detect-secrets in CI or as a pre-commit hook; GitHub's secret scanning and push protection are repository settings, which cannot be seen from here",
+        "id": "step-secret-scanning--project",
+        "message": "no secret scanning found in CI configuration",
+        "place": "check-secret-scanning--project",
+        "points": 1.8,
+        "status": "WARN",
+        "tier": "project",
+        "unit": ""
+      },
+      {
+        "check": "code-formatting",
+        "ecosystem": "PHP",
+        "hint": "consider a CI job that runs php-cs-fixer check (or phpcs, pint --test or mago format --check)",
+        "id": "step-code-formatting--php--root",
+        "message": ".php-cs-fixer.php is defined but CI does not run PHP-CS-Fixer, PHP_CodeSniffer, Pint or Mago",
+        "place": "check-code-formatting--php--root",
+        "points": 0.81,
+        "status": "WARN",
+        "tier": "core",
+        "unit": "."
+      },
+      {
+        "check": "static-analysis",
+        "ecosystem": "Documentation site",
+        "hint": "consider running markdownlint-cli2 (or DavidAnson/markdownlint-cli2-action) or vale docs (or errata-ai/vale-action) in CI",
+        "id": "step-static-analysis--documentation-site--root",
+        "message": "no static analyzer runs",
+        "place": "check-static-analysis--documentation-site--root",
+        "points": 0.36,
+        "status": "WARN",
+        "tier": "core",
+        "unit": "."
+      },
+      {
+        "check": "link-check",
+        "ecosystem": "Documentation site",
+        "hint": "consider running in CI: lychee --no-progress 'docs/**/*.md' (or lycheeverse/lychee-action), markdown-link-check docs/*.md (or gaurav-nelson/github-action-markdown-link-check), linkinator site --recurse, muffet http://localhost:8000 (the served site), htmltest site, htmlproofer ./_site or linkchecker site/index.html",
+        "id": "step-link-check--documentation-site--root",
+        "message": "no link check found in CI configuration",
+        "place": "check-link-check--documentation-site--root",
+        "points": 0.18,
+        "status": "WARN",
+        "tier": "core",
+        "unit": "."
+      }
+    ],
+    "percent": 62.49,
+    "slots": 27.84,
+    "summary": "62% · 20 of 25 gates in place (+2 extra credit held until every gate is in place)",
+    "units": {
+      "": [
+        8,
+        9.5
+      ],
+      ".": [
+        9.39,
+        18.34
+      ]
+    },
+    "version": "13"
+  },
+  "seed": true,
+  "unknowns": 0,
+  "validator": "82d81c700b6b9fed173ae9b7cb7fab5108ab2d72"
+}

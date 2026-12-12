@@ -1,0 +1,605 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>cpp-best-practices/setup-cpp · project_validator</title>
+<style>
+:root {
+  color-scheme: light dark;
+  --bg: #f6f7f9; --surface: #ffffff; --surface-2: #f0f2f5; --text: #1c2128; --muted: #5b6573;
+  --border: #d8dee4; --accent: #5b4bdb; --accent-2: #0c7887; --accent-soft: #ecebff;
+  --pass: #197c36; --warn: #966200; --fail: #cb212d; --error: #7b46dd; --skip: #646d77;
+  --pass-soft: #dafbe1; --warn-soft: #fff4d1; --fail-soft: #ffe4e4; --error-soft: #f1e8ff; --skip-soft: #eef0f2;
+  --shadow: 0 1px 2px rgba(31, 35, 40, .06), 0 4px 16px rgba(31, 35, 40, .06);
+  --radius: 12px; --mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
+  --sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0d1117; --surface: #151b23; --surface-2: #1c232d; --text: #e6edf3; --muted: #9aa5b1;
+    --border: #2d3540; --accent: #9d8cff; --accent-2: #3cc5d6; --accent-soft: #241f45;
+    --pass: #3fb950; --warn: #d6a32a; --fail: #ff6b63; --error: #b392ff; --skip: #8b949e;
+    --pass-soft: #12291a; --warn-soft: #2e2510; --fail-soft: #3a1618; --error-soft: #271c3d; --skip-soft: #1f252d;
+    --shadow: 0 1px 2px rgba(0, 0, 0, .4), 0 4px 16px rgba(0, 0, 0, .3);
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0d1117; --surface: #151b23; --surface-2: #1c232d; --text: #e6edf3; --muted: #9aa5b1;
+  --border: #2d3540; --accent: #9d8cff; --accent-2: #3cc5d6; --accent-soft: #241f45;
+  --pass: #3fb950; --warn: #d6a32a; --fail: #ff6b63; --error: #b392ff; --skip: #8b949e;
+  --pass-soft: #12291a; --warn-soft: #2e2510; --fail-soft: #3a1618; --error-soft: #271c3d; --skip-soft: #1f252d;
+  --shadow: 0 1px 2px rgba(0, 0, 0, .4), 0 4px 16px rgba(0, 0, 0, .3);
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; scroll-padding-top: 4.5rem; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.55 var(--sans); }
+a { color: var(--accent); text-decoration: none; }
+a:hover { text-decoration: underline; }
+/* A link inside a sentence is underlined, not told apart by colour alone (WCAG 1.4.1, axe link-in-text-block). */
+a.term { text-decoration: underline dotted; text-underline-offset: .15em; }
+code, pre, kbd { font-family: var(--mono); font-size: .9em; }
+code { background: var(--surface-2); padding: .1em .35em; border-radius: 5px; }
+pre { background: var(--surface-2); padding: .9rem 1rem; border-radius: 10px; overflow-x: auto; }
+pre code { background: none; padding: 0; }
+h1, h2, h3 { line-height: 1.25; letter-spacing: -.01em; }
+h2 { font-size: 1.3rem; margin: 2.2rem 0 .9rem; }
+h3 { font-size: 1.05rem; margin: 1.4rem 0 .6rem; }
+.muted { color: var(--muted); }
+/* read by screen readers, not shown */
+/* the first thing the keyboard reaches: shown when it is */
+.skip-link { position: absolute; left: .75rem; top: -4rem; z-index: 20; padding: .45rem .8rem; border-radius: 8px;
+  background: var(--surface); color: var(--accent); border: 1px solid var(--border); box-shadow: var(--shadow); }
+.skip-link:focus { top: .5rem; }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden;
+  clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+/* where the keyboard is */
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+summary:focus-visible, .matrix td.cell a:focus-visible { outline-offset: 0; }
+.wrap { max-width: 72rem; margin: 0 auto; padding: 0 1.5rem; }
+
+/* where a page is among the project reports: a way back */
+.breadcrumb { font-size: .85rem; color: var(--muted); margin-block: 1rem; }
+.breadcrumb a { text-decoration: underline; text-underline-offset: .15em; }
+
+/* the top bar */
+.topbar { position: sticky; top: 0; z-index: 10; background: color-mix(in srgb, var(--surface) 88%, transparent);
+  backdrop-filter: saturate(1.6) blur(10px); border-bottom: 1px solid var(--border); }
+.topbar .wrap { display: flex; align-items: center; gap: 1.25rem; height: 3.5rem; }
+.brand { display: flex; align-items: center; gap: .55rem; font-weight: 700; color: var(--text); white-space: nowrap; }
+.brand:hover { text-decoration: none; }
+.brand .logo { width: 1.6rem; height: 1.6rem; border-radius: 7px;
+  background: linear-gradient(135deg, var(--accent), var(--accent-2)); display: grid; place-items: center;
+  color: var(--surface); font-size: .8rem; font-weight: 800; }
+.topbar nav { display: flex; gap: .25rem; overflow-x: auto; flex: 1; scrollbar-width: none; }
+.topbar nav a { color: var(--muted); padding: .35rem .7rem; border-radius: 8px; white-space: nowrap; font-weight: 500; }
+.topbar nav a:hover, .topbar nav a.active { color: var(--text); background: var(--surface-2); text-decoration: none; }
+.theme-toggle { font-size: .85rem; border: 1px solid var(--border); background: var(--surface); color: var(--text); border-radius: 8px;
+  padding: .3rem .55rem; cursor: pointer; font: inherit; }
+
+/* cards and layout */
+.card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+  box-shadow: var(--shadow); padding: 1.25rem 1.4rem; }
+.grid { display: grid; gap: 1rem; }
+.grid.two { grid-template-columns: repeat(auto-fit, minmax(min(20rem, 100%), 1fr)); }
+.grid.three { grid-template-columns: repeat(auto-fit, minmax(min(14rem, 100%), 1fr)); }
+.card h3:first-child, .card h2:first-child { margin-top: 0; }
+
+/* the hero */
+.hero { padding: 2rem 0 1rem; }
+.hero .card { display: grid; grid-template-columns: auto 1fr; gap: 1.75rem; align-items: center; }
+.hero h1 { margin: 0 0 .25rem; font-size: 1.9rem; }
+.hero .where { color: var(--muted); font-size: .92rem; word-break: break-all; }
+.ring { width: 9.5rem; height: 9.5rem; position: relative; }
+.ring svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+.ring .track { stroke: var(--surface-2); }
+.ring .value { stroke-linecap: round; transition: stroke-dashoffset .6s ease; }
+.ring .label { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; }
+.ring .label strong { font-size: 2.1rem; display: block; line-height: 1; }
+.ring .label span { font-size: .75rem; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; }
+.chips { display: flex; flex-wrap: wrap; gap: .45rem; margin-top: .8rem; }
+.chip { display: inline-flex; align-items: center; gap: .35rem; padding: .2rem .65rem; border-radius: 999px;
+  font-size: .82rem; font-weight: 600; background: var(--surface-2); color: var(--text); border: 1px solid var(--border); }
+
+/* statuses */
+.s-PASS { --s: var(--pass); --s-soft: var(--pass-soft); }
+.s-WARN { --s: var(--warn); --s-soft: var(--warn-soft); }
+.s-FAIL { --s: var(--fail); --s-soft: var(--fail-soft); }
+.s-ERROR { --s: var(--error); --s-soft: var(--error-soft); }
+.s-SKIP { --s: var(--skip); --s-soft: var(--skip-soft); }
+.pill { white-space: nowrap; display: inline-flex; align-items: center; justify-content: center; gap: .3rem; min-width: 4.2rem;
+  padding: .12rem .55rem; border-radius: 999px; font-size: .74rem; font-weight: 700; letter-spacing: .03em;
+  color: var(--s); background: var(--s-soft); }
+.dot { width: .6rem; height: .6rem; border-radius: 50%; background: var(--s); display: inline-block; flex: none; }
+
+/* bars */
+.bar { height: .5rem; border-radius: 999px; background: var(--surface-2); overflow: hidden; }
+.bar > span { display: block; height: 100%; border-radius: 999px;
+  background: linear-gradient(90deg, var(--accent), var(--accent-2)); }
+.breakdown { display: grid; grid-template-columns: minmax(7rem, auto) 1fr 3.5rem; gap: .5rem .9rem;
+  align-items: center; font-size: .9rem; }
+
+/* tables */
+table { width: 100%; border-collapse: collapse; font-size: .9rem; }
+th, td { text-align: left; padding: .5rem .65rem; border-bottom: 1px solid var(--border); vertical-align: top; }
+th { color: var(--muted); font-weight: 600; font-size: .78rem; text-transform: uppercase; letter-spacing: .04em; }
+tbody tr:hover { background: var(--surface-2); }
+td code, td .pill, td .chip { white-space: nowrap; }
+/* what is inside (a screen reader's text too) scrolls with the table, never widening the page */
+.table-wrap { overflow-x: auto; position: relative; }
+
+/* results */
+.toolbar { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; margin: .5rem 0 1rem; }
+.toolbar input[type=search] { flex: 1; min-width: 14rem; padding: .5rem .75rem; border-radius: 9px;
+  border: 1px solid var(--border); background: var(--surface); color: var(--text); font: inherit; }
+.filter { border: 1px solid var(--border); background: var(--surface); color: var(--text); border-radius: 999px;
+  padding: .3rem .8rem; cursor: pointer; font: inherit; font-size: .85rem; display: inline-flex; gap: .4rem;
+  align-items: center; }
+.filter[aria-pressed="false"] { background: var(--surface-2); color: var(--muted); text-decoration: line-through; }
+.category { margin-top: 1.5rem; }
+.category > h3 { display: flex; align-items: center; gap: .6rem; }
+.category > h3 .count { color: var(--muted); font-weight: 500; font-size: .85rem; }
+details.check { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; margin: .45rem 0;
+  border-left: 4px solid var(--s); }
+details.check > summary { list-style: none; cursor: pointer; padding: .7rem 1rem; display: grid;
+  grid-template-columns: auto minmax(10rem, 14rem) 1fr; gap: .9rem; align-items: baseline; }
+details.check > summary::-webkit-details-marker { display: none; }
+details.check > summary .name { font-family: var(--mono); font-weight: 600; font-size: .88rem; }
+details.check > summary .message { color: var(--muted); overflow-wrap: anywhere; }
+details.check[open] > summary { border-bottom: 1px solid var(--border); }
+details.check .body { padding: .9rem 1.1rem 1rem; }
+.why { background: var(--accent-soft); border-radius: 9px; padding: .6rem .85rem; margin-bottom: .8rem; font-size: .9rem; }
+.places td .details { margin: .3rem 0 0; padding-left: 1rem; color: var(--muted); font-size: .85rem; }
+.card p, .why, .details li, .slots li, .glossary dd { max-width: 75ch; }
+.slots { margin: 0; padding-left: 1rem; }
+.plus { color: var(--pass); }
+.glossary { margin-top: .6rem; font-size: .85rem; }
+.glossary dt { font-weight: 600; margin-top: .4rem; }
+.glossary dd { margin: 0 0 0 1rem; color: var(--muted); }
+/* where else the report speaks of a check, and links beside a text: underlined, as links in text are */
+.check-links { margin: .8rem 0 0; font-size: .85rem; color: var(--muted); }
+.check-links a, a.aside, .slots a { text-decoration: underline; text-underline-offset: .15em; }
+/* a slot listed under its cause is a target of its own, far enough from the next (WCAG 2.5.8) */
+.slots a { display: inline-block; padding-block: .2rem; }
+.tools { display: inline-flex; flex-wrap: wrap; gap: .25rem; }
+.tool { font-family: var(--mono); font-size: .78rem; padding: .05rem .4rem; border-radius: 5px;
+  background: var(--surface-2); border: 1px solid var(--border); }
+
+/* the matrix: it scrolls in its card, its column and row headings staying in view (upstream #551 V6) */
+.matrix-wrap { max-height: 80vh; overflow: auto; }
+.matrix { width: auto; }
+.matrix thead th { position: sticky; top: 0; z-index: 2; background: var(--surface); }
+.matrix thead th:first-child { left: 0; z-index: 3; }
+.matrix th.col { height: 9rem; vertical-align: bottom; text-align: center; padding: .3rem .2rem;
+  text-transform: none; letter-spacing: 0; font-size: .82rem; }
+.matrix th.col span { writing-mode: vertical-rl; transform: rotate(180deg); white-space: nowrap; display: inline-block; }
+.matrix td.cell { text-align: center; padding: .3rem; }
+.matrix td.cell a { display: inline-grid; place-items: center; width: 1.7rem; height: 1.7rem; border-radius: 7px;
+  background: var(--s-soft); color: var(--s); font-weight: 800; text-decoration: none; }
+.matrix td.none { color: var(--border); text-align: center; }
+.matrix th.row { font-family: var(--mono); font-size: .82rem; text-transform: none; letter-spacing: 0;
+  color: var(--text); white-space: nowrap; position: sticky; left: 0; z-index: 1; background: var(--surface); }
+
+/* facts */
+.facts { display: grid; grid-template-columns: 16rem 1fr; gap: 1rem; align-items: start; }
+.kinds { position: sticky; top: 4.5rem; max-height: calc(100vh - 6rem); overflow-y: auto; padding: .5rem; }
+.kinds button { display: flex; width: 100%; justify-content: space-between; gap: .5rem; border: 0;
+  background: none; color: var(--text); padding: .4rem .6rem; border-radius: 7px; cursor: pointer; font: inherit;
+  font-size: .87rem; text-align: left; }
+.kinds button:hover, .kinds button.active { background: var(--surface-2); }
+.kinds button .n { color: var(--muted); font-variant-numeric: tabular-nums; }
+.fact-doc { color: var(--muted); font-size: .9rem; margin: 0 0 .8rem; }
+.fact { border-bottom: 1px solid var(--border); padding: .55rem 0; }
+.fact .origin { font-family: var(--mono); font-size: .8rem; }
+.fact dl { display: grid; grid-template-columns: minmax(7rem, auto) 1fr; gap: .15rem .9rem; margin: .35rem 0 0;
+  font-size: .85rem; }
+.fact dt { color: var(--muted); }
+.fact dd { margin: 0; font-family: var(--mono); font-size: .8rem; word-break: break-word; }
+.pager { display: flex; gap: .5rem; align-items: center; margin-top: .8rem; }
+.pager button { border: 1px solid var(--border); background: var(--surface); color: var(--text); border-radius: 7px;
+  padding: .25rem .7rem; cursor: pointer; font: inherit; }
+
+/* stages */
+.stages { display: grid; gap: .4rem; }
+.stage { display: grid; grid-template-columns: minmax(12rem, 18rem) 1fr 6rem; gap: .8rem; align-items: center;
+  font-size: .88rem; }
+.stage .n { color: var(--muted); text-align: right; font-variant-numeric: tabular-nums; }
+
+footer { color: var(--muted); font-size: .85rem; padding: 2.5rem 0 3rem; text-align: center; }
+@media (max-width: 760px) {
+  .topbar .wrap { flex-wrap: wrap; height: auto; padding-block: .5rem; gap: .5rem 1.25rem; }
+  .topbar nav { order: 3; flex-basis: 100%; flex-wrap: wrap; overflow-x: visible; }
+  .hero .card { grid-template-columns: 1fr; justify-items: center; text-align: center; }
+  .facts { grid-template-columns: 1fr; }
+  .kinds { position: static; max-height: 14rem; }
+  details.check > summary { grid-template-columns: auto 1fr; }
+  details.check > summary .message { grid-column: 1 / -1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after { transition-duration: .01ms !important; animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important; }
+}
+@media print {
+  .topbar, .toolbar, .theme-toggle, .pager { display: none; }
+  details.check { break-inside: avoid; }
+  body { background: #fff; }
+}
+/* A language's own view, shown when its link is followed (#language-python). */
+.language-view { display: none; margin-top: 1rem; }
+.language-view:target { display: block; }
+</style>
+<script>// The light and dark themes: the one kept from the last visit, else the system's, switched by the theme button.
+(function () {
+  const root = document.documentElement;
+  const key = "pv-theme";
+  let saved = null;
+  try {
+    saved = localStorage.getItem(key);
+  } catch {
+    // storage refused (a private window, a sandboxed frame): the system's theme
+  }
+  if (saved) root.dataset.theme = saved;
+  // In a frame, the theme the page around it passes: a sandboxed frame has no storage of its own to keep one in.
+  window.addEventListener("message", (event) => {
+    const theme = event.data && event.data.theme;
+    if (event.source === window.parent && (theme === "light" || theme === "dark")) root.dataset.theme = theme;
+  });
+  document.addEventListener("click", (event) => {
+    const target = event.target;
+    const button = target instanceof Element && target.closest(".theme-toggle");
+    if (!button) return;
+    const dark = root.dataset.theme
+      ? root.dataset.theme === "dark"
+      : window.matchMedia("(prefers-color-scheme: dark)").matches;
+    root.dataset.theme = dark ? "light" : "dark";
+    try {
+      localStorage.setItem(key, root.dataset.theme);
+    } catch {
+      // as above: the theme lasts until the page is left
+    }
+  });
+})();
+</script>
+</head>
+<body>
+<a class="skip-link" href="#results">Skip to results</a><header class="topbar"><div class="wrap"><a class="brand" href="#overview"><span class="logo">pv</span>project_validator</a><nav aria-label="Sections"><a href="#overview">Overview</a><a href="#detected">Detected</a><a href="#results">Results</a><a href="#matrix">Matrix</a><a href="#lost">Points lost</a><a href="#next">Next steps</a><a href="#facts">Facts</a><a href="#run">Run</a></nav><button class="theme-toggle" type="button" aria-label="Theme: switch between light and dark">Theme</button></div></header>
+<main><section class="hero wrap" id="overview"><div class="card"><div class="ring" role="img" aria-label="score 15 percent"><svg viewBox="0 0 128 128"><circle class="track" cx="64" cy="64" r="52" fill="none" stroke-width="12"/><circle class="value" cx="64" cy="64" r="52" fill="none" stroke="var(--warn)" stroke-width="12" stroke-dasharray="326.73" stroke-dashoffset="278.68"/></svg><div class="label"><div><strong>14%</strong><span>score</span></div></div></div><div><h1>cpp-best-practices/setup-cpp</h1><div class="where">/home/runner/work/_temp/checkouts/cpp-best-practices--setup-cpp · detached @ <a href="https://github.com/cpp-best-practices/setup-cpp/commit/4070122f04a0f358f5bdfbc0c3bb868d29dee46e"><code>4070122f04</code></a></div><div class="chips"><span class="chip">5 of 12 gates in place</span><span class="chip s-FAIL"><span class="dot"></span>8 failed</span><span class="chip s-WARN"><span class="dot"></span>4 warned</span><span class="chip s-PASS"><span class="dot"></span>3 passed</span><span class="chip s-SKIP"><span class="dot"></span>28 skipped</span></div></div></div></section><div class="wrap grid two"><div class="card"><h3>Gates in place, by language</h3><div class="breakdown"><div>the whole project</div><div class="bar"><span style="width:38.5%"></span></div><div class="muted" style="text-align:right">38%</div><div>Shell</div><div class="bar"><span style="width:0.0%"></span></div><div class="muted" style="text-align:right">0%</div></div><p class="muted" style="font-size:.85rem;margin-bottom:0">100% means every quality gate that applies is in place, for each language in each <a class="term" href="#term-unit">unit</a> of the project. Each <a class="term" href="#term-gate">gate</a> in one place is a <a class="term" href="#term-slot">slot</a>: a pass fills it, a warning half. <a class="term" href="#term-auxiliary-code">Auxiliary code</a> weighs half, and a tool fills a slot as far as its <a class="term" href="#term-reach">reach</a> goes. A second analyser, scanner or fuzzer earns <a class="term" href="#term-extra-credit">extra credit</a> above 100%, once every gate is in place.</p><details class="glossary"><summary>What the words mean</summary><dl><dt id="term-gate">gate</dt><dd>a practice the validator checks for, such as tests that run in CI or a static analyser.</dd><dt id="term-unit">unit</dt><dd>a part of the project with a build of its own: the root, or a folder with its own build file.</dd><dt id="term-slot">slot</dt><dd>one gate for one language in one unit, or for the whole project: a pass fills it, a warning half.</dd><dt id="term-auxiliary-code">auxiliary code</dt><dd>tests, tooling, examples and the like (--auxiliary): it weighs half, and its failures are warnings.</dd><dt id="term-reach">reach</dt><dd>how much of the product&#x27;s code a tool reads: a tool that reads part of it fills that part.</dd><dt id="term-extra-credit">extra credit</dt><dd>points above 100% for a second analyser, scanner or fuzzer, once every gate is in place.</dd></dl></details></div><div class="card"><h3>Next steps</h3><ol style="padding-left:1.2rem;margin:0"><li><strong style="color:var(--pass)">+11.8</strong> <a href="#check-ci-present--project"><code>ci-present</code></a><br><span class=muted>add a CI configuration that builds the project and runs its tests and checks on every change</span></li><li><strong style="color:var(--pass)">+11.8</strong> <a href="#check-compiler-warnings--shell--root"><code>compiler-warnings</code></a> <span class=muted>(Shell)</span><br><span class=muted>run shellcheck over the scripts in CI (shellcheck scripts/*.sh, or ludeeus/action-shellcheck); .shellcheckrc holds its settings</span></li><li><strong style="color:var(--pass)">+11.8</strong> <a href="#check-coverage--shell--root"><code>coverage</code></a> <span class=muted>(Shell)</span><br><span class=muted>consider measuring line coverage in CI: kcov &lt;report directory&gt; bats tests (or shellspec --kcov)</span></li><li><strong style="color:var(--pass)">+11.8</strong> <a href="#check-static-analysis--shell--root"><code>static-analysis</code></a> <span class=muted>(Shell)</span><br><span class=muted>consider running shellcheck &lt;scripts&gt; (or ludeeus/action-shellcheck) in CI</span></li><li><strong style="color:var(--pass)">+11.8</strong> <a href="#check-tests-run--shell--root"><code>tests-run</code></a> <span class=muted>(Shell)</span><br><span class=muted>add tests (bats tests (*.bats), zunit tests (*.zunit), urchin tests (shell scripts without a suffix under test/), shellspec specs (spec/*_spec.sh) or shunit2 tests (*_test.sh)), and run them in CI with bats tests, zunit, urchin test, shellspec or ./tests/shop_test.sh (a script that sources shunit2)</span></li></ol><p style="margin-bottom:0"><a href="#next">All next steps →</a></p></div></div><section class="wrap" id="detected"><h2>What was detected</h2><div class="grid two"><div class="card"><h3>Languages and formats</h3><div class="table-wrap"><table><caption class="sr-only">Languages and formats</caption><thead><tr><th scope="col">Language or format</th><th scope="col">Recognised by</th></tr></thead><tbody><tr><td><a href="https://cpp-best-practices.github.io/project_validator/docs/ecosystems/shell.html"><strong>Shell</strong></a></td><td>.sh files</td></tr></tbody></table></div></div><div class="card"><h3>Units</h3><div class="table-wrap"><table><caption class="sr-only">Units</caption><thead><tr><th scope="col">Directory</th><th scope="col">Role</th><th scope="col">Built with</th><th scope="col">Languages and formats</th></tr></thead><tbody><tr><td><code>.</code></td><td>product</td><td>none</td><td>Shell</td></tr></tbody></table></div></div></div><div class="card" style="margin-top:1rem"><h3>Where the files are</h3><div class="table-wrap"><table><caption class="sr-only">Where the files are</caption><thead><tr><th scope="col">Language or format</th><th scope="col">Files</th><th scope="col">Where</th></tr></thead><tbody><tr><td><a href="#language-shell"><strong>Shell</strong></a></td><td>2 files (100%)</td><td><a href="https://github.com/cpp-best-practices/setup-cpp/tree/4070122f04a0f358f5bdfbc0c3bb868d29dee46e">the root</a> (2)</td></tr></tbody></table></div></div><div class="card language-view" id="language-shell"><h3><a href="https://cpp-best-practices.github.io/project_validator/docs/ecosystems/shell.html"><strong>Shell</strong></a> <span class="muted">2 files (100%)</span></h3><p><a href="https://github.com/cpp-best-practices/setup-cpp/tree/4070122f04a0f358f5bdfbc0c3bb868d29dee46e">the root</a> (2)</p><div class="table-wrap"><table><caption class="sr-only">Shell: what each check says</caption><thead><tr><th scope="col">Status</th><th scope="col">Check</th><th scope="col">What it says</th><th scope="col">Where</th></tr></thead><tbody><tr><td><span class="pill s-FAIL">✘ FAIL</span></td><td><a href="#check-code-formatting">code-formatting</a> <a class="aside" href="https://cpp-best-practices.github.io/project_validator/docs/ecosystems/shell.html#code-formatting">what Shell accepts ↗</a></td><td>CI never runs shfmt; its formatting is not enforced</td><td>Shell</td></tr><tr><td><span class="pill s-FAIL">✘ FAIL</span></td><td><a href="#check-compiler-warnings">compiler-warnings</a> <a class="aside" href="https://cpp-best-practices.github.io/project_validator/docs/ecosystems/shell.html#compiler-warnings">what Shell accepts ↗</a></td><td>no shell lints found; enable at least shellcheck</td><td>Shell</td></tr><tr><td><span class="pill s-FAIL">✘ FAIL</span></td><td><a href="#check-coverage">coverage</a> <a class="aside" href="https://cpp-best-practices.github.io/project_validator/docs/ecosystems/shell.html#coverage">what Shell accepts ↗</a></td><td>no line coverage measurement found in what CI runs</td><td>Shell</td></tr><tr><td><span class="pill s-FAIL">✘ FAIL</span></td><td><a href="#check-static-analysis">static-analysis</a> <a class="aside" href="https://cpp-best-practices.github.io/project_validator/docs/ecosystems/shell.html#static-analysis">what Shell accepts ↗</a></td><td>no static analyzer runs</td><td>Shell</td></tr><tr><td><span class="pill s-FAIL">✘ FAIL</span></td><td><a href="#check-tests-run">tests-run</a> <a class="aside" href="https://cpp-best-practices.github.io/project_validator/docs/ecosystems/shell.html#tests-run">what Shell accepts ↗</a></td><td>no tests found (bats tests (*.bats), zunit tests (*.zunit), urchin tests (shell scripts without a suffix under test/), shellspec specs (spec/*_spec.sh) or shunit2 tests (*_test.sh))</td><td>Shell</td></tr><tr><td><span class="pill s-FAIL">✘ FAIL</span></td><td><a href="#check-warnings-as-errors">warnings-as-errors</a> <a class="aside" href="https://cpp-best-practices.github.io/project_validator/docs/ecosystems/shell.html#warnings-as-errors">what Shell accepts ↗</a></td><td>warnings are not treated as errors in CI configuration</td><td>Shell</td></tr></tbody></table></div></div><div class="card" style="margin-top:1rem"><h3>Code by role</h3><p class="muted" style="margin-top:0">Every source outside vendored code is judged as the product, unless <code>--auxiliary</code> names it (by role, language or directory): auxiliary code weighs half in the score, is not asked for the product's own gates, and its failures are warnings.</p><div class="table-wrap"><table><caption class="sr-only">Code by role</caption><thead><tr><th scope="col">Role</th><th scope="col">Where</th><th scope="col">Files</th><th scope="col">Languages</th><th scope="col">Judged</th></tr></thead><tbody><tr><td>the product</td><td>the root</td><td>2</td><td>Shell</td><td>judged as the product</td></tr></tbody></table></div></div><div class="card" style="margin-top:1rem"><h3>CI <span class="muted" style="font-weight:400">none found</span></h3></div><div class="card" style="margin-top:1rem"><h3>Host <span class="muted" style="font-weight:400">not read: no token to ask GitHub: set GH_TOKEN or GITHUB_TOKEN, or log in with `gh auth login`</span></h3></div><div class="card" style="margin-top:1rem" id="about"><h3>About the project <span class="muted" style="font-weight:400">shown, never judged</span></h3><div class="table-wrap"><table><caption class="sr-only">About the project</caption><thead><tr><th scope="col">What</th><th scope="col">Shown</th></tr></thead><tbody><tr><td>Size (Shell)</td><td>39 lines: 39 in the product</td></tr><tr><td>Licences (the project)</td><td>LICENSE holds Unlicense</td></tr><tr><td>History (the repository)</td><td>a shallow clone, holding 1 of its commits, the last on 2022-06-10: its history is not read</td></tr></tbody></table></div></div></section><section class="wrap" id="results"><h2>Results</h2><div class="toolbar"><input type="search" id="result-search" placeholder="Filter the results…" aria-label="Filter the results"><button class="filter s-FAIL" data-filter="FAIL" aria-pressed="true"><span class="dot"></span>failed 8</button><button class="filter s-WARN" data-filter="WARN" aria-pressed="true"><span class="dot"></span>warned 4</button><button class="filter s-PASS" data-filter="PASS" aria-pressed="true"><span class="dot"></span>passed 3</button><button class="filter s-SKIP" data-filter="SKIP" aria-pressed="false"><span class="dot"></span>skipped 28</button></div><div class="category"><h3>Tests <span class="count">2 failed</span></h3><details class="check s-FAIL" id="check-coverage" data-status="FAIL" data-search="coverage no line coverage measurement found in what ci runs consider measuring line coverage in ci: kcov &lt;report directory&gt; bats tests (or shellspec --kcov)"><summary><span class="pill s-FAIL">✘ FAIL</span><span class="name">coverage</span><span class="message">no line coverage measurement found in what CI runs</span></summary><div class="body"><div class="why"><strong>Why it matters.</strong> Coverage shows what the tests never run. Branch coverage, reported and gated in CI, keeps untested code from growing unnoticed.</div><p class="muted" style="margin-top:0">Looks for: CI measures branch coverage (or the finest the language&#x27;s tools measure), reports it where it can be seen and fails under a threshold; path coverage is a bonus</p><div class="places"><div class="table-wrap"><table><caption class="sr-only">coverage, by place</caption><thead><tr><th scope="col">Where</th><th scope="col">Status</th><th scope="col">Result</th><th scope="col">Tools</th></tr></thead><tbody><tr id="check-coverage--shell--root"><td>Shell</td><td><span class="pill s-FAIL">✘ FAIL</span></td><td>no line coverage measurement found in what CI runs<ul class="details"><li>consider measuring line coverage in CI: kcov &lt;report directory&gt; bats tests (or shellspec --kcov)</li></ul></td><td><span class="muted">-</span></td></tr></tbody></table></div></div><p class="check-links">Worth +11.8 · <a href="#step-coverage--shell--root">in Next steps ↑</a> · <a href="#loss-failing">in Points lost ↑</a> · <a href="https://cpp-best-practices.github.io/project_validator/docs/checks.html#check-coverage">what this check means ↗</a></p></div></details><details class="check s-FAIL" id="check-tests-run" data-status="FAIL" data-search="tests-run no tests found (bats tests (*.bats), zunit tests (*.zunit), urchin tests (shell scripts without a suffix under test/), shellspec specs (spec/*_spec.sh) or shunit2 tests (*_test.sh)) add tests (bats tests (*.bats), zunit tests (*.zunit), urchin tests (shell scripts without a suffix under test/), shellspec specs (spec/*_spec.sh) or shunit2 tests (*_test.sh)), and run them in ci with bats tests, zunit, urchin test, shellspec or ./tests/shop_test.sh (a script that sources shunit2)"><summary><span class="pill s-FAIL">✘ FAIL</span><span class="name">tests-run</span><span class="message">no tests found (bats tests (*.bats), zunit tests (*.zunit), urchin tests (shell scripts without a suffix under test/), shellspec specs (spec/*_spec.sh) or shunit2 tests (*_test.sh))</span></summary><div class="body"><div class="why"><strong>Why it matters.</strong> Tests only protect the project when they run on every change. This is the foundation every other testing gate builds on.</div><p class="muted" style="margin-top:0">Looks for: Tests exist (registered with CTest or Meson for C and C++) and CI runs them</p><div class="places"><div class="table-wrap"><table><caption class="sr-only">tests-run, by place</caption><thead><tr><th scope="col">Where</th><th scope="col">Status</th><th scope="col">Result</th><th scope="col">Tools</th></tr></thead><tbody><tr id="check-tests-run--shell--root"><td>Shell</td><td><span class="pill s-FAIL">✘ FAIL</span></td><td>no tests found (bats tests (*.bats), zunit tests (*.zunit), urchin tests (shell scripts without a suffix under test/), shellspec specs (spec/*_spec.sh) or shunit2 tests (*_test.sh))<ul class="details"><li>add tests (bats tests (*.bats), zunit tests (*.zunit), urchin tests (shell scripts without a suffix under test/), shellspec specs (spec/*_spec.sh) or shunit2 tests (*_test.sh)), and run them in CI with bats tests, zunit, urchin test, shellspec or ./tests/shop_test.sh (a script that sources shunit2)</li></ul></td><td><span class="muted">-</span></td></tr></tbody></table></div></div><p class="check-links">Worth +11.8 · <a href="#step-tests-run--shell--root">in Next steps ↑</a> · <a href="#loss-failing">in Points lost ↑</a> · <a href="https://cpp-best-practices.github.io/project_validator/docs/checks.html#check-tests-run">what this check means ↗</a></p></div></details></div><div class="category"><h3>Analysis <span class="count">4 failed · 1 warned</span></h3><details class="check s-FAIL" id="check-code-formatting" data-status="FAIL" data-search="code-formatting ci never runs shfmt; its formatting is not enforced consider a ci job that runs shfmt -d ."><summary><span class="pill s-FAIL">✘ FAIL</span><span class="name">code-formatting</span><span class="message">CI never runs shfmt; its formatting is not enforced</span></summary><div class="body"><div class="why"><strong>Why it matters.</strong> A formatter enforced by CI ends style debates in review and keeps diffs about behaviour, so reviewers read what changed rather than how it was spaced.</div><p class="muted" style="margin-top:0">Looks for: Formatting is defined (e.g. .clang-format, ruff, rustfmt) and CI enforces it</p><div class="places"><div class="table-wrap"><table><caption class="sr-only">code-formatting, by place</caption><thead><tr><th scope="col">Where</th><th scope="col">Status</th><th scope="col">Result</th><th scope="col">Tools</th></tr></thead><tbody><tr id="check-code-formatting--shell--root"><td>Shell</td><td><span class="pill s-FAIL">✘ FAIL</span></td><td>CI never runs shfmt; its formatting is not enforced<ul class="details"><li>consider a CI job that runs shfmt -d .</li></ul></td><td><span class="muted">-</span></td></tr></tbody></table></div></div><p class="check-links">Worth +2.9 · <a href="#step-code-formatting--shell--root">in Next steps ↑</a> · <a href="#loss-failing">in Points lost ↑</a> · <a href="https://cpp-best-practices.github.io/project_validator/docs/checks.html#check-code-formatting">what this check means ↗</a></p></div></details><details class="check s-FAIL" id="check-compiler-warnings" data-status="FAIL" data-search="compiler-warnings no shell lints found; enable at least shellcheck run shellcheck over the scripts in ci (shellcheck scripts/*.sh, or ludeeus/action-shellcheck); .shellcheckrc holds its settings"><summary><span class="pill s-FAIL">✘ FAIL</span><span class="name">compiler-warnings</span><span class="message">no shell lints found; enable at least shellcheck</span></summary><div class="body"><div class="why"><strong>Why it matters.</strong> Warnings are the cheapest static analysis there is: the compiler already knows about conversions, shadowing and unused results. A strict set turns them on.</div><p class="muted" style="margin-top:0">Looks for: A strict compiler warning (or lint) set is enabled</p><div class="places"><div class="table-wrap"><table><caption class="sr-only">compiler-warnings, by place</caption><thead><tr><th scope="col">Where</th><th scope="col">Status</th><th scope="col">Result</th><th scope="col">Tools</th></tr></thead><tbody><tr id="check-compiler-warnings--shell--root"><td>Shell</td><td><span class="pill s-FAIL">✘ FAIL</span></td><td>no shell lints found; enable at least shellcheck<ul class="details"><li>run shellcheck over the scripts in CI (shellcheck scripts/*.sh, or ludeeus/action-shellcheck); .shellcheckrc holds its settings</li></ul></td><td><span class="muted">-</span></td></tr></tbody></table></div></div><p class="check-links">Worth +11.8 · <a href="#step-compiler-warnings--shell--root">in Next steps ↑</a> · <a href="#loss-failing">in Points lost ↑</a> · <a href="https://cpp-best-practices.github.io/project_validator/docs/checks.html#check-compiler-warnings">what this check means ↗</a></p></div></details><details class="check s-FAIL" id="check-static-analysis" data-status="FAIL" data-search="static-analysis no static analyzer runs consider running shellcheck &lt;scripts&gt; (or ludeeus/action-shellcheck) in ci"><summary><span class="pill s-FAIL">✘ FAIL</span><span class="name">static-analysis</span><span class="message">no static analyzer runs</span></summary><div class="body"><div class="why"><strong>Why it matters.</strong> Static analysers find whole classes of bugs without running the code: null dereferences, leaks, misuse of APIs. Each one finds different things.</div><p class="muted" style="margin-top:0">Looks for: Static analyzers are configured and run (e.g. clang-tidy and cppcheck, ruff check, clippy)</p><div class="places"><div class="table-wrap"><table><caption class="sr-only">static-analysis, by place</caption><thead><tr><th scope="col">Where</th><th scope="col">Status</th><th scope="col">Result</th><th scope="col">Tools</th></tr></thead><tbody><tr id="check-static-analysis--shell--root"><td>Shell</td><td><span class="pill s-FAIL">✘ FAIL</span></td><td>no static analyzer runs<ul class="details"><li>consider running shellcheck &lt;scripts&gt; (or ludeeus/action-shellcheck) in CI</li></ul></td><td><span class="muted">-</span></td></tr></tbody></table></div></div><p class="check-links">Worth +11.8 · <a href="#step-static-analysis--shell--root">in Next steps ↑</a> · <a href="#loss-failing">in Points lost ↑</a> · <a href="https://cpp-best-practices.github.io/project_validator/docs/checks.html#check-static-analysis">what this check means ↗</a></p></div></details><details class="check s-FAIL" id="check-warnings-as-errors" data-status="FAIL" data-search="warnings-as-errors warnings are not treated as errors in ci configuration run shellcheck in ci: it fails on any finding"><summary><span class="pill s-FAIL">✘ FAIL</span><span class="name">warnings-as-errors</span><span class="message">warnings are not treated as errors in CI configuration</span></summary><div class="body"><div class="why"><strong>Why it matters.</strong> Warnings that do not fail the build are soon ignored by the hundred. Treating them as errors in at least one configuration keeps the count at zero.</div><p class="muted" style="margin-top:0">Looks for: Compiler warnings are treated as errors in at least one configuration</p><div class="places"><div class="table-wrap"><table><caption class="sr-only">warnings-as-errors, by place</caption><thead><tr><th scope="col">Where</th><th scope="col">Status</th><th scope="col">Result</th><th scope="col">Tools</th></tr></thead><tbody><tr id="check-warnings-as-errors--shell--root"><td>Shell</td><td><span class="pill s-FAIL">✘ FAIL</span></td><td>warnings are not treated as errors in CI configuration<ul class="details"><li>run shellcheck in CI: it fails on any finding</li></ul></td><td><span class="muted">-</span></td></tr></tbody></table></div></div><p class="check-links">Worth +11.8 · <a href="#step-warnings-as-errors--shell--root">in Next steps ↑</a> · <a href="#loss-failing">in Points lost ↑</a> · <a href="https://cpp-best-practices.github.io/project_validator/docs/checks.html#check-warnings-as-errors">what this check means ↗</a></p></div></details><details class="check s-WARN" id="check-copy-paste-detection" data-status="WARN" data-search="copy-paste-detection no copy-paste detection found in ci configuration consider adding jscpd (npx jscpd .), which reads most languages, or pmd cpd, duplo or simian"><summary><span class="pill s-WARN">▲ WARN</span><span class="name">copy-paste-detection</span><span class="message">no copy-paste detection found in CI configuration</span></summary><div class="body"><div class="why"><strong>Why it matters.</strong> Duplicated code duplicates bugs: a fix applied to one copy leaves the others broken. Detecting copies in CI keeps them from spreading.</div><p class="muted" style="margin-top:0">Looks for: CI runs copy-paste detection (e.g. PMD CPD or jscpd)</p><div class="places"><div class="table-wrap"><table><caption class="sr-only">copy-paste-detection, by place</caption><thead><tr><th scope="col">Where</th><th scope="col">Status</th><th scope="col">Result</th><th scope="col">Tools</th></tr></thead><tbody><tr id="check-copy-paste-detection--project"><td>the whole project</td><td><span class="pill s-WARN">▲ WARN</span></td><td>no copy-paste detection found in CI configuration<ul class="details"><li>consider adding jscpd (npx jscpd .), which reads most languages, or PMD CPD, Duplo or Simian</li></ul></td><td><span class="muted">-</span></td></tr></tbody></table></div></div><p class="check-links">Worth +2.9 · <a href="#step-copy-paste-detection--project">in Next steps ↑</a> · <a href="#loss-warning">in Points lost ↑</a> · <a href="https://cpp-best-practices.github.io/project_validator/docs/checks.html#check-copy-paste-detection">what this check means ↗</a></p></div></details></div><div class="category"><h3>Security <span class="count">2 warned</span></h3><details class="check s-WARN" id="check-secret-scanning" data-status="WARN" data-search="secret-scanning no secret scanning found in ci configuration consider running gitleaks, trufflehog (trufflesecurity/trufflehog) or detect-secrets in ci or as a pre-commit hook; github&#x27;s secret scanning and push protection are repository settings, which cannot be seen from here"><summary><span class="pill s-WARN">▲ WARN</span><span class="name">secret-scanning</span><span class="message">no secret scanning found in CI configuration</span></summary><div class="body"><div class="why"><strong>Why it matters.</strong> A key committed once is in the history forever. Scanning for secrets in CI catches them before they are pushed, or at least before they are used.</div><p class="muted" style="margin-top:0">Looks for: CI scans for committed secrets (e.g. gitleaks, TruffleHog)</p><div class="places"><div class="table-wrap"><table><caption class="sr-only">secret-scanning, by place</caption><thead><tr><th scope="col">Where</th><th scope="col">Status</th><th scope="col">Result</th><th scope="col">Tools</th></tr></thead><tbody><tr id="check-secret-scanning--project"><td>the whole project</td><td><span class="pill s-WARN">▲ WARN</span></td><td>no secret scanning found in CI configuration<ul class="details"><li>consider running gitleaks, TruffleHog (trufflesecurity/trufflehog) or detect-secrets in CI or as a pre-commit hook; GitHub&#x27;s secret scanning and push protection are repository settings, which cannot be seen from here</li></ul></td><td><span class="muted">-</span></td></tr></tbody></table></div></div><p class="check-links">Worth +2.9 · <a href="#step-secret-scanning--project">in Next steps ↑</a> · <a href="#loss-warning">in Points lost ↑</a> · <a href="https://cpp-best-practices.github.io/project_validator/docs/checks.html#check-secret-scanning">what this check means ↗</a></p></div></details><details class="check s-WARN" id="check-security-policy" data-status="WARN" data-search="security-policy no security policy add a security.md that says how to report a vulnerability privately: an email address, or github&#x27;s private vulnerability reporting (settings &gt; code security, then link to /security/advisories/new)"><summary><span class="pill s-WARN">▲ WARN</span><span class="name">security-policy</span><span class="message">no security policy</span></summary><div class="body"><div class="why"><strong>Why it matters.</strong> Someone who finds a vulnerability needs to know how to report it privately; without a policy they open a public issue, or give up.</div><p class="muted" style="margin-top:0">Looks for: A security policy says how to report a vulnerability privately</p><div class="places"><div class="table-wrap"><table><caption class="sr-only">security-policy, by place</caption><thead><tr><th scope="col">Where</th><th scope="col">Status</th><th scope="col">Result</th><th scope="col">Tools</th></tr></thead><tbody><tr id="check-security-policy--project"><td>the whole project</td><td><span class="pill s-WARN">▲ WARN</span></td><td>no security policy<ul class="details"><li>add a SECURITY.md that says how to report a vulnerability privately: an email address, or GitHub&#x27;s private vulnerability reporting (Settings &gt; Code security, then link to /security/advisories/new)</li></ul></td><td><span class="muted">-</span></td></tr></tbody></table></div></div><p class="check-links">Worth +2.9 · <a href="#step-security-policy--project">in Next steps ↑</a> · <a href="#loss-warning">in Points lost ↑</a> · <a href="https://cpp-best-practices.github.io/project_validator/docs/checks.html#check-security-policy">what this check means ↗</a></p></div></details></div><div class="category"><h3>CI <span class="count">1 failed</span></h3><details class="check s-FAIL" id="check-ci-present" data-status="FAIL" data-search="ci-present no ci configuration found (looked for appveyor, azure pipelines, circleci, cirrus ci, google cloud build, github actions, gitlab ci, jenkins, buildkite, drone, bitbucket pipelines, woodpecker, pre-commit.ci, read the docs, sourcehut builds, travis ci) add a ci configuration that builds the project and runs its tests and checks on every change"><summary><span class="pill s-FAIL">✘ FAIL</span><span class="name">ci-present</span><span class="message">no CI configuration found (looked for AppVeyor, Azure Pipelines, CircleCI, Cirrus CI, Google Cloud Build, GitHub Actions, GitLab CI, Jenkins, Buildkite, Drone, Bitbucket Pipelines, Woodpecker, pre-commit.ci, Read the Docs, sourcehut builds, Travis CI)</span></summary><div class="body"><div class="why"><strong>Why it matters.</strong> Every other gate depends on it: a check only protects the project when something runs it on every change.</div><p class="muted" style="margin-top:0">Looks for: The project has continuous integration configured</p><div class="places"><div class="table-wrap"><table><caption class="sr-only">ci-present, by place</caption><thead><tr><th scope="col">Where</th><th scope="col">Status</th><th scope="col">Result</th><th scope="col">Tools</th></tr></thead><tbody><tr id="check-ci-present--project"><td>the whole project</td><td><span class="pill s-FAIL">✘ FAIL</span></td><td>no CI configuration found (looked for AppVeyor, Azure Pipelines, CircleCI, Cirrus CI, Google Cloud Build, GitHub Actions, GitLab CI, Jenkins, Buildkite, Drone, Bitbucket Pipelines, Woodpecker, pre-commit.ci, Read the Docs, sourcehut builds, Travis CI)<ul class="details"><li>add a CI configuration that builds the project and runs its tests and checks on every change</li></ul></td><td><span class="muted">-</span></td></tr></tbody></table></div></div><p class="check-links">Worth +11.8 · <a href="#step-ci-present--project">in Next steps ↑</a> · <a href="#loss-failing">in Points lost ↑</a> · <a href="https://cpp-best-practices.github.io/project_validator/docs/checks.html#check-ci-present">what this check means ↗</a></p></div></details></div><div class="category"><h3>Dependencies <span class="count">1 warned</span></h3><details class="check s-WARN" id="check-dependency-updates" data-status="WARN" data-search="dependency-updates no automated dependency updates configured consider adding .github/dependabot.yml or a renovate configuration (renovate.json)"><summary><span class="pill s-WARN">▲ WARN</span><span class="name">dependency-updates</span><span class="message">no automated dependency updates configured</span></summary><div class="body"><div class="why"><strong>Why it matters.</strong> Dependencies age. Automated update pull requests keep them current in small, testable steps instead of one painful upgrade years later.</div><p class="muted" style="margin-top:0">Looks for: Automated dependency updates are configured (Dependabot, Renovate or Scala Steward)</p><div class="places"><div class="table-wrap"><table><caption class="sr-only">dependency-updates, by place</caption><thead><tr><th scope="col">Where</th><th scope="col">Status</th><th scope="col">Result</th><th scope="col">Tools</th></tr></thead><tbody><tr id="check-dependency-updates--project"><td>the whole project</td><td><span class="pill s-WARN">▲ WARN</span></td><td>no automated dependency updates configured<ul class="details"><li>consider adding .github/dependabot.yml or a Renovate configuration (renovate.json)</li></ul></td><td><span class="muted">-</span></td></tr></tbody></table></div></div><p class="check-links">Worth +2.9 · <a href="#step-dependency-updates--project">in Next steps ↑</a> · <a href="#loss-warning">in Points lost ↑</a> · <a href="https://cpp-best-practices.github.io/project_validator/docs/checks.html#check-dependency-updates">what this check means ↗</a></p></div></details></div><div class="category"><h3>Repository <span class="count">1 failed · 3 passed</span></h3><details class="check s-FAIL" id="check-status-badges" data-status="FAIL" data-search="status-badges readme.md shows no status badges add a ci status badge, e.g. ![ci](https://github.com/&lt;owner&gt;/&lt;repo&gt;/actions/workflows/ci.yml/badge.svg) add a quality badge: coverage (codecov, coveralls) or analysis (sonarcloud, codacy, openssf scorecard)"><summary><span class="pill s-FAIL">✘ FAIL</span><span class="name">status-badges</span><span class="message">README.md shows no status badges</span></summary><div class="body"><div class="why"><strong>Why it matters.</strong> Badges show visitors at a glance that CI runs and passes. Reported, but not scored: they are not a gate.</div><p class="muted" style="margin-top:0">Looks for: The README shows CI status and code quality badges</p><div class="places"><div class="table-wrap"><table><caption class="sr-only">status-badges, by place</caption><thead><tr><th scope="col">Where</th><th scope="col">Status</th><th scope="col">Result</th><th scope="col">Tools</th></tr></thead><tbody><tr id="check-status-badges--project"><td>the whole project</td><td><span class="pill s-FAIL">✘ FAIL</span></td><td>README.md shows no status badges<ul class="details"><li>add a CI status badge, e.g. ![ci](https://github.com/&lt;owner&gt;/&lt;repo&gt;/actions/workflows/ci.yml/badge.svg)</li><li>add a quality badge: coverage (Codecov, Coveralls) or analysis (SonarCloud, Codacy, OpenSSF Scorecard)</li></ul></td><td><span class="muted">-</span></td></tr></tbody></table></div></div><p class="check-links"><a href="https://cpp-best-practices.github.io/project_validator/docs/checks.html#check-status-badges">what this check means ↗</a></p></div></details><details class="check s-PASS" id="check-large-files" data-status="PASS" data-search="large-files no committed file is larger than 5 mib "><summary><span class="pill s-PASS">✔ PASS</span><span class="name">large-files</span><span class="message">no committed file is larger than 5 MiB</span></summary><div class="body"><div class="why"><strong>Why it matters.</strong> Large binaries in git make every clone slow forever, even after they are deleted. Git LFS or DVC keeps them out of the history.</div><p class="muted" style="margin-top:0">Looks for: Large files are stored with Git LFS or DVC rather than committed directly</p><div class="places"><div class="table-wrap"><table><caption class="sr-only">large-files, by place</caption><thead><tr><th scope="col">Where</th><th scope="col">Status</th><th scope="col">Result</th><th scope="col">Tools</th></tr></thead><tbody><tr id="check-large-files--project"><td>the whole project</td><td><span class="pill s-PASS">✔ PASS</span></td><td>no committed file is larger than 5 MiB</td><td><span class="muted">-</span></td></tr></tbody></table></div></div><p class="check-links"><a href="https://cpp-best-practices.github.io/project_validator/docs/checks.html#check-large-files">what this check means ↗</a></p></div></details><details class="check s-PASS" id="check-license" data-status="PASS" data-search="license the project is licensed under unlicense license"><summary><span class="pill s-PASS">✔ PASS</span><span class="name">license</span><span class="message">the project is licensed under Unlicense</span></summary><div class="body"><div class="why"><strong>Why it matters.</strong> Without a licence nobody may legally use, change or share the code. A known licence file says what they may do.</div><p class="muted" style="margin-top:0">Looks for: The project has a license file of a known license</p><div class="places"><div class="table-wrap"><table><caption class="sr-only">license, by place</caption><thead><tr><th scope="col">Where</th><th scope="col">Status</th><th scope="col">Result</th><th scope="col">Tools</th></tr></thead><tbody><tr id="check-license--project"><td>the whole project</td><td><span class="pill s-PASS">✔ PASS</span></td><td>the project is licensed under Unlicense<ul class="details"><li>LICENSE <a class="aside" href="https://github.com/cpp-best-practices/setup-cpp/blob/4070122f04a0f358f5bdfbc0c3bb868d29dee46e/LICENSE">LICENSE ↗</a></li></ul></td><td><span class="muted">-</span></td></tr></tbody></table></div></div><p class="check-links"><a href="https://cpp-best-practices.github.io/project_validator/docs/checks.html#check-license">what this check means ↗</a></p></div></details><details class="check s-PASS" id="check-repository-hygiene" data-status="PASS" data-search="repository-hygiene no conflict markers, control characters, unportable paths or broken links "><summary><span class="pill s-PASS">✔ PASS</span><span class="name">repository-hygiene</span><span class="message">no conflict markers, control characters, unportable paths or broken links</span></summary><div class="body"><div class="why"><strong>Why it matters.</strong> A leftover conflict marker or an invisible bidirectional character (Trojan Source) makes code read differently from how it runs, and a path that collides by case or that Windows reserves breaks some contributors&#x27; checkouts.</div><p class="muted" style="margin-top:0">Looks for: No Trojan Source characters, conflict markers, unportable paths, broken links or stray LFS pointers</p><div class="places"><div class="table-wrap"><table><caption class="sr-only">repository-hygiene, by place</caption><thead><tr><th scope="col">Where</th><th scope="col">Status</th><th scope="col">Result</th><th scope="col">Tools</th></tr></thead><tbody><tr id="check-repository-hygiene--project"><td>the whole project</td><td><span class="pill s-PASS">✔ PASS</span></td><td>no conflict markers, control characters, unportable paths or broken links</td><td><span class="muted">-</span></td></tr></tbody></table></div></div><p class="check-links"><a href="https://cpp-best-practices.github.io/project_validator/docs/checks.html#check-repository-hygiene">what this check means ↗</a></p></div></details></div><div class="category" data-skipped><h3>Not applicable <span class="count">28</span></h3><details class="check s-SKIP" id="check-action-pinning" data-status="SKIP" data-search="action-pinning no ci configuration with reusable steps "><summary><span class="pill s-SKIP">- SKIP</span><span class="name">action-pinning</span><span class="message">no CI configuration with reusable steps</span></summary><div class="body"><div class="why"><strong>Why it matters.</strong> A tag can be moved to point at different code; a commit cannot. Pinning each action to a full commit means a compromised or rewritten release can not run in your CI with your secrets.</div><p class="muted" style="margin-top:0">Looks for: The actions CI uses are pinned to full commit SHAs</p><div class="places"><div class="table-wrap"><table><caption class="sr-only">action-pinning, by place</caption><thead><tr><th scope="col">Where</th><th scope="col">Status</th><th scope="col">Result</th><th scope="col">Tools</th></tr></thead><tbody><tr id="check-action-pinning--project"><td>the whole project</td><td><span class="pill s-SKIP">- SKIP</span></td><td>no CI configuration with reusable steps</td><td><span class="muted">-</span></td></tr></tbody></table></div></div><p class="check-links"><a href="https://cpp-best-practices.github.io/project_validator/docs/checks.html#check-action-pinning">what this check means ↗</a></p></div></details><details class="check s-SKIP" id="check-ci-build-types" data-status="SKIP" data-search="ci-build-types not applicable to shell "><summary><span class="pill s-SKIP">- SKIP</span><span class="name">ci-build-types</span><span class="message">not applicable to Shell</span></summary><div class="body"><div class="why"><strong>Why it matters.</strong> Debug and release builds exercise different code: assertions, optimisations and undefined behaviour show up in one and not the other. Building both, with and without sanitizers, everywhere, catches what each hides.</div><p class="muted" style="margin-top:0">Looks for: CI builds Debug and Release, with and without sanitizers, everywhere</p><div class="places"><div class="table-wrap"><table><caption class="sr-only">ci-build-types, by place</caption><thead><tr><th scope="col">Where</th><th scope="col">Status</th><th scope="col">Result</th><th scope="col">Tools</th></tr></thead><tbody><tr id="check-ci-build-types--project"><td>the whole project</td><td><span class="pill s-SKIP">- SKIP</span></td><td>not applicable to Shell</td><td><span class="muted">-</span></td></tr></tbody></table></div></div><p class="check-links"><a href="https://cpp-best-practices.github.io/project_validator/docs/checks.html#check-ci-build-types">what this check means ↗</a></p></div></details><details class="check s-SKIP" id="check-ci-current" data-status="SKIP" data-search="ci-current no ci configuration "><summary><span class="pill s-SKIP">- SKIP</span><span class="name">ci-current</span><span class="message">no CI configuration</span></summary><div class="body"><div class="why"><strong>Why it matters.</strong> A configuration left from a CI the project moved away from no longer runs, yet reads as if it did: it claims platforms and checks nothing tests any more, and its readers trust what nothing enforces.</div><p class="muted" style="margin-top:0">Looks for: Every CI configuration is in use, none left from a CI the project moved away from</p><div class="places"><div class="table-wrap"><table><caption class="sr-only">ci-current, by place</caption><thead><tr><th scope="col">Where</th><th scope="col">Status</th><th scope="col">Result</th><th scope="col">Tools</th></tr></thead><tbody><tr id="check-ci-current--project"><td>the whole project</td><td><span class="pill s-SKIP">- SKIP</span></td><td>no CI configuration</td><td><span class="muted">-</span></td></tr></tbody></table></div></div><p class="check-links"><a href="https://cpp-best-practices.github.io/project_validator/docs/checks.html#check-ci-current">what this check means ↗</a></p></div></details><details class="check s-SKIP" id="check-ci-lint" data-status="SKIP" data-search="ci-lint no ci configuration "><summary><span class="pill s-SKIP">- SKIP</span><span class="name">ci-lint</span><span class="message">no CI configuration</span></summary><div class="body"><div class="why"><strong>Why it matters.</strong> CI configuration is code too. A linter catches the typo that silently skips a job, and the injection or permission mistake that a workflow runs with every push.</div><p class="muted" style="margin-top:0">Looks for: CI lints its own configuration (e.g. actionlint or zizmor)</p><div class="places"><div class="table-wrap"><table><caption class="sr-only">ci-lint, by place</caption><thead><tr><th scope="col">Where</th><th scope="col">Status</th><th scope="col">Result</th><th scope="col">Tools</th></tr></thead><tbody><tr id="check-ci-lint--project"><td>the whole project</td><td><span class="pill s-SKIP">- SKIP</span></td><td>no CI configuration</td><td><span class="muted">-</span></td></tr></tbody></table></div></div><p class="check-links"><a href="https://cpp-best-practices.github.io/project_validator/docs/checks.html#check-ci-lint">what this check means ↗</a></p></div></details><details class="check s-SKIP" id="check-committed-artifacts" data-status="SKIP" data-search="committed-artifacts not applicable to shell "><summary><span class="pill s-SKIP">- SKIP</span><span class="name">committed-artifacts</span><span class="message">not applicable to Shell</span></summary><div class="body"><div class="why"><strong>Why it matters.</strong> Build outputs in version control go stale, bloat every clone, cause merge conflicts and can hide code that does not match its sources.</div><p class="muted" style="margin-top:0">Looks for: No build outputs (e.g. object files, __pycache__/, target/) are committed</p><div class="places"><div class="table-wrap"><table><caption class="sr-only">committed-artifacts, by place</caption><thead><tr><th scope="col">Where</th><th scope="col">Status</th><th scope="col">Result</th><th scope="col">Tools</th></tr></thead><tbody><tr id="check-committed-artifacts--project"><td>the whole project</td><td><span class="pill s-SKIP">- SKIP</span></td><td>not applicable to Shell</td><td><span class="muted">-</span></td></tr></tbody></table></div></div><p class="check-links"><a href="https://cpp-best-practices.github.io/project_validator/docs/checks.html#check-committed-artifacts">what this check means ↗</a></p></div></details><details class="check s-SKIP" id="check-compile-commands" data-status="SKIP" data-search="compile-commands not applicable to shell "><summary><span class="pill s-SKIP">- SKIP</span><span class="name">compile-commands</span><span class="message">not applicable to Shell</span></summary><div class="body"><div class="why"><strong>Why it matters.</strong> compile_commands.json is how clang-tidy, clangd and IDEs learn how each file is built. Without it they guess, and analysis is wrong or impossible.</div><p class="muted" style="margin-top:0">Looks for: compile_commands.json is exported (CMAKE_EXPORT_COMPILE_COMMANDS; Meson always writes it)</p><div class="places"><div class="table-wrap"><table><caption class="sr-only">compile-commands, by place</caption><thead><tr><th scope="col">Where</th><th scope="col">Status</th><th scope="col">Result</th><th scope="col">Tools</th></tr></thead><tbody><tr id="check-compile-commands--project"><td>the whole project</td><td><span class="pill s-SKIP">- SKIP</span></td><td>not applicable to Shell</td><td><span class="muted">-</span></td></tr></tbody></table></div></div><p class="check-links"><a href="https://cpp-best-practices.github.io/project_validator/docs/checks.html#check-compile-commands">what this check means ↗</a></p></div></details><details class="check s-SKIP" id="check-compiler-extensions" data-status="SKIP" data-search="compiler-extensions not applicable to shell "><summary><span class="pill s-SKIP">- SKIP</span><span class="name">compiler-extensions</span><span class="message">not applicable to Shell</span></summary><div class="body"><div class="why"><strong>Why it matters.</strong> Compiler extensions tie the code to one compiler and hide portability bugs. Asking for the standard (-std=c++20, not gnu++20) keeps every compiler honest.</div><p class="muted" style="margin-top:0">Looks for: Compiler extensions are disabled (-std=c++NN or -std=cNN rather than -std=gnu++NN or -std=gnuNN)</p><div class="places"><div class="table-wrap"><table><caption class="sr-only">compiler-extensions, by place</caption><thead><tr><th scope="col">Where</th><th scope="col">Status</th><th scope="col">Result</th><th scope="col">Tools</th></tr></thead><tbody><tr id="check-compiler-extensions--project"><td>the whole project</td><td><span class="pill s-SKIP">- SKIP</span></td><td>not applicable to Shell</td><td><span class="muted">-</span></td></tr></tbody></table></div></div><p class="check-links"><a href="https://cpp-best-practices.github.io/project_validator/docs/checks.html#check-compiler-extensions">what this check means ↗</a></p></div></details><details class="check s-SKIP" id="check-data-wellformed" data-status="SKIP" data-search="data-wellformed not applicable to shell "><summary><span class="pill s-SKIP">- SKIP</span><span class="name">data-wellformed</span><span class="message">not applicable to Shell</span></summary><div class="body"><div class="why"><strong>Why it matters.</strong> A data file that does not parse fails at the worst moment: when something finally reads it. Parsing each one in CI fails early instead.</div><p class="muted" style="margin-top:0">Looks for: Every data file is well formed: it parses in its format (JSON, TOML, YAML and XML are built in)</p><div class="places"><div class="table-wrap"><table><caption class="sr-only">data-wellformed, by place</caption><thead><tr><th scope="col">Where</th><th scope="col">Status</th><th scope="col">Result</th><th scope="col">Tools</th></tr></thead><tbody><tr id="check-data-wellformed--project"><td>the whole project</td><td><span class="pill s-SKIP">- SKIP</span></td><td>not applicable to Shell</td><td><span class="muted">-</span></td></tr></tbody></table></div></div><p class="check-links"><a href="https://cpp-best-practices.github.io/project_validator/docs/checks.html#check-data-wellformed">what this check means ↗</a></p></div></details><details class="check s-SKIP" id="check-dependency-audit" data-status="SKIP" data-search="dependency-audit not applicable to shell "><summary><span class="pill s-SKIP">- SKIP</span><span class="name">dependency-audit</span><span class="message">not applicable to Shell</span></summary><div class="body"><div class="why"><strong>Why it matters.</strong> Most of a program is its dependencies. Auditing them against known vulnerabilities in CI finds the one that needs updating before an attacker does.</div><p class="muted" style="margin-top:0">Looks for: CI checks the dependencies against known vulnerabilities (e.g. pip-audit, cargo audit, govulncheck)</p><div class="places"><div class="table-wrap"><table><caption class="sr-only">dependency-audit, by place</caption><thead><tr><th scope="col">Where</th><th scope="col">Status</th><th scope="col">Result</th><th scope="col">Tools</th></tr></thead><tbody><tr id="check-dependency-audit--project"><td>the whole project</td><td><span class="pill s-SKIP">- SKIP</span></td><td>not applicable to Shell</td><td><span class="muted">-</span></td></tr></tbody></table></div></div><p class="check-links"><a href="https://cpp-best-practices.github.io/project_validator/docs/checks.html#check-dependency-audit">what this check means ↗</a></p></div></details><details class="check s-SKIP" id="check-dependency-management" data-status="SKIP" data-search="dependency-management not applicable to shell "><summary><span class="pill s-SKIP">- SKIP</span><span class="name">dependency-management</span><span class="message">not applicable to Shell</span></summary><div class="body"><div class="why"><strong>Why it matters.</strong> Dependencies declared to a package manager and locked are reproducible, auditable and updatable; copies committed by hand are none of these.</div><p class="muted" style="margin-top:0">Looks for: Dependencies come from a package manager (CPM, vcpkg, uv, Cargo) and are locked, not vendored</p><div class="places"><div class="table-wrap"><table><caption class="sr-only">dependency-management, by place</caption><thead><tr><th scope="col">Where</th><th scope="col">Status</th><th scope="col">Result</th><th scope="col">Tools</th></tr></thead><tbody><tr id="check-dependency-management--project"><td>the whole project</td><td><span class="pill s-SKIP">- SKIP</span></td><td>not applicable to Shell</td><td><span class="muted">-</span></td></tr></tbody></table></div></div><p class="check-links"><a href="https://cpp-best-practices.github.io/project_validator/docs/checks.html#check-dependency-management">what this check means ↗</a></p></div></details><details class="check s-SKIP" id="check-file-soundness" data-status="SKIP" data-search="file-soundness the project holds no binary or asset files (images, pdfs, fonts, media, archives) "><summary><span class="pill s-SKIP">- SKIP</span><span class="name">file-soundness</span><span class="message">the project holds no binary or asset files (images, PDFs, fonts, media, archives)</span></summary><div class="body"><div class="why"><strong>Why it matters.</strong> A truncated image, a broken PDF or a font that won&#x27;t load ships silently, and a committed archive can carry malware. A tool that decodes or scans the files finds them before users do.</div><p class="muted" style="margin-top:0">Looks for: CI checks the project&#x27;s binary and asset files (e.g. ClamAV, magick, qpdf)</p><div class="places"><div class="table-wrap"><table><caption class="sr-only">file-soundness, by place</caption><thead><tr><th scope="col">Where</th><th scope="col">Status</th><th scope="col">Result</th><th scope="col">Tools</th></tr></thead><tbody><tr id="check-file-soundness--project"><td>the whole project</td><td><span class="pill s-SKIP">- SKIP</span></td><td>the project holds no binary or asset files (images, PDFs, fonts, media, archives)</td><td><span class="muted">-</span></td></tr></tbody></table></div></div><p class="check-links"><a href="https://cpp-best-practices.github.io/project_validator/docs/checks.html#check-file-soundness">what this check means ↗</a></p></div></details><details class="check s-SKIP" id="check-function-limits" data-status="SKIP" data-search="function-limits not applicable to shell "><summary><span class="pill s-SKIP">- SKIP</span><span class="name">function-limits</span><span class="message">not applicable to Shell</span></summary><div class="body"><div class="why"><strong>Why it matters.</strong> Long functions are hard to read, test and change. A length limit in CI keeps each function small enough to understand.</div><p class="muted" style="margin-top:0">Looks for: Function length is limited (lizard, or each language&#x27;s linter rule)</p><div class="places"><div class="table-wrap"><table><caption class="sr-only">function-limits, by place</caption><thead><tr><th scope="col">Where</th><th scope="col">Status</th><th scope="col">Result</th><th scope="col">Tools</th></tr></thead><tbody><tr id="check-function-limits--project"><td>the whole project</td><td><span class="pill s-SKIP">- SKIP</span></td><td>not applicable to Shell</td><td><span class="muted">-</span></td></tr></tbody></table></div></div><p class="check-links"><a href="https://cpp-best-practices.github.io/project_validator/docs/checks.html#check-function-limits">what this check means ↗</a></p></div></details><details class="check s-SKIP" id="check-fuzz-testing" data-status="SKIP" data-search="fuzz-testing not applicable to shell "><summary><span class="pill s-SKIP">- SKIP</span><span class="name">fuzz-testing</span><span class="message">not applicable to Shell</span></summary><div class="body"><div class="why"><strong>Why it matters.</strong> Fuzzers find the inputs nobody thought to test: crashes, hangs and memory errors in parsers and decoders. Running them in CI keeps finding them.</div><p class="muted" style="margin-top:0">Looks for: Fuzz targets exist (e.g. libFuzzer, cargo-fuzz, atheris, Go fuzzing) and CI runs them</p><div class="places"><div class="table-wrap"><table><caption class="sr-only">fuzz-testing, by place</caption><thead><tr><th scope="col">Where</th><th scope="col">Status</th><th scope="col">Result</th><th scope="col">Tools</th></tr></thead><tbody><tr id="check-fuzz-testing--project"><td>the whole project</td><td><span class="pill s-SKIP">- SKIP</span></td><td>not applicable to Shell</td><td><span class="muted">-</span></td></tr></tbody></table></div></div><p class="check-links"><a href="https://cpp-best-practices.github.io/project_validator/docs/checks.html#check-fuzz-testing">what this check means ↗</a></p></div></details><details class="check s-SKIP" id="check-hardening" data-status="SKIP" data-search="hardening not applicable to shell "><summary><span class="pill s-SKIP">- SKIP</span><span class="name">hardening</span><span class="message">not applicable to Shell</span></summary><div class="body"><div class="why"><strong>Why it matters.</strong> Hardening flags make the binary itself resist exploitation (stack protectors, control-flow protection, fortified library calls), so a bug is less likely to become an exploit.</div><p class="muted" style="margin-top:0">Looks for: Security hardening options are enabled</p><div class="places"><div class="table-wrap"><table><caption class="sr-only">hardening, by place</caption><thead><tr><th scope="col">Where</th><th scope="col">Status</th><th scope="col">Result</th><th scope="col">Tools</th></tr></thead><tbody><tr id="check-hardening--project"><td>the whole project</td><td><span class="pill s-SKIP">- SKIP</span></td><td>not applicable to Shell</td><td><span class="muted">-</span></td></tr></tbody></table></div></div><p class="check-links"><a href="https://cpp-best-practices.github.io/project_validator/docs/checks.html#check-hardening">what this check means ↗</a></p></div></details><details class="check s-SKIP" id="check-link-check" data-status="SKIP" data-search="link-check not applicable to shell "><summary><span class="pill s-SKIP">- SKIP</span><span class="name">link-check</span><span class="message">not applicable to Shell</span></summary><div class="body"><div class="why"><strong>Why it matters.</strong> Documentation with broken links fails its readers. Checking links in CI catches pages that moved or disappeared.</div><p class="muted" style="margin-top:0">Looks for: CI checks each documentation site&#x27;s links in each unit and fails on a broken one (lychee, sphinx-build -b linkcheck, markdown-link-check, mdbook-linkcheck, linkinator, muffet, htmltest, HTMLProofer); a scheduled run counts. Warns otherwise</p><div class="places"><div class="table-wrap"><table><caption class="sr-only">link-check, by place</caption><thead><tr><th scope="col">Where</th><th scope="col">Status</th><th scope="col">Result</th><th scope="col">Tools</th></tr></thead><tbody><tr id="check-link-check--project"><td>the whole project</td><td><span class="pill s-SKIP">- SKIP</span></td><td>not applicable to Shell</td><td><span class="muted">-</span></td></tr></tbody></table></div></div><p class="check-links"><a href="https://cpp-best-practices.github.io/project_validator/docs/checks.html#check-link-check">what this check means ↗</a></p></div></details><details class="check s-SKIP" id="check-migration-safety" data-status="SKIP" data-search="migration-safety not applicable to shell "><summary><span class="pill s-SKIP">- SKIP</span><span class="name">migration-safety</span><span class="message">not applicable to Shell</span></summary><div class="body"><div class="why"><strong>Why it matters.</strong> Some schema migrations lock tables or lose data when applied to a live database. A migration linter in CI flags them before they reach production.</div><p class="muted" style="margin-top:0">Looks for: CI checks each language&#x27;s database migrations in each unit for changes that are unsafe to apply to a live database (squawk, atlas migrate lint, liquibase checks run). Warns otherwise; a project without migrations is not judged</p><div class="places"><div class="table-wrap"><table><caption class="sr-only">migration-safety, by place</caption><thead><tr><th scope="col">Where</th><th scope="col">Status</th><th scope="col">Result</th><th scope="col">Tools</th></tr></thead><tbody><tr id="check-migration-safety--project"><td>the whole project</td><td><span class="pill s-SKIP">- SKIP</span></td><td>not applicable to Shell</td><td><span class="muted">-</span></td></tr></tbody></table></div></div><p class="check-links"><a href="https://cpp-best-practices.github.io/project_validator/docs/checks.html#check-migration-safety">what this check means ↗</a></p></div></details><details class="check s-SKIP" id="check-mutation-testing" data-status="SKIP" data-search="mutation-testing not applicable to shell "><summary><span class="pill s-SKIP">- SKIP</span><span class="name">mutation-testing</span><span class="message">not applicable to Shell</span></summary><div class="body"><div class="why"><strong>Why it matters.</strong> Coverage says the tests run the code; mutation testing says whether they would notice it breaking. Each surviving mutant is a bug the tests would miss.</div><p class="muted" style="margin-top:0">Looks for: CI runs mutation testing (e.g. mutmut, cargo-mutants, StrykerJS, PIT), ideally on a pull request&#x27;s changes only</p><div class="places"><div class="table-wrap"><table><caption class="sr-only">mutation-testing, by place</caption><thead><tr><th scope="col">Where</th><th scope="col">Status</th><th scope="col">Result</th><th scope="col">Tools</th></tr></thead><tbody><tr id="check-mutation-testing--project"><td>the whole project</td><td><span class="pill s-SKIP">- SKIP</span></td><td>not applicable to Shell</td><td><span class="muted">-</span></td></tr></tbody></table></div></div><p class="check-links"><a href="https://cpp-best-practices.github.io/project_validator/docs/checks.html#check-mutation-testing">what this check means ↗</a></p></div></details><details class="check s-SKIP" id="check-out-of-source-build" data-status="SKIP" data-search="out-of-source-build not applicable to shell "><summary><span class="pill s-SKIP">- SKIP</span><span class="name">out-of-source-build</span><span class="message">not applicable to Shell</span></summary><div class="body"><div class="why"><strong>Why it matters.</strong> An in-source build mixes generated files with sources, pollutes the repository and breaks a second build configuration. Refusing it keeps the tree clean.</div><p class="muted" style="margin-top:0">Looks for: The build prevents in-source builds (CMAKE_SOURCE_DIR compared with CMAKE_BINARY_DIR; Meson always does)</p><div class="places"><div class="table-wrap"><table><caption class="sr-only">out-of-source-build, by place</caption><thead><tr><th scope="col">Where</th><th scope="col">Status</th><th scope="col">Result</th><th scope="col">Tools</th></tr></thead><tbody><tr id="check-out-of-source-build--project"><td>the whole project</td><td><span class="pill s-SKIP">- SKIP</span></td><td>not applicable to Shell</td><td><span class="muted">-</span></td></tr></tbody></table></div></div><p class="check-links"><a href="https://cpp-best-practices.github.io/project_validator/docs/checks.html#check-out-of-source-build">what this check means ↗</a></p></div></details><details class="check s-SKIP" id="check-platform-matrix" data-status="SKIP" data-search="platform-matrix not applicable to shell "><summary><span class="pill s-SKIP">- SKIP</span><span class="name">platform-matrix</span><span class="message">not applicable to Shell</span></summary><div class="body"><div class="why"><strong>Why it matters.</strong> Code that works on one OS with one compiler (or one interpreter version) often fails on another. A matrix in CI finds it before users do.</div><p class="muted" style="margin-top:0">Looks for: CI runs on several operating systems with several compilers (or interpreter/toolchain versions)</p><div class="places"><div class="table-wrap"><table><caption class="sr-only">platform-matrix, by place</caption><thead><tr><th scope="col">Where</th><th scope="col">Status</th><th scope="col">Result</th><th scope="col">Tools</th></tr></thead><tbody><tr id="check-platform-matrix--project"><td>the whole project</td><td><span class="pill s-SKIP">- SKIP</span></td><td>not applicable to Shell</td><td><span class="muted">-</span></td></tr></tbody></table></div></div><p class="check-links"><a href="https://cpp-best-practices.github.io/project_validator/docs/checks.html#check-platform-matrix">what this check means ↗</a></p></div></details><details class="check s-SKIP" id="check-sanitizers" data-status="SKIP" data-search="sanitizers not applicable to shell "><summary><span class="pill s-SKIP">- SKIP</span><span class="name">sanitizers</span><span class="message">not applicable to Shell</span></summary><div class="body"><div class="why"><strong>Why it matters.</strong> Sanitizers turn silent memory errors, undefined behaviour and data races into loud failures while the tests run, where they are cheap to fix.</div><p class="muted" style="margin-top:0">Looks for: Sanitizers are used in some configuration: AddressSanitizer and UndefinedBehaviorSanitizer for C and C++ (one of the two warns), cargo miri test or -Zsanitizer for Rust, go test -race for Go</p><div class="places"><div class="table-wrap"><table><caption class="sr-only">sanitizers, by place</caption><thead><tr><th scope="col">Where</th><th scope="col">Status</th><th scope="col">Result</th><th scope="col">Tools</th></tr></thead><tbody><tr id="check-sanitizers--project"><td>the whole project</td><td><span class="pill s-SKIP">- SKIP</span></td><td>not applicable to Shell</td><td><span class="muted">-</span></td></tr></tbody></table></div></div><p class="check-links"><a href="https://cpp-best-practices.github.io/project_validator/docs/checks.html#check-sanitizers">what this check means ↗</a></p></div></details><details class="check s-SKIP" id="check-schema-compatibility" data-status="SKIP" data-search="schema-compatibility not applicable to shell "><summary><span class="pill s-SKIP">- SKIP</span><span class="name">schema-compatibility</span><span class="message">not applicable to Shell</span></summary><div class="body"><div class="why"><strong>Why it matters.</strong> A schema change that breaks existing clients is an outage for someone else. Checking compatibility against the published schema catches it in review.</div><p class="muted" style="margin-top:0">Looks for: CI checks each format&#x27;s schemas in each unit for breaking changes against the main branch or a registry (buf breaking, oasdiff breaking, json-schema-diff)</p><div class="places"><div class="table-wrap"><table><caption class="sr-only">schema-compatibility, by place</caption><thead><tr><th scope="col">Where</th><th scope="col">Status</th><th scope="col">Result</th><th scope="col">Tools</th></tr></thead><tbody><tr id="check-schema-compatibility--project"><td>the whole project</td><td><span class="pill s-SKIP">- SKIP</span></td><td>not applicable to Shell</td><td><span class="muted">-</span></td></tr></tbody></table></div></div><p class="check-links"><a href="https://cpp-best-practices.github.io/project_validator/docs/checks.html#check-schema-compatibility">what this check means ↗</a></p></div></details><details class="check s-SKIP" id="check-schema-declared" data-status="SKIP" data-search="schema-declared not applicable to shell "><summary><span class="pill s-SKIP">- SKIP</span><span class="name">schema-declared</span><span class="message">not applicable to Shell</span></summary><div class="body"><div class="why"><strong>Why it matters.</strong> A schema that declares its dialect and identity can be validated and referenced unambiguously by every tool that reads it.</div><p class="muted" style="margin-top:0">Looks for: Every schema declares its dialect and its identifier ($schema and $id, an openapi version and info.version, a targetNamespace, a syntax and package); a superseded dialect warns</p><div class="places"><div class="table-wrap"><table><caption class="sr-only">schema-declared, by place</caption><thead><tr><th scope="col">Where</th><th scope="col">Status</th><th scope="col">Result</th><th scope="col">Tools</th></tr></thead><tbody><tr id="check-schema-declared--project"><td>the whole project</td><td><span class="pill s-SKIP">- SKIP</span></td><td>not applicable to Shell</td><td><span class="muted">-</span></td></tr></tbody></table></div></div><p class="check-links"><a href="https://cpp-best-practices.github.io/project_validator/docs/checks.html#check-schema-declared">what this check means ↗</a></p></div></details><details class="check s-SKIP" id="check-schema-examples" data-status="SKIP" data-search="schema-examples not applicable to shell "><summary><span class="pill s-SKIP">- SKIP</span><span class="name">schema-examples</span><span class="message">not applicable to Shell</span></summary><div class="body"><div class="why"><strong>Why it matters.</strong> Examples that must pass, and invalid ones that must fail, test the schema itself: that it accepts what it should and rejects what it should not.</div><p class="muted" style="margin-top:0">Looks for: CI checks the examples that come with each format&#x27;s schemas in each unit: valid ones that must pass and invalid ones that must fail (ajv test, a validator run on examples/, spectral, schemathesis)</p><div class="places"><div class="table-wrap"><table><caption class="sr-only">schema-examples, by place</caption><thead><tr><th scope="col">Where</th><th scope="col">Status</th><th scope="col">Result</th><th scope="col">Tools</th></tr></thead><tbody><tr id="check-schema-examples--project"><td>the whole project</td><td><span class="pill s-SKIP">- SKIP</span></td><td>not applicable to Shell</td><td><span class="muted">-</span></td></tr></tbody></table></div></div><p class="check-links"><a href="https://cpp-best-practices.github.io/project_validator/docs/checks.html#check-schema-examples">what this check means ↗</a></p></div></details><details class="check s-SKIP" id="check-schema-validation" data-status="SKIP" data-search="schema-validation not applicable to shell "><summary><span class="pill s-SKIP">- SKIP</span><span class="name">schema-validation</span><span class="message">not applicable to Shell</span></summary><div class="body"><div class="why"><strong>Why it matters.</strong> Documents validated against their schemas in CI fail in review rather than in production.</div><p class="muted" style="margin-top:0">Looks for: CI validates each format&#x27;s documents in each unit against their schemas (check-jsonschema, ajv, kubeconform, helm lint --strict)</p><div class="places"><div class="table-wrap"><table><caption class="sr-only">schema-validation, by place</caption><thead><tr><th scope="col">Where</th><th scope="col">Status</th><th scope="col">Result</th><th scope="col">Tools</th></tr></thead><tbody><tr id="check-schema-validation--project"><td>the whole project</td><td><span class="pill s-SKIP">- SKIP</span></td><td>not applicable to Shell</td><td><span class="muted">-</span></td></tr></tbody></table></div></div><p class="check-links"><a href="https://cpp-best-practices.github.io/project_validator/docs/checks.html#check-schema-validation">what this check means ↗</a></p></div></details><details class="check s-SKIP" id="check-security-scanning" data-status="SKIP" data-search="security-scanning not applicable to shell "><summary><span class="pill s-SKIP">- SKIP</span><span class="name">security-scanning</span><span class="message">not applicable to Shell</span></summary><div class="body"><div class="why"><strong>Why it matters.</strong> Security scanners know the patterns behind injections, unsafe deserialisation and weak crypto, and find them in the code before an attacker does.</div><p class="muted" style="margin-top:0">Looks for: CI scans the code for security problems (CodeQL, GitLab SAST, or each language&#x27;s security lints)</p><div class="places"><div class="table-wrap"><table><caption class="sr-only">security-scanning, by place</caption><thead><tr><th scope="col">Where</th><th scope="col">Status</th><th scope="col">Result</th><th scope="col">Tools</th></tr></thead><tbody><tr id="check-security-scanning--project"><td>the whole project</td><td><span class="pill s-SKIP">- SKIP</span></td><td>not applicable to Shell</td><td><span class="muted">-</span></td></tr></tbody></table></div></div><p class="check-links"><a href="https://cpp-best-practices.github.io/project_validator/docs/checks.html#check-security-scanning">what this check means ↗</a></p></div></details><details class="check s-SKIP" id="check-top-level-guard" data-status="SKIP" data-search="top-level-guard not applicable to shell "><summary><span class="pill s-SKIP">- SKIP</span><span class="name">top-level-guard</span><span class="message">not applicable to Shell</span></summary><div class="body"><div class="why"><strong>Why it matters.</strong> A library pulled in with FetchContent, CPM or add_subdirectory should not build its tests and developer options into its users&#x27; builds.</div><p class="muted" style="margin-top:0">Looks for: Tests and developer-only settings are guarded by PROJECT_IS_TOP_LEVEL (Meson: meson.is_subproject()), so the project works as a subproject</p><div class="places"><div class="table-wrap"><table><caption class="sr-only">top-level-guard, by place</caption><thead><tr><th scope="col">Where</th><th scope="col">Status</th><th scope="col">Result</th><th scope="col">Tools</th></tr></thead><tbody><tr id="check-top-level-guard--project"><td>the whole project</td><td><span class="pill s-SKIP">- SKIP</span></td><td>not applicable to Shell</td><td><span class="muted">-</span></td></tr></tbody></table></div></div><p class="check-links"><a href="https://cpp-best-practices.github.io/project_validator/docs/checks.html#check-top-level-guard">what this check means ↗</a></p></div></details><details class="check s-SKIP" id="check-type-checking" data-status="SKIP" data-search="type-checking not applicable to shell "><summary><span class="pill s-SKIP">- SKIP</span><span class="name">type-checking</span><span class="message">not applicable to Shell</span></summary><div class="body"><div class="why"><strong>Why it matters.</strong> In a dynamically typed language, a type checker finds the wrong argument, the missing attribute and the None nobody handled, before the code runs.</div><p class="muted" style="margin-top:0">Looks for: CI runs a static type checker on dynamically typed code (e.g. mypy, pyright), ideally strictly</p><div class="places"><div class="table-wrap"><table><caption class="sr-only">type-checking, by place</caption><thead><tr><th scope="col">Where</th><th scope="col">Status</th><th scope="col">Result</th><th scope="col">Tools</th></tr></thead><tbody><tr id="check-type-checking--project"><td>the whole project</td><td><span class="pill s-SKIP">- SKIP</span></td><td>not applicable to Shell</td><td><span class="muted">-</span></td></tr></tbody></table></div></div><p class="check-links"><a href="https://cpp-best-practices.github.io/project_validator/docs/checks.html#check-type-checking">what this check means ↗</a></p></div></details><details class="check s-SKIP" id="check-vcs-ignore" data-status="SKIP" data-search="vcs-ignore not applicable to shell "><summary><span class="pill s-SKIP">- SKIP</span><span class="name">vcs-ignore</span><span class="message">not applicable to Shell</span></summary><div class="body"><div class="why"><strong>Why it matters.</strong> An ignore file that covers the build outputs keeps them from being committed by accident.</div><p class="muted" style="margin-top:0">Looks for: A .gitignore (or .hgignore, .bzrignore, ...) keeps build outputs (e.g. build/, __pycache__/, target/) out of version control</p><div class="places"><div class="table-wrap"><table><caption class="sr-only">vcs-ignore, by place</caption><thead><tr><th scope="col">Where</th><th scope="col">Status</th><th scope="col">Result</th><th scope="col">Tools</th></tr></thead><tbody><tr id="check-vcs-ignore--project"><td>the whole project</td><td><span class="pill s-SKIP">- SKIP</span></td><td>not applicable to Shell</td><td><span class="muted">-</span></td></tr></tbody></table></div></div><p class="check-links"><a href="https://cpp-best-practices.github.io/project_validator/docs/checks.html#check-vcs-ignore">what this check means ↗</a></p></div></details></div></section><section class="wrap" id="matrix"><h2>Matrix</h2><div class="card table-wrap matrix-wrap" tabindex="0"><table class="matrix"><caption class="sr-only">Each check's result in each language and unit</caption><thead><tr><th scope="col">Check</th><th scope="col" class="col"><span>Shell</span></th></tr></thead><tbody><tr><th scope="row" class="row"><a href="#check-code-formatting">code-formatting</a></th><td class="cell s-FAIL"><a href="#check-code-formatting--shell--root" title="code-formatting, Shell: FAIL: CI never runs shfmt; its formatting is not enforced" aria-label="code-formatting, Shell: FAIL: CI never runs shfmt; its formatting is not enforced">✘</a></td></tr><tr><th scope="row" class="row"><a href="#check-compiler-warnings">compiler-warnings</a></th><td class="cell s-FAIL"><a href="#check-compiler-warnings--shell--root" title="compiler-warnings, Shell: FAIL: no shell lints found; enable at least shellcheck" aria-label="compiler-warnings, Shell: FAIL: no shell lints found; enable at least shellcheck">✘</a></td></tr><tr><th scope="row" class="row"><a href="#check-coverage">coverage</a></th><td class="cell s-FAIL"><a href="#check-coverage--shell--root" title="coverage, Shell: FAIL: no line coverage measurement found in what CI runs" aria-label="coverage, Shell: FAIL: no line coverage measurement found in what CI runs">✘</a></td></tr><tr><th scope="row" class="row"><a href="#check-static-analysis">static-analysis</a></th><td class="cell s-FAIL"><a href="#check-static-analysis--shell--root" title="static-analysis, Shell: FAIL: no static analyzer runs" aria-label="static-analysis, Shell: FAIL: no static analyzer runs">✘</a></td></tr><tr><th scope="row" class="row"><a href="#check-tests-run">tests-run</a></th><td class="cell s-FAIL"><a href="#check-tests-run--shell--root" title="tests-run, Shell: FAIL: no tests found (bats tests (*.bats), zunit tests (*.zunit), urchin tests (shell scripts without a suffix under test/), shellspec specs (spec/*_spec.sh) or shunit2 tests (*_test.sh))" aria-label="tests-run, Shell: FAIL: no tests found (bats tests (*.bats), zunit tests (*.zunit), urchin tests (shell scripts without a suffix under test/), shellspec specs (spec/*_spec.sh) or shunit2 tests (*_test.sh))">✘</a></td></tr><tr><th scope="row" class="row"><a href="#check-warnings-as-errors">warnings-as-errors</a></th><td class="cell s-FAIL"><a href="#check-warnings-as-errors--shell--root" title="warnings-as-errors, Shell: FAIL: warnings are not treated as errors in CI configuration" aria-label="warnings-as-errors, Shell: FAIL: warnings are not treated as errors in CI configuration">✘</a></td></tr></tbody></table></div></section><section class="wrap" id="lost"><h2>Where points are lost</h2><div class="card"><p class="muted" style="margin-top:0">What costs the score its points, by cause, and what corrects each; together they are everything the score lacks of 100%.</p><div class="table-wrap"><table><caption class="sr-only">Where points are lost</caption><thead><tr><th scope="col">Points</th><th scope="col">Cause</th><th scope="col">Slots</th></tr></thead><tbody><tr id="loss-failing"><td><strong style="color:var(--fail)">-74</strong></td><td><strong>Gates that fail</strong><br><span class=muted>put the gate in place in CI (each is a next step)</span></td><td><ul class="slots"><li><a href="#check-ci-present--project"><code>ci-present</code></a>  <span class="muted">12 points</span></li><li><a href="#check-compiler-warnings--shell--root"><code>compiler-warnings</code></a> Shell <span class="muted">12 points</span></li><li><a href="#check-coverage--shell--root"><code>coverage</code></a> Shell <span class="muted">12 points</span></li><li><a href="#check-static-analysis--shell--root"><code>static-analysis</code></a> Shell <span class="muted">12 points</span></li><li><a href="#check-tests-run--shell--root"><code>tests-run</code></a> Shell <span class="muted">12 points</span></li><li><a href="#check-warnings-as-errors--shell--root"><code>warnings-as-errors</code></a> Shell <span class="muted">12 points</span></li><li><a href="#check-code-formatting--shell--root"><code>code-formatting</code></a> Shell <span class="muted">2.9 points</span></li></ul></td></tr><tr id="loss-warning"><td><strong style="color:var(--fail)">-12</strong></td><td><strong>Gates in place but not enforced</strong><br><span class=muted>let the step fail CI: no <code>|| true</code>, <code>continue-on-error</code> or pipe without pipefail, and warnings as errors</span></td><td><ul class="slots"><li><a href="#check-copy-paste-detection--project"><code>copy-paste-detection</code></a>  <span class="muted">2.9 points</span></li><li><a href="#check-dependency-updates--project"><code>dependency-updates</code></a>  <span class="muted">2.9 points</span></li><li><a href="#check-secret-scanning--project"><code>secret-scanning</code></a>  <span class="muted">2.9 points</span></li><li><a href="#check-security-policy--project"><code>security-policy</code></a>  <span class="muted">2.9 points</span></li></ul></td></tr></tbody></table></div></div></section><section class="wrap" id="next"><h2>Next steps</h2><div class="card"><p class="muted" style="margin-top:0">Each gate not yet in place, with the points filling it is worth; the most first.</p><div class="table-wrap"><table><caption class="sr-only">Next steps</caption><thead><tr><th scope="col">Points</th><th scope="col">Gate</th><th scope="col">Where</th><th scope="col">Now</th><th scope="col">What was found</th></tr></thead><tbody><tr id="step-ci-present--project"><td><strong class="plus">+11.8</strong></td><td><a href="#check-ci-present--project"><code>ci-present</code></a></td><td>the whole project</td><td><span class="pill s-FAIL">✘ FAIL</span></td><td>no CI configuration found (looked for AppVeyor, Azure Pipelines, CircleCI, Cirrus CI, Google Cloud Build, GitHub Actions, GitLab CI, Jenkins, Buildkite, Drone, Bitbucket Pipelines, Woodpecker, pre-commit.ci, Read the Docs, sourcehut builds, Travis CI)<br><span class="muted">add a CI configuration that builds the project and runs its tests and checks on every change</span></td></tr><tr id="step-compiler-warnings--shell--root"><td><strong class="plus">+11.8</strong></td><td><a href="#check-compiler-warnings--shell--root"><code>compiler-warnings</code></a></td><td>Shell</td><td><span class="pill s-FAIL">✘ FAIL</span></td><td>no shell lints found; enable at least shellcheck<br><span class="muted">run shellcheck over the scripts in CI (shellcheck scripts/*.sh, or ludeeus/action-shellcheck); .shellcheckrc holds its settings</span></td></tr><tr id="step-coverage--shell--root"><td><strong class="plus">+11.8</strong></td><td><a href="#check-coverage--shell--root"><code>coverage</code></a></td><td>Shell</td><td><span class="pill s-FAIL">✘ FAIL</span></td><td>no line coverage measurement found in what CI runs<br><span class="muted">consider measuring line coverage in CI: kcov &lt;report directory&gt; bats tests (or shellspec --kcov)</span></td></tr><tr id="step-static-analysis--shell--root"><td><strong class="plus">+11.8</strong></td><td><a href="#check-static-analysis--shell--root"><code>static-analysis</code></a></td><td>Shell</td><td><span class="pill s-FAIL">✘ FAIL</span></td><td>no static analyzer runs<br><span class="muted">consider running shellcheck &lt;scripts&gt; (or ludeeus/action-shellcheck) in CI</span></td></tr><tr id="step-tests-run--shell--root"><td><strong class="plus">+11.8</strong></td><td><a href="#check-tests-run--shell--root"><code>tests-run</code></a></td><td>Shell</td><td><span class="pill s-FAIL">✘ FAIL</span></td><td>no tests found (bats tests (*.bats), zunit tests (*.zunit), urchin tests (shell scripts without a suffix under test/), shellspec specs (spec/*_spec.sh) or shunit2 tests (*_test.sh))<br><span class="muted">add tests (bats tests (*.bats), zunit tests (*.zunit), urchin tests (shell scripts without a suffix under test/), shellspec specs (spec/*_spec.sh) or shunit2 tests (*_test.sh)), and run them in CI with bats tests, zunit, urchin test, shellspec or ./tests/shop_test.sh (a script that sources shunit2)</span></td></tr><tr id="step-warnings-as-errors--shell--root"><td><strong class="plus">+11.8</strong></td><td><a href="#check-warnings-as-errors--shell--root"><code>warnings-as-errors</code></a></td><td>Shell</td><td><span class="pill s-FAIL">✘ FAIL</span></td><td>warnings are not treated as errors in CI configuration<br><span class="muted">run shellcheck in CI: it fails on any finding</span></td></tr><tr id="step-code-formatting--shell--root"><td><strong class="plus">+2.9</strong></td><td><a href="#check-code-formatting--shell--root"><code>code-formatting</code></a></td><td>Shell</td><td><span class="pill s-FAIL">✘ FAIL</span></td><td>CI never runs shfmt; its formatting is not enforced<br><span class="muted">consider a CI job that runs shfmt -d .</span></td></tr><tr id="step-copy-paste-detection--project"><td><strong class="plus">+2.9</strong></td><td><a href="#check-copy-paste-detection--project"><code>copy-paste-detection</code></a></td><td>the whole project</td><td><span class="pill s-WARN">▲ WARN</span></td><td>no copy-paste detection found in CI configuration<br><span class="muted">consider adding jscpd (npx jscpd .), which reads most languages, or PMD CPD, Duplo or Simian</span></td></tr><tr id="step-dependency-updates--project"><td><strong class="plus">+2.9</strong></td><td><a href="#check-dependency-updates--project"><code>dependency-updates</code></a></td><td>the whole project</td><td><span class="pill s-WARN">▲ WARN</span></td><td>no automated dependency updates configured<br><span class="muted">consider adding .github/dependabot.yml or a Renovate configuration (renovate.json)</span></td></tr><tr id="step-secret-scanning--project"><td><strong class="plus">+2.9</strong></td><td><a href="#check-secret-scanning--project"><code>secret-scanning</code></a></td><td>the whole project</td><td><span class="pill s-WARN">▲ WARN</span></td><td>no secret scanning found in CI configuration<br><span class="muted">consider running gitleaks, TruffleHog (trufflesecurity/trufflehog) or detect-secrets in CI or as a pre-commit hook; GitHub&#x27;s secret scanning and push protection are repository settings, which cannot be seen from here</span></td></tr><tr id="step-security-policy--project"><td><strong class="plus">+2.9</strong></td><td><a href="#check-security-policy--project"><code>security-policy</code></a></td><td>the whole project</td><td><span class="pill s-WARN">▲ WARN</span></td><td>no security policy<br><span class="muted">add a SECURITY.md that says how to report a vulnerability privately: an email address, or GitHub&#x27;s private vulnerability reporting (Settings &gt; Code security, then link to /security/advisories/new)</span></td></tr></tbody></table></div></div></section><section class="wrap" id="facts"><h2>Facts</h2><p class="muted">Everything the validator read from the project, before judging it: the sources and build files, the CI jobs and the commands each runs, the tools' settings and runs. Each check's answer is built from these. Pick a kind, or search them all.</p><div class="facts"><div class="card kinds" id="fact-kinds"></div><div class="card"><div class="toolbar"><input type="search" id="fact-search" placeholder="Search the facts (a path, a tool, a value)…" aria-label="Search the facts"></div><p class="fact-doc" id="fact-doc"></p><div id="fact-list"></div><div class="pager"><button id="fact-prev">Previous</button><span class="muted" id="fact-page"></span><button id="fact-next">Next</button></div></div></div><script type="application/json" id="facts-data">{"facts":[{"k":"SourceFile","o":"arch-manjaro.sh","u":"https://github.com/cpp-best-practices/setup-cpp/blob/4070122f04a0f358f5bdfbc0c3bb868d29dee46e/arch-manjaro.sh","f":{"language":"Shell","ambiguous":false,"role":"product","lines":21,"generator":"","license":""}},{"k":"SourceFile","o":"ubuntu.sh","u":"https://github.com/cpp-best-practices/setup-cpp/blob/4070122f04a0f358f5bdfbc0c3bb868d29dee46e/ubuntu.sh","f":{"language":"Shell","ambiguous":false,"role":"product","lines":18,"generator":"","license":""}},{"k":"AuxiliaryCode","o":".","u":null,"f":{"named":[],"implied":[],"primary":[],"stray":[]}},{"k":"Unit","o":".","u":null,"f":{"build_systems":[],"languages":["Shell"],"formats":[],"role":"product","tests":[]}},{"k":"RepositoryFiles","o":".","u":null,"f":{"paths":["LICENSE","README.md","arch-manjaro.sh","ubuntu.sh"]}},{"k":"History","o":".:git","u":"https://github.com/cpp-best-practices/setup-cpp/blob/4070122f04a0f358f5bdfbc0c3bb868d29dee46e/.","f":{"shallow":true,"commits":1,"first":"","last":"2022-06-10","recent":1,"authors":1,"top_share":1.0,"signed":1}},{"k":"ConfigurationFile","o":"LICENSE","u":"https://github.com/cpp-best-practices/setup-cpp/blob/4070122f04a0f358f5bdfbc0c3bb868d29dee46e/LICENSE","f":{"reader":"license files"}},{"k":"LicenseFile","o":"LICENSE","u":"https://github.com/cpp-best-practices/setup-cpp/blob/4070122f04a0f358f5bdfbc0c3bb868d29dee46e/LICENSE","f":{"licenses":["Unlicense"],"note":false,"named":[],"declaration":false}},{"k":"ConfigurationFile","o":"README.md","u":"https://github.com/cpp-best-practices/setup-cpp/blob/4070122f04a0f358f5bdfbc0c3bb868d29dee46e/README.md","f":{"reader":"license links"}},{"k":"HostAccess","o":".git/config","u":"https://github.com/cpp-best-practices/setup-cpp/blob/4070122f04a0f358f5bdfbc0c3bb868d29dee46e/.git/config","f":{"reason":"no token to ask GitHub: set GH_TOKEN or GITHUB_TOKEN, or log in with `gh auth login`"}}],"kinds":[["ConfigurationFile",2,"A file a settings reader (`reader`, named after its tool) read, whatever it holds."],["SourceFile",2,"A source file, its language or format (None for a file of an ecosystem that adds no language, such as a `.h` file of a C++ project) and its `role` (see `role`). `ambiguous` files count once their ecosystem is recognised another way; vendored files (other projects' code, minified bundles) are recorded but make no language the project's."],["AuxiliaryCode",1,"What `--auxiliary` named, as given, the languages written only in auxiliary code (see `implied`), and what `--primary` named (see `Selectors`)."],["History",1,"The checkout's history: its commits (those a shallow clone holds), the dates of its first commit (\"\" in a shallow clone) and its last, and, of the commits in the year before the last, how many there are, by how many authors, the most active author's share, and how many carry a signature."],["HostAccess",1,"Why the host's settings were not read: no origin remote, a host the validator does not read, no token, or a host that refused."],["LicenseFile",1,"A license file, and the SPDX identifiers of the licenses it holds: none when it is not recognised. A `note` holds no license but says something of the license files beside it (CRAN's `YEAR:`/`COPYRIGHT HOLDER:` stub, a short file saying which of them apply). An unrecognised text `named` licenses by name (\"distributed under the Apache 2.0 and MIT licenses\", pointing to their texts elsewhere). A `declaration` names its licenses (an SPDX line, `MIT License`) without holding their text (upstream #480)."],["RepositoryFiles",1,"Every file git tracks in the project (every file, outside a git checkout): what a CI job finds before it writes anything, so that a run given a path that is not among them, nor made by an earlier step, checks nothing (upstream #476)."],["Unit",1,"A unit of the project: a directory (\".\" for the root) that is built on its own, with its build systems and the languages, and the formats, of the sources in it (outside the units below it)."]]}</script></section><section class="wrap" id="run"><h2>How it was read</h2><div class="grid two"><div class="card"><h3>Extraction stages</h3><div class="stages"></div><p class="muted" style="margin-bottom:0">10 facts in 0.00 s; facts found by each stage.</p></div><div class="card"><h3>Run</h3><table><caption class="sr-only">Run</caption><tbody><tr><td>Validator</td><td>project_validator 0.1.0</td></tr><tr><td>Checks</td><td>43 checks: 3 passed, 4 warned, 8 failed, 28 skipped</td></tr><tr><td><code>build</code></td><td>False</td></tr><tr><td><code>allow_unknown</code></td><td>True</td></tr><tr><td><code>allow_official_tags</code></td><td>False</td></tr><tr><td><code>max_file_size</code></td><td>5242880</td></tr><tr><td><code>exclude</code></td><td>-</td></tr><tr><td><code>auxiliary</code></td><td>-</td></tr></tbody></table></div></div></section></main>
+<footer>Generated by project_validator 0.1.0 on 2026-12-06 12:13 UTC in 0.00 s.</footer>
+<script>// The HTML report's behaviour: the navigation follows the section on screen, the results filter by status and text
+// (kept in the address), a link to a result opens it, links work inside a frame, and the facts (JSON in #facts-data)
+// are browsed by kind and searched.
+"use strict";
+
+/**
+ * A fact as the report writes it: its kind, its origin, a link to the origin if it has one, and its fields.
+ * @typedef {{ k: string, o: string, u: string | null, f: Record<string, unknown> }} Fact
+ * @typedef {{ facts: Fact[], kinds: [string, number, string][] }} FactData
+ */
+
+/**
+ * @param {string} tag
+ * @param {string} [cls]
+ * @param {string} [text]
+ */
+function element(tag, cls, text) {
+  const node = document.createElement(tag);
+  if (cls) node.className = cls;
+  if (text !== undefined) node.textContent = text;
+  return node;
+}
+
+/**
+ * The report's elements `selector` finds (each an HTML element).
+ * @param {string} selector
+ * @param {ParentNode} [root]
+ * @returns {HTMLElement[]}
+ */
+function all(selector, root = document) {
+  return /** @type {HTMLElement[]} */ (Array.from(root.querySelectorAll(selector)));
+}
+
+/**
+ * The report's element of `id`, as the type it is.
+ * @template {HTMLElement} T
+ * @param {string} id
+ * @returns {T}
+ */
+function byId(id) {
+  return /** @type {T} */ (document.getElementById(id));
+}
+
+function followSections() {
+  const links = all(".topbar nav a");
+  const sections = links.map((a) => document.querySelector(/** @type {string} */ (a.getAttribute("href"))));
+  function spy() {
+    let current = 0;
+    sections.forEach((s, i) => {
+      if (s && s.getBoundingClientRect().top < 120) current = i;
+    });
+    links.forEach((a, i) => {
+      a.classList.toggle("active", i === current);
+      if (i === current) a.setAttribute("aria-current", "true");
+      else a.removeAttribute("aria-current");
+    });
+  }
+  document.addEventListener("scroll", spy, { passive: true });
+  spy();
+}
+
+/** @param {HTMLElement} node */
+function visible(node) {
+  return node.style.display !== "none";
+}
+
+/**
+ * @param {Map<string, boolean>} shown
+ * @param {HTMLInputElement} search
+ */
+function filterResults(shown, search) {
+  const text = search.value.toLowerCase();
+  all("details.check").forEach((d) => {
+    const ok =
+      shown.get(/** @type {string} */ (d.dataset.status)) !== false &&
+      (!text || /** @type {string} */ (d.dataset.search).indexOf(text) >= 0);
+    d.style.display = ok ? "" : "none";
+  });
+  all(".category").forEach((c) => {
+    c.style.display = all("details.check", c).some(visible) ? "" : "none";
+  });
+}
+
+/**
+ * The statuses shown, as the address keeps them: `PASS,FAIL`.
+ * @param {Map<string, boolean>} shown
+ */
+function shownList(shown) {
+  return Array.from(shown)
+    .filter((entry) => entry[1])
+    .map((entry) => entry[0])
+    .join(",");
+}
+
+/**
+ * Keeps the filters and the search in the address (`?status=FAIL,WARN&q=gcovr`), so that a view of the results can be
+ * linked to and survives a reload; what the report starts with is left out.
+ * @param {Map<string, boolean>} shown
+ * @param {HTMLInputElement} search
+ * @param {string} first the statuses shown at first
+ */
+function keepState(shown, search, first) {
+  const params = new URLSearchParams(location.search);
+  if (shownList(shown) === first) params.delete("status");
+  else params.set("status", shownList(shown));
+  if (search.value) params.set("q", search.value);
+  else params.delete("q");
+  const query = params.toString();
+  try {
+    history.replaceState(null, "", (query ? "?" + query : location.pathname) + location.hash);
+  } catch {
+    // an address that cannot change (a sandboxed frame): the view lasts until the report is left
+  }
+}
+
+function setUpFilters() {
+  /** @type {Map<string, boolean>} */
+  const shown = new Map();
+  /** @type {HTMLInputElement} */
+  const search = byId("result-search");
+  const buttons = all(".filter");
+  const filter = (/** @type {HTMLElement} */ b) => /** @type {string} */ (b.dataset.filter);
+  buttons.forEach((b) => {
+    shown.set(filter(b), b.getAttribute("aria-pressed") === "true");
+  });
+  const first = shownList(shown);
+  const params = new URLSearchParams(location.search);
+  const status = params.get("status");
+  if (status !== null) shown.forEach((_, key) => shown.set(key, status.split(",").includes(key)));
+  search.value = params.get("q") || "";
+  buttons.forEach((b) => {
+    b.setAttribute("aria-pressed", String(shown.get(filter(b))));
+    b.addEventListener("click", () => {
+      shown.set(filter(b), !shown.get(filter(b)));
+      b.setAttribute("aria-pressed", String(shown.get(filter(b))));
+      filterResults(shown, search);
+      keepState(shown, search, first);
+    });
+  });
+  search.addEventListener("input", () => {
+    filterResults(shown, search);
+    keepState(shown, search, first);
+  });
+  filterResults(shown, search);
+}
+
+// A link to a result (`#check-coverage`) or to one of its places (`#check-coverage--cpp--root`, a row inside it) opens
+// the result, shown even where a filter hides it or its whole category, and brings the place into view. A place with
+// no row of its own (a slot of a check that judged the project as a whole) opens its check.
+/** @param {boolean} [again] the link was followed again: bring the result itself into view too */
+function openLinkedResult(again = false) {
+  const id = decodeURIComponent(location.hash.slice(1));
+  const target = document.getElementById(id) || document.getElementById(id.split("--")[0]);
+  const result = target && target.closest("details.check");
+  if (!target || !(result instanceof HTMLDetailsElement)) return;
+  result.open = true;
+  result.style.display = "";
+  /** @type {HTMLElement} */ (result.closest(".category")).style.display = "";
+  if (target !== result || target.id !== id || again) target.scrollIntoView();
+}
+
+// Links inside the report (upstream #551 N1, N3). Each is followed by its fragment alone, so that it works where the
+// report is in a frame (the browser page shows it from `srcdoc`, whose links would load the page around it), and a link
+// followed again reopens what the reader closed. In a frame, a link out of the report opens in a tab of its own.
+function followLinks() {
+  if (window.parent !== window) {
+    all("a[href]")
+      .filter((a) => !(/** @type {string} */ (a.getAttribute("href")).startsWith("#")))
+      .forEach((a) => {
+        a.setAttribute("target", "_blank");
+        a.setAttribute("rel", "noopener");
+      });
+  }
+  document.addEventListener("click", (event) => {
+    const target = event.target;
+    const link = target instanceof Element && target.closest('a[href^="#"]');
+    if (!link || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    const href = /** @type {string} */ (link.getAttribute("href"));
+    const current = location.hash;
+    if (current !== href) {
+      location.hash = href; // the browser scrolls to it, and hashchange opens a result
+      return;
+    }
+    const found = document.getElementById(href.slice(1));
+    if (found && !found.closest("details.check")) found.scrollIntoView();
+    openLinkedResult(true);
+  });
+}
+
+class FactBrowser {
+  /** @param {FactData} data */
+  constructor(data) {
+    this.data = data;
+    this.kinds = byId("fact-kinds");
+    this.list = byId("fact-list");
+    this.doc = byId("fact-doc");
+    this.page = byId("fact-page");
+    /** @type {HTMLInputElement} */
+    this.search = byId("fact-search");
+    /** @type {HTMLButtonElement} */
+    this.previous = byId("fact-prev");
+    /** @type {HTMLButtonElement} */
+    this.next = byId("fact-next");
+    /** @type {string | null} */
+    this.kind = null;
+    this.offset = 0;
+    this.size = 50;
+    /** @type {Map<string, string>} */
+    this.docs = new Map();
+  }
+
+  /**
+   * @param {string} name
+   * @param {number} count
+   * @param {string} title
+   * @param {string | null} kind
+   */
+  kindButton(name, count, title, kind) {
+    const button = element("button", kind === null ? "active" : "");
+    button.appendChild(element("span", "", name));
+    button.appendChild(element("span", "n", String(count)));
+    if (title) button.title = title;
+    button.addEventListener("click", () => this.pick(kind, button));
+    this.kinds.appendChild(button);
+  }
+
+  /**
+   * @param {string | null} kind
+   * @param {HTMLElement} button
+   */
+  pick(kind, button) {
+    this.kind = kind;
+    this.offset = 0;
+    all("button", this.kinds).forEach((b) => b.classList.toggle("active", b === button));
+    this.render();
+  }
+
+  matching() {
+    const kind = this.kind;
+    const text = this.search.value.toLowerCase();
+    return this.data.facts.filter((f) => {
+      if (kind && f.k !== kind) return false;
+      return !text || (f.k + " " + f.o + " " + JSON.stringify(f.f)).toLowerCase().indexOf(text) >= 0;
+    });
+  }
+
+  /** @param {Fact} fact */
+  item(fact) {
+    const item = element("div", "fact");
+    const head = element("div");
+    const fields = element("dl");
+    head.appendChild(element("strong", "", fact.k));
+    head.appendChild(document.createTextNode(" "));
+    if (fact.u) {
+      const origin = /** @type {HTMLAnchorElement} */ (element("a", "origin", fact.o));
+      origin.href = fact.u;
+      origin.target = "_blank";
+      origin.rel = "noopener";
+      head.appendChild(origin);
+    } else {
+      head.appendChild(element("span", "origin muted", fact.o));
+    }
+    Object.entries(fact.f).forEach(([key, value]) => {
+      if (value === null || value === "" || value === false || (Array.isArray(value) && !value.length)) return;
+      fields.appendChild(element("dt", "", key));
+      fields.appendChild(element("dd", "", typeof value === "string" ? value : JSON.stringify(value)));
+    });
+    item.appendChild(head);
+    item.appendChild(fields);
+    return item;
+  }
+
+  render() {
+    const found = this.matching();
+    const last = Math.min(this.offset + this.size, found.length);
+    this.doc.textContent = this.kind
+      ? /** @type {string} */ (this.docs.get(this.kind))
+      : "Every fact, in the order the stages found them.";
+    this.list.textContent = "";
+    found.slice(this.offset, last).forEach((fact) => this.list.appendChild(this.item(fact)));
+    this.page.textContent = found.length ? this.offset + 1 + " to " + last + " of " + found.length : "No fact matches.";
+    this.previous.disabled = this.offset === 0;
+    this.next.disabled = last >= found.length;
+  }
+
+  start() {
+    this.kindButton("All facts", this.data.facts.length, "", null);
+    this.data.kinds.forEach((entry) => {
+      this.docs.set(entry[0], entry[2]);
+      this.kindButton(entry[0], entry[1], entry[2], entry[0]);
+    });
+    this.previous.addEventListener("click", () => {
+      this.offset = Math.max(0, this.offset - this.size);
+      this.render();
+    });
+    this.next.addEventListener("click", () => {
+      this.offset += this.size;
+      this.render();
+    });
+    this.search.addEventListener("input", () => {
+      this.offset = 0;
+      this.render();
+    });
+    this.render();
+  }
+}
+
+// Trees open and close with the arrow keys, as they do elsewhere: on a focused summary, Right opens its details
+// and Left closes them, or, already closed, moves to the summary of the details around it.
+function walkTreesWithArrows() {
+  document.addEventListener("keydown", (event) => {
+    const summary = event.target;
+    if (!(summary instanceof HTMLElement) || summary.tagName !== "SUMMARY") return;
+    const details = /** @type {HTMLDetailsElement} */ (summary.parentElement);
+    if (event.key === "ArrowRight" && !details.open) {
+      details.open = true;
+      event.preventDefault();
+    } else if (event.key === "ArrowLeft") {
+      const outer = details.parentElement && details.parentElement.closest("details");
+      if (details.open) details.open = false;
+      else if (outer) /** @type {HTMLElement} */ (outer.querySelector("summary")).focus();
+      event.preventDefault();
+    }
+  });
+}
+
+followSections();
+followLinks();
+walkTreesWithArrows();
+setUpFilters();
+window.addEventListener("hashchange", () => openLinkedResult());
+openLinkedResult();
+new FactBrowser(JSON.parse(/** @type {string} */ (byId("facts-data").textContent))).start();
+</script>
+</body>
+</html>
