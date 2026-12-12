@@ -20,6 +20,14 @@ FULL_RUN = ROOT / ".github" / "workflows" / "mutation-full.yml"
 TEST_TIMEOUT = 600
 
 
+def _pull_request_script() -> str:
+    """The mutmut job's step that mutates a pull request's changed functions."""
+    workflow = yaml.safe_load(WORKFLOW.read_text(encoding="utf-8"))
+    return str(
+        next(step["run"] for step in workflow["jobs"]["mutmut"]["steps"] if "budget_minutes" in step.get("run", ""))
+    )
+
+
 def _imported_top_level_names() -> set[str]:
     names: set[str] = set()
     for path in (ROOT / "tests").rglob("*.py"):
@@ -75,10 +83,7 @@ class MutationSetupTests(unittest.TestCase):
     def test_running_out_of_budget_is_reported_not_failed(self) -> None:
         # timeout sends INT at the budget's end and KILL two minutes later. mutmut may ignore INT in its stats pass,
         # so 137 means the budget ran out, like 124.
-        workflow = yaml.safe_load(WORKFLOW.read_text(encoding="utf-8"))
-        script = next(
-            step["run"] for step in workflow["jobs"]["mutmut"]["steps"] if "budget_minutes" in step.get("run", "")
-        )
+        script = _pull_request_script()
         check = next(line.strip() for line in script.splitlines() if line.strip().startswith('[ "$status" -eq 0 ]'))
         for status, code in (("0", 0), ("124", 0), ("137", 0), ("1", 1)):
             with self.subTest(status=status):
@@ -87,6 +92,23 @@ class MutationSetupTests(unittest.TestCase):
                     check=False,
                 )
                 self.assertEqual(min(ran.returncode, 1), code)
+
+    @unittest.skipIf(
+        sys.platform == "win32",
+        "the mutation workflow runs on Linux; the bash Windows finds first is the WSL launcher, with no Linux",
+    )
+    def test_a_run_that_checked_no_mutant_fails(self) -> None:
+        # #633: the budget ran out in the stats pass, no mutant was checked, and the job passed.
+        script = _pull_request_script()
+        check = next(line.strip() for line in script.splitlines() if line.strip().startswith('[ "$checked" -gt 0 ]'))
+        for checked, code in (("0", 1), ("3", 0)):
+            with self.subTest(checked=checked):
+                ran = subprocess.run(  # noqa: S603 - bash with the workflow's own line
+                    ["bash", "-c", f"checked={checked}; budget_minutes=75; {check}"],  # noqa: S607 - bash from PATH
+                    check=False,
+                    capture_output=True,
+                )
+                self.assertEqual(ran.returncode, code)
 
     def test_the_budget_and_its_kill_fit_in_the_job_s_timeout(self) -> None:
         workflow = yaml.safe_load(WORKFLOW.read_text(encoding="utf-8"))
@@ -154,10 +176,7 @@ class MutationSetupTests(unittest.TestCase):
         self.assertNotIn("mutation_cache.py restore", stats[0]["run"])
 
     def test_the_summary_lists_only_the_survivors_of_the_changed_functions(self) -> None:
-        workflow = yaml.safe_load(WORKFLOW.read_text(encoding="utf-8"))
-        script = next(
-            step["run"] for step in workflow["jobs"]["mutmut"]["steps"] if "budget_minutes" in step.get("run", "")
-        )
+        script = _pull_request_script()
         self.assertIn("mutation_cache.py survivors patterns.txt", script)
 
     def test_a_change_to_the_requirements_tests_every_mutant_again(self) -> None:

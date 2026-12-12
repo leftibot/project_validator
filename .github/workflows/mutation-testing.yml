@@ -15,7 +15,8 @@ jobs:
   mutmut:
     name: mutmut
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    # The stats pass that maps tests to functions runs the whole suite under mutmut: about 40 minutes (#633).
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -78,12 +79,12 @@ jobs:
           python tests/mutation_cache.py restore mutation-cache
           # A budget below the job's timeout: a pull request that changes many functions still gets a report
           # of the mutants checked so far, instead of a cancelled job and no report at all. The budget covers
-          # the whole run: the stats pass that maps tests to functions (the full suite, 15 to 20 minutes), the
-          # clean run of the tests covering the changed functions (up to the full suite again for a change to
-          # a central function), then the mutants at about two seconds each. A pull request that changes a few
-          # functions finishes well inside it; one that changes central ones gets the mutants of the fastest
-          # tests first.
-          budget_minutes=30
+          # the whole run: the stats pass that maps tests to functions (only the new tests when main's map is in
+          # the cache, else the full suite, about 40 minutes), the clean run of the tests covering the changed
+          # functions (up to the full suite again for a change to a central function), then the mutants at about
+          # two seconds each. A pull request that changes a few functions finishes well inside it; one that
+          # changes central ones gets the mutants of the fastest tests first.
+          budget_minutes=75
           status=0
           timeout --signal=INT --kill-after=2m "${budget_minutes}m" mutmut run "${patterns[@]}" 2>&1 | tee run.log || status=$?
           if grep -q 'Filtered for specific mutants, but nothing matches' run.log; then
@@ -115,6 +116,9 @@ jobs:
               echo 'no survivors'
             fi
           } >> "$GITHUB_STEP_SUMMARY"
+          # A run that checked none of the changed functions' mutants tested nothing: it fails, like any gate not in
+          # effect (#633: a budget spent on the stats pass passed with 0 checked).
+          [ "$checked" -gt 0 ] || { echo "::error::No mutant of the changed functions was checked in $budget_minutes minutes."; exit 1; }
           # Fail on any survivor: kill it with a test, or skip an equivalent mutant with "# pragma: no mutate" and the reason.
           ! mutmut results | python tests/mutation_cache.py survivors patterns.txt | grep -v ': not checked$'
 
