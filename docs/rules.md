@@ -418,6 +418,9 @@ lost (#558). Switched off for product code, it is one like any other.
   small (a facade); its message points to `[auxiliary]` in the repository file for examples and demos.
 - Selection is read literally: whole-suite commands (`pytest`, `go test ./...`, `cargo test`, `ctest`) select all;
   paths, packages and `-p` narrow it; selection not read (`-k` expressions, variables) is UNKNOWN for that unit.
+- The `test` target of a build tree the job configures with CMake (`make test`, `ninja -C build test`,
+  `cmake --build build --target test`) runs CTest, whichever generator builds it; `ninja test` elsewhere is Meson's
+  (#798).
 - Whether the code is exercised is `coverage`'s question, for tests and fuzzers alike.
 - **Code the host's build compiles** (C or C++ in a Python extension, an R package's `src/`, cgo) passes
   `tests-run` when the host's tests run: they load and exercise it. The message says so. `coverage` and

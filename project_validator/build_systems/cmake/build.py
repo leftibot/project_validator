@@ -9,10 +9,12 @@ from pathlib import Path
 from project_validator.build_configurations import build_type_kinds
 from project_validator.build_systems.cmake.conditions import LANGUAGE_NAMES
 from project_validator.build_systems.cmake.syntax import CMakeSyntaxError, Invocation, Kind, invocations
+from project_validator.build_systems.make import make_goals
 from project_validator.build_systems.model import C_AND_CXX, BuildSystem
-from project_validator.facts import Command, resolved
+from project_validator.facts import Command, Facts, resolved
 from project_validator.facts.arguments import has_option, option_values, positional, program
 from project_validator.facts.dependencies import Lock, PackageManager
+from project_validator.facts.tools import build_trees
 
 _BUILD_TYPE_DEFINITION = re.compile(r"^(?:-D\s*)?CMAKE_BUILD_TYPE(?::\w+)?=(.*)$")
 
@@ -79,6 +81,33 @@ def configured_directories(command: Command) -> frozenset[str]:
     words, _options = positional(argv, _WITH_VALUE)
     sources = option_values(argv, "-S") or words or ["."]
     return frozenset(posixpath.normpath(posixpath.join(command.directory or ".", source)) for source in sources)
+
+
+def _build_trees(facts: Facts) -> frozenset[tuple[str | None, str]]:
+    """The (job, build tree) of each cmake configure (see `build_trees`)."""
+    configures = (command for command in facts.of(Command) if cmake_configures(resolved(command)))
+    return frozenset((command.job, tree) for command in configures for tree in build_trees(command))
+
+
+def target_run(command: Command) -> tuple[str, frozenset[str]] | None:
+    """Where `make` or `ninja` builds and the targets it names (`make -C build test`, `ninja test`); None for other
+    commands."""
+    if (made := make_goals(command)) is not None:
+        return made[0], frozenset(made[1])
+    argv = resolved(command)
+    if program(argv) != "ninja":
+        return None
+    words, options = positional(argv, _NINJA_OPTIONS)
+    return posixpath.normpath(posixpath.join(command.directory or ".", options.get("-C", "."))), frozenset(words)
+
+
+def in_cmake_build_tree(command: Command, facts: Facts, directory: str) -> bool:
+    """Whether `directory` is a build tree that `command`'s job configures with CMake (upstream #798)."""
+    return (command.job, directory) in facts.once(_build_trees)
+
+
+# ninja's options taking a value.
+_NINJA_OPTIONS = frozenset({"-C", "-f", "-j", "-k", "-l", "-d", "-t", "-w"})
 
 
 def is_cmake_build_tree(directory: Path) -> bool:

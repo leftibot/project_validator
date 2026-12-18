@@ -2,14 +2,15 @@
 
 from __future__ import annotations
 
+from project_validator.build_systems.cmake.build import in_cmake_build_tree, target_run
 from project_validator.build_systems.meson import declared_languages
 from project_validator.build_systems.meson.evaluation import LANGUAGES
 from project_validator.build_systems.model import BuildSystem
-from project_validator.facts import Command, Setting, resolved
+from project_validator.facts import Command, Facts, Setting, resolved
 from project_validator.facts.arguments import option_values
 from project_validator.facts.dependencies import Lock, PackageManager, manifest_reader
 from project_validator.facts.testing import test_runner, tested
-from project_validator.facts.tools import Definition, all_of, any_of, starts, when, with_option
+from project_validator.facts.tools import Definition, Run, all_of, any_of, starts, with_option
 
 BUILD_FILE = "meson.build"
 
@@ -27,8 +28,15 @@ def meson_declared_languages(_path: str, text: str) -> frozenset[str]:
 # --- tests
 
 
-# `meson test`, or ninja's `test` target in a Meson build directory.
-_meson_test = when(any_of(starts(("meson", "test")), all_of(starts(("ninja",)), with_option("test"))), tested)
+# `meson test`, or ninja's `test` target in a build directory that CMake does not configure (upstream #798).
+_any_test = any_of(starts(("meson", "test")), all_of(starts(("ninja",)), with_option("test")))
+
+
+def _meson_test(command: Command, facts: Facts) -> Run | None:
+    run = target_run(command)
+    if run is not None and in_cmake_build_tree(command, facts, run[0]):
+        return None
+    return tested() if _any_test(command) else None
 
 
 MESON_TESTS = test_runner(
