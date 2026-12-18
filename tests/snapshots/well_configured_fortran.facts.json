@@ -4743,6 +4743,7 @@
       "ecosystems": [
         "JSON Schema"
       ],
+      "fortran_compilers": [],
       "heuristic": false,
       "job": ".github/workflows/ci-lint.yml:ci-lint",
       "kind": "Job",
@@ -4769,6 +4770,9 @@
         "CMake",
         "Fortran",
         "Python"
+      ],
+      "fortran_compilers": [
+        "gcc"
       ],
       "heuristic": false,
       "job": ".github/workflows/ci.yml:gfortran[0]",
@@ -4805,6 +4809,9 @@
         "Fortran",
         "Python"
       ],
+      "fortran_compilers": [
+        "gcc"
+      ],
       "heuristic": false,
       "job": ".github/workflows/ci.yml:gfortran[1]",
       "kind": "Job",
@@ -4836,6 +4843,9 @@
         "CMake",
         "Fortran",
         "Python"
+      ],
+      "fortran_compilers": [
+        "gcc"
       ],
       "heuristic": false,
       "job": ".github/workflows/ci.yml:gfortran[2]",
@@ -4872,6 +4882,9 @@
         "Fortran",
         "Python"
       ],
+      "fortran_compilers": [
+        "gcc"
+      ],
       "heuristic": false,
       "job": ".github/workflows/ci.yml:gfortran[3]",
       "kind": "Job",
@@ -4903,6 +4916,9 @@
         "CMake",
         "Fortran",
         "Python"
+      ],
+      "fortran_compilers": [
+        "gcc"
       ],
       "heuristic": false,
       "job": ".github/workflows/ci.yml:gfortran[4]",
@@ -4939,6 +4955,9 @@
         "Fortran",
         "Python"
       ],
+      "fortran_compilers": [
+        "gcc"
+      ],
       "heuristic": false,
       "job": ".github/workflows/ci.yml:gfortran[5]",
       "kind": "Job",
@@ -4970,6 +4989,9 @@
         "CMake",
         "Fortran",
         "Python"
+      ],
+      "fortran_compilers": [
+        "gcc"
       ],
       "heuristic": false,
       "job": ".github/workflows/ci.yml:gfortran[6]",
@@ -5006,6 +5028,9 @@
         "Fortran",
         "Python"
       ],
+      "fortran_compilers": [
+        "gcc"
+      ],
       "heuristic": false,
       "job": ".github/workflows/ci.yml:gfortran[7]",
       "kind": "Job",
@@ -5037,6 +5062,9 @@
         "CMake",
         "Fortran",
         "Python"
+      ],
+      "fortran_compilers": [
+        "gcc"
       ],
       "heuristic": false,
       "job": ".github/workflows/ci.yml:gfortran[8]",
@@ -5073,6 +5101,9 @@
         "Fortran",
         "Python"
       ],
+      "fortran_compilers": [
+        "gcc"
+      ],
       "heuristic": false,
       "job": ".github/workflows/ci.yml:gfortran[9]",
       "kind": "Job",
@@ -5104,6 +5135,9 @@
         "CMake",
         "Fortran",
         "Python"
+      ],
+      "fortran_compilers": [
+        "gcc"
       ],
       "heuristic": false,
       "job": ".github/workflows/ci.yml:gfortran[10]",
@@ -5140,6 +5174,9 @@
         "Fortran",
         "Python"
       ],
+      "fortran_compilers": [
+        "gcc"
+      ],
       "heuristic": false,
       "job": ".github/workflows/ci.yml:gfortran[11]",
       "kind": "Job",
@@ -5168,6 +5205,9 @@
       "ecosystems": [
         "Fortran"
       ],
+      "fortran_compilers": [
+        "intel"
+      ],
       "heuristic": false,
       "job": ".github/workflows/ci.yml:ifx[0]",
       "kind": "Job",
@@ -5193,6 +5233,9 @@
       "ecosystems": [
         "Fortran"
       ],
+      "fortran_compilers": [
+        "intel"
+      ],
       "heuristic": false,
       "job": ".github/workflows/ci.yml:ifx[1]",
       "kind": "Job",
@@ -5215,6 +5258,9 @@
       "default_compiler": false,
       "ecosystems": [
         "Fortran"
+      ],
+      "fortran_compilers": [
+        "intel"
       ],
       "heuristic": false,
       "job": ".github/workflows/ci.yml:ifx[2]",
@@ -5241,6 +5287,9 @@
       "ecosystems": [
         "Fortran"
       ],
+      "fortran_compilers": [
+        "intel"
+      ],
       "heuristic": false,
       "job": ".github/workflows/ci.yml:ifx[3]",
       "kind": "Job",
@@ -5263,6 +5312,9 @@
       "default_compiler": false,
       "ecosystems": [
         "Fortran"
+      ],
+      "fortran_compilers": [
+        "intel"
       ],
       "heuristic": false,
       "job": ".github/workflows/ci.yml:ifx[4]",
@@ -5289,6 +5341,9 @@
       "ecosystems": [
         "Fortran"
       ],
+      "fortran_compilers": [
+        "intel"
+      ],
       "heuristic": false,
       "job": ".github/workflows/ci.yml:ifx[5]",
       "kind": "Job",
@@ -5311,6 +5366,9 @@
       "default_compiler": false,
       "ecosystems": [
         "Fortran"
+      ],
+      "fortran_compilers": [
+        "intel"
       ],
       "heuristic": false,
       "job": ".github/workflows/ci.yml:ifx[6]",
@@ -5337,6 +5395,9 @@
       "ecosystems": [
         "Fortran"
       ],
+      "fortran_compilers": [
+        "intel"
+      ],
       "heuristic": false,
       "job": ".github/workflows/ci.yml:ifx[7]",
       "kind": "Job",
@@ -5353,6 +5414,7 @@
       "configurations": [],
       "default_compiler": true,
       "ecosystems": [],
+      "fortran_compilers": [],
       "heuristic": false,
       "job": ".github/workflows/copy-paste-detection.yml:copy-paste-detection",
       "kind": "Job",
@@ -5369,6 +5431,7 @@
       "ecosystems": [
         "Python"
       ],
+      "fortran_compilers": [],
       "heuristic": false,
       "job": ".github/workflows/function-limits.yml:function-limits",
       "kind": "Job",

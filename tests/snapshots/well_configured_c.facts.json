@@ -4563,6 +4563,7 @@
       "ecosystems": [
         "JSON Schema"
       ],
+      "fortran_compilers": [],
       "heuristic": false,
       "job": ".github/workflows/ci-lint.yml:ci-lint",
       "kind": "Job",
@@ -4589,6 +4590,7 @@
         "C",
         "CMake"
       ],
+      "fortran_compilers": [],
       "heuristic": false,
       "job": ".github/workflows/ci.yml:test[0]",
       "kind": "Job",
@@ -4613,6 +4615,7 @@
         "C",
         "CMake"
       ],
+      "fortran_compilers": [],
       "heuristic": false,
       "job": ".github/workflows/ci.yml:test[1]",
       "kind": "Job",
@@ -4639,6 +4642,7 @@
         "C",
         "CMake"
       ],
+      "fortran_compilers": [],
       "heuristic": false,
       "job": ".github/workflows/ci.yml:test[2]",
       "kind": "Job",
@@ -4663,6 +4667,7 @@
         "C",
         "CMake"
       ],
+      "fortran_compilers": [],
       "heuristic": false,
       "job": ".github/workflows/ci.yml:test[3]",
       "kind": "Job",
@@ -4689,6 +4694,7 @@
         "C",
         "CMake"
       ],
+      "fortran_compilers": [],
       "heuristic": false,
       "job": ".github/workflows/ci.yml:test[4]",
       "kind": "Job",
@@ -4713,6 +4719,7 @@
         "C",
         "CMake"
       ],
+      "fortran_compilers": [],
       "heuristic": false,
       "job": ".github/workflows/ci.yml:test[5]",
       "kind": "Job",
@@ -4739,6 +4746,7 @@
         "C",
         "CMake"
       ],
+      "fortran_compilers": [],
       "heuristic": false,
       "job": ".github/workflows/ci.yml:test[6]",
       "kind": "Job",
@@ -4763,6 +4771,7 @@
         "C",
         "CMake"
       ],
+      "fortran_compilers": [],
       "heuristic": false,
       "job": ".github/workflows/ci.yml:test[7]",
       "kind": "Job",
@@ -4789,6 +4798,7 @@
         "C",
         "CMake"
       ],
+      "fortran_compilers": [],
       "heuristic": false,
       "job": ".github/workflows/ci.yml:test[8]",
       "kind": "Job",
@@ -4813,6 +4823,7 @@
         "C",
         "CMake"
       ],
+      "fortran_compilers": [],
       "heuristic": false,
       "job": ".github/workflows/ci.yml:test[9]",
       "kind": "Job",
@@ -4839,6 +4850,7 @@
         "C",
         "CMake"
       ],
+      "fortran_compilers": [],
       "heuristic": false,
       "job": ".github/workflows/ci.yml:test[10]",
       "kind": "Job",
@@ -4863,6 +4875,7 @@
         "C",
         "CMake"
       ],
+      "fortran_compilers": [],
       "heuristic": false,
       "job": ".github/workflows/ci.yml:test[11]",
       "kind": "Job",
@@ -4889,6 +4902,7 @@
         "C",
         "CMake"
       ],
+      "fortran_compilers": [],
       "heuristic": false,
       "job": ".github/workflows/ci.yml:test[12]",
       "kind": "Job",
@@ -4913,6 +4927,7 @@
         "C",
         "CMake"
       ],
+      "fortran_compilers": [],
       "heuristic": false,
       "job": ".github/workflows/ci.yml:test[13]",
       "kind": "Job",
@@ -4939,6 +4954,7 @@
         "C",
         "CMake"
       ],
+      "fortran_compilers": [],
       "heuristic": false,
       "job": ".github/workflows/ci.yml:test[14]",
       "kind": "Job",
@@ -4963,6 +4979,7 @@
         "C",
         "CMake"
       ],
+      "fortran_compilers": [],
       "heuristic": false,
       "job": ".github/workflows/ci.yml:test[15]",
       "kind": "Job",
@@ -4989,6 +5006,7 @@
         "C",
         "CMake"
       ],
+      "fortran_compilers": [],
       "heuristic": false,
       "job": ".github/workflows/ci.yml:test[16]",
       "kind": "Job",
@@ -5013,6 +5031,7 @@
         "C",
         "CMake"
       ],
+      "fortran_compilers": [],
       "heuristic": false,
       "job": ".github/workflows/ci.yml:test[17]",
       "kind": "Job",
@@ -5039,6 +5058,7 @@
         "C",
         "CMake"
       ],
+      "fortran_compilers": [],
       "heuristic": false,
       "job": ".github/workflows/ci.yml:test[18]",
       "kind": "Job",
@@ -5063,6 +5083,7 @@
         "C",
         "CMake"
       ],
+      "fortran_compilers": [],
       "heuristic": false,
       "job": ".github/workflows/ci.yml:test[19]",
       "kind": "Job",
@@ -5082,6 +5103,7 @@
         "C",
         "CMake"
       ],
+      "fortran_compilers": [],
       "heuristic": false,
       "job": ".github/workflows/ci.yml:format",
       "kind": "Job",
@@ -5101,6 +5123,7 @@
         "C",
         "CMake"
       ],
+      "fortran_compilers": [],
       "heuristic": false,
       "job": ".github/workflows/codeql-analysis.yml:analyze",
       "kind": "Job",
@@ -5117,6 +5140,7 @@
       "configurations": [],
       "default_compiler": true,
       "ecosystems": [],
+      "fortran_compilers": [],
       "heuristic": false,
       "job": ".github/workflows/copy-paste-detection.yml:cpd",
       "kind": "Job",

@@ -76,6 +76,9 @@ class HeuristicJobsTests(unittest.TestCase):
         jobs = ci_jobs({".drone.yml": "os: [ubuntu-latest, windows-latest]\ncxx: [g++, clang++]\n"})
         self.assertEqual([job.os for job in jobs], ["linux", "windows"])
         self.assertTrue(all(job.compilers == {"gcc", "clang"} and job.heuristic for job in jobs))
+        # Any of the file's text, not only what could be a command.
+        [job] = ci_jobs({".drone.yml": "os: linux\n# built with clang\n"})
+        self.assertEqual(job.compilers, {"clang"})
 
     def test_the_operating_systems_are_those_the_runners_are_configured_with(self) -> None:
         """Only the keys that configure a runner name its OS; a description, comment or command naming one does not."""

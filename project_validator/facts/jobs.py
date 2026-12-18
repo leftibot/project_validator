@@ -24,13 +24,15 @@ class Toolchain:
 class Job(Fact):
     """One CI job as it runs, with its OS, compilers, toolchains and build configurations.
 
-    `job` is the `CiJob` id. `default_compiler` marks a job that names no compiler and gets the runner's default.
+    `job` is the `CiJob` id. `default_compiler` marks a job that names no C or C++ compiler and gets the runner's
+    default. `fortran_compilers` are those it names for Fortran alone (gfortran; upstream #777).
     """
 
     job: str
     name: str
     os: str
     compilers: frozenset[str]
+    fortran_compilers: frozenset[str] = frozenset()
     configurations: frozenset[BuildConfiguration] = frozenset()
     toolchains: frozenset[Toolchain] = frozenset()
     # Labels of the ecosystems the job builds with or runs (see `Ecosystem.used_by`).

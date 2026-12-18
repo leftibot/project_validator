@@ -284,6 +284,8 @@ Bars that are not flags:
 - A job that builds nothing is no platform the project is built on (`platform-matrix`, `ci-build-types`): it only
   uses actions that run none of the project, formats code, lints the CI configuration (#745), or handles files and
   publishes what another job built (`find`, `cp`, `gh release`; `policy/inert_commands.toml`).
+- A compiler a job names for Fortran alone (gfortran, ifx and ifort, flang) is its Fortran compiler only: C and
+  C++ there are built with the compilers it names for them, else the runner's default (#777).
 
 ## 6. Outside the repository
 
