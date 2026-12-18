@@ -10,7 +10,7 @@ from project_validator.checks.code_formatting import code_formatting
 from project_validator.core import Status
 from project_validator.facts import Command
 from project_validator.facts.exit_status import Shell, masked, shell_of
-from project_validator.facts.shell import ShellCommand, split_script
+from project_validator.facts.shell import CMD, ShellCommand, split_script
 from project_validator.facts.tools import ToolRun
 from tests.support import GITHUB_WORKFLOW, make_context, temp_project
 
@@ -35,6 +35,8 @@ class FallbackTests(unittest.TestCase):
         self.assertEqual(_reason("pytest || :", STRICT), "|| :")
         self.assertEqual(_reason("pytest || exit 0", STRICT), "|| exit 0")
         self.assertEqual(_reason('pytest || echo "tests failed"', STRICT), "|| echo tests failed")
+        # What runs after `&&` runs only when it passes: no fallback.
+        self.assertEqual(_reason("pytest && echo ok", STRICT), "")
 
     def test_a_substitution_s_command_shares_the_reason_of_the_command_it_is_part_of(self) -> None:
         """`test -z "$(gofmt -l .)" || true`: the `|| true` masks `test`, so gofmt cannot fail the step (#479)."""
@@ -42,7 +44,17 @@ class FallbackTests(unittest.TestCase):
         self.assertEqual(_reason('test -z "$(gofmt -l .)"', STRICT, "gofmt"), "")
 
     def test_a_long_fallback_is_named_by_its_program(self) -> None:
+        shown = "echo " + "x" * 19  # the longest shown whole
+        self.assertEqual(_reason(f"pytest || {shown}", STRICT), f"|| {shown}")
         self.assertEqual(_reason('pytest || echo "::warning::the tests failed, see the report"', STRICT), "|| echo …")
+
+    def test_a_fallback_is_read_in_the_script_s_own_dialect(self) -> None:
+        """cmd's `@` only hides the command's echo: `@exit 1` still fails."""
+        for fallback, reason in (("@exit 1", ""), ("@echo failed", "|| echo failed")):
+            with self.subTest(fallback=fallback):
+                script = split_script(f"pytest || {fallback}", dialect=CMD)
+                commands = [found for found in script if isinstance(found, ShellCommand)]
+                self.assertEqual(masked(commands, POSIX)[0], reason)
 
     def test_a_fallback_that_fails_again_keeps_the_failure(self) -> None:
         for script in (
@@ -56,6 +68,8 @@ class FallbackTests(unittest.TestCase):
         ):
             with self.subTest(script=script):
                 self.assertEqual(_reason(script, STRICT), "")
+        # Without set -e too, before more commands.
+        self.assertEqual(_reason("pytest || exit 1\necho done", POSIX), "")
 
     def test_a_fallback_that_tests_the_status_lets_only_what_it_accepts_through(self) -> None:
         """`|| [ $? -eq 124 ]` accepts only a timeout; any other failure still fails."""
@@ -65,6 +79,10 @@ class FallbackTests(unittest.TestCase):
 
     def test_a_fallback_group_that_goes_on_to_the_next_line_is_not_judged(self) -> None:
         self.assertEqual(_reason("pytest || {\n  echo failed\n  exit 1\n}", STRICT), "")
+
+    def test_a_fallback_ends_where_its_line_does(self) -> None:
+        self.assertEqual(_reason("pytest || echo hi\necho next", STRICT), "|| echo hi")
+        self.assertEqual(_reason("pytest ||\n:", STRICT), "")
 
     def test_a_retry_masks_the_first_run_only(self) -> None:
         self.assertEqual(_reasons("pytest || pytest --lf", STRICT), [("pytest", "|| pytest --lf"), ("pytest", "")])
@@ -161,6 +179,64 @@ class ConditionTests(unittest.TestCase):
         )
 
 
+class BranchEndTests(unittest.TestCase):
+    """Upstream #775: the last command of a branch ends the script when its `if` or `case` does."""
+
+    GOES_ON = "followed by other commands without set -e"
+
+    def test_each_branch_s_last_command_ends_a_script_its_if_ends(self) -> None:
+        script = "if [ -f go.sum ]; then\n  go vet ./...\n  go test -race ./...\n"
+        script += "elif [ -f x ]; then\n  go test -short ./...\nelse\n  go test ./...\nfi\n"
+        reasons = [reason for _program, reason in _reasons(script, POSIX)]
+        self.assertEqual(reasons, ["an if condition", self.GOES_ON, "", "an elif condition", "", ""])
+
+    def test_each_case_branch_s_last_command_ends_a_script_its_case_ends(self) -> None:
+        script = 'case "$OS" in\n  linux) make lint; pytest ;;\n  *) pytest -x ;;\nesac\n'
+        self.assertEqual([reason for _program, reason in _reasons(script, POSIX)], [self.GOES_ON, "", ""])
+
+    def test_a_branch_ends_the_script_only_through_every_compound_around_it(self) -> None:
+        nested = 'if [ -n "$CI" ]; then\n  { make; pytest; }\nfi\n'
+        self.assertEqual(_reasons(nested, POSIX)[-1], ("pytest", ""))
+        self.assertEqual(_reasons(f"{nested}echo done", POSIX)[-2], ("pytest", self.GOES_ON))
+        # More script after the step's own (a GitLab job's next line): nothing ends it.
+        commands = [found for found in split_script("if true; then pytest; fi") if isinstance(found, ShellCommand)]
+        self.assertEqual(masked(commands, POSIX, followed=True)[-1], self.GOES_ON)
+
+    def test_a_group_or_subshell_in_a_branch_ends_the_script_with_it(self) -> None:
+        for script in (
+            "if [ -n x ]; then { make; pytest; }; else make; fi\n",
+            "if [ -n x ]; then ( make; pytest ); else make; fi\n",
+        ):
+            with self.subTest(script=script):
+                self.assertEqual(_reasons(script, POSIX)[2], ("pytest", ""))
+
+    def test_a_loop_s_body_never_ends_the_script(self) -> None:
+        """Only the last pass's status is the loop's: a failure in an earlier one is lost."""
+        script = "for f in a b; do\n  if c; then pytest; else make; fi\ndone\n"
+        self.assertEqual(_reasons(script, POSIX)[1], ("pytest", self.GOES_ON))
+
+    def test_an_inner_else_branch_ends_the_script_its_outer_branch_ends(self) -> None:
+        script = "if a; then\n  if b; then x; else pytest; fi\nelse\n  make\nfi\n"
+        self.assertEqual(_reasons(script, POSIX)[3], ("pytest", ""))
+
+    def test_a_function_s_body_is_read_whether_compound_or_simple(self) -> None:
+        for script in ("f() pytest\nf\n", "f() { pytest; }\nf\n"):
+            with self.subTest(script=script):
+                self.assertEqual(_reasons(script, POSIX), [("pytest", self.GOES_ON), ("f", "")])
+
+    def test_a_function_s_body_gives_its_last_command_no_operator(self) -> None:
+        """A definition is followed by nothing: what runs after the body is the caller's."""
+        [found] = [one for one in split_script("f() ( pytest )\nf\n") if isinstance(one, ShellCommand)][:1]
+        self.assertEqual((found.argv, found.operator), (("pytest",), ""))
+
+    def test_a_subshell_s_last_command_takes_the_fallback_after_it(self) -> None:
+        self.assertEqual(_reasons("( make ) || true\n", POSIX)[0], ("make", "|| true"))
+
+    def test_the_commands_of_a_compound_command_s_redirection_are_read(self) -> None:
+        script = 'while read f; do clang-format "$f"; done < <(git ls-files)\n'
+        self.assertIn("git", [found for found, _reason in _reasons(script, POSIX)])
+
+
 class NestedTests(unittest.TestCase):
     def test_a_command_substitution_s_commands_are_not_judged(self) -> None:
         self.assertEqual(_reasons("echo $(pytest)", STRICT), [("pytest", ""), ("echo", "")])
@@ -174,6 +250,8 @@ class NestedTests(unittest.TestCase):
         )
         self.assertEqual(_reason("X=$(pytest) || true", STRICT), "|| true")
         self.assertEqual(_reason("if X=$(pytest); then :; fi", STRICT), "an if condition")
+        # So has a command of only a redirection (POSIX: the status of its last substitution).
+        self.assertEqual(_reason('>"$(pytest)" || true', STRICT), "|| true")
 
     def test_a_fallback_inside_a_substitution_masks_its_pipeline(self) -> None:
         """`checked=$(mutmut results | grep -vc x || true)`: the inner `|| true` masks both commands (#556)."""

@@ -134,6 +134,12 @@ class FileListTests(unittest.TestCase):
             with self.subTest(line=line):
                 self.assertEqual(_paths(line), expected)
 
+    def test_what_a_compound_command_pipes_is_not_read(self) -> None:
+        line = "{ git ls-files '*.py'; } | xargs ruff check"
+        with temp_project({**PYTHON, **github_job("ubuntu-latest", line)}) as root:
+            [run] = make_context(root).facts.where(ToolRun, tool="ruff check")
+        self.assertEqual(run.unread, "what its input lists")
+
     def test_find_exec_runs_its_command(self) -> None:
         files = {**PYTHON, "scripts/build.sh": "#!/bin/sh\necho\n"}
         self.assertEqual(

@@ -156,7 +156,10 @@ def _reason(commands: Sequence[ShellCommand], index: int, shell: Shell, last: in
         return f"piped into {commands[index + 1].argv[0]} without pipefail"
     if fallback := commands[pipeline].fallback:
         return f"|| {fallback}"
-    if listed == last or commands[listed].checked or commands[pipeline].operator == "||":
+    # A branch's last command ends the script when its compound commands do (upstream #775); not when more follows.
+    # `last` is -1 (more script follows) or an index; at 0, `listed` is `last` itself (nested commands come not here).
+    ended = listed == last or (last >= 0 and commands[listed].ends)  # pragma: no mutate
+    if ended or commands[listed].checked or commands[pipeline].operator == "||":
         return ""
     if not shell.errexit:
         return "followed by other commands without set -e"

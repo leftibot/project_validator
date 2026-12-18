@@ -279,6 +279,8 @@ Bars that are not flags:
   for every change it could affect (#542).
 - A background command can fail CI only when its `$!` is recorded and later named by a `wait` whose status is
   checked (`if ! wait "$pid"`, `wait "$pid" ||`, or under `set -e`; go-github's per-module loops).
+- Without `set -e`, a command can fail CI only when nothing runs after it: the script's last command, or the last
+  of an `if` or `case` branch whose compound commands end the script (#775).
 - A job that builds nothing is no platform the project is built on (`platform-matrix`, `ci-build-types`): it only
   uses actions that run none of the project, formats code, lints the CI configuration (#745), or handles files and
   publishes what another job built (`find`, `cp`, `gh release`; `policy/inert_commands.toml`).

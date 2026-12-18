@@ -59,6 +59,9 @@ class ShellCommand:
     nested: bool = False
     # The commands piped into it, first to last; a compound command is `()`.
     piped: tuple[tuple[str, ...], ...] = ()
+    # Whether nothing in the script runs after it when it runs: the script's last command, or the last of a branch
+    # (`if`, `case`) of compound commands that end the script (upstream #775); not part of equality.
+    ends: bool = field(default=False, compare=False)
     # Where it is in the script; not part of equality.
     span: Span | None = field(default=None, compare=False)
     # The simple tests that must hold for it to run (see `Guard`); not part of equality.
@@ -165,6 +168,7 @@ class _Found:
     piped: tuple[tuple[str, ...], ...] = ()
     guards: tuple[Guard, ...] = ()
     recorded: tuple[str, ...] = ()
+    ends: bool = False
 
 
 # An assignment of the last background job's process id (`pid=$!`, `PIDS="$PIDS $!"`, `pids+=($!)`).
@@ -190,6 +194,7 @@ class _Level:
     found: list[_Found] = field(default_factory=list)
     substitutions: list[Word] = field(default_factory=list)  # the words that hold them, in order
     guards: tuple[Guard, ...] = ()  # the tests the branch being walked runs under
+    tail: bool = False  # whether what is walked ends the script: nothing after it runs
 
     def line(self, offset: int) -> int:
         return self.root.line_of(offset)
@@ -201,49 +206,59 @@ class _Level:
 
     # walking the tree
 
-    def script(self, script: Script, condition: str) -> None:
-        for item in script.items:
-            self.item(item, condition)
+    def script(self, script: Script, condition: str = "", *, tail: bool = False) -> None:
+        for index, item in enumerate(script.items):
+            self.item(item, condition, tail=tail and index == len(script.items) - 1)
 
-    def item(self, item: Item, condition: str) -> None:
+    def item(self, item: Item, condition: str, *, tail: bool) -> None:
         chain = item.list
         for index, pipeline in enumerate(chain.pipelines):
             after = chain.operators[index] if index < len(chain.operators) else item.terminator
             rest = chain.pipelines[index + 1 :] if after == "||" else ()
+            self.tail = tail and index == len(chain.pipelines) - 1
             self.pipeline(pipeline, after, rest, condition)
 
     def pipeline(self, pipeline: Pipeline, after: str, rest: tuple[Pipeline, ...], condition: str) -> None:
         piped: list[tuple[str, ...]] = []
+        tail = self.tail
         for index, command in enumerate(pipeline.commands):
             last = index == len(pipeline.commands) - 1
+            self.tail = tail and last
             operator = after if last else pipeline.operators[index]
             negated = "!" if pipeline.negated and index == 0 else ""
+            # A piped command's status reaches `||` only through the pipe's last command.
+            given = rest if last else ()  # pragma: no mutate
             if isinstance(command, Simple):
                 found = len(self.found)
-                self.simple(command, operator, condition or negated, rest if last else (), tuple(piped))
+                self.simple(command, operator, condition or negated, given, tuple(piped))
                 piped.append(self.found[-1].argv if len(self.found) > found else ())
             else:
-                self.compound(command, operator, condition or negated, rest if last else ())
+                self.compound(command, operator, condition or negated, given)
                 piped.append(())
 
     def simple(
         self,
         command: Simple,
-        operator: str,
-        condition: str,
-        rest: tuple[Pipeline, ...],
+        operator: str = "",
+        condition: str = "",
+        rest: tuple[Pipeline, ...] = (),
         piped: tuple[tuple[str, ...], ...] = (),
     ) -> None:
         self.substitutions.extend(_words_of(command))
         argv = tuple(word.value for word in command.words)
         if self.dialect is POWERSHELL:
-            argv, condition = self.powershell_words(command, argv, condition)
+            # No PowerShell input reaches here under a condition: it parses to no `!` or condition-bearing compound.
+            argv, condition = self.powershell_words(command, argv, condition)  # pragma: no mutate
         elif self.dialect is CMD:
             argv = _cmd_words(argv)
         env = tuple((assignment.name, _assigned(assignment)) for assignment in command.assignments)
-        if argv or (command.assignments and any(next(word.substitutions(), None) for word in _words_of(command))):
-            # An assignment alone (`X=$(detekt-cli …)`) runs nothing itself, but has its substitution's status.
-            self.found.append(_Found(command, argv, env, operator, condition, rest, piped=piped, guards=self.guards))
+        if argv or any(next(word.substitutions(), None) for word in _words_of(command)):
+            # An assignment or redirection alone (`X=$(detekt-cli …)`) runs nothing itself, but has its substitution's
+            # status.
+            found = _Found(
+                command, argv, env, operator, condition, rest, piped=piped, guards=self.guards, ends=self.tail
+            )
+            self.found.append(found)
 
     def powershell_words(self, command: Simple, argv: tuple[str, ...], condition: str) -> tuple[tuple[str, ...], str]:
         """PowerShell words with leading keywords dropped (a condition keyword applies up to `then`/`do` on its line);
@@ -262,53 +277,54 @@ class _Level:
             return (), condition
         return _powershell_assigned(command.words[keywords:], argv), condition
 
-    def compound(self, command: Compounded, operator: str, condition: str, rest: tuple[Pipeline, ...]) -> None:
+    def compound(
+        self, command: Compounded, operator: str = "", condition: str = "", rest: tuple[Pipeline, ...] = ()
+    ) -> None:
         before = len(self.found)
         inner = command.command
         for redirection in command.redirections:
             if redirection.target is not None:
                 self.substitutions.append(redirection.target)
+        tail, self.tail = self.tail, False
         if isinstance(inner, (Subshell, Group)):
-            self.script(inner.body, condition)
+            self.script(inner.body, condition, tail=tail)
         elif isinstance(inner, If):
-            self.branches(inner)
+            self.branches(inner, tail=tail)
         elif isinstance(inner, Loop):
             self.script(inner.condition, inner.keyword)
-            self.script(inner.body, "")
+            self.script(inner.body)
         else:
-            self.other(inner)
+            self.other(inner, tail=tail)
         self.inherit(before, inner.end, operator, rest)
 
-    def branches(self, command: If) -> None:
+    def branches(self, command: If, *, tail: bool) -> None:
         outer, earlier = self.guards, list[Guard | None]()
         for clause in command.clauses:
             self.guards = outer + _unless(earlier)
             self.script(clause.condition, clause.keyword)
             guard = guard_of(clause.condition)
             self.guards = outer + _unless(earlier) + ((guard,) if guard is not None else ())
-            self.script(clause.body, "")
+            self.script(clause.body, tail=tail)
             earlier.append(guard)
         if command.otherwise is not None:
             self.guards = outer + _unless(earlier)
-            self.script(command.otherwise, "")
+            self.script(command.otherwise, tail=tail)
         self.guards = outer
 
-    def other(self, command: object) -> None:
+    def other(self, command: object, *, tail: bool) -> None:
         if isinstance(command, For):
             self.substitutions.extend(command.words or ())
-            self.script(command.body, "")
+            self.script(command.body)
         elif isinstance(command, Case):
             self.substitutions.extend([command.subject] if command.subject else [])
             for case_item in command.items:
                 self.substitutions.extend(case_item.patterns)
-                self.script(case_item.body, "")
+                self.script(case_item.body, tail=tail)
         elif isinstance(command, Test):
             self.substitutions.extend(command.words)
         elif isinstance(command, Function):
             body = command.body
-            self.compound(Compounded(body, ()), "", "", ()) if not isinstance(body, Simple) else self.simple(
-                body, "", "", ()
-            )
+            self.compound(Compounded(body, ())) if not isinstance(body, Simple) else self.simple(body)
 
     def inherit(self, before: int, end: int, operator: str, rest: tuple[Pipeline, ...]) -> None:
         """Give a compound command's operator to its last command if that ends the line without one
@@ -338,15 +354,17 @@ class _Level:
 
     def fallback(self, found: _Found) -> str:
         """`ShellCommand.fallback`: "" when it fails again (`exit 1`), tests the status, or goes past the line."""
-        if found.operator != "||" or not found.rest:
+        if not found.rest:  # it is followed by `||`
             return ""
         start, end = _extent(found.rest[0]), _extent(found.rest[-1])
         line = self.line(found.command.start)
         if self.line(end[1] - 1) != line or READS_STATUS.search(self.text[start[0] : end[1]]):
             return ""
-        level = _Level(self.text, self.root, self.dialect)
+        # Walking reads no text.
+        level = _Level(self.text, self.root, self.dialect)  # pragma: no mutate
         for pipeline in found.rest:
-            level.pipeline(pipeline, "", (), "")
+            # Only the words of what follows `||` are read, not its operators or conditions.
+            level.pipeline(pipeline, "", (), "")  # pragma: no mutate
         commands = [other for other in level.found if other.argv]
         if not commands or any(_fails(other.argv) for other in commands):
             return ""
@@ -423,6 +441,7 @@ class _Level:
             span=found.command.span,
             guards=found.guards,
             recorded=found.recorded,
+            ends=found.ends,
         )
 
 
@@ -501,7 +520,7 @@ def _assigned(assignment: Assignment) -> str:
 
 
 # What a command takes from the assignment it stands in for (see `_Level.commands_of`).
-_STATUS_FIELDS = ("operator", "condition", "fallback", "checked", "nested")
+_STATUS_FIELDS = ("operator", "condition", "fallback", "checked", "nested", "ends")
 
 
 def _within(word: Word, command: Simple) -> bool:
@@ -520,7 +539,7 @@ def _nested(found: ShellCommand | Unsplittable, guards: tuple[Guard, ...]) -> Sh
 
 def _derived(text: str, script: Script, dialect: Dialect) -> Iterator[ShellCommand | Unsplittable]:
     level = _Level(text, script, dialect)
-    level.script(script, "")
+    level.script(script, tail=True)
     return level.stream()
 
 
