@@ -23,6 +23,7 @@ from project_validator.core import Detail
 from project_validator.facts import NOTHING, Command, ConfigurationFile, Fact, Facts, Origin, Setting, Unknown, resolved
 from project_validator.facts.arguments import (
     COMPILERS,
+    before_separator,
     given_options,
     has_option,
     option_values,
@@ -413,7 +414,7 @@ def _inert(command: Command) -> str:
     See policy/inert_commands.toml.
     """
     words = command.words
-    before = words[: words.index("--")] if "--" in words else words
+    before = before_separator(words)
     every, programs = _inert_options()
     found = dict(every)
     argv = resolved(command)
@@ -421,7 +422,10 @@ def _inert(command: Command) -> str:
     for program_, options in programs:
         if starts_with(named, program_) is not None:
             found.update(options)
-    return next((found[word] for word in before if word in found), "") or _every_rule_off(argv)
+    for word in before:
+        if word in found:
+            return found[word]
+    return _every_rule_off(argv)
 
 
 def _every_rule_off(argv: tuple[str, ...]) -> str:
@@ -944,7 +948,7 @@ def _launches(launcher: Command, command: Command) -> bool:
 
 def _read_paths(argv: tuple[str, ...]) -> Iterator[str]:
     """The positional arguments before `--` that a test runner reads as paths (see `_test_run_paths`)."""
-    words = argv[: argv.index("--")] if "--" in argv else argv
+    words = before_separator(argv)
     if any(starts_with(words, runner) for runner in _test_run_paths()):
         yield from path_words(words)
 

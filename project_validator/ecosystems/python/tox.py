@@ -15,7 +15,7 @@ from pathlib import PurePosixPath
 
 from project_validator.core import Context
 from project_validator.facts import Command, Origin, Unknown, resolved
-from project_validator.facts.arguments import positional, program
+from project_validator.facts.arguments import before_separator, positional, program
 from project_validator.facts.expansion import CommandExpander, Expansion, Script, found_at
 from project_validator.facts.manifests import Unreadable, nested, read_toml, table_at
 from project_validator.templates import Syntax
@@ -256,7 +256,7 @@ def _tox(command: Command, context: Context) -> Iterator[Expansion] | None:
     if program(argv) != "tox":
         return None
     # What follows `--` is the environments' {posargs}, not tox's own arguments.
-    words, options = positional(argv[: argv.index("--")] if "--" in argv else argv, _OPTIONS)
+    words, options = positional(before_separator(argv), _OPTIONS)
     if words and words[0] not in _RUNS:
         return iter(())  # another subcommand (`tox list`, `tox config`) runs no environment
     envs = _selected(options, command)

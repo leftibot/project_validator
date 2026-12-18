@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import re
 from collections.abc import Iterator
+from itertools import pairwise
 
 # C and C++ compiler programs.
 COMPILERS = re.compile(
@@ -45,8 +46,8 @@ def has_option(argv: tuple[str, ...], *names: str) -> bool:
 def given_options(argv: tuple[str, ...]) -> Iterator[str]:
     """A command's options up to `--`; a separate value is also yielded joined (`--exit-code 0` as
     `--exit-code=0`)."""
-    words = argv[: argv.index("--")] if "--" in argv else argv
-    for word, after in zip(words, (*words[1:], ""), strict=True):
+    words = before_separator(argv)
+    for word, after in pairwise((*words, "")):
         if word.startswith("-"):
             yield word
             if "=" not in word and after and not after.startswith("-"):
@@ -58,6 +59,11 @@ def short_flags(argv: tuple[str, ...]) -> frozenset[str]:
     return frozenset(
         letter for word in argv[1:] if word.startswith("-") and not word.startswith("--") for letter in word[1:]
     )
+
+
+def before_separator(words: tuple[str, ...]) -> tuple[str, ...]:
+    """The words before `--`, which ends a program's own options (the rest are a wrapped command's or files)."""
+    return words[: words.index("--")] if "--" in words else words
 
 
 def _value(word: str, following: str | None, name: str) -> str | None:

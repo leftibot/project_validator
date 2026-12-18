@@ -14,7 +14,7 @@ from typing import Any
 from project_validator import policy_tables
 from project_validator.ci.github_actions import BY_HAND
 from project_validator.facts import ActionStep, Command, Fact, Facts, Origin, resolved
-from project_validator.facts.arguments import program
+from project_validator.facts.arguments import before_separator, program
 from project_validator.facts.fuzzing import FUZZ, FuzzingService, FuzzSeeds
 from project_validator.facts.repository import RepositoryFiles
 from project_validator.facts.settings import SettingsReader
@@ -85,7 +85,7 @@ def _given(tool: str, command: Command) -> tuple[str, ...]:
     `-seed_inputs=` lists."""
     argv = resolved(command)
     programs = _table()["arguments"].get(tool, ())
-    before = argv[: argv.index("--")] if "--" in argv else argv
+    before = before_separator(argv)
     plain = (
         [word for word in before[1:] if not word.startswith("-")]
         if "*" in programs or (program(argv) in programs)

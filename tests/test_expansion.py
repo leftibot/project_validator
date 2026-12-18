@@ -9,7 +9,7 @@ from typing import ClassVar
 from project_validator.build_systems.make import Makefile, parse_makefile
 from project_validator.ecosystems.python.tox import braces
 from project_validator.facts import ActionStep, Command, Facts, Origin, Unknown, as_dict, resolved
-from project_validator.facts.arguments import positional
+from project_validator.facts.arguments import given_options, positional
 from project_validator.facts.conditions import ALWAYS
 from project_validator.facts.expansion import (
     CommandExpander,
@@ -206,6 +206,17 @@ class EngineTests(unittest.TestCase):
             ),
             (["run", "lint"], {"--prefix": "web", "--dir": "x"}),
         )
+
+    def test_given_options_join_a_separate_value_only(self) -> None:
+        cases = {
+            ("x", "--a", "v", "--", "--b"): ["--a", "--a=v"],
+            ("x", "--a"): ["--a"],
+            ("x", "--a=b", "c"): ["--a=b"],
+            ("x", "--a", "-b"): ["--a", "-b"],
+        }
+        for argv, expected in cases.items():
+            with self.subTest(argv=argv):
+                self.assertEqual(list(given_options(argv)), expected)
 
 
 # A GitLab job running make: the project's settings may set variables its environment does not show.
@@ -868,6 +879,8 @@ class ToxTests(unittest.TestCase):
             # `coverage run -m pytest` runs pytest.
             "tox run -e $PYTHON-tests": [("coverage", "run", "-m", "pytest"), ("pytest",)],
             "tox list": [],
+            # An environment matching every factor given, by either spelling.
+            "tox p --factors typing,mypy": [("echo", "not-tests"), ("mypy", "src", "tests")],
         }
         for line, expected in cases.items():
             with self.subTest(line=line):
@@ -913,12 +926,26 @@ class ToxTests(unittest.TestCase):
         outside = "[testenv]\nchangedir = {envtmpdir}\ncommands = pytest\n"
         self.assertEqual(directories({"tox.ini": outside}, "tox -e py"), ["."])
 
+    def test_the_configuration_read_is_the_one_named_or_found_where_tox_runs(self) -> None:
+        for line, files in (
+            ("tox -c ci/tox.ini -e lint", {"ci/tox.ini": TOX_INI}),
+            ("tox --conf ci/tox.ini -e lint", {"ci/tox.ini": TOX_INI}),
+            ("cd sub && tox -e lint", {"sub/tox.ini": TOX_INI}),
+        ):
+            with self.subTest(line=line):
+                self.assertEqual([argv for argv in _tox(files, line) if argv[0] != "tox"], [("ruff", "check", ".")])
+
     def test_what_cannot_be_read_is_unknown(self) -> None:
         for files in ({}, {"pyproject.toml": "[project]\n"}, {"tox.ini": "[tox\n"}, {"tox.toml": "env = ["}):
             with self.subTest(files=files):
                 unknowns = project_facts({**files, **github_job("ubuntu-latest", "tox -e lint")}).of(Unknown)
                 # Other readers of a broken tox.ini report it too.
                 self.assertIn("the tox environments", [unknown.subject for unknown in unknowns])
+        for files in ({}, {"pyproject.toml": "[project]\n"}):
+            with self.subTest(files=files):
+                unknowns = project_facts({**files, **github_job("ubuntu-latest", "tox -e lint")}).of(Unknown)
+                reasons = [unknown.reason for unknown in unknowns if unknown.subject == "the tox environments"]
+                self.assertEqual(reasons, ["no tox configuration is found"])
         # An environment no section defines runs nothing.
         self.assertEqual(_tox({"tox.ini": "[tox]\nenv_list = a\n"}, "tox"), [])
         self.assertEqual(_tox({"tox.toml": "[env.a]\ndescription = 'x'\n"}, "tox -e a"), [])

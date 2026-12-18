@@ -391,7 +391,10 @@ A suppression is an allowed exception only when it:
    attributes; Java annotations): the comment above the run gives the reason of each suppression in it. Any other
    line ends the run: a blank one, `#include`, `#define`, `#endif`, code. For configuration (ruff
    `per-file-ignores`, ESLint `overrides`, a `.clang-tidy` in a subfolder): a comment beside the entry. A file format
-   with no comments (JSON) is judged on rule 1 alone.
+   with no comments (JSON) is judged on rule 1 alone. clang-tidy's `-checks=` and `--config=` on a CI command line
+   count as a `.clang-tidy`'s settings, for the whole project as a compiler's `-Wno-…` does; `-checks=` is added to
+   the checks of the settings that apply, and a `.clang-tidy` counts for function length only where some run takes
+   its settings from it. `--config-file=` reads the file it names in place of a `.clang-tidy` (#792).
 
 Anything else is a breach of the silenced tool's check (clippy, `noqa`, `NOLINT`, `eslint-disable`:
 `static-analysis`; a rustc lint, `#pragma warning`: `compiler-warnings`; `@ts-ignore`, `type: ignore`:

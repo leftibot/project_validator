@@ -34,6 +34,31 @@ def _suppressions(files: Mapping[str, str]) -> dict[tuple[str, str], tuple[int, 
     return {(fact.origin.path, fact.tool): (fact.count, fact.justified, fact.blanket) for fact in found}
 
 
+class CommandLineChecksTests(unittest.TestCase):
+    """Checks a clang-tidy command line turns off are turned off, as a .clang-tidy's are (upstream #792)."""
+
+    def test_checks_turned_off_on_the_command_line(self) -> None:
+        files = {"main.cpp": "int main() {}\n", **github_job("x", "clang-tidy -checks='*,-bugprone-*' main.cpp")}
+        self.assertEqual(_disabled(files), [("clang-tidy", "bugprone-*", KEY, GLOBAL, False)])
+        config = github_job("x", "clang-tidy --config='{Checks: \"-*,cert-*,-cert-err58-cpp\"}' main.cpp")
+        self.assertEqual([found[1] for found in _disabled({"main.cpp": "", **config})], ["cert-err58-cpp"])
+
+    def _checks(self, line: str) -> list[str]:
+        return [found[1] for found in _disabled({"main.cpp": "", **github_job("x", line)})]
+
+    def test_the_long_option_and_only_options_before_the_compiler_s(self) -> None:
+        self.assertEqual(self._checks("clang-tidy --checks='*,-bugprone-*' main.cpp"), ["bugprone-*"])
+        self.assertEqual(self._checks("clang-tidy -checks='*,-bugprone-*' main.cpp -- -checks=-cert-*"), ["bugprone-*"])
+
+    def test_checks_on_the_command_line_are_added_to_a_config_s(self) -> None:
+        config = "clang-tidy --config='{Checks: \"-*,cert-*,-cert-err58-cpp\"}' -checks=-cert-dcl21-cpp main.cpp"
+        self.assertEqual(self._checks(config), ["cert-err58-cpp", "cert-dcl21-cpp"])
+        # A config's `-*` turns off nothing the command line turns back on.
+        for config in ('{Checks: "-*"}', '{CheckOptions: {a.B: 1}, Checks: "-*"}'):
+            with self.subTest(config=config):
+                self.assertEqual(self._checks(f"clang-tidy --config='{config}' -checks=cert-* main.cpp"), [])
+
+
 class DisabledTests(unittest.TestCase):
     def test_clang_tidy_checks_turned_off(self) -> None:
         files = {
@@ -47,11 +72,21 @@ class DisabledTests(unittest.TestCase):
                 ("clang-tidy", "readability-magic-numbers", STYLISTIC, GLOBAL, False),
             ],
         )
+        everything = {**files, ".clang-tidy": "Checks: 'bugprone-*,-*'\n"}
+        self.assertEqual(_disabled(everything), [("clang-tidy", "*", BLANKET, GLOBAL, False)])
+        # `-*` followed only by checks turned off turns off everything.
+        nothing_on = {**files, ".clang-tidy": "Checks: '-*,-bugprone-x'\n"}
+        self.assertEqual(_disabled(nothing_on)[0], ("clang-tidy", "*", BLANKET, GLOBAL, False))
+
+    def test_clang_tidy_checks_against_memory_bugs_are_key(self) -> None:
         memory = "-cppcoreguidelines-pro-bounds-pointer-arithmetic,-cppcoreguidelines-pro-type-reinterpret-cast"
         memory += ",-cppcoreguidelines-pro-type-union-access,-hicpp-no-array-decay,-hicpp-signed-bitwise"
         memory += ",-cppcoreguidelines-pro-type-vararg"
         self.assertEqual(
-            [(found[1], found[2]) for found in _disabled({**files, ".clang-tidy": f"Checks: '*,{memory}'\n"})],
+            [
+                (found[1], found[2])
+                for found in _disabled({"main.cpp": "int main() {}\n", ".clang-tidy": f"Checks: '*,{memory}'\n"})
+            ],
             [
                 ("cppcoreguidelines-pro-bounds-pointer-arithmetic", KEY),  # the checks against memory bugs
                 ("cppcoreguidelines-pro-type-reinterpret-cast", KEY),
@@ -61,8 +96,10 @@ class DisabledTests(unittest.TestCase):
                 ("cppcoreguidelines-pro-type-vararg", STYLISTIC),
             ],
         )
-        everything = {**files, ".clang-tidy": "Checks: 'bugprone-*,-*'\n"}
-        self.assertEqual(_disabled(everything), [("clang-tidy", "*", BLANKET, GLOBAL, False)])
+
+    def test_a_nested_clang_tidy_turns_checks_off_for_every_file_below_it(self) -> None:
+        found = project_facts({"src/a.cpp": "", "src/.clang-tidy": "Checks: '*,-cert-*'\n"}).of(Disabled)
+        self.assertEqual([(fact.diagnostic, fact.scope, fact.glob) for fact in found], [("cert-*", FILE, "**")])
 
     def test_clang_tidys_checks_against_undefined_behaviour_say_what_they_guard_against(self) -> None:
         checks = (
