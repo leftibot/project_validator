@@ -525,6 +525,8 @@ Judged like any other code (2026-12-14):
   command substitution is read.
 - A command in a command substitution (`echo "$($X -N)"`) takes the variables' values where it runs, as any other
   command does (#800).
+- An array assigned words (`cmd=(ctest -C Release)`, `cmd+=(-L unit)`) stands for them in `"${cmd[@]}"`, as a
+  scalar does in `$cmd`; one that cannot be followed is unknown, as a scalar is (#768).
 - Shell tests `[ -n/-z "$X" ]`, `[[ ]]`, `test`, and `=`/`==`/`!=` against literals are evaluated when X is known
   unset (a GitHub job never sets it) or holds a literal; only the branch they settle runs, its command
   substitutions included (#776). Other tests leave either branch possible (lazygit's coverage branch).

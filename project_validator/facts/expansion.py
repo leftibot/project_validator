@@ -56,6 +56,7 @@ from project_validator.facts.shell import (
 from project_validator.facts.shell_values import (
     ARGUMENT_SEPARATOR,
     ARGUMENTS,
+    ARRAY,
     MOST_VALUES,
     OPENED,
     Values,
@@ -465,7 +466,7 @@ def _with_program(command: Command, assigned: frozenset[str] | None) -> Iterator
         subject = f"the command {command.line!r}"
         yield Unknown(origin=command.origin, subject=subject, reason=reason, languages=_given_languages(argv[1:]))
         return
-    if assigned is None or not argv or _ASSIGNMENT_WORD.match(argv[0]):
+    if assigned is None or not argv:
         return
     # Whatever it is, an option that stops any tool (`"$CC" --version`) means it checks nothing.
     if set(command.words) & set(policy_tables.load("inert_commands")["options"]):
@@ -475,7 +476,7 @@ def _with_program(command: Command, assigned: frozenset[str] | None) -> Iterator
     unset = [
         reference.written
         for reference in SHELL.parse(name).references
-        if reference.name not in {*assigned, *command.env, *_SHELL_SET}
+        if reference.name.removesuffix(ARRAY) not in {*assigned, *command.env, *_SHELL_SET}
     ]
     if unset:
         named = "is the variable" if unset[0] == name else "is named by the variable"
@@ -501,10 +502,6 @@ _EXPRESSION_NAME = re.compile(r"\$\{\{[^{}]*\}\}")
 # `$NAME` and `${NAME}` in a command's words.
 # Variables the shell sets itself.
 _SHELL_SET = frozenset({"0", "_", "BASH", "SHELL"})
-
-
-# An assignment word left whole by the split (`tag=${1:?usage}`): it runs no program.
-_ASSIGNMENT_WORD = re.compile(r"[A-Za-z_]\w*=")
 
 
 # Variables naming the CI checkout directory.

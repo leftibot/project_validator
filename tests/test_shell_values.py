@@ -136,6 +136,39 @@ class ShellValuesTests(unittest.TestCase):
         self.assertEqual(list(found[max(found, key=lambda span: span.line)]), sorted({*names, "given", "able"}))
 
 
+class ArrayTests(unittest.TestCase):
+    """An array assigned words stands for them in `${name[@]}`, as a scalar does in `$name` (upstream #768)."""
+
+    def test_an_array_s_elements_are_its_words(self) -> None:
+        cases = {
+            'X=(ctest -C Release)\nrun "${X[@]}"': frozenset({"ctest -C Release"}),
+            'X=(ctest)\nX+=(-L unit)\nrun "${X[@]}"': frozenset({"ctest -L unit"}),
+            'C=Debug\nX=(ctest -C $C)\nrun "${X[@]}"': frozenset({"ctest -C Debug"}),
+            'if a; then X=(ctest); else X=(ctest -V); fi\nrun "${X[@]}"': frozenset({"ctest", "ctest -V"}),
+        }
+        for script, expected in cases.items():
+            with self.subTest(script=script):
+                self.assertEqual(_at(script, "X[@]"), expected)
+
+    def test_an_array_not_all_of_whose_elements_are_known_is_not_known(self) -> None:
+        for script in (
+            "X=($(date))\nrun ${X[@]}",
+            "X+=(-V)\nrun ${X[@]}",
+            "X=(a)\nread X\nrun ${X[@]}",
+            "X=(a 'b c')\nrun ${X[@]}",
+        ):
+            with self.subTest(script=script):
+                self.assertIsNone(_at(script, "X[@]"))
+
+    def test_an_appended_scalar_holds_both_parts(self) -> None:
+        self.assertEqual(_at("X=a\nX+=b\nrun $X", "X"), frozenset({"ab"}))
+        # A value may hold `=`.
+        self.assertEqual(_at("X=-DA=1=2\nX+=-DB=2\nrun $X", "X"), frozenset({"-DA=1=2-DB=2"}))
+
+    def test_a_scalar_assigned_to_an_array_leaves_the_rest_unknown(self) -> None:
+        self.assertIsNone(_at("X=(a b)\nX=c\nrun ${X[@]}", "X[@]"))
+
+
 class ShellValuesPathTests(unittest.TestCase):
     """What ends a path, and what a function leaves where it was called."""
 

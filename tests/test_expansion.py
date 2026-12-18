@@ -255,6 +255,9 @@ class ScriptValuesTests(unittest.TestCase):
         facts = project_facts(github_job("ubuntu-latest", 'X=ctest\nif true; then\n  echo "$($X -N)"\nfi'))
         found = [resolved(command) for command in facts.of(Command) if command.argv[0] != "actions/checkout"]
         self.assertIn(("ctest", "-N"), found)
+        # An assignment in the substitution holds there.
+        facts = project_facts(github_job("ubuntu-latest", 'echo "$(Y=ctest; $Y -L x)"'))
+        self.assertIn(("ctest", "-L", "x"), [resolved(command) for command in facts.of(Command)])
 
     def test_a_script_runs_outside_a_container_unless_told_so(self) -> None:
         facts = script_facts("cd /opt/x && ctest", job="j", origin=Origin(path="ci.sh"))
@@ -1096,6 +1099,30 @@ class ShellScriptTests(unittest.TestCase):
                 self.assertNotIn(("ruff", "check", "."), _tox(files, line))
 
 
+class ArrayCommandTests(unittest.TestCase):
+    """A command held in an array stands for its words, as one in a scalar does (upstream #768)."""
+
+    @staticmethod
+    def _run(script: str) -> tuple[list[tuple[str, ...]], list[str]]:
+        facts = project_facts(github_job("ubuntu-latest", script))
+        commands = [resolved(found) for found in facts.of(Command) if found.argv[0] != "actions/checkout"]
+        return commands, [found.reason for found in facts.of(Unknown)]
+
+    def test_an_array_s_words_are_the_command(self) -> None:
+        held = 'cmd=(ctest -C Release)\ncmd+=(-L unit)\n"${cmd[@]}" -j 2 || code=$?'
+        self.assertEqual(self._run(held), ([("ctest", "-C", "Release", "-L", "unit", "-j", "2")], []))
+
+    def test_an_array_nothing_sets_is_unknown(self) -> None:
+        said = "its program is the variable ${nothing[@]}, which nothing the job runs is seen to set"
+        self.assertEqual(self._run('"${nothing[@]}" -j 2')[1], [said])
+
+    def test_an_array_set_to_what_is_not_known_is_no_unset_one(self) -> None:
+        for script in ('cmd=($(which ctest))\n"${cmd[@]}" -j 2', 'cmd=("my prog" -x)\n"${cmd[@]}" -j 2'):
+            with self.subTest(script=script):
+                commands, unknowns = self._run(script)
+                self.assertEqual((commands[-1], unknowns), (("${cmd[@]}", "-j", "2"), []))
+
+
 class AnywhereTests(unittest.TestCase):
     def test_launchers_run_outside_the_project_but_definitions_are_not_read_there(self) -> None:
         """After `cd` to a variable's directory, launchers still run (#482); a makefile there is not the project's."""
@@ -1152,6 +1179,16 @@ class CiEnvironmentTests(unittest.TestCase):
             with self.subTest(line=line):
                 self.assertEqual(bool(self._facts(f"run: {line}").of(Unknown)), unknown)
 
+    def test_an_unknown_program_says_which_command_and_variable(self) -> None:
+        for line, reason in (
+            ("$CABAL test", "its program is the variable $CABAL, which"),
+            ("${PREFIX}ruff check .", "its program is named by the variable ${PREFIX}, which"),
+        ):
+            with self.subTest(line=line):
+                [unknown] = self._facts(f"run: {line}").of(Unknown)
+                self.assertTrue(unknown.reason.startswith(reason), unknown.reason)
+                self.assertEqual(unknown.subject, f"the command {line!r}")
+
     def test_a_program_that_is_an_expression_not_evaluated_is_unknown(self) -> None:
         """`run: ${{ matrix.runs.test }}` with the matrix computed at run time runs what is not seen."""
         workflow = {
@@ -1167,6 +1204,12 @@ class CiEnvironmentTests(unittest.TestCase):
             facts = make_context(root).facts
         [unknown] = [unknown for unknown in facts.of(Unknown) if unknown.hides == "commands"]
         self.assertIn("${{ matrix.runs.test }}", unknown.reason)
+        # In a folder, given files: the files tell what it may check.
+        workflow["jobs"]["test"]["steps"] = [{"run": "./${{ matrix.runs.test }} a.py"}]
+        with temp_project({GITHUB_WORKFLOW: json.dumps(workflow)}) as root:
+            [unknown] = [unknown for unknown in make_context(root).facts.of(Unknown) if unknown.hides == "commands"]
+        self.assertEqual(unknown.subject, "the command './${{ matrix.runs.test }} a.py'")
+        self.assertEqual(unknown.languages, frozenset({"Python"}))
 
     def test_a_scripts_constant_assignment_is_resolved(self) -> None:
         """A value set once to plain text is substituted: `export PREFIX=""` then `${PREFIX}ruff` runs ruff (httpx)."""

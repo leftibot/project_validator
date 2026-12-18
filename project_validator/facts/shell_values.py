@@ -3,9 +3,12 @@
 A variable's value at a command is the union of every assignment reaching it along every path: all `if` branches and
 `case` arms, loop bodies run any number of times, function bodies where called; `exit` ends a path. It is known only
 when each reaching assignment is text, known variables, or the script's given environment (`Command.env`). Anything
-else (`$(…)`, `read`, `eval`, `source`, arrays) or more than `policy/limits.toml`'s `most_values` makes it None.
+else (`$(…)`, `read`, `eval`, `source`) or more than `policy/limits.toml`'s `most_values` makes it None.
 Example: after `if …; then RUNTIME="docker"; elif …; then RUNTIME="podman"; else exit 1; fi`, `$RUNTIME` is docker or
 podman.
+
+An array's elements (`X=(ctest -C Release)`, `X+=(-L unit)`) are its value as `X[@]` (`ARRAY`), the words
+`"${X[@]}"` stands for; its `$X` is not followed.
 """
 
 from __future__ import annotations
@@ -14,6 +17,7 @@ import re
 from collections.abc import Callable, Iterable, Iterator, Mapping
 from dataclasses import dataclass, field
 from itertools import product
+from typing import Literal
 
 from project_validator import policy_tables
 from project_validator.facts.shell import guard_of
@@ -47,6 +51,8 @@ MOST_VALUES: int = _LIMITS["most_values"]
 # function has its own.
 ARGUMENTS = "@"
 ARGUMENT_SEPARATOR = "\x1f"
+# The suffix of the name an array's elements are held under, as `${X[@]}` names them.
+ARRAY = "[@]"
 # Present (as None) where `eval`/`source` may have set any variable, so one not listed may be set too.
 OPENED = "\x1fopened"
 # Loop body passes before whatever still changes becomes unknown.
@@ -246,7 +252,11 @@ class _Analysis:
             _unknown(state, _ASSIGNING.findall(word.value))
         if not command.words:
             for assignment in command.assignments:
+                elements = self.elements(assignment, state, text)
                 state.variables[assignment.name] = self.assigned(assignment, state, text)
+                if elements is not False or assignment.name + ARRAY in state.variables:
+                    # A scalar assignment to an array sets its first element: what the rest are is not followed.
+                    state.variables[assignment.name + ARRAY] = None if elements is False else elements
             return state
         self.at[command.span] = self.joined([self.at.get(command.span), state.copy()]) or state.copy()
         return self.builtin(tuple(word.value for word in command.words), command, state, text)
@@ -256,7 +266,30 @@ class _Analysis:
             return frozenset({program})
         if assignment.elements is not None or not _plain(assignment.value, text):
             return None
-        return self.substituted(assignment.value.value.split("=", 1)[1], state)
+        value = self.substituted(assignment.value.value.partition("=")[2], state)
+        return self.appended(assignment, state, assignment.name, value, "")
+
+    def elements(self, assignment: Assignment, state: _State, text: str) -> Values | Literal[False]:
+        """An array assignment's elements joined by spaces (False for no array assignment), with those it appends to.
+        Not known where an element holds whitespace (`("my prog" -x)`): joined, it would read as two words."""
+        if assignment.elements is None:
+            return False
+        if not all(_plain(element, text) for element in assignment.elements):
+            return None
+        for element in assignment.elements:
+            if _spaced(self.substituted(element.value, state)):
+                return None
+        value = self.substituted(" ".join(element.value for element in assignment.elements), state)
+        return self.appended(assignment, state, assignment.name + ARRAY, value, " ")
+
+    def appended(self, assignment: Assignment, state: _State, name: str, value: Values, separator: str) -> Values:
+        """`value`, after what `name` held when the assignment appends (`X+=b`, `X+=(b)`)."""
+        if not assignment.value.value.partition("=")[0].endswith("+"):
+            return value
+        before = self.initial(state, name)
+        if before is None or value is None:
+            return None
+        return frozenset(f"{first}{separator}{second}" for first in before for second in value)
 
     def builtin(self, argv: tuple[str, ...], command: Simple, state: _State, text: str) -> _State | None:
         """A command's effect on variables: declarations set, readers make unknown, `eval`/`source` may set any,
@@ -433,6 +466,11 @@ def _empty(command: Simple | Compounded) -> bool:
     return isinstance(command, Simple) and not (command.words or command.assignments or command.redirections)
 
 
+def _spaced(values: Values) -> bool:
+    """Whether some value is not known or holds whitespace, which word splitting would split."""
+    return values is None or any(char.isspace() for item in values for char in item)
+
+
 def _plain(word: Word, text: str) -> bool:
     """Whether a word is only text and variables: no substitution, arithmetic, opaque text or single quote (where `$` is
     text)."""
@@ -462,6 +500,8 @@ def _looked_up(value: Word) -> str:
 def _unknown(state: _State, names: Iterable[str]) -> None:
     for name in names:
         state.variables[name] = None
+        if name + ARRAY in state.variables:
+            state.variables[name + ARRAY] = None
 
 
 def _words(command: Simple) -> Iterator[Word]:
@@ -559,6 +599,7 @@ def values_at(
 __all__ = [
     "ARGUMENTS",
     "ARGUMENT_SEPARATOR",
+    "ARRAY",
     "MOST_VALUES",
     "OPENED",
     "Values",
