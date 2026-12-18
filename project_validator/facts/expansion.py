@@ -504,8 +504,8 @@ _EXPRESSION_NAME = re.compile(r"\$\{\{[^{}]*\}\}")
 _SHELL_SET = frozenset({"0", "_", "BASH", "SHELL"})
 
 
-# Variables naming the CI checkout directory.
-_WORKSPACES = frozenset({"$GITHUB_WORKSPACE", "${GITHUB_WORKSPACE}", "$CI_PROJECT_DIR", "${CI_PROJECT_DIR}"})
+# The variables of the project's checkout.
+WORKSPACES = frozenset({"$GITHUB_WORKSPACE", "${GITHUB_WORKSPACE}", "$CI_PROJECT_DIR", "${CI_PROJECT_DIR}"})
 
 
 # A leading default expansion (`${BUILD_WORKSPACE:-.}/build`).
@@ -575,19 +575,22 @@ def _changed(
 ) -> str | None:
     """The directory after `argv` runs: `cd` (or `pushd`) changes it for the rest of the script.
 
-    A variable directory (`cd $BUILD_DIR`) is kept as written; it is usually the project's build tree. Absolute and
-    home paths are `OUTSIDE`, except in a container (`contained`), where they are the container's (`IN_CONTAINER`)."""
+    A variable directory (`cd $BUILD_DIR`) is kept as written; it is usually the project's build tree. Home paths are
+    `OUTSIDE`, and absolute ones are kept, outside the project too (a build tree the project configures there is its,
+    see `facts.tools`), except in a container (`contained`), where they are the container's (`IN_CONTAINER`)."""
     if argv[:1] not in (("cd",), ("pushd",)) or len(argv) != 2:
         return directory
-    target = argv[1].rstrip("/")
+    target = argv[1]
     if (defaulted := _DEFAULTED.match(target)) and unset(defaulted[1]):
-        target = (defaulted[2] + target[defaulted.end() :]).rstrip("/") or "."
-    if (contained or (directory or "").startswith(IN_CONTAINER)) and target.startswith("/"):
-        return f"{IN_CONTAINER}{posixpath.normpath(target)}"
-    if target in _WORKSPACES or target.split("/", 1)[0] in _WORKSPACES:
-        target = target.split("/", 1)[1] if "/" in target else "."
-        return posixpath.normpath(target)
-    if target.startswith(("$HOME", "${HOME}", "/", "~", "-")):
+        target = defaulted[2] + target[defaulted.end() :]
+    target = target.rstrip("/") or target[:1] or "."  # `cd /` is the root; `cd ""` stays
+    if target.startswith("/"):
+        # An empty folder starts with no `$(container)`, as None's default does not.
+        container = IN_CONTAINER if contained or (directory or "").startswith(IN_CONTAINER) else ""  # pragma: no mutate
+        return f"{container}{posixpath.normpath(target)}"
+    if target.partition("/")[0] in WORKSPACES:
+        return posixpath.normpath(target.partition("/")[2])
+    if target.startswith(("$HOME", "${HOME}", "~", "-")):
         return OUTSIDE
     if target.startswith("$"):
         return target

@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import functools
 import itertools
+import posixpath
 import re
 from collections.abc import Callable, Iterable, Iterator, Mapping
 from dataclasses import dataclass, replace
@@ -20,7 +21,15 @@ from project_validator import policy_tables
 from project_validator.components import component_cache, known
 from project_validator.core import Detail
 from project_validator.facts import NOTHING, Command, ConfigurationFile, Fact, Facts, Origin, Setting, Unknown, resolved
-from project_validator.facts.arguments import COMPILERS, given_options, has_option, option_values, program, starts_with
+from project_validator.facts.arguments import (
+    COMPILERS,
+    given_options,
+    has_option,
+    option_values,
+    positional,
+    program,
+    starts_with,
+)
 from project_validator.facts.exit_status import AFTER_MERGE, ON_LABEL
 from project_validator.facts.file_lists import Listed, listed, substituted
 from project_validator.facts.shell import ShellSyntaxError
@@ -709,14 +718,15 @@ def known_tools() -> tuple[Tool, ...]:
     return known(Tool)
 
 
-def _scope(command: Command) -> tuple[str, ...]:
-    """The directories a run covers: where it runs; the whole project for a variable directory; none outside it."""
+def _scope(command: Command, trees: Iterable[str] = ()) -> tuple[str, ...]:
+    """The directories a run covers: where it runs; the whole project for a variable directory or a build tree
+    outside it that the job configures from it (`trees`, upstream #770); none elsewhere outside it."""
     directory = command.directory or "."
-    if directory.startswith("$"):
+    if directory.startswith("$") or any(within(directory, tree) for tree in trees if tree.startswith("/")):
         return (".",)
     if directory.startswith(("/", "..")):
         return ()  # outside the project: it covers none of the project's code
-    return (str(PurePosixPath(directory.removeprefix("./") or ".")),)
+    return (str(PurePosixPath(directory)),)
 
 
 # A folder that is one variable or substitution (`$dir`, `$(dirname ${M})`), as a loop over folders gives.
@@ -954,16 +964,36 @@ def _builds(command: Command) -> bool:
 
 
 def _build_trees(command: Command) -> Iterator[str]:
-    """The build trees a configure command makes: `cmake -B build` (or `-Bbuild`), `meson setup build`."""
+    """The build trees a configure command makes: `cmake -B build` (or `-Bbuild`), `meson setup build`; outside the
+    project, where it runs (`cd /tmp/build && cmake "$GITHUB_WORKSPACE"`) or the absolute path it names."""
+    # At the checkout's root the tree is also a path the command names (see `_named_paths`).
+    directory = command.directory or "."  # pragma: no mutate
     argv = resolved(command)
+    for tree in _trees_named(argv):
+        yield posixpath.normpath(posixpath.join(directory, tree))
+    if directory.startswith("/") and program(argv) == "cmake" and _configures_the_checkout(argv):
+        yield directory
+
+
+def _trees_named(argv: tuple[str, ...]) -> Iterator[str]:
+    """The build trees a configure command names (see `_build_trees`)."""
     if program(argv) == "cmake":
-        for at, word in enumerate(argv):
-            if word == "-B" and at + 1 < len(argv):
-                yield argv[at + 1]
-            elif word.startswith("-B") and len(word) > 2:
-                yield word[2:]
-    elif program(argv) == "meson" and argv[1:2] == ("setup",) and len(argv) > 2 and not argv[2].startswith("-"):
-        yield argv[2]
+        yield from option_values(argv, "-B")
+    elif program(argv) == "meson" and argv[1:2] == ("setup",):
+        words, _options = positional(argv[1:], _MESON_SETUP_WITH_VALUE)
+        yield from words[:1]
+
+
+_MESON_SETUP_WITH_VALUE = frozenset(policy_tables.load("command_lines")["meson_setup_options_with_a_value"])
+
+
+def _configures_the_checkout(argv: tuple[str, ...]) -> bool:
+    """Whether a cmake command configures the project's checkout where it runs: its source is the checkout
+    (`cmake "$GITHUB_WORKSPACE"`, `-S "$GITHUB_WORKSPACE"`) and it names no other build tree."""
+    from project_validator.facts.expansion import WORKSPACES  # expansion imports this module's users
+
+    named = any(word.startswith("-B") for word in argv)
+    return not named and any(word.removesuffix("/") in WORKSPACES for word in argv[1:])
 
 
 def _named_paths(command: Command) -> Iterator[str]:
@@ -1415,7 +1445,7 @@ def _tool_run(tool: Tool, command: Command, run: Run, sources: _Sources, scoped:
         scope=()
         if sources.foreign(command, tool.languages)
         or (named.missed and not named.paths and not named.unread and not set(run.provides) <= _corpus_given())
-        else _scope(command),
+        else _scope(command, sources.written.get(command.job, ())),
         read=run.read,
         via=command.via,
         heuristic=run.heuristic or (command.directory is not None and command.directory.startswith("$")),

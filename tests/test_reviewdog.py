@@ -48,6 +48,8 @@ class ReviewdogTests(unittest.TestCase):
     def test_a_workdir_is_where_the_linter_runs(self) -> None:
         commands = _commands(_workflow("golangci-lint", workdir="backend"))
         self.assertEqual([command.argv[0] for command in commands], ["cd", "golangci-lint"])
+        # An absolute one is outside the checkout; the action runs in no container.
+        self.assertEqual(_commands(_workflow("golangci-lint", workdir="/srv/app"))[-1].directory, "/srv/app")
 
     def test_by_default_it_only_reports(self) -> None:
         self.assertTrue(all(command.advisory for command in _commands(_workflow("shellcheck"))))

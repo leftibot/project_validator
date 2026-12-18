@@ -22,6 +22,14 @@ programs_with_subcommands = [
 # (`jq . "$RUNNER_TEMP/base.json"`; upstream #759).
 outside_variables = ["RUNNER_TEMP", "RUNNER_TOOL_CACHE"]
 
+# `meson setup`'s options whose value may be the next word (`--buildtype release`): its build folder is the first
+# other word.
+meson_setup_options_with_a_value = [
+    "-D", "--backend", "--bindir", "--buildtype", "--cross-file", "--datadir", "--default-library", "--includedir",
+    "--libdir", "--libexecdir", "--localedir", "--localstatedir", "--mandir", "--native-file", "--optimization",
+    "--prefix", "--sbindir", "--sharedstatedir", "--sysconfdir", "--unity", "--warnlevel", "--wrap-mode",
+]
+
 # Words that start a command line, so an unread action given one as an input runs commands, and may hide what they
 # check even in a job that runs others (upstream #587; lerna's parallel-bash-commands `cmd1: npx nx format:check`).
 command_starts = [

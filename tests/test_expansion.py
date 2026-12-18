@@ -12,7 +12,6 @@ from project_validator.facts import ActionStep, Command, Facts, Origin, Unknown,
 from project_validator.facts.arguments import positional
 from project_validator.facts.conditions import ALWAYS
 from project_validator.facts.expansion import (
-    OUTSIDE,
     CommandExpander,
     expanded,
     known_actions,
@@ -149,6 +148,31 @@ class EngineTests(unittest.TestCase):
         self.assertIn((("pwd",), "."), commands)
         self.assertIn((("ls",), "web"), commands)
 
+    def test_where_each_cd_goes(self) -> None:
+        for script, where in (
+            ("pushd sub", "sub"),
+            ("cd $OUT/", "$OUT"),
+            ("cd sub && cd $OUT", "$OUT"),
+            ("cd /srv/x/", "/srv/x"),
+            ("cd $GITHUB_WORKSPACE", "."),
+            ("cd $GITHUB_WORKSPACE/web/ui", "web/ui"),
+            # A default is taken where the variable is not set.
+            ("cd ${D:-build/}", "build"),
+            ("cd ${D:-out/X}", "out/X"),
+            ("cd ${D:-/opt}", "/opt"),
+            ("cd ${D:-}", "."),
+            # The root is no folder of the project.
+            ("cd /", "/"),
+            ("cd //", "/"),
+            ("cd ${D:-/}", "/"),
+            ("D=x\ncd ${D:-build}", "${D:-build}"),
+            # Home, and the folder before, are outside the project.
+            *((f"cd {home}", "/") for home in ("$HOME/x", "${HOME}", "~", "-")),
+        ):
+            with self.subTest(script=script):
+                found = project_facts(github_job("ubuntu-latest", f"{script}\npwd")).of(Command)
+                self.assertEqual([command.directory for command in found if command.argv == ("pwd",)], [where])
+
     def test_a_directory_a_variable_names_is_unknown_not_elsewhere(self) -> None:
         files = {"CMakeLists.txt": "enable_testing()\n", **github_job("x", "cd $BUILD_DIR && ctest && make")}
         with temp_project(files) as root:
@@ -261,7 +285,8 @@ class ScriptValuesTests(unittest.TestCase):
 
     def test_a_script_runs_outside_a_container_unless_told_so(self) -> None:
         facts = script_facts("cd /opt/x && ctest", job="j", origin=Origin(path="ci.sh"))
-        self.assertEqual([command.directory for command in facts if isinstance(command, Command)], [OUTSIDE, OUTSIDE])
+        # An absolute folder is kept as written, outside the project (upstream #770).
+        self.assertEqual([command.directory for command in facts if isinstance(command, Command)], ["/opt/x", "/opt/x"])
 
 
 class MakeTests(unittest.TestCase):

@@ -271,6 +271,7 @@ class CommandLinesTableTests(unittest.TestCase):
                 "command_starts",
                 "filters",
                 "go_module_bounded",
+                "meson_setup_options_with_a_value",
                 "outside_variables",
                 "path_options",
                 "pathless_programs",
@@ -286,7 +287,9 @@ class CommandLinesTableTests(unittest.TestCase):
                 self.assertTrue(all(words and all(isinstance(word, str) for word in words) for words in table[name]))
         starts = table["command_starts"]
         self.assertTrue(starts and all(isinstance(start, str) and start.strip() == start for start in starts))
-        for entry in table["path_options"]:
+
+    def test_each_path_option_entry_names_a_program_and_its_options(self) -> None:
+        for entry in policy_tables.load("command_lines")["path_options"]:
             with self.subTest(program=entry["program"]):
                 self.assertEqual(sorted(entry), ["options", "program"])
                 self.assertTrue(all(option.startswith("-") for option in entry["options"]))
@@ -295,6 +298,7 @@ class CommandLinesTableTests(unittest.TestCase):
         """Programs with subcommands (upstream #759); variables of folders outside the checkout."""
         table = policy_tables.load("command_lines")
         self.assertTrue(all(name.isupper() and name.isidentifier() for name in table["outside_variables"]))
+        self.assertTrue(all(option.startswith("-") for option in table["meson_setup_options_with_a_value"]))
         programs = table["programs_with_subcommands"]
         self.assertEqual(programs, sorted({program.lower() for program in programs}))
 
