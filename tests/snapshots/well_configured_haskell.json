@@ -1030,7 +1030,6 @@
           {
             "answer": "yes",
             "checked_by": [
-              "check-jsonschema",
               "yamllint"
             ],
             "language": "YAML",
@@ -1118,7 +1117,7 @@
     },
     "data-wellformed": {
       "details": [],
-      "message": "JSON: 1 JSON file parses, and CI checks it with check-jsonschema; YAML: 5 YAML files parse, and CI checks them with check-jsonschema, yamllint",
+      "message": "JSON: 1 JSON file parses, and CI checks it with check-jsonschema; YAML: 5 YAML files parse, and CI checks them with yamllint",
       "status": "PASS"
     },
     "dependency-audit": {

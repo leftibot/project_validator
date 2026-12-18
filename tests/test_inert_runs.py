@@ -218,6 +218,8 @@ class PathsThatHoldNothingTests(unittest.TestCase):
             ("shellcheck /dev/null", "shellcheck", "/dev/null"),
             ("ruff format --check missing.py", "ruff format", "missing.py"),
             ("ruff check LICENSE.md", "ruff check", "LICENSE.md"),
+            # An option's value is judged when it has a suffix of the run's languages.
+            ("mypy --config-file gone.py", "mypy", "gone.py"),
         ):
             with self.subTest(line=line):
                 runs, inert = self._runs(line)
@@ -228,6 +230,15 @@ class PathsThatHoldNothingTests(unittest.TestCase):
 
     def test_a_path_that_holds_its_files_beside_one_that_doesnt_is_a_run(self) -> None:
         self.assertEqual(self._runs("ruff check src nothing/")[0], ("ruff check",))
+        self.assertEqual(self._runs('ruff check "$RUNNER_TEMP/a.py" src/')[0], ("ruff check",))
+        # In a loop's folder, no path is judged, but what a variable lists is read.
+        loop = 'for d in a b; do (cd "$d" && ruff check src {}); done'
+        self.assertEqual(self._runs(loop.format('"$RUNNER_TEMP/b.py"'))[0], ("ruff check",))
+        with temp_project({**PYTHON, **_workflow(loop.format("$FILES"))}) as root:
+            [run] = make_context(root).facts.of(ToolRun)
+        self.assertEqual(run.unread, "`$FILES`")
+        # An address is no path of the project.
+        self.assertEqual(self._runs("ruff check https://example.com/a.py")[0], ("ruff check",))
 
     def test_a_flag_before_the_path_does_not_hide_it(self) -> None:
         """Only valued options (inert_commands.toml) take the next word; after a flag it is a path (upstream #574)."""
@@ -416,7 +427,9 @@ class TestPathsNothingMakesTests(unittest.TestCase):
         files = {"scripts/run.sh": "echo hi\n", "test/a.bats": "@test 'x' { true; }\n"}
         self.assertIn("kcov", self._runs("kcov out/ scripts/run.sh", files=files))
         self.assertIn("kcov", self._runs("kcov out/ bats test", files=files))
-        self.assertIn(("kcov", f"{_MADE}: build/run_tests"), self._inert("kcov out/ build/run_tests", files=files))
+        for line in ("kcov out/ build/run_tests", "kcov out/ build/run_tests test"):
+            with self.subTest(line=line):
+                self.assertIn(("kcov", f"{_MADE}: build/run_tests"), self._inert(line, files=files))
 
     def test_the_finding_says_why(self) -> None:
         with temp_project({**PYTHON, **_workflow("pytest build/tests")}) as root:

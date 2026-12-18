@@ -159,9 +159,7 @@
         "units": [
           {
             "answer": "yes",
-            "checked_by": [
-              "check-jsonschema"
-            ],
+            "checked_by": [],
             "language": "YAML",
             "parsed": [
               ".github/dependabot.yml",
@@ -246,7 +244,7 @@
     },
     "data-wellformed": {
       "details": [],
-      "message": "Data: 4 YAML files parse, and CI checks them with check-jsonschema; File formats: CSV: 1 CSV file parses; PDF: 1 PDF file parses; PNG: 1 PNG file parses",
+      "message": "Data: 4 YAML files parse, and CI reads them with GitHub Actions, check-jsonschema; File formats: CSV: 1 CSV file parses; PDF: 1 PDF file parses; PNG: 1 PNG file parses",
       "status": "PASS"
     },
     "dependency-audit": {

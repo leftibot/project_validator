@@ -269,7 +269,9 @@ class CommandLinesTableTests(unittest.TestCase):
             sorted(table),
             [
                 "command_starts",
+                "filters",
                 "go_module_bounded",
+                "outside_variables",
                 "path_options",
                 "pathless_programs",
                 "program_lookups",
@@ -284,12 +286,27 @@ class CommandLinesTableTests(unittest.TestCase):
                 self.assertTrue(all(words and all(isinstance(word, str) for word in words) for words in table[name]))
         starts = table["command_starts"]
         self.assertTrue(starts and all(isinstance(start, str) and start.strip() == start for start in starts))
-        programs = table["programs_with_subcommands"]
-        self.assertEqual(programs, sorted({program.lower() for program in programs}))
         for entry in table["path_options"]:
             with self.subTest(program=entry["program"]):
                 self.assertEqual(sorted(entry), ["options", "program"])
                 self.assertTrue(all(option.startswith("-") for option in entry["options"]))
+
+    def test_program_lists_are_sorted_and_variables_are_names(self) -> None:
+        """Programs with subcommands (upstream #759); variables of folders outside the checkout."""
+        table = policy_tables.load("command_lines")
+        self.assertTrue(all(name.isupper() and name.isidentifier() for name in table["outside_variables"]))
+        programs = table["programs_with_subcommands"]
+        self.assertEqual(programs, sorted({program.lower() for program in programs}))
+
+    def test_each_filter_entry_counts_its_options_values(self) -> None:
+        """A filter program's options, each with how many words it takes (upstream #759)."""
+        for name, spec in policy_tables.load("command_lines")["filters"].items():
+            with self.subTest(program=name):
+                self.assertEqual(set(spec), {"values", "subcommands", "filter_files", "rest_not_paths"})
+                values = spec["values"]
+                self.assertTrue(all(option.startswith("-") and count in (1, 2) for option, count in values.items()))
+                self.assertLessEqual(set(spec["filter_files"]), set(values))
+                self.assertTrue(all(option.startswith("-") for option in spec["rest_not_paths"]))
 
 
 class InertCommandsTableTests(unittest.TestCase):

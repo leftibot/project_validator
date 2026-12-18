@@ -14,9 +14,13 @@ script_suffixes = [".lua"]
 # Programs whose first word is a subcommand, never a path (`deno fmt`, even beside a fmt/ folder). Paths start after
 # it (`ruff --config ruff.toml check`: after `check`).
 programs_with_subcommands = [
-    "bazel", "biome", "buf", "bun", "cargo", "deno", "dotnet", "dprint", "dune", "go", "golangci-lint", "gradle",
+    "@redocly/cli", "ajv-cli", "bazel", "biome", "buf", "bun", "cargo", "container-structure-test", "deno", "dotnet", "dprint", "dune", "frictionless", "go", "golangci-lint", "gradle",
     "hatch", "mix", "nox", "npm", "pdm", "pnpm", "poetry", "ruff", "swift", "uv", "yarn",
 ]
+
+# Variables of the runner's folders outside the checkout (GitHub Actions): a path in one is no path of the project
+# (`jq . "$RUNNER_TEMP/base.json"`; upstream #759).
+outside_variables = ["RUNNER_TEMP", "RUNNER_TOOL_CACHE"]
 
 # Words that start a command line, so an unread action given one as an input runs commands, and may hide what they
 # check even in a job that runs others (upstream #587; lerna's parallel-bash-commands `cmd1: npx nx format:check`).
@@ -62,3 +66,19 @@ options = ["-pl", "--projects"]
 # then `coverage report --fail-under=90`): the report reaches what the runs measured.
 [reports_measured]
 coverage = ["report", "xml", "html", "json", "lcov"]
+
+# Programs whose first word that is no option is a filter, never a path (`jq -r .version package.json`): paths follow
+# it (upstream #759). `values`: how many words each option takes; `subcommands`: a word before the filter (`yq e`);
+# `filter_files`: options naming the file that holds the filter, so every word is a path; `rest_not_paths`: options
+# after which no word is a path (jq's `--args`).
+[filters.jq]
+values = { "--arg" = 2, "--argjson" = 2, "--slurpfile" = 2, "--rawfile" = 2, "--indent" = 1, "-L" = 1, "-f" = 1, "--from-file" = 1 }
+subcommands = []
+filter_files = ["-f", "--from-file"]
+rest_not_paths = ["--args", "--jsonargs"]
+
+[filters.yq]
+values = { "-o" = 1, "--output-format" = 1, "-p" = 1, "--input-format" = 1, "-I" = 1, "--indent" = 1, "--front-matter" = 1, "--from-file" = 1 }
+subcommands = ["e", "eval", "ea", "eval-all"]
+filter_files = ["--from-file"]
+rest_not_paths = []

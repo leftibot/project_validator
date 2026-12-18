@@ -8,12 +8,13 @@ setting counts only when CI runs the tool that reads it.
 from __future__ import annotations
 
 import functools
+import itertools
 import re
 from collections.abc import Callable, Iterable, Iterator, Mapping
 from dataclasses import dataclass, replace
 from fnmatch import fnmatchcase
 from pathlib import PurePosixPath
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 from project_validator import policy_tables
 from project_validator.components import component_cache, known
@@ -183,7 +184,7 @@ class Tool:
 
     name: str
     languages: frozenset[str]
-    can: Mapping[str, Mapping[str, str]]
+    can: Mapping[str, Mapping[str, str]] = NOTHING
     claims: Claim
     reads: tuple[str, ...] = ()
     definitions: Mapping[str, Definition] = NOTHING
@@ -725,6 +726,8 @@ _LONE_VARIABLE = re.compile(r"\$(?:\w+|\{\w+\}|\([^()]*(?:\([^()]*\)[^()]*)*\))"
 _BOUNDED = tuple(tuple(found) for found in policy_tables.load("command_lines")["go_module_bounded"])
 # Programs whose first word is a subcommand, never a path (policy/command_lines.toml).
 _SUBCOMMANDS = frozenset(policy_tables.load("command_lines")["programs_with_subcommands"])
+_FILTERS: Mapping[str, Mapping[str, Any]] = policy_tables.load("command_lines")["filters"]
+_OUTSIDE = re.compile(rf"\$\{{?(?:{'|'.join(policy_tables.load('command_lines')['outside_variables'])})\b")
 _PATHLESS = frozenset(policy_tables.load("command_lines")["pathless_programs"])
 _SCRIPT_INTERPRETERS = frozenset(policy_tables.load("command_lines")["script_interpreters"])
 _SCRIPT_SUFFIXES = frozenset(policy_tables.load("command_lines")["script_suffixes"])
@@ -765,10 +768,10 @@ _VARIABLE = re.compile(r"\$[\w{(]|^`")
 def _first_word(argv: tuple[str, ...]) -> int:
     """Where words that may name paths start: after the program and its subcommand, if any (`ruff check`), or the
     script an interpreter runs (`texlua l3build.lua`)."""
-    if program(argv) in _SCRIPT_INTERPRETERS:
-        script = next((at for at in range(1, len(argv)) if not argv[at].startswith("-")), 0)
-        if script and PurePosixPath(argv[script]).suffix in _SCRIPT_SUFFIXES:
-            return script + 1
+    if program(argv) in _SCRIPT_INTERPRETERS and any(
+        PurePosixPath(word).suffix in _SCRIPT_SUFFIXES for word in argv[1:2]
+    ):
+        return 2
     if program(argv) not in _SUBCOMMANDS:
         return 1
     options = 1
@@ -813,6 +816,33 @@ def option_value(argv: tuple[str, ...], before: str) -> bool:
     return abbreviates and before.startswith("--") and any(found.startswith(before) for found in options)
 
 
+def _candidates(argv: tuple[str, ...]) -> Iterator[tuple[str, str]]:
+    """The words of `argv` that may name paths, each with the word before it (see `_given`, `_filtered`)."""
+    spec = _FILTERS.get(program(argv))
+    if spec is None:
+        return _given(argv, _first_word(argv))
+    # The word before a path after a filter is no option, whichever it is.
+    return (("", word) for word in _filtered(argv, spec))  # pragma: no mutate
+
+
+def _filtered(argv: tuple[str, ...], spec: Mapping[str, Any]) -> Iterator[str]:
+    """The words of a filter program's command that may name paths (policy/command_lines.toml's `filters`): those
+    after its filter, with no option nor an option's values (`--indent=2` holds its own)."""
+    subcommand = any(argv[1:2] == (name,) for name in spec["subcommands"])
+    words = iter(argv[2:] if subcommand else argv[1:])
+    filtered = any(word.partition("=")[0] in spec["filter_files"] for word in argv)
+    for word in words:
+        if word in spec["rest_not_paths"]:
+            return
+        if word.startswith("-"):
+            for _ in itertools.islice(words, spec["values"].get(word, 0)):
+                pass
+        elif filtered:
+            yield word
+        else:
+            filtered = True
+
+
 def _given(argv: tuple[str, ...], start: int) -> Iterator[tuple[str, str]]:
     """The words of `argv` from `start` that may name paths, each with the word before it.
 
@@ -825,6 +855,19 @@ def _given(argv: tuple[str, ...], start: int) -> Iterator[tuple[str, str]]:
             yield from (("", part) for part in (value if equals else word).split(",") if part)
         else:
             yield before, word
+
+
+def _judged_words(argv: tuple[str, ...], directory: str, listings: list[Listed]) -> Iterator[tuple[str, str, bool]]:
+    """The words of `argv` to judge as paths, each with the word before it and whether it is an option's value; what a
+    variable lists goes to `listings`. Where a path is from a variable folder (`cd "$dir"` in a loop) is not known:
+    none is judged there."""
+    unknown_folder = _LONE_VARIABLE.fullmatch(directory) is not None
+    for before, word in _candidates(argv):
+        valued = option_value(argv, before)
+        if _variable(word) and not _OUTSIDE.match(word):
+            listings.extend(_listing(valued, word, directory))
+        elif not unknown_folder:
+            yield before, word, valued
 
 
 def _listing(valued: bool, word: str, directory: str) -> tuple[Listed, ...]:
@@ -875,13 +918,9 @@ class _Tracked:
 
 
 @functools.cache
-def _test_run_paths() -> tuple[tuple[tuple[str, ...], int, int | None], ...]:
-    """Test runners whose positional arguments are paths: (program, how many it writes, how many it reads or None).
-
-    From policy/inert_commands.toml's `test_run_paths`.
-    """
-    table = policy_tables.load("inert_commands")["test_run_paths"]
-    return tuple((tuple(found["program"]), found.get("writes", 0), found.get("reads")) for found in table)
+def _test_run_paths() -> tuple[tuple[str, ...], ...]:
+    """Test runners whose positional arguments are paths (policy/inert_commands.toml's `test_run_paths`)."""
+    return tuple(tuple(found["program"]) for found in policy_tables.load("inert_commands")["test_run_paths"])
 
 
 def _launches(launcher: Command, command: Command) -> bool:
@@ -896,19 +935,16 @@ def _launches(launcher: Command, command: Command) -> bool:
 def _read_paths(argv: tuple[str, ...]) -> Iterator[str]:
     """The positional arguments before `--` that a test runner reads as paths (see `_test_run_paths`)."""
     words = argv[: argv.index("--")] if "--" in argv else argv
-    runner = next((found for found in _test_run_paths() if starts_with(words, found[0])), None)
-    if runner is None:
-        return
-    _, writes, reads = runner
-    at = 0
-    for before, word in _given(words, _first_word(words)):
-        if word.startswith("-") or option_value(words, before):
-            continue
-        if reads is not None and at >= writes + reads:
-            return
-        if at >= writes:
-            yield word
-        at += 1
+    if any(starts_with(words, runner) for runner in _test_run_paths()):
+        yield from path_words(words)
+
+
+def path_words(argv: tuple[str, ...]) -> tuple[str, ...]:
+    """The words of a command that may name what it reads: after its program, subcommand or filter, no option nor an
+    option's value (see `_given`)."""
+    return tuple(
+        word for before, word in _candidates(argv) if not word.startswith("-") and not option_value(argv, before)
+    )
 
 
 def _builds(command: Command) -> bool:
@@ -1004,25 +1040,21 @@ class _Sources:
         """The project paths of `languages` a command names: folders, files, globs and listings (upstream #333).
 
         No paths (all of its scope) when it names `.` or a build file of another language (sblint's `shop.asd`).
-        `unread` when a path is a variable or a listing is not followed. Paths holding none of the languages' files
-        are `missed`; paths from a variable folder are not judged.
+        `unread` when a path is a variable or a listing is not followed. Paths holding none of the languages' files,
+        or outside the checkout, are `missed`; paths from a variable folder are not judged.
         """
         directory = command.directory or "."
-        found: list[str] = []
-        missed: list[str] = []
+        found, missed = list[str](), list[str]()
         if program(argv := resolved(command)) in _PATHLESS:
             return Listed()
-        start = _first_word(argv)
         listings = [] if command.fed is None else [listed(command.fed, directory) if command.fed else _UNFED]
-        for before, word in _given(argv, start):
-            valued = option_value(argv, before)
-            if _variable(word):
-                listings.extend(_listing(valued, word, directory))
+        for before, word, valued in _judged_words(argv, directory, listings):
+            if _OUTSIDE.match(word):  # outside the checkout: none of the project's files, where known (`_missing`)
+                missed.extend([word] if self._recorded(languages) else [])
                 continue
-            if _LONE_VARIABLE.fullmatch(directory):
-                continue  # where a path is from a variable folder (`cd "$dir"` in a loop) is not known
-            # Go's `./...` is a folder and everything below it.
-            path = _joined(directory, word.removesuffix("/...").rstrip("/") or ".")
+            # Go's `./...`: a folder and below; Bazel's `//...`: the whole workspace.
+            base = word.removesuffix("/...")
+            path = _joined(directory, "." if set(base) <= {"/"} else base)
             if path in self.builds and self.of_path.get(path) not in languages:
                 return Listed()
             if self._holds(path, languages):
@@ -1051,6 +1083,10 @@ class _Sources:
             return self.of_path.get(path) in languages
         return path in self.directories or bool(_GLOB.search(path) and self.matches(path))
 
+    def _recorded(self, languages: frozenset[str]) -> bool:
+        """Whether files of any of `languages` are recorded, so that a path holding none of them is known."""
+        return not languages.isdisjoint(self.languages.values())
+
     def _missing(self, valued: bool, word: str, path: str, languages: frozenset[str]) -> bool:
         """Whether a word is a path holding none of `languages`' files: a file of the repository, a word spelled as a
         path (`nothing/`, `/dev/null`) or with a project source suffix, or a path in one of the project's folders.
@@ -1058,7 +1094,7 @@ class _Sources:
         Options and option values are skipped unless they have one of the languages' suffixes (`--check missing.py`).
         A bare word (`app`) may be a module or target, so it is not counted.
         """
-        if languages.isdisjoint(self.languages.values()):
+        if not self._recorded(languages):
             return False  # none of their source files is recorded (a docs site's Markdown), so nothing is known
         suffix = PurePosixPath(word).suffix
         ours = bool(suffix) and self.languages.get(suffix) in languages

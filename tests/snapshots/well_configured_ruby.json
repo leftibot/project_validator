@@ -1191,9 +1191,7 @@
         "units": [
           {
             "answer": "yes",
-            "checked_by": [
-              "check-jsonschema"
-            ],
+            "checked_by": [],
             "language": "YAML",
             "parsed": [
               ".github/dependabot.yml",
@@ -1283,7 +1281,7 @@
     },
     "data-wellformed": {
       "details": [],
-      "message": "8 YAML files parse, and CI checks them with check-jsonschema",
+      "message": "8 YAML files parse, and CI reads them with GitHub Actions, RuboCop, check-jsonschema, mutant",
       "status": "PASS"
     },
     "dependency-audit": {

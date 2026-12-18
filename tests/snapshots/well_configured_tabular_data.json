@@ -218,7 +218,7 @@
           {
             "answer": "yes",
             "checked_by": [
-              "check-jsonschema"
+              "frictionless"
             ],
             "language": "JSON",
             "parsed": [
@@ -238,9 +238,7 @@
         "units": [
           {
             "answer": "yes",
-            "checked_by": [
-              "check-jsonschema"
-            ],
+            "checked_by": [],
             "language": "YAML",
             "parsed": [
               ".github/dependabot.yml",
@@ -325,7 +323,7 @@
     },
     "data-wellformed": {
       "details": [],
-      "message": "Data: JSON: 1 JSON file parses, and CI checks it with check-jsonschema; YAML: 4 YAML files parse, and CI checks them with check-jsonschema; File formats: 1 CSV file parses",
+      "message": "Data: JSON: 1 JSON file parses, and CI checks it with frictionless; YAML: 4 YAML files parse, and CI reads them with GitHub Actions, check-jsonschema; File formats: 1 CSV file parses",
       "status": "PASS"
     },
     "dependency-audit": {

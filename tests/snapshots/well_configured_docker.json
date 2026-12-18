@@ -421,9 +421,7 @@
         "units": [
           {
             "answer": "yes",
-            "checked_by": [
-              "check-jsonschema"
-            ],
+            "checked_by": [],
             "language": "YAML",
             "parsed": [
               ".github/dependabot.yml",
@@ -510,7 +508,7 @@
     },
     "data-wellformed": {
       "details": [],
-      "message": "Data: 6 YAML files parse, and CI checks them with check-jsonschema; Docker: 1 Dockerfile file parses, and CI checks it with hadolint",
+      "message": "Data: 6 YAML files parse, and CI reads them with GitHub Actions, check-jsonschema, container-structure-test, hadolint; Docker: 1 Dockerfile file parses, and CI checks it with hadolint",
       "status": "PASS"
     },
     "dependency-audit": {

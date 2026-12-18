@@ -309,9 +309,7 @@
         "units": [
           {
             "answer": "yes",
-            "checked_by": [
-              "check-jsonschema"
-            ],
+            "checked_by": [],
             "language": "YAML",
             "parsed": [
               ".github/dependabot.yml",
@@ -396,7 +394,7 @@
     },
     "data-wellformed": {
       "details": [],
-      "message": "Data: TOML: 1 TOML file parses, and CI reads it with ruff; YAML: 4 YAML files parse, and CI checks them with check-jsonschema; Jupyter: 1 Jupyter file parses",
+      "message": "Data: TOML: 1 TOML file parses, and CI reads it with ruff; YAML: 4 YAML files parse, and CI reads them with GitHub Actions, check-jsonschema; Jupyter: 1 Jupyter file parses",
       "status": "PASS"
     },
     "dependency-audit": {

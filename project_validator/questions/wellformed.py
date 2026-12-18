@@ -3,7 +3,7 @@ suite's data and files too large to read are reported apart."""
 
 from __future__ import annotations
 
-from collections.abc import Collection, Iterable, Iterator, Mapping
+from collections.abc import Callable, Collection, Iterable, Iterator, Mapping
 from dataclasses import dataclass, replace
 from pathlib import PurePosixPath
 
@@ -21,9 +21,20 @@ from project_validator.facts import (
     Unknown,
     resolved,
 )
-from project_validator.facts.arguments import program
+from project_validator.facts.analysis import ANALYSIS
+from project_validator.facts.arguments import option_values, program
 from project_validator.facts.structure import Unit
-from project_validator.facts.tools import InertRun, Tool, ToolRun, known_tools, owner, tool_runs
+from project_validator.facts.tools import (
+    Claim,
+    InertRun,
+    Run,
+    Tool,
+    ToolRun,
+    known_tools,
+    owner,
+    path_words,
+    tool_runs,
+)
 from project_validator.facts.wellformed import DataFile
 from project_validator.questions import (
     FORMATS,
@@ -103,14 +114,35 @@ def _problems(files: Iterable[DataFile]) -> tuple[str, ...]:
 
 # Programs and pre-commit hook ids that parse each format, and those that do with a given word (`prettier --check`).
 _PARSERS = {
-    "JSON": ("check-json", "pretty-format-json", "jsonlint", "check-jsonschema", "jq"),
-    "YAML": ("check-yaml", "yamllint", "check-jsonschema", "yq"),
+    "JSON": (
+        "check-json",
+        "pretty-format-json",
+        "jsonlint",
+        "check-jsonschema",
+        "jq",
+        "ajv-cli",
+        "frictionless",
+        "@redocly/cli",
+    ),
+    "YAML": (
+        "check-yaml",
+        "yamllint",
+        "check-jsonschema",
+        "yq",
+        "ansible-lint",
+        "@redocly/cli",
+        "container-structure-test",
+    ),
     "TOML": ("check-toml", "taplo", "tombi"),
     "XML": ("check-xml", "xmllint"),
     "Dockerfile": ("hadolint",),
 }
+# Parsers that read their standard input when given no file (`curl … | jq .`).
+_READ_INPUT = frozenset({"jq", "jsonlint", "yq"})
 _WITH_WORD = {"prettier": ("--check", "-c", "--list-different"), "biome": ("check", "ci", "format", "lint")}
 _PRETTIER_FORMATS = frozenset({"JSON", "YAML"})
+# Formats a formatter parses with a plugin it is given (`prettier --plugin=@prettier/plugin-xml`).
+_PLUGINS = {"@prettier/plugin-xml": "XML"}
 
 
 def _checking_formatter(command: Command) -> str:
@@ -120,19 +152,62 @@ def _checking_formatter(command: Command) -> str:
     return name if checks else ""
 
 
+def _formatted(command: Command) -> frozenset[str]:
+    """The formats a checking formatter `command` parses: JSON and YAML, and those of the plugins it is given."""
+    given = option_values(resolved(command), "--plugin")
+    return _PRETTIER_FORMATS | {_PLUGINS[found] for found in given if found in _PLUGINS}
+
+
 def _formatters() -> tuple[Tool, ...]:
     """The formatters that parse data files (`_WITH_WORD`), as tools of the formats they parse."""
-    return tuple(replace(tool, languages=_PRETTIER_FORMATS) for tool in known_tools() if tool.name in _WITH_WORD)
+    languages = _PRETTIER_FORMATS | frozenset(_PLUGINS.values())
+    return tuple(replace(tool, languages=languages) for tool in known_tools() if tool.name in _WITH_WORD)
+
+
+# A parser's run checks the files it is given, as an analyzer's does.
+_PARSES = Run(provides={ANALYSIS: frozenset({"parses"})})
+# Given no file, it parses its standard input (`curl … | jq .`): no file of the project.
+_READS_INPUT = replace(_PARSES, inert="it is given no file: it reads its standard input")
+
+
+def _parsing(name: str) -> Claim:
+    def claims(command: Command, _facts: Facts) -> Run | None:
+        argv = resolved(command)
+        if program(argv) != name:
+            return None
+        return _READS_INPUT if name in _READ_INPUT and not path_words(argv) else _PARSES
+
+    return claims
+
+
+def _parsers() -> tuple[Tool, ...]:
+    """The programs and hooks that parse data files (`_PARSERS`), as tools of the formats they parse."""
+    formats: dict[str, set[str]] = {}
+    for format_, names in _PARSERS.items():
+        for name in names:
+            formats.setdefault(name, set()).add(format_)
+    return tuple(Tool(name=name, languages=frozenset(found), claims=_parsing(name)) for name, found in formats.items())
+
+
+def _by_origin(runs: Iterable[ToolRun | InertRun | Unknown]) -> Mapping[Origin, tuple[ToolRun | Unknown, ...]]:
+    """The runs that reach some file, by the command they are."""
+    found: dict[Origin, list[ToolRun | Unknown]] = {}
+    for run in runs:
+        if not isinstance(run, InertRun):
+            found.setdefault(run.origin, []).append(run)
+    return {origin: tuple(runs) for origin, runs in found.items()}
 
 
 def _formatter_runs(facts: Facts) -> Mapping[Origin, tuple[ToolRun | Unknown, ...]]:
     """What each command that runs a formatter is as a run on data files: which of them it reaches is its settings'
     and arguments' to say, as for code (upstream #749). A run that reaches none is left out."""
-    found: dict[Origin, list[ToolRun | Unknown]] = {}
-    for run in tool_runs(facts, _formatters()):
-        if not isinstance(run, InertRun):
-            found.setdefault(run.origin, []).append(run)
-    return {origin: tuple(runs) for origin, runs in found.items()}
+    return _by_origin(tool_runs(facts, _formatters()))
+
+
+def _parser_runs(facts: Facts) -> Mapping[Origin, tuple[ToolRun | Unknown, ...]]:
+    """What each command that runs a parser is as a run on data files: the files its arguments name, or a hook's
+    `files:` selects (upstream #759). A run that reaches none is left out."""
+    return _by_origin(tool_runs(facts, _parsers()))
 
 
 type _Runs = Mapping[str, list[ToolRun | Unknown]]
@@ -142,27 +217,34 @@ def checked_by(
     format_: str, paths: Collection[str], unit: str | None, facts: Facts
 ) -> tuple[dict[str, set[str]], tuple[str, ...]]:
     """The programs or hooks CI runs that parse `format_` files, each with those of `paths` (files of `unit`; None:
-    of the project) it checks, and why what a formatter reaches is not known. A parser checks them all, a formatter
-    those its runs reach."""
+    of the project) its runs reach, and why what one reaches is not known."""
     names = set(_PARSERS.get(format_, ()))
     found: dict[str, set[str]] = {}
     runs: dict[str, list[ToolRun | Unknown]] = {}
     for command in facts.of(Command):
         name = program(resolved(command))
         if name in names and not command.advisory:
-            found[name] = set(paths)
-        elif format_ in _PRETTIER_FORMATS and _checking_formatter(command):
-            covering = tuple(_covering(command, unit, facts))
-            runs.setdefault(name, []).extend(covering)
-            found[name] = found.get(name, set()) | _reached(covering, paths)
+            made = _parser_runs
+        elif _checking_formatter(command) and format_ in _formatted(command):
+            made = _formatter_runs
+        else:
+            continue
+        covering = tuple(_covering(command, unit, facts, made))
+        runs.setdefault(name, []).extend(covering)
+        found[name] = found.get(name, set()) | _reached(covering, paths)
     return found, _unknown(runs, set(paths).difference(*found.values()), facts)
 
 
-def _covering(command: Command, unit: str | None, facts: Facts) -> Iterator[ToolRun | Unknown]:
-    """What `command` is as a formatter's run on data files, where it counts for `unit` (None: anywhere): as for
-    code, a run counts for the units it covers."""
+def _covering(
+    command: Command,
+    unit: str | None,
+    facts: Facts,
+    made: Callable[[Facts], Mapping[Origin, tuple[ToolRun | Unknown, ...]]],
+) -> Iterator[ToolRun | Unknown]:
+    """What `command` is as a run on data files (of those `made` gives), where it counts for `unit` (None: anywhere):
+    as for code, a run counts for the units it covers."""
     units = [found.directory for found in facts.of(Unit)]
-    for run in facts.once(_formatter_runs).get(command.origin, ()):
+    for run in facts.once(made).get(command.origin, ()):
         if unit is None or isinstance(run, Unknown) or run.covers(unit, units):
             yield run
 

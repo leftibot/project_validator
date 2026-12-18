@@ -360,9 +360,7 @@
         "units": [
           {
             "answer": "yes",
-            "checked_by": [
-              "xmllint"
-            ],
+            "checked_by": [],
             "language": "XML",
             "parsed": [
               "data/catalog.xml",
@@ -420,9 +418,7 @@
         "units": [
           {
             "answer": "yes",
-            "checked_by": [
-              "check-jsonschema"
-            ],
+            "checked_by": [],
             "language": "YAML",
             "parsed": [
               ".github/dependabot.yml",
@@ -507,7 +503,7 @@
     },
     "data-wellformed": {
       "details": [],
-      "message": "XML: 4 XML files parse, and CI checks them with xmllint; YAML: 4 YAML files parse, and CI checks them with check-jsonschema",
+      "message": "XML: 4 XML files parse, and CI reads them with prettier, xmllint; YAML: 4 YAML files parse, and CI reads them with GitHub Actions, check-jsonschema",
       "status": "PASS"
     },
     "dependency-audit": {

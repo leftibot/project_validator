@@ -498,9 +498,7 @@
         "units": [
           {
             "answer": "yes",
-            "checked_by": [
-              "check-jsonschema"
-            ],
+            "checked_by": [],
             "language": "JSON",
             "parsed": [
               "data/catalog.json",
@@ -601,7 +599,6 @@
           {
             "answer": "yes",
             "checked_by": [
-              "check-jsonschema",
               "yamllint"
             ],
             "language": "YAML",
@@ -689,7 +686,7 @@
     },
     "data-wellformed": {
       "details": [],
-      "message": "JSON: 4 JSON files parse, and CI checks them with check-jsonschema; TOML: 1 TOML file parses, and CI checks it with taplo; XML: 3 XML files parse, and CI checks them with xmllint; YAML: 5 YAML files parse, and CI checks them with check-jsonschema, yamllint",
+      "message": "JSON: 4 JSON files parse, and CI reads them with ajv-cli, prettier; TOML: 1 TOML file parses, and CI checks it with taplo; XML: 3 XML files parse, and CI checks them with xmllint; YAML: 5 YAML files parse, and CI checks them with yamllint",
       "status": "PASS"
     },
     "dependency-audit": {

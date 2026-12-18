@@ -137,7 +137,13 @@ Bars that are not flags:
   Renovate `minimumReleaseAge`; any length). PASS: everything covered, with a cooldown.
 - **`data-wellformed`:** a file that doesn't parse, or that nothing in CI parses: FAIL. CI parsing all: PASS. A
   formatter's run (`prettier --check`, `biome check`) parses the files it reaches, by its settings and arguments,
-  as for code; where what it reaches is not known, the files nothing else parses are UNKNOWN (#749).
+  as for code; where what it reaches is not known, the files nothing else parses are UNKNOWN (#749). A parser's
+  run (`yamllint`, `jq`, `check-jsonschema`, the `check-json` hook) parses the files it names or its hook selects;
+  one naming only files outside the checkout (`$RUNNER_TEMP`) parses none, as does `jq`, `jsonlint` or `yq` given no
+  file: it reads its standard input. A filter, an option's values (`jq --arg n v`) and a filter file (`jq -f`) are no
+  files (`policy/command_lines.toml`). Validators of data (`ajv`, `frictionless`,
+  `ansible-lint`, Redocly) parse what they are given, prettier parses XML with its XML plugin, and build tools read
+  their build files (`pubspec.yaml`, `buf.yaml`, `Chart.yaml`, `packages.lock.json`) (#759).
 - **`schema-validation`:** any file with a published schema not validated in CI: FAIL.
 
 ## 3. Product, auxiliary, test data

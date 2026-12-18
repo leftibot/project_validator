@@ -410,6 +410,111 @@ class FormatterReachTests(unittest.TestCase):
         self.assertNotIn(gate, _json({**_DATA, "lib/bad.json": "{"}, "prettier etc --check").details)
 
 
+class ParserReachTests(unittest.TestCase):
+    """A parser's run checks the data files it names, as a formatter's does (upstream #759)."""
+
+    @staticmethod
+    def one(parser: str) -> str:
+        return f"1 JSON file parses today, but nothing in CI checks it (1 more is read by {parser})"
+
+    def test_a_parser_checks_the_files_its_command_names(self) -> None:
+        for step in (
+            "jsonlint lib/data.json",
+            "check-jsonschema --schemafile s.json lib/data.json",
+            "jq . lib/data.json",
+        ):
+            with self.subTest(step=step):
+                result = _json(_DATA, step)
+                self.assertEqual((result.status, result.message), (Status.FAIL, self.one(step.split()[0])))
+                self.assertEqual(result.details[0], "etc/config.json")
+        both = "2 JSON files parse, and CI checks them with "
+        self.assertEqual(_json(_DATA, "jsonlint lib/data.json etc/config.json").message, f"{both}jsonlint")
+        self.assertEqual(_json(_DATA, "jq -r .version lib/data.json etc/config.json").message, f"{both}jq")
+        # Options come before jq's filter (`.` is no path), and with none it is given no file.
+        self.assertEqual(_json(_DATA, "jq -e . lib/data.json").message, self.one("jq"))
+        # Given no file, a parser reads its standard input.
+        stdin = ("jq -r", "jq .", "curl -s https://x.test/a.json | jq .version", "jsonlint", "jq --arg n v .", "yq .a")
+        for step in stdin:
+            with self.subTest(step=step):
+                self.assertEqual(_json(_DATA, step).message, _NOTHING)
+        # A subcommand program's options before its subcommand, with their values.
+        for step in ("frictionless --opt=x validate lib/data.json", "frictionless --opt x validate lib/data.json"):
+            with self.subTest(step=step):
+                self.assertEqual(_json(_DATA, step).message, self.one("frictionless"))
+
+    def test_a_parser_hook_checks_the_files_it_selects(self) -> None:
+        hook = (
+            "repos:\n  - repo: https://github.com/pre-commit/pre-commit-hooks\n    rev: v4.6.0\n    hooks:\n"
+            "      - id: check-json\n        files: ^lib/\n"
+        )
+        result = _json({**_DATA, ".pre-commit-config.yaml": hook}, "pre-commit run --all-files")
+        self.assertEqual((result.status, result.message), (Status.FAIL, self.one("check-json")))
+
+    def test_a_parser_run_on_a_file_outside_the_checkout_checks_none(self) -> None:
+        for path in ('"$RUNNER_TEMP/base.json"', "/opt/base.json", "../base.json"):
+            with self.subTest(path=path):
+                result = _json(_DATA, f"jq -r .properties.version.const {path}")
+                self.assertEqual((result.status, result.message), (Status.FAIL, _NOTHING))
+
+    def test_what_a_parser_names_is_unknown_where_it_cannot_be_read(self) -> None:
+        result = _json(_DATA, "jsonlint $FILES")
+        self.assertEqual(result.status, Status.ERROR)
+        self.assertEqual(result.details[0], "not read: what jsonlint reaches: its files are `$FILES`")
+
+
+class OtherParserTests(unittest.TestCase):
+    """Linters and validators of data parse the files they are given, and build tools read their build files
+    (upstream #759)."""
+
+    def test_validators_parse_the_files_they_name(self) -> None:
+        cases = {
+            "JSON": (
+                'npx --yes ajv-cli test -s lib/data.json -d "etc/*.json" --valid',
+                "pipx run frictionless validate lib/data.json etc/config.json",
+            ),
+            "YAML": (
+                "pipx run ansible-lint --profile production",
+                "npx --yes @redocly/cli lint lib/data.yaml etc/config.yaml",
+            ),
+        }
+        for format_, steps in cases.items():
+            files = {f"lib/data.{format_.lower()}": "{}", f"etc/config.{format_.lower()}": "{}"}
+            for step in steps:
+                with self.subTest(step=step):
+                    self.assertEqual(_json(files, step, format_=format_).status, Status.PASS)
+
+    def test_a_structure_test_parses_its_configuration(self) -> None:
+        files = {"structure-tests.yaml": "a: 1\n"}
+        step = "container-structure-test test --image shop:ci --config structure-tests.yaml"
+        self.assertEqual(_json(files, step, format_="YAML").status, Status.PASS)
+
+    def test_build_tools_read_their_build_files(self) -> None:
+        cases = {
+            "pubspec.yaml": "dart pub get",
+            "analysis_options.yaml": "dart analyze",
+            "buf.yaml": "buf lint",
+            "charts/a/Chart.yaml": "helm lint charts/a",
+            "charts/a/values.yaml": "helm lint charts/a",
+            "src/App/packages.lock.json": "dotnet restore --locked-mode",
+        }
+        for path, step in cases.items():
+            with self.subTest(path=path):
+                format_ = "JSON" if path.endswith(".json") else "YAML"
+                result = _json({path: "{}"}, step, format_=format_)
+                # The workflow is YAML that GitHub Actions reads.
+                self.assertEqual(result.status, Status.PASS)
+                self.assertTrue(result.message.endswith(f" {step.split()[0]}"), result.message)
+
+    def test_prettier_with_the_xml_plugin_parses_xml(self) -> None:
+        files = {"xslt/total.xsl": "<a/>", "data/b.xml": "<b/>"}
+        for plugin in ("--plugin=@prettier/plugin-xml", "--plugin @prettier/plugin-xml"):
+            step = f"npx --yes prettier {plugin} --check xslt data"
+            with self.subTest(step=step):
+                message = _json(files, step, format_="XML").message
+                self.assertEqual(message, "2 XML files parse, and CI checks them with prettier")
+        self.assertEqual(_json(files, "npx --yes prettier --check xslt data", format_="XML").status, Status.FAIL)
+
+
 class FormatterUnknownTests(unittest.TestCase):
     """Where what a formatter's run reaches is not known, whether CI checks the files it may reach is unknown."""
 

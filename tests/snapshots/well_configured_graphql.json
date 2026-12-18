@@ -305,7 +305,6 @@
           {
             "answer": "yes",
             "checked_by": [
-              "check-jsonschema",
               "prettier"
             ],
             "language": "YAML",
@@ -393,7 +392,7 @@
     },
     "data-wellformed": {
       "details": [],
-      "message": "5 YAML files parse, and CI checks them with check-jsonschema, prettier",
+      "message": "5 YAML files parse, and CI checks them with prettier",
       "status": "PASS"
     },
     "dependency-audit": {
