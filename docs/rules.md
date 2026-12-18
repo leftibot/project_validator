@@ -130,6 +130,8 @@ Bars that are not flags:
   (Go) counts as branch. None: FAIL. MC/DC or path coverage enforced by its own threshold (gcovr
   `--fail-under-condition` with `-fcondition-coverage`, dotnet-tarp `--tarp-fail-under-mcdc`) earns extra credit
   (`finer_coverage` in `policy/score.toml`); measured only, a note (#511).
+  A report's threshold (`coverage report --fail-under`) gates what the runs before it in its job measured: a
+  run's `--source` replaces the settings' `source`, and the report's own `--include` keeps to its paths (#763).
 - **`dependency-updates`:** FAIL: no updater, switched off (`open-pull-requests-limit: 0`, `"enabled": false`, an
   ignore matching all), or something that can be updated isn't (name it). WARN: no cooldown (Dependabot `cooldown`,
   Renovate `minimumReleaseAge`; any length). PASS: everything covered, with a cooldown.

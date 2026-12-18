@@ -171,6 +171,7 @@ COVERAGE_FILES_SCOPE = Scoping(
     excludes=("run.omit",),
     how=ANCHORED,
     options=("--omit",),
+    include_options=("--include",),
 )
 
 # pytest reads its options from the first of these files with a pytest section.

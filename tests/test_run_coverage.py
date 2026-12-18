@@ -638,6 +638,17 @@ class ExcludeTests(unittest.TestCase):
         line = "pytest --cov=plugins --cov-branch --cov-fail-under=90"
         self.assertAlmostEqual(_run(line, files=files, check=coverage).share, 10 / 60)
 
+    def test_a_report_gates_what_the_runs_before_it_measured(self) -> None:
+        """Upstream #763: `--source` replaces the settings' `source`, and the report holds only what was measured."""
+        files = {**PYTHON, ".coveragerc": "[run]\nbranch = true\nsource = app\n"}
+        line = "coverage run --source=plugins -m pytest && coverage report --fail-under=90"
+        self.assertAlmostEqual(_run(line, files=files, check=coverage).share, 10 / 60)
+        # With no run before it, a report gates what its settings name.
+        self.assertAlmostEqual(_run("coverage report --fail-under=90", files=files, check=coverage).share, 0.5)
+        # The report's own `--include` keeps to its paths.
+        line = "coverage run --source=app,plugins -m pytest && coverage report --include=app/* --fail-under=90"
+        self.assertAlmostEqual(_run(line, files=files, check=coverage).share, 0.5)
+
     def test_a_coverage_source_names_a_package_by_its_dots(self) -> None:
         files = {**PYTHON, "app/core/model.py": LINES * 30, ".coveragerc": "[run]\nbranch = true\nsource = app.core\n"}
         result = _run("coverage run -m pytest && coverage report --fail-under=90", files=files, check=coverage)

@@ -1277,13 +1277,16 @@ def tool_runs(facts: Facts, tools: Iterable[Tool]) -> Iterator[ToolRun | InertRu
 def _measured_by(
     found: ToolRun | InertRun | Unknown, command: Command, measured: dict[tuple[str, str], list[ToolRun]]
 ) -> ToolRun | InertRun | Unknown:
-    """A report of what earlier runs of the tool in the job measured (`coverage report`) reaches what they did."""
+    """A report of what earlier runs of the tool in the job measured (`coverage report`) reaches what they did, also
+    where the settings name other paths: a run's options replace them (upstream #763). Its own options keep to their
+    paths (`--include`)."""
     if not isinstance(found, ToolRun):
         return found
     argv = resolved(command)
     runs = measured.setdefault((command.job, found.tool), [])
-    if argv[1:2] and argv[1] in _REPORTS_MEASURED.get(program(argv), ()):
-        if runs and not found.included and all(run.included for run in runs):
+    # `argv[1:3]` is empty exactly when `argv[1:2]` is.
+    if argv[1:2] and argv[1] in _REPORTS_MEASURED.get(program(argv), ()):  # pragma: no mutate
+        if runs and all(run.included for run in runs) and not _excluded_by_options(found.tool, command).included:
             return replace(found, included=tuple(dict.fromkeys(item for run in runs for item in run.included)))
         return found
     runs.append(found)
