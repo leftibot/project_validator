@@ -3,7 +3,7 @@ from __future__ import annotations
 import unittest
 
 from project_validator.checks.ci_present import ADD_CI, ci_present
-from project_validator.core import Result, Status
+from project_validator.core import Options, Result, Status
 from tests.support import (
     BARE_PROJECT,
     CI_FILES,
@@ -91,6 +91,18 @@ class CiPresentTests(unittest.TestCase):
             with self.subTest(step=step):
                 result = self._run(github_steps("uses: actions/checkout@v4", "run: echo building", step))
                 self.assertEqual(result.status, Status.PASS)
+
+    def test_a_placeholder_beside_a_step_not_read_is_unknown_and_a_step_that_works_still_passes(self) -> None:
+        """A step not read may be a build; it never undoes one (docs/rules.md section 1, rule 2)."""
+        unread = "run: ${{ inputs.command }}"
+        with temp_project({**BARE_PROJECT, **github_steps("run: echo building", unread)}) as root:
+            result = ci_present.run(make_context(root))
+            allowed = ci_present.run(make_context(root, Options(allow_unknown=True)))
+        asks = "whether the CI (GitHub Actions) runs a build, test or check step is unknown"
+        self.assertEqual((result.status, result.message.startswith(asks)), (Status.UNKNOWN, True))
+        self.assertEqual(allowed.status, Status.FAIL)
+        with temp_project({**BARE_PROJECT, **github_steps("run: make test", unread)}) as root:
+            self.assertEqual(ci_present.run(make_context(root)).status, Status.PASS)
 
     def test_fails_without_ci_and_lists_what_was_searched(self) -> None:
         result = self._run(BARE_PROJECT)

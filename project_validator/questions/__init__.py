@@ -232,10 +232,12 @@ def unknowns_for(
 _HEURISTIC = "the jobs and commands:"
 
 
-def unread_commands(facts: Facts) -> tuple[str, ...]:
-    """Unread jobs or commands, which may run any tool. A configuration read only heuristically hides none: each of
-    its lines is read as a command."""
-    hidden = unknowns_for((), facts, hiding=("jobs", "commands"))
+def unread_commands(
+    facts: Facts, *, hiding: Iterable[str] = ("jobs", "commands"), language: str | None = None
+) -> tuple[str, ...]:
+    """Unread jobs or commands (or `hiding`), which may run any tool. A configuration read only heuristically hides
+    none: each of its lines is read as a command."""
+    hidden = unknowns_for((), facts, hiding=hiding, language=language)
     return tuple(found for found in hidden if not found.startswith(_HEURISTIC))
 
 

@@ -17,6 +17,7 @@ from project_validator.build_configurations import (
 )
 from project_validator.core import Result
 from project_validator.platforms import DEFAULT_VERSION
+from project_validator.policy import lifted
 from project_validator.questions import Answer
 from project_validator.questions.platforms import Platform, PlatformAnswer
 
@@ -95,9 +96,13 @@ def judge_matrix(answer: PlatformAnswer, *, allow_unknown: bool) -> Result:
 
     For an axis without OSes (a database's engine versions), two toolchains pass.
     """
-    del allow_unknown  # CI read only heuristically is noted, not unknown
     if answer.answer is Answer.NO:
         return Result.failed(NO_CI, _add_ci(f"runs on at least {_matrix(answer)}"))
+    # CI read only heuristically is noted; a job or matrix not read may add platforms (rule 2).
+    return lifted(_covered(answer), answer.unread_jobs, "what CI covers", allow_unknown=allow_unknown)
+
+
+def _covered(answer: PlatformAnswer) -> Result:
     counted = _counted(platform for platform, _ in answer.platforms)
     operating_systems = {os for os, _ in counted}
     toolchains = {toolchain for _, toolchain in counted}
@@ -167,9 +172,12 @@ def judge_build_types(answer: PlatformAnswer, *, allow_unknown: bool) -> Result:
     """Fail unless every platform builds Debug and Release; warn when a sanitizer runs in only one of an unoptimized
     and an optimized build, as each finds bugs the other misses; else pass. No sanitizer at all is for `sanitizers`
     to judge."""
-    del allow_unknown
     if answer.answer is Answer.NO:
         return Result.failed(NO_CI, _add_ci("builds Debug and Release"))
+    return lifted(_build_types(answer), answer.unknowns, "which build types CI builds", allow_unknown=allow_unknown)
+
+
+def _build_types(answer: PlatformAnswer) -> Result:
     combination, total = f"OS/{answer.axis.noun} combination", len(answer.platforms)
     each = f"{REQUIREMENT} on each OS and {answer.axis.noun} CI runs on"
     if not answer.platforms:

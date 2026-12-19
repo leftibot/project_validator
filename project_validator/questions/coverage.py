@@ -214,7 +214,9 @@ def coverage_answer(
 def _unsettled(gating: Iterable[ToolRun], known: Iterable[Tool], facts: Facts, language: str) -> tuple[str, ...]:
     """The unread settings of the tools whose runs gate coverage, when each has some: any may undo its threshold."""
     gates = {run.tool for run in gating}
-    unread = [unknowns_for((tool,), facts, hiding=("settings",), language=language) for tool in known if tool.name in gates]
+    unread = [
+        unknowns_for((tool,), facts, hiding=("settings",), language=language) for tool in known if tool.name in gates
+    ]
     return tuple(dict.fromkeys(each for found in unread for each in found)) if unread and all(unread) else ()
 
 
