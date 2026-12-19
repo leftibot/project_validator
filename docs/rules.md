@@ -714,7 +714,7 @@ None.
   names `cpp, actions`, and its JavaScript and Python were said to be scanned (#733).
 - 2026-12-19: One model for status and score: each line's value is the product of its causes (when it runs, core
   and rest, tool) times the tool's strength; the status is the worst line, the score the mean. The flat WARN credit
-  and the strength cliff go. The rules above change as each part lands: #929-#939.
+  and the strength cliff go (#930). The rules above change as each part lands: #929-#939.
 - 2026-12-19: UNKNOWN replaces ERROR and ranks below FAIL: a defect the repository shows is FAIL whatever is unknown;
   an unknown that could add a gate lifts an absence FAIL or a rest WARN; one that could weaken what was found lowers
   PASS or WARN (#929).
