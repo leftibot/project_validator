@@ -13,7 +13,7 @@ from project_validator.ecosystems.beam import MIX_FORMAT
 from project_validator.ecosystems.clojure import CLJFMT
 from project_validator.ecosystems.dotnet.tools import _security_analysis
 from project_validator.ecosystems.go import _excluded_everywhere
-from project_validator.ecosystems.javascript.analysis import _tsconfig
+from project_validator.ecosystems.javascript.analysis import tsconfig_read
 from project_validator.ecosystems.julia import _bounded
 from project_validator.ecosystems.jvm import Wiring, _wired
 from project_validator.ecosystems.python.hatch import _environments, _script
@@ -434,7 +434,7 @@ class JvmWiringTests(unittest.TestCase):
 class TsconfigTests(unittest.TestCase):
     def test_the_configuration_tsc_reads_where_it_runs(self) -> None:
         def tsc(*argv: str) -> str:
-            return _tsconfig(
+            return tsconfig_read(
                 Command(origin=Origin(path="ci.yml"), job="j", argv=("tsc", *argv), line="", directory="web")
             )
 

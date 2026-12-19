@@ -12,7 +12,11 @@ from project_validator.checks.static_analysis import static_analysis
 from project_validator.checks.tests_run import tests_run
 from project_validator.checks.type_checking import type_checking
 from project_validator.core import Check, Status
-from tests.support import GITHUB_WORKFLOW, checked_with_steps, make_context, temp_project
+from project_validator.ecosystems.javascript.analysis import TSC
+from project_validator.facts import Command
+from project_validator.facts.analysis import TYPE_CHECK, Strictness
+from project_validator.facts.tools import Run, claimed_by
+from tests.support import GITHUB_WORKFLOW, checked_with_steps, github_job, make_context, temp_project
 
 _TS = {"package.json": json.dumps({"name": "app"}), "tsconfig.json": "{}", "src/a.ts": "export const a = 1;\n"}
 _JUNIT = (
@@ -84,6 +88,26 @@ class VitestTypecheckTests(unittest.TestCase):
         self.assertEqual(flagged, {".": Status.PASS})
         plain = _units(type_checking, tests, "npx vitest run", language="TypeScript")
         self.assertNotEqual(plain, {".": Status.PASS})
+
+    def _runs(self, files: dict[str, str], line: str) -> list[Run]:
+        with temp_project({**files, **github_job("ubuntu-latest", line)}) as root:
+            facts = make_context(root).facts
+        return [run for command in facts.of(Command) if (run := claimed_by(TSC, command, facts)) is not None]
+
+    def test_vitest_type_checks_its_units_as_strict_as_the_tsconfig_where_it_runs(self) -> None:
+        web = {"web/package.json": json.dumps({"name": "w"}), "web/src/a.test-d.ts": "export const a = 1;\n"}
+        for tsconfig, strict in (('{"compilerOptions": {"strict": true}}', True), ("{}", False)):
+            with self.subTest(strict=strict):
+                files = {**_TS, **web, "web/tsconfig.json": tsconfig}
+                [run] = self._runs(files, "cd web && npx vitest run --typecheck")
+                self.assertEqual((Strictness.STRICT in run.provides[TYPE_CHECK], run.paths), (strict, ("web",)))
+                self.assertEqual(tuple(run.read), ("web/tsconfig.json",) if strict else ())
+
+    def test_lab_s_types_option_type_checks_strictly(self) -> None:
+        for line in ("npx lab -Y", "npx lab --types"):
+            with self.subTest(line=line):
+                [run] = self._runs(_TS, line)
+                self.assertEqual(run.provides[TYPE_CHECK], frozenset({Strictness.CHECKS, Strictness.STRICT}))
 
 
 _GO_TEST = 'package {0}\n\nimport "testing"\n\nfunc Test{1}(t *testing.T) {{ if {1}() != {2} {{ t.Fatal() }} }}\n'

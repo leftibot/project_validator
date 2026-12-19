@@ -553,6 +553,7 @@ Judged like any other code (2026-12-14):
   `include` and `exclude` alone decide what the run reaches, each inherited through local `extends` where the file
   does not set it (an empty list sets it), a later base before an earlier one. A base's patterns are relative to the
   base; those under `${configDir}`, to the project file read. Other project files in the folder are not read (#755).
+  For `data-wellformed`, the project file read is parsed in CI, whatever its name (#946).
 - A run given its files by a listing (`git ls-files`, `find`; through `xargs`, `-exec` or `$(...)`) reaches what
   the listing names. `git diff --name-only` lists some of the files under its paths (the words after `--`, else
   those from the first that ends in `/`), and a `grep` lets through some of a listing: which files is UNKNOWN, and

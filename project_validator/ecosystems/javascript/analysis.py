@@ -158,7 +158,7 @@ def _bases(value: object) -> tuple[object, ...]:
     return value if isinstance(value, tuple) else (value,)
 
 
-def _tsconfig(command: Command) -> str:
+def tsconfig_read(command: Command) -> str:
     """The configuration tsc reads: `-p`/`--project`'s file or directory, else tsconfig.json where it runs."""
     named = option_values(resolved(command), "-p", "--project", "-b", "--build")
     path = joined(command.directory, named[0]) if named else joined(command.directory, "tsconfig.json")
@@ -209,7 +209,7 @@ def _project_settings(command: Command, facts: Facts) -> list[tuple[str, Setting
     """What the project file a tsc run reads sets, with what it inherits: each key as the first file sets it, of that
     file and then the ones it extends (`_extended`), with the folder its patterns are relative to. The file is the one
     the run names, else the nearest `tsconfig.json` that sets anything, at or above the folder it names or runs in."""
-    path = PurePosixPath(_tsconfig(command))
+    path = PurePosixPath(tsconfig_read(command))
     above = (parent / path.name for parent in (path.parent, *path.parent.parents) if path.name == "tsconfig.json")
     project = next((str(found) for found in above if facts.settings("TypeScript", paths=[str(found)])), str(path))
     found: dict[str, list[tuple[str, Setting]]] = {}
@@ -248,7 +248,7 @@ def _tsc(command: Command, facts: Facts) -> Run | None:
         return None
     if "never" in option_values(resolved(command), "--fail-threshold"):
         return None
-    strict = _strict_settings(_tsconfig(command), facts)
+    strict = _strict_settings(tsconfig_read(command), facts)
     return type_checked(strict=bool(strict), read=strict)
 
 

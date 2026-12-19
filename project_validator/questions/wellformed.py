@@ -11,6 +11,7 @@ from project_validator import policy_tables
 from project_validator.ci import CI_LINT
 from project_validator.ci.github_actions import GITHUB_ACTIONS, action_files, local_action
 from project_validator.core import Detail
+from project_validator.ecosystems.javascript.analysis import tsconfig_read
 from project_validator.facts import (
     NOTHING,
     ActionStep,
@@ -48,7 +49,7 @@ from project_validator.questions import (
     unknowns_for,
     unread,
 )
-from project_validator.questions.published import commands, entries, entry_for, validated
+from project_validator.questions.published import Entry, commands, entries, entry_for, validated
 from project_validator.questions.reach import unknown_reach
 
 
@@ -277,20 +278,40 @@ def _read_by(paths: Iterable[str], facts: Facts) -> dict[str, str]:
     ci = {job.origin.path: job.provider for job in facts.of(CiJob)} | _local_actions(facts)
     found = {path: ci[path] for path in paths if path in ci}
     # A tool CI runs reads the settings files it is configured by, and the build tool its build file.
-    run_tools = {run.tool for run in facts.of(ToolRun) if not run.advisory}
-    # A formatter CI runs on data files alone is no run on code, and reads its settings all the same.
-    run_tools |= {name for command in facts.of(Command) if (name := _checking_formatter(command))}
-    # So does a CI linter (zizmor's `.github/zizmor.yml`, upstream #944).
-    run_tools |= set(running(claimed(facts, CI_LINT)))
+    run_tools = _settings_readers(facts)
     settings = {found.path: found.reader for found in facts.of(ConfigurationFile) if found.reader in run_tools}
+    projects = _projects_read(facts, known)
     for path in paths:
         if (entry := entry_for(path, known)) is not None and (by := validated(path, entry, ran)):
             found[path] = by
+        elif path in projects:
+            found[path] = projects[path]
         elif path in settings:
             found[path] = settings[path]
         elif by := _build_tool(path, ran):
             found[path] = by
     return found
+
+
+def _settings_readers(facts: Facts) -> set[str]:
+    """The tools CI runs that read their settings files: those that can fail CI, a formatter run on data files alone
+    (no run on code), and a CI linter (zizmor's `.github/zizmor.yml`, upstream #944)."""
+    found = {run.tool for run in facts.of(ToolRun) if not run.advisory}
+    found |= {name for command in facts.of(Command) if (name := _checking_formatter(command))}
+    return found | set(running(claimed(facts, CI_LINT)))
+
+
+def _projects_read(facts: Facts, known: Iterable[Entry]) -> dict[str, str]:
+    """The project file each tsc run reads, whatever its name (`tsc -p tsconfig.worker.json`, upstream #946), with the
+    program that reads it: those that validate a `tsconfig.json` (policy/published_schemas.toml)."""
+    entry = entry_for("tsconfig.json", known)
+    # The table always names tsconfig.json.
+    programs = {found[0] for found in entry.programs} if entry is not None else set()  # pragma: no mutate
+    return {
+        tsconfig_read(command): name
+        for command in facts.of(Command)
+        if (name := program(resolved(command))) in programs
+    }
 
 
 def _local_actions(facts: Facts) -> dict[str, str]:

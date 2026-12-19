@@ -332,6 +332,13 @@ class AnswerTests(unittest.TestCase):
         answer = self._answer(files, "npx eslint .", "npx tsc --noEmit")
         self.assertEqual((dict(answer.read_by), len(answer.problems)), ({"tsconfig.json": "tsc"}, 1))
 
+    def test_the_project_file_a_tsc_run_names_is_read_by_it(self) -> None:
+        """Whatever its name (upstream #946); one no run names is not."""
+        files = {"package.json": '{"name": "a"}', "a.ts": "let a = 1;\n", "tsconfig.json": "{}"}
+        files |= {"web/tsconfig.worker.json": "{}", "tsconfig.other.json": "{}"}
+        answer = self._answer(files, "cd web && npx tsc -p tsconfig.worker.json", "npx tsc --noEmit")
+        self.assertEqual(dict(answer.read_by), {"tsconfig.json": "tsc", "web/tsconfig.worker.json": "tsc"})
+
 
 class FormatterReachTests(unittest.TestCase):
     """A formatter's run checks the data files it reaches, by its settings and arguments, as for code (upstream
@@ -561,6 +568,11 @@ class FormatterUnknownTests(unittest.TestCase):
         self.assertEqual(
             idle.message, "2 YAML files parse today, but nothing in CI checks them (1 more is read by GitHub Actions)"
         )
+
+    def test_a_tool_reads_its_settings_only_where_it_can_fail_ci(self) -> None:
+        files = {"a.json": "{}", ".eslintrc.json": "{}", "package.json": '{"name": "a"}', "a.js": "x\n"}
+        self.assertIn("(1 more is read by eslint)", _json(files, "npx eslint .").message)
+        self.assertNotIn("read by", _json(files, "npx eslint . || true").message)
 
     def test_a_ci_linter_ci_runs_reads_its_settings_file(self) -> None:
         """zizmor and actionlint read their own settings on every run (upstream #944)."""
