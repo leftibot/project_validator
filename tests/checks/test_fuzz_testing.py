@@ -216,7 +216,7 @@ class FuzzTestingTests(unittest.TestCase):
             files = {**fixture_files("bare_python"), TARGET: FUZZ_FILE, **ci_running(provider, "make")}
             with self.subTest(ci=provider):
                 result = run_as(self, fuzz_testing, files, PYTHON)
-                self.assertEqual(result.status, Status.ERROR)
+                self.assertEqual(result.status, Status.UNKNOWN)
                 self.assertEqual(
                     result.message,
                     "whether CI runs the fuzz targets is unknown: some of what it runs could not be read",

@@ -78,7 +78,7 @@ class GoTests(unittest.TestCase):
         linters_only = {".golangci.yml": "linters:\n  enable: [govet]\n", **action}
         self.assertEqual(self._run(code_formatting, linters_only).status, Status.FAIL)
         broken = {".golangci.yml": "formatters: [", **action}
-        self.assertEqual(self._run(code_formatting, broken).status, Status.ERROR)
+        self.assertEqual(self._run(code_formatting, broken).status, Status.UNKNOWN)
 
     def test_golangci_lint_runs_both_required_linters(self) -> None:
         result = self._run(compiler_warnings, ci("golangci-lint run ./..."))

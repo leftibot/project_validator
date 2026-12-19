@@ -94,7 +94,7 @@ class UnresolvedLanguagesTests(unittest.TestCase):
 
     def test_it_is_an_error(self) -> None:
         result = run_check(security_scanning, self.FILES)
-        self.assertEqual(result.status, Status.ERROR)
+        self.assertEqual(result.status, Status.UNKNOWN)
         self.assertIn("${{ vars.CODEQL_LANGUAGES }}", " ".join((result.message, *result.details)))
 
     def test_allowed_it_counts_for_nothing(self) -> None:
@@ -107,7 +107,7 @@ class UnresolvedLanguagesTests(unittest.TestCase):
         self.assertEqual(run_check(security_scanning, files).status, Status.WARN)
         # Only the languages not named are unknown.
         result = run_check(security_scanning, {**files, **CPP})
-        self.assertEqual(result.status, Status.ERROR)
+        self.assertEqual(result.status, Status.UNKNOWN)
         self.assertIn(f"Python: {SCANNED}", result.message)
         self.assertIn("`languages: python, ${{ vars.MORE }}`", " ".join(result.details))
 

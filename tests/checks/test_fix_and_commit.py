@@ -445,7 +445,7 @@ class SeveralToolsTests(unittest.TestCase):
 
     def test_an_unknown_answer_says_what_to_run(self) -> None:
         result = run_check(code_formatting, {**self.SOURCES, **ci_running("Jenkins", "echo lint")})
-        self.assertEqual(result.status, Status.ERROR)
+        self.assertEqual(result.status, Status.UNKNOWN)
         self.assertIn(HINT, result.details)
 
 

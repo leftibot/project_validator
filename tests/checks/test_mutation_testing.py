@@ -151,5 +151,5 @@ class MutationTestingTests(unittest.TestCase):
         for provider in UNSTRUCTURED_CI_FILES:
             with self.subTest(ci=provider):
                 files = {**fixture_files("bare_python"), **ci_running(provider, "pytest")}
-                self.assertEqual(self._run(files).status, Status.ERROR)
+                self.assertEqual(self._run(files).status, Status.UNKNOWN)
                 self.assertEqual(self._run(files, Options(allow_unknown=True)).status, Status.FAIL)

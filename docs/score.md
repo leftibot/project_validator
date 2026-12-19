@@ -1,7 +1,7 @@
 # The tooling score
 
 The console and HTML reports always show the score; `--score` adds it to the other outputs. It never changes the
-statuses or the exit code by itself. This is score **version 13**.
+statuses or the exit code by itself. This is score **version 15**.
 
 > **87% · 41 of 47 gates in place**
 
@@ -23,7 +23,7 @@ project (licence, CI) is one slot. The score is the weighted share of slots fill
 | fail | nothing |
 | skip | no slot |
 | pass, by tools that reach part of the code | that share of the slot ([what counts](checks.md#what-counts-for-every-ecosystem)) |
-| error (not known) | what the runs that were read earn, so deleting an unreadable workflow never raises the score |
+| unknown | what the runs that were read earn, so deleting an unreadable workflow never raises the score |
 
 Weights (`project_validator/policy/score.toml`):
 

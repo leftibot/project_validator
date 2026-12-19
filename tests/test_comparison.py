@@ -17,7 +17,7 @@ from project_validator.score import SCORE_VERSION, score
 from tests.support import FIXTURES
 from tests.test_score import place, project_wide, report
 
-PASS, WARN, FAIL, ERROR = Status.PASS, Status.WARN, Status.FAIL, Status.ERROR
+PASS, WARN, FAIL, UNKNOWN = Status.PASS, Status.WARN, Status.FAIL, Status.UNKNOWN
 
 
 def _before(*reports: Report) -> dict[str, object]:
@@ -50,8 +50,8 @@ class CompareTests(unittest.TestCase):
 
     def test_an_answer_no_longer_known_is_a_regression(self) -> None:
         before = _before(report("coverage", FAIL, place(FAIL)))
-        [lost] = compare(before, score([report("coverage", ERROR, place(ERROR))])).regressions
-        self.assertEqual((lost.before, lost.after, lost.points), (FAIL, ERROR, 0.0))
+        [lost] = compare(before, score([report("coverage", UNKNOWN, place(UNKNOWN))])).regressions
+        self.assertEqual((lost.before, lost.after, lost.points), (FAIL, UNKNOWN, 0.0))
 
     def test_a_new_slot_not_filled_is_a_regression(self) -> None:
         """New code with no gate lowers the score: tool it, or don't add it."""

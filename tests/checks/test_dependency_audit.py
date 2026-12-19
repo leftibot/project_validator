@@ -107,7 +107,7 @@ class DependencyAuditTests(unittest.TestCase):
             with self.subTest(ci=provider):
                 result = self._run(GO, ci_running(provider, "govulncheck ./..."))
                 if provider in OUTSIDE_TRIGGER:
-                    self.assertEqual(result.status, Status.ERROR, result)
+                    self.assertEqual(result.status, Status.UNKNOWN, result)
                     allowed = self._run(GO, ci_running(provider, "govulncheck ./..."), Options(allow_unknown=True))
                     self.assertEqual(allowed.status, Status.FAIL, allowed)
                 else:

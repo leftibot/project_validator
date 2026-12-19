@@ -418,7 +418,7 @@ class FormatterUnknownTests(unittest.TestCase):
     def test_files_only_a_run_of_unknown_files_could_reach(self) -> None:
         files = {**_DATA, "tests/data/bad.json": "{"}
         result = _json(files, "prettier $FILES --check")
-        self.assertEqual((result.status, result.message), (Status.ERROR, self.UNKNOWN))
+        self.assertEqual((result.status, result.message), (Status.UNKNOWN, self.UNKNOWN))
         self.assertEqual(result.details[0], "not read: what prettier reaches: its files are `$FILES`")
         self.assertTrue(result.details[1].startswith("test data, not judged: tests/data/bad.json:1:2: "))
         allowed = _json(files, "prettier $FILES --check", allow_unknown=True)
@@ -442,14 +442,14 @@ class FormatterUnknownTests(unittest.TestCase):
             for unit in (None, "."):
                 with self.subTest(unit=unit):
                     result = judge_wellformed(wellformed_answer("JSON", facts, unit), allow_unknown=False)
-                    self.assertEqual((result.status, result.message), (Status.ERROR, self.UNKNOWN))
+                    self.assertEqual((result.status, result.message), (Status.UNKNOWN, self.UNKNOWN))
                     self.assertIn("runs only if", result.details[0])
 
     def test_settings_of_a_formatter_ci_runs_that_could_not_be_read(self) -> None:
         files = {"a.yaml": "a: 1\n", "lib/b.yaml": "b: 1\n", "package.json": "{"}
         result = _json(files, "prettier lib --check", format_="YAML")
         said = "whether CI checks 1 YAML file is unknown: some of what it runs could not be read"
-        self.assertEqual((result.status, result.message), (Status.ERROR, said))
+        self.assertEqual((result.status, result.message), (Status.UNKNOWN, said))
         self.assertTrue(result.details[0].startswith("not read: the prettier settings: "), result.details)
         # Settings of a formatter CI does not run hide nothing.
         idle = _json(files, "true", format_="YAML")

@@ -150,7 +150,7 @@ class JavaScriptTestLayoutTests(unittest.TestCase):
         """An unknown runner of the `test` script is run or unknown, never a confident miss (zod)."""
         files = {"a.test.js": "", **_scripts(test="vitest run"), **ci("nub run test")}
         result = run_in_layout(self, "npm JavaScript", TESTS_RUN, files)
-        self.assertIn(result.status, (Status.PASS, Status.ERROR), result)
+        self.assertIn(result.status, (Status.PASS, Status.UNKNOWN), result)
 
     def test_xo_is_an_eslint_wrapper_that_lints(self) -> None:
         """xo, an eslint wrapper, is a static analyzer (got)."""
@@ -197,4 +197,4 @@ class EaskCommandTests(unittest.TestCase):
         """An Eask command calling ert-run-tests-batch-and-exit runs the tests, or is unknown, never a miss (evil)."""
         files = {"Eask": EASK_COMMAND, **ERT_TEST, **ci("eask run command test")}
         result = run_in_layout(self, "Eask package", TESTS_RUN, files)
-        self.assertIn(result.status, (Status.PASS, Status.ERROR), result)
+        self.assertIn(result.status, (Status.PASS, Status.UNKNOWN), result)

@@ -248,7 +248,7 @@ class PythonCompilerWarningsTests(unittest.TestCase):
         """Unknown where a trigger set outside the repository runs it."""
         for provider in CI_FILES:
             with self.subTest(ci=provider):
-                expected = Status.ERROR if provider in OUTSIDE_TRIGGER else Status.PASS
+                expected = Status.UNKNOWN if provider in OUTSIDE_TRIGGER else Status.PASS
                 self.assertEqual(self._run(ci_running(provider, "python -W error -m pytest")).status, expected)
 
     def test_fails_when_warnings_are_not_errors(self) -> None:

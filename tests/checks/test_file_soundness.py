@@ -67,6 +67,6 @@ class FileSoundnessTests(unittest.TestCase):
     def test_an_unread_command_makes_it_unknown_unless_allowed(self) -> None:
         files = {"docs/logo.png": "", **github_job("ubuntu-latest", "make check"), "Makefile": "check:\n\t$(CHECK) .\n"}
         with temp_project(files) as root:
-            self.assertEqual(file_soundness.run(make_context(root)).status, Status.ERROR)
+            self.assertEqual(file_soundness.run(make_context(root)).status, Status.UNKNOWN)
             allowed = file_soundness.run(make_context(root, Options(allow_unknown=True)))
         self.assertEqual(allowed.message, "no tool checks the image files (docs/logo.png)")

@@ -233,7 +233,7 @@ class AnalysisTests(unittest.TestCase):
             with self.subTest(files=files):
                 self.assertEqual(run_as(self, FUNCTION_LIMITS, files, PHP).status, Status.FAIL)
         unreadable = {"phpmd.xml": "<ruleset", **ci("phpmd src text phpmd.xml")}
-        self.assertEqual(run_as(self, FUNCTION_LIMITS, unreadable, PHP).status, Status.ERROR)
+        self.assertEqual(run_as(self, FUNCTION_LIMITS, unreadable, PHP).status, Status.UNKNOWN)
 
     def test_phpstan_or_psalm_type_check_and_a_high_level_is_strict(self) -> None:
         cases = {

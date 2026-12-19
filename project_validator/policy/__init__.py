@@ -44,7 +44,7 @@ def unknown(
     unread = tuple(dict.fromkeys(reworded(f"{UNREAD}{found}", found) for found in unknowns))
     check = (_CHECK_UNREAD,) if any(_UNREAD_CI.search(found) for found in unread) else ()
     return Result(
-        status=Status.ERROR,
+        status=Status.UNKNOWN,
         message=f"{message} is unknown: {because}",
         details=(*unread, *check, *details, _ALLOW_UNKNOWN),
     )

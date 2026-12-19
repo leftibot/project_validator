@@ -410,7 +410,7 @@ class JudgedTests(unittest.TestCase):
 
     def test_a_source_list_not_read_leaves_the_check_unknown(self) -> None:
         result = run_check(compiler_warnings, _demo("OFF", GLOB))
-        self.assertEqual(result.status, Status.ERROR)
+        self.assertEqual(result.status, Status.UNKNOWN)
         self.assertEqual(
             result.message,
             f"{self.FLAGS}, but whether a CI build compiles 2 files is unknown: a target's sources are not read",

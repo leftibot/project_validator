@@ -14,7 +14,7 @@ from project_validator.ecosystems.python import PYTHON
 from project_validator.facts import Facts, Origin, Unknown
 from project_validator.facts.coverage import Granularity
 from project_validator.facts.tools import Tool, handling
-from project_validator.judging import answered_check, by_ecosystem, combined, judged
+from project_validator.judging import answered_check, by_ecosystem, combined, judged, labelled
 from project_validator.policy import skipped_or_unknown, unknown
 from project_validator.questions import Answer, LanguageAnswers
 from project_validator.questions.coverage import CoverageAnswer, GranularityAnswer
@@ -29,12 +29,16 @@ class ResultTests(unittest.TestCase):
             Result(status=Status.SKIP, message="no known tool formats Zig", details=("why",)),
         )
 
-    def test_statuses_are_ordered_by_severity(self) -> None:
-        statuses = (Status.ERROR, Status.SKIP, Status.WARN, Status.PASS, Status.FAIL)
+    def test_statuses_are_ordered_by_severity_a_fail_above_an_unknown(self) -> None:
+        statuses = (Status.UNKNOWN, Status.SKIP, Status.WARN, Status.PASS, Status.FAIL)
         self.assertEqual(
             sorted(statuses, key=lambda status: status.severity),
-            [Status.SKIP, Status.PASS, Status.WARN, Status.FAIL, Status.ERROR],
+            [Status.SKIP, Status.PASS, Status.WARN, Status.UNKNOWN, Status.FAIL],
         )
+
+    def test_a_fail_beside_an_unknown_folds_to_fail(self) -> None:
+        folded = labelled({"C": Result(status=Status.UNKNOWN, message="not read"), "C++": Result.failed("no gate")})
+        self.assertIs(folded.status, Status.FAIL)
 
 
 class SkippedOrUnknownTests(unittest.TestCase):
@@ -56,7 +60,7 @@ class SkippedOrUnknownTests(unittest.TestCase):
         self.assertEqual(
             settled, unknown("whether CI enforces the formatting", ("ci.yml: not read",), "consider zig fmt --check")
         )
-        self.assertEqual(settled.status if settled else None, Status.ERROR)
+        self.assertEqual(settled.status if settled else None, Status.UNKNOWN)
         self.assertIsNone(self._settled(Answer.UNKNOWN, allow_unknown=True))
 
     def test_unread_reusable_workflows_and_actions_are_checked_first(self) -> None:

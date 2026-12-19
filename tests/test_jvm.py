@@ -287,7 +287,7 @@ class SecurityTests(unittest.TestCase):
         with temp_project(files) as root:
             result = STATIC_ANALYSIS.run(make_context(root))
             allowed = STATIC_ANALYSIS.run(make_context(root, Options(allow_unknown=True)))
-        self.assertEqual(result.status, Status.ERROR, result)
+        self.assertEqual(result.status, Status.UNKNOWN, result)
         self.assertIn("not read: what detekt reaches: its files are `$CHANGED_FILES_INPUT`", result.details)
         self.assertEqual(allowed.status, Status.PASS, allowed)
 
@@ -345,7 +345,7 @@ class FunctionLimitTests(unittest.TestCase):
             "config/checkstyle/checkstyle.xml limits function length, but CI does not run Checkstyle's MethodLength",
         )
         unreadable = self._java({"config/checkstyle/checkstyle.xml": "<module", **ci("mvn checkstyle:check")})
-        self.assertEqual(unreadable.status, Status.ERROR)
+        self.assertEqual(unreadable.status, Status.UNKNOWN)
 
     def test_detekt_limits_methods_unless_long_method_is_off(self) -> None:
         self.assertEqual(

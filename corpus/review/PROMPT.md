@@ -44,7 +44,7 @@ know which parts are the product. Do not take the validator's word for any of it
 Answer each with evidence: a file and line (or a CI job), quoted briefly.
 
 1. **Accurate?** Is each result true? Look for false negatives (a tool, build system or CI service the project has,
-   reported missing or unread), false positives, and `ERROR`s where the files are plain enough to read.
+   reported missing or unread), false positives, and `UNKNOWN`s where the files are plain enough to read.
 2. **Meaningful?** For the top five next steps (merging steps one change satisfies) and the top two losses: would each
    make this project better? Verdict: `real`, `partly`, `busywork`, `wrong-for-project` or `already-handled`.
 3. **Actionable?** Could an agent with only the report make each change correctly? Verdict: `clear`, `partly` or

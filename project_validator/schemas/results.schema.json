@@ -9,7 +9,7 @@
       "const": "results"
     },
     "version": {
-      "const": "7"
+      "const": "8"
     },
     "results": {
       "type": "array",
@@ -34,8 +34,8 @@
   "additionalProperties": false,
   "$defs": {
     "status": {
-      "description": "A result's status: SKIP (does not apply), PASS, WARN, FAIL, or ERROR (the answer is unknown).",
-      "enum": ["PASS", "WARN", "FAIL", "ERROR", "SKIP"]
+      "description": "A result's status: SKIP (does not apply), PASS, WARN, UNKNOWN (the answer is not known; ranks below FAIL), or FAIL.",
+      "enum": ["PASS", "WARN", "FAIL", "UNKNOWN", "SKIP"]
     },
     "tier": {
       "description": "What a score slot is: a language's core gate, an auxiliary one (code --auxiliary names), or the whole project's.",

@@ -107,7 +107,7 @@ class JudgeFuzzCorpusTests(unittest.TestCase):
 
     def test_a_service_outside_the_repository_is_unknown_unless_allowed(self) -> None:
         answer = _run(Corpus(unknowns=("whether OSS-Fuzz fuzzes the project",)))
-        self.assertEqual(judge_fuzzing(answer, allow_unknown=False).status, Status.ERROR)
+        self.assertEqual(judge_fuzzing(answer, allow_unknown=False).status, Status.UNKNOWN)
         self.assertEqual(judge_fuzzing(answer, allow_unknown=True).status, Status.WARN)
 
 

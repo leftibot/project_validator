@@ -193,7 +193,7 @@ class LanguageApplicabilityTests(unittest.TestCase):
             ):
                 context = make_context(root)
                 self.assertEqual(run_check(_check("generic"), context).status, Status.PASS)
-                self.assertEqual(run_check(_check("cpp", C_FAMILY), context).status, Status.ERROR)
+                self.assertEqual(run_check(_check("cpp", C_FAMILY), context).status, Status.UNKNOWN)
 
     def test_checks_run_exactly_for_the_layouts_in_their_languages(self) -> None:
         for language in ("C", "C++", "Rust", "Python"):

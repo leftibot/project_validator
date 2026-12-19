@@ -165,7 +165,7 @@ class SecurityScanningTests(unittest.TestCase):
         for provider in UNSTRUCTURED_CI_FILES:
             with self.subTest(ci=provider):
                 result = self._run(ci_running(provider, "ctest"))
-                self.assertEqual(result.status, Status.ERROR)
+                self.assertEqual(result.status, Status.UNKNOWN)
 
     def test_a_language_no_known_scanner_handles_is_skipped(self) -> None:
         answer = tool_answer(SECURITY, SCANS, "Lang", Facts(()), ())

@@ -107,7 +107,7 @@ class CodeFormattingTests(unittest.TestCase):
             for command in commands:
                 with self.subTest(ci=provider, command=command):
                     result = self._run({**CLANG_FORMAT, **ci_running(provider, command)})
-                    self.assertEqual(result.status, Status.ERROR if provider in OUTSIDE_TRIGGER else Status.PASS)
+                    self.assertEqual(result.status, Status.UNKNOWN if provider in OUTSIDE_TRIGGER else Status.PASS)
 
     def test_rewriting_files_enforces_nothing_unless_a_change_fails_or_is_committed(self) -> None:
         rewrite = "clang-format -i src/*"
@@ -187,7 +187,7 @@ class CodeFormattingTests(unittest.TestCase):
         for provider in UNSTRUCTURED_CI_FILES:
             with self.subTest(ci=provider):
                 result = self._run({**CLANG_FORMAT, **ci_running(provider, "cmake --build build")})
-                self.assertEqual(result.status, Status.ERROR)
+                self.assertEqual(result.status, Status.UNKNOWN)
                 self.assertEqual(
                     result.message,
                     "whether CI enforces the formatting is unknown: some of what it runs could not be read",
@@ -197,7 +197,7 @@ class CodeFormattingTests(unittest.TestCase):
                 self.assertEqual(allowed.status, Status.FAIL)
                 # What is read counts, unknowns or not.
                 checked = self._run({**CLANG_FORMAT, **ci_running(provider, "clang-format -n -Werror src/*")})
-                self.assertEqual(checked.status, Status.ERROR if provider in OUTSIDE_TRIGGER else Status.PASS)
+                self.assertEqual(checked.status, Status.UNKNOWN if provider in OUTSIDE_TRIGGER else Status.PASS)
 
 
 class PythonCodeFormattingTests(unittest.TestCase):

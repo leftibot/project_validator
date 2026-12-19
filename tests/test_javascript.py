@@ -467,7 +467,7 @@ class DependencyTests(unittest.TestCase):
         self.assertEqual(self._npm(dependency_management, {}), Result.passed("no dependencies are declared"))
         # Whether a package.json that does not parse declares any is unknown.
         broken = {"package.json": '{"main": "index.js", "dependencies": {', "index.js": ""}
-        self.assertEqual(self._npm(dependency_management, broken).status, Status.ERROR)
+        self.assertEqual(self._npm(dependency_management, broken).status, Status.UNKNOWN)
 
     def test_the_package_license_must_match_the_license_file(self) -> None:
         mit = "Permission is hereby granted, free of charge, to any person obtaining a copy\n"

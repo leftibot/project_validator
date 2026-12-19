@@ -69,6 +69,6 @@ class SecretScanningTests(unittest.TestCase):
     def test_an_unread_command_makes_it_unknown_unless_allowed(self) -> None:
         files = {**github_steps("run: make scan"), "Makefile": "scan:\n\t$(SCANNER) .\n"}
         with temp_project(files) as root:
-            self.assertEqual(secret_scanning.run(make_context(root)).status, Status.ERROR)
+            self.assertEqual(secret_scanning.run(make_context(root)).status, Status.UNKNOWN)
             allowed = secret_scanning.run(make_context(root, Options(allow_unknown=True)))
         self.assertEqual(allowed, Result.failed("no secret scanning found in what CI runs", HINT))

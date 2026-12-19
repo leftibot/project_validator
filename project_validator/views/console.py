@@ -65,7 +65,7 @@ STYLES = {
     Status.PASS: "green",
     Status.WARN: "yellow",
     Status.FAIL: "red",
-    Status.ERROR: "magenta",
+    Status.UNKNOWN: "magenta",
     Status.SKIP: "bright_black",
 }
 DETAILS_SHOWN = 3  # details shown per result before they are cut, unless verbose

@@ -308,7 +308,7 @@ class ThreadSanitizerTests(unittest.TestCase):
         ci = {".github/workflows/tsan.yml": json.dumps(workflow)}
         ubsan = "add_compile_options(-fsanitize=undefined)\n"
         self.assertEqual(_cmake(self, ubsan, ci).status, Status.WARN)
-        self.assertEqual(_cmake(self, ubsan + "find_package(Threads)\n", ci).status, Status.ERROR)
+        self.assertEqual(_cmake(self, ubsan + "find_package(Threads)\n", ci).status, Status.UNKNOWN)
 
     def test_a_bazelrc_config_turning_tsan_on_counts(self) -> None:
         files = {

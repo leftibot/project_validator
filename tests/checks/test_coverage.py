@@ -68,7 +68,7 @@ class CoverageTests(unittest.TestCase):
         for provider in UNSTRUCTURED_CI_FILES:
             with self.subTest(ci=provider):
                 result = self._run(ci_running(provider, "gcovr"))
-                self.assertEqual(result.status, Status.ERROR)
+                self.assertEqual(result.status, Status.UNKNOWN)
                 self.assertEqual(
                     result.message,
                     "whether CI measures branch coverage is unknown: some of what it runs could not be read",
@@ -356,7 +356,7 @@ class PythonCoverageTests(unittest.TestCase):
     def test_settings_that_do_not_parse_are_unknown(self) -> None:
         broken = {"setup.cfg": "[coverage:run\nbranch = true\n", **github_job("ubuntu-latest", "coverage run -m x")}
         result = self._run(broken)
-        self.assertEqual(result.status, Status.ERROR)
+        self.assertEqual(result.status, Status.UNKNOWN)
         self.assertTrue(result.details[0].startswith("not read: the coverage.py settings: "), result.details)
         # Settings of tools that do not measure the language's coverage do not matter.
         unrelated = {"phpunit.xml": "<phpunit>", **github_job("ubuntu-latest", "coverage run --branch -m x")}

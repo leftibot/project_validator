@@ -262,7 +262,7 @@ OUTSIDE_TRIGGER = frozenset(
 def assert_in_ci(test: unittest.TestCase, provider: str, result: Result, expected: Result) -> None:
     """`expected` from CI `provider`, or an error where a trigger set outside the repository runs it (unknown)."""
     if provider in OUTSIDE_TRIGGER:
-        test.assertEqual(result.status, Status.ERROR, result)
+        test.assertEqual(result.status, Status.UNKNOWN, result)
     else:
         test.assertEqual(result, expected)
 

@@ -74,7 +74,7 @@ def _with_vendored(managed: Check) -> Check:
     def run(context: Context) -> Result:
         result = managed.run(context)
         # An unknown answer stays an error, whatever is vendored.
-        if not (vendored := _vendored(context)) or result.status is Status.ERROR:
+        if not (vendored := _vendored(context)) or result.status is Status.UNKNOWN:
             return result
         # Judgements only pass or warn here, so vendored code makes it a warning.
         return Result.warned(

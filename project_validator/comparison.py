@@ -188,7 +188,7 @@ def _earlier_slots(cells: object) -> dict[_Key, _Earlier]:
         weight = _float(cell.get("weight"))
         tools = cell.get("tools")
         found[(key[0], key[1], key[2], key[3])] = _Earlier(
-            status=Status(cell.get("status", "ERROR")),
+            status=Status(cell.get("status", "UNKNOWN")),
             fill=_float(cell.get("filled")) / weight if weight else 0.0,
             tools=tuple(str(tool) for tool in tools) if isinstance(tools, list) else (),
         )
@@ -226,7 +226,7 @@ def _regressed(change: Change, before: _Earlier | None) -> bool:
     """Whether the change is a loss: new and unfilled, less filled, now unknown, or a tool gone."""
     if before is None:
         return True
-    became_unknown = change.after is Status.ERROR and change.before is not Status.ERROR
+    became_unknown = change.after is Status.UNKNOWN and change.before is not Status.UNKNOWN
     return change.points < -1e-9 or became_unknown or bool(change.tools_lost)
 
 

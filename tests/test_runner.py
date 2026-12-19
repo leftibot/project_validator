@@ -53,7 +53,7 @@ class RunChecksTests(unittest.TestCase):
         for layout in PROJECT_LAYOUTS:
             with layout_project(self, layout) as root:
                 reports = run_checks(checks, make_context(root))
-                self.assertEqual([r.result.status for r in reports], [Status.ERROR, Status.ERROR, Status.PASS])
+                self.assertEqual([r.result.status for r in reports], [Status.UNKNOWN, Status.UNKNOWN, Status.PASS])
                 self.assertEqual(reports[0].result.message, "check raised ValueError: boom")
                 self.assertEqual(reports[1].result.message, "check returned str instead of a Result")
 
@@ -63,14 +63,14 @@ class KnownFloorTests(unittest.TestCase):
 
     def _hiding(self, context: Context) -> Result:
         hidden = any(isinstance(fact, Unknown) and fact.hides == "commands" for fact in context.facts)
-        return Result(status=Status.ERROR, message="not known") if hidden else Result.warned("advisory")
+        return Result(status=Status.UNKNOWN, message="not known") if hidden else Result.warned("advisory")
 
     def test_an_unknown_result_s_floor_is_its_known_fill(self) -> None:
         with temp_project({"README.md": "x\n"}) as root:
             context = make_context(root)
             context._extracted = Facts((*context.facts, Unknown(origin=Origin(path="ci.yml"), subject="s", reason="r")))
             [report] = run_checks([_check("hidden", self._hiding)], context)
-        self.assertEqual((report.result.status, report.result.floor), (Status.ERROR, 0.5))
+        self.assertEqual((report.result.status, report.result.floor), (Status.UNKNOWN, 0.5))
 
     def test_a_known_result_is_not_run_again(self) -> None:
         with temp_project({"README.md": "x\n"}) as root:
@@ -91,11 +91,11 @@ class ExtractionFailureTests(unittest.TestCase):
             context = make_context(root)
             reports = run_checks(discover().checks, context)
         self.assertEqual(len(calls), 1)
-        errors = {r.result.message for r in reports if r.result.status is Status.ERROR}
+        errors = {r.result.message for r in reports if r.result.status is Status.UNKNOWN}
         cause = "the facts could not be extracted: the project's structure raised RuntimeError: boom"
         self.assertEqual(errors, {f"not judged: {cause}"})
         self.assertEqual(str(context.extraction_error), cause)
-        judged = {r.check.name for r in reports if r.result.status is not Status.ERROR}
+        judged = {r.check.name for r in reports if r.result.status is not Status.UNKNOWN}
         self.assertIn("ci-present", judged)  # reads no facts
         self.assertGreater(len(reports) - len(judged), 20)
 

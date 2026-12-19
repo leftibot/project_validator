@@ -113,7 +113,7 @@ def evaluate(
         "unknowns": sum(
             1
             for before, after in zip(strict, judged, strict=True)
-            if before.result.status is Status.ERROR and after.result.status is not Status.ERROR
+            if before.result.status is Status.UNKNOWN and after.result.status is not Status.UNKNOWN
         ),
         "checks": [
             {"check": report.check.name, "status": str(report.result.status), "message": report.result.message}

@@ -15,7 +15,7 @@ from project_validator.score import Score, score
 from tests.support import github_job, make_context, requires_rich, temp_project
 from tests.test_score import place, report
 
-PASS, WARN, FAIL, ERROR = Status.PASS, Status.WARN, Status.FAIL, Status.ERROR
+PASS, WARN, FAIL, UNKNOWN = Status.PASS, Status.WARN, Status.FAIL, Status.UNKNOWN
 
 
 def _by_cause(scored: Score) -> dict[str, float]:
@@ -28,7 +28,7 @@ class LossesTests(unittest.TestCase):
             [
                 report("code-formatting", PASS, place(PASS, "clang-format")),
                 report("static-analysis", FAIL, place(FAIL)),
-                report("coverage", ERROR, place(ERROR)),
+                report("coverage", UNKNOWN, place(UNKNOWN)),
                 report("tests-run", WARN, place(WARN, "ctest")),
             ]
         )
@@ -95,7 +95,7 @@ class LossesTests(unittest.TestCase):
         scored = score(
             [
                 report("static-analysis", FAIL, place(FAIL), place(FAIL, ecosystem="Python")),
-                report("coverage", ERROR, place(ERROR)),
+                report("coverage", UNKNOWN, place(UNKNOWN)),
             ],
             sizes={("C++", "."): 0.9, ("Python", "."): 0.1},
         )
@@ -149,8 +149,8 @@ class LossesTests(unittest.TestCase):
 
     def test_an_error_held_by_unproven_ci_is_booked_under_it(self) -> None:
         """Ground-truth rule 16: ci-current's error on a CI with no proof it runs is its own cause, not "unknown"."""
-        erred = replace(place(ERROR), result=Result(status=ERROR, message="", held="unproven"))
-        [lost] = losses(score([report("ci-current", ERROR, erred)]))
+        erred = replace(place(UNKNOWN), result=Result(status=UNKNOWN, message="", held="unproven"))
+        [lost] = losses(score([report("ci-current", UNKNOWN, erred)]))
         self.assertEqual(lost.cause, "unproven")
 
     def test_the_json_lists_the_losses(self) -> None:

@@ -27,13 +27,13 @@ from project_validator.score import Score, where
 from project_validator.words import counted, folder, thousands
 
 # How each status is shown, in words and as a symbol, worst first.
-STATUS_ORDER = (Status.ERROR, Status.FAIL, Status.WARN, Status.PASS, Status.SKIP)
-SYMBOLS = {Status.PASS: "✔", Status.WARN: "▲", Status.FAIL: "✘", Status.ERROR: "!", Status.SKIP: "-"}
+STATUS_ORDER = tuple(sorted(Status, key=lambda status: -status.severity))
+SYMBOLS = {Status.PASS: "✔", Status.WARN: "▲", Status.FAIL: "✘", Status.UNKNOWN: "?", Status.SKIP: "-"}
 OUTCOMES = {
     Status.PASS: "passed",
     Status.WARN: "warned",
     Status.FAIL: "failed",
-    Status.ERROR: "errored",
+    Status.UNKNOWN: "unknown",
     Status.SKIP: "skipped",
 }
 

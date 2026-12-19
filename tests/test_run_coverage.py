@@ -154,7 +154,7 @@ class FileListTests(unittest.TestCase):
             "ruff check $(cd app; ls)",  # not one pipeline: its output is not followed
         ):
             with self.subTest(line=line):
-                self.assertEqual(_run(line).status, Status.ERROR)
+                self.assertEqual(_run(line).status, Status.UNKNOWN)
 
     def test_the_changed_files_of_some_folders_reach_nothing_outside_them(self) -> None:
         """Upstream #787: `git diff --name-only … <paths>` lists at most the files under the paths. Which of them is
@@ -248,7 +248,7 @@ class FileListTests(unittest.TestCase):
 
     def test_a_variable_after_an_option_is_its_value_not_a_file_list(self) -> None:
         self.assertEqual(_paths("ruff check --config $CONFIG app"), ("app",))
-        self.assertEqual(_run("ruff check --output-format=$FORMAT $FILES").status, Status.ERROR)
+        self.assertEqual(_run("ruff check --output-format=$FORMAT $FILES").status, Status.UNKNOWN)
 
     def test_what_the_corpus_showed_is_no_file_list(self) -> None:
         """Options holding a variable (`--ignore=$warnings`) and a non-variable `$` say nothing of a run's files."""
@@ -323,7 +323,7 @@ class ShareTests(unittest.TestCase):
         ):
             with self.subTest(line=line):
                 result = _run(line)
-                self.assertEqual(result.status, Status.ERROR, result)
+                self.assertEqual(result.status, Status.UNKNOWN, result)
                 self.assertIn(f"not read: what ruff check reaches: its files are {why}", result.details)
                 allowed = _run(line, allow_unknown=True)
                 self.assertEqual((allowed.status, allowed.share), (Status.PASS, 1.0))
@@ -440,7 +440,7 @@ class MissedPlaceTests(unittest.TestCase):
         self.assertIn(unread, said)
         self.assertIn("no run reaches app/made/ (10 lines, 25% of the Python lines)", said)
         unknown = "what its runs reach of the Python code is unknown: some of what it runs could not be read"
-        self.assertEqual((result.status, result.message), (Status.ERROR, unknown))
+        self.assertEqual((result.status, result.message), (Status.UNKNOWN, unknown))
         # Allowed, the unknown counts as reached, and is still said.
         allowed = _run("mypy $FILES", files=project, check=type_checking, allow_unknown=True)
         self.assertIn(unread, [str(detail) for detail in allowed.details])

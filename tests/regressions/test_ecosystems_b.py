@@ -378,9 +378,9 @@ class SqlTests(unittest.TestCase):
                 result = run_check(static_analysis, {**PGXS_EXTENSION, **github_job(CI, f"make {target}")})
                 self.assertEqual(result.status, Status.FAIL, result)
         undefined = run_check(static_analysis, {**C_MAKEFILE, **github_job(CI, "make installcheck")})
-        self.assertEqual(undefined.status, Status.ERROR, undefined)
+        self.assertEqual(undefined.status, Status.UNKNOWN, undefined)
         not_pgxs = run_check(static_analysis, {**PGXS_EXTENSION, **github_job(CI, "make lint")})
-        self.assertEqual(not_pgxs.status, Status.ERROR, not_pgxs)
+        self.assertEqual(not_pgxs.status, Status.UNKNOWN, not_pgxs)
 
     def test_scan_build_with_status_bugs_is_a_static_analyzer_run(self) -> None:
         """`scan-build --status-bugs make` runs the Clang Static Analyzer over the build and fails the job on any

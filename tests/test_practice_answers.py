@@ -161,7 +161,7 @@ class HandMadePracticeTests(unittest.TestCase):
         self.assertEqual(
             judge_any_one(unread, allow_unknown=False),
             Result(
-                status=Status.ERROR,
+                status=Status.UNKNOWN,
                 message="whether warnings are treated as errors is unknown: some of what it runs could not be read",
                 details=(
                     "not read: the mypy settings: no",

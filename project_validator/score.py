@@ -3,7 +3,7 @@
 **100% means every applicable gate is in place for every part of the project.** A *slot* is one check's result for
 a language in a unit; whole-project gates (a licence, CI) are one slot each.
 
-- **Fill.** Pass fills a slot, a warning half, anything else nothing. A skip is no slot; an error stays one and fills
+- **Fill.** Pass fills a slot, a warning half, anything else nothing. A skip is no slot; an unknown stays one and fills
   what the facts read earn (`Result.floor`, upstream #478), so hiding files never helps. Tools reaching only part of
   the code fill by that share of lines (`Result.share`, upstream #333).
 - **Weight.** A check's priority (`PRIORITY`, upstream #492) multiplies its slots. A language's core slots weigh its
@@ -46,8 +46,8 @@ if TYPE_CHECKING:
 # by strongest tool (upstream #295); 8 priorities replace levels (upstream #492); 9 defect-finding gates outweigh
 # formatting; 10 unknowns fill their floor (upstream #478); 11 mutation testing reweighed; 12 unit share of project
 # (upstream #483); 13 jscpd without a threshold only warns (upstream #477); 14 rules wrong for test code are free
-# there (#558).
-SCORE_VERSION = "14"
+# there (#558); 15 UNKNOWN replaces ERROR and ranks below FAIL (#929).
+SCORE_VERSION = "15"
 # Digest of the scored policy files (`policy_tables.SCORED`): a test fails if they change without a new SCORE_VERSION
 # and prints the new digest.
 POLICY_DIGEST = "6856136ad0d144b2"
@@ -123,7 +123,7 @@ class Cell:
     strengths: tuple[float, ...] = ()
     # See `Result.held`.
     held: str = ""
-    # For an ERROR, the details of what was not read (`policy.UNREAD`), each a next step of its own.
+    # For an UNKNOWN, the details of what was not read (`policy.UNREAD`), each a next step of its own.
     unread: tuple[str, ...] = ()
 
     @property
@@ -184,7 +184,7 @@ class Cell:
         found = FILLS.get(self.status, 0.0)
         if self.check in FINDINGS:
             yield self.held or "found", self.weight
-        elif self.status is Status.ERROR:
+        elif self.status is Status.UNKNOWN:
             yield self.held or "unknown", self.weight * (1.0 - self.reach)
             yield "turned-off", self.weight * self.reach * (1.0 - self.strength)
         elif self.status is Status.FAIL and self.reach:  # runs reach part of the code (see `Result.floor`)
@@ -523,7 +523,7 @@ def _cell(check: str, ecosystem: str, unit: str, tier: str, result: Result, tool
 
 def _unread(result: Result) -> tuple[str, ...]:
     """An error's details of what was not read, each once."""
-    if result.status is not Status.ERROR:
+    if result.status is not Status.UNKNOWN:
         return ()
     return tuple(dict.fromkeys(detail for detail in result.details if detail.startswith(UNREAD)))
 
@@ -570,7 +570,7 @@ def _unread_steps(cells: Sequence[Cell], slots: float) -> Iterator[NextStep]:
             ecosystem="",
             unit="",
             tier=heaviest[0].tier,
-            status=Status.ERROR,
+            status=Status.UNKNOWN,
             points=sum(100.0 * cell.lost / slots / len(cell.unread) for cell in hiding),
             message=found.removeprefix(UNREAD),
             hint=unread_action(found),
