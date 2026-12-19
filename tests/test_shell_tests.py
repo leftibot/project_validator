@@ -7,7 +7,7 @@ import json
 import unittest
 
 from project_validator.checks.coverage import coverage
-from project_validator.core import Status
+from project_validator.core import Options, Status
 from project_validator.facts import Command
 from project_validator.facts.expansion import runner_values
 from project_validator.facts.jobs import Job
@@ -30,6 +30,7 @@ def _judged(
     runs_on: object = "ubuntu-latest",
     step_shell: str | None = None,
     files: dict[str, str] | None = None,
+    allow_unknown: bool = False,
 ) -> tuple[Status, str]:
     """What `coverage` says of the Go code. The message tells the two test commands apart: without a threshold both
     fail."""
@@ -42,7 +43,7 @@ def _judged(
     if container:
         job["container"] = "golang:1.22"
     with temp_project({**_GO, **(files or {}), GITHUB_WORKFLOW: json.dumps({"jobs": {"build": job}})}) as root:
-        result = coverage.run(make_context(root))
+        result = coverage.run(make_context(root, Options(allow_unknown=allow_unknown)))
     return next((place.result.status, place.result.message) for place in result.places if place.ecosystem == "Go")
 
 
@@ -284,7 +285,9 @@ class EitherBranchTests(unittest.TestCase):
 
     def test_eval_may_set_any(self) -> None:
         script = 'eval "$(./env.sh)"\n' + _branch('[ -n "$GOCOVERDIR" ]')
-        self.assertEqual(_judged(_COVER), _judged(script))
+        # What eval runs is not read, so both are unknown unless allowed (docs/rules.md section 1, rule 2).
+        self.assertEqual(_judged(_COVER, allow_unknown=True), _judged(script, allow_unknown=True))
+        self.assertEqual(_judged(script)[0], Status.UNKNOWN)
 
     def test_a_variable_the_script_sets(self) -> None:
         script = "GOCOVERDIR=$(mktemp -d)\n" + _branch('[ -n "$GOCOVERDIR" ]')

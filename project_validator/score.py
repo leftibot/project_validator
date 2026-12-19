@@ -22,6 +22,7 @@ instead, each worth its share of every slot it hides (upstream #586).
 from __future__ import annotations
 
 import math
+import re
 from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
 from dataclasses import dataclass, field, replace
 from pathlib import PurePosixPath
@@ -29,7 +30,7 @@ from typing import TYPE_CHECKING
 
 from project_validator import policy_tables
 from project_validator.addresses import place_id, step_id, unread_step_id
-from project_validator.core import FILLS, Detail, Result, Status, filled_by
+from project_validator.core import FILLS, Detail, Result, Status, filled_by, reworded
 from project_validator.facts import Facts
 from project_validator.hints import hint
 from project_validator.judging import NOT_FOR_AUXILIARY
@@ -521,11 +522,16 @@ def _cell(check: str, ecosystem: str, unit: str, tier: str, result: Result, tool
     )
 
 
+# A detail of what was not read, perhaps labelled by the language or format it is said of (`TOML: not read: ...`).
+_UNREAD_DETAIL = re.compile(rf"^(?:[^:\n]+: )?({re.escape(UNREAD)}.*)$", re.DOTALL)
+
+
 def _unread(result: Result) -> tuple[str, ...]:
-    """An error's details of what was not read, each once."""
+    """An error's details of what was not read, each once, without the label of what it is said of."""
     if result.status is not Status.UNKNOWN:
         return ()
-    return tuple(dict.fromkeys(detail for detail in result.details if detail.startswith(UNREAD)))
+    found = ((detail, _UNREAD_DETAIL.match(detail)) for detail in result.details)
+    return tuple(dict.fromkeys(reworded(match.group(1), detail) for detail, match in found if match))
 
 
 def _rank(step: NextStep) -> tuple[float, str, str, str, str]:

@@ -41,12 +41,12 @@ def _steps(context: Context, live: tuple[CiFile, ...]) -> tuple[list[tuple[str, 
         for found in facts.of(Unknown)
         if in_live(found.origin.path, found.job) and found.hides in ("jobs", "commands")
     ]
-    not_read = {found.origin for found in hidden}  # a command not read is no known step
     commands = [
         (name, does_nothing(name, command.argv[1:]))
         for command in facts.of(Command)
+        # A program that is an expression not read (`${{ inputs.command }}`) is no known step.
         if command.argv
-        and command.origin not in not_read
+        and "$" not in command.argv[0]
         and in_live((command.via[0] if command.via else command.origin).path, command.job)
         for name in (PurePosixPath(command.argv[0]).name,)
     ]
