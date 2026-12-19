@@ -44,6 +44,14 @@ class RanTools(Protocol):
 
 
 @runtime_checkable
+class UnreadSettings(Protocol):
+    def unread_settings(self) -> tuple[str, ...]:
+        """What was not read of the settings that what was found rests on: each may weaken it, so a pass or warning
+        is unknown (docs/rules.md section 1, rule 3)."""
+        ...
+
+
+@runtime_checkable
 class InertTools(Protocol):
     def inert_tools(self) -> tuple[tuple[str, str], ...]:
         """Tools CI names for the practice only in commands that check no code, with why (see `InertRun`)."""
@@ -280,6 +288,7 @@ __all__ = [
     "Question",
     "RanTools",
     "UnitAnswer",
+    "UnreadSettings",
     "answer_dict",
     "auxiliary_units_of",
     "inert_runs",

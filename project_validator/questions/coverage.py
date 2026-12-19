@@ -61,6 +61,11 @@ class CoverageAnswer:
     advisory: tuple[tuple[str, str], ...] = ()
     # What the runs measure with those thresholds after merge added (as `ToolAnswer.late_reach`).
     late_reach: Reach | None = None
+    # Unread settings of the tools whose runs gate coverage, when each has some (`UnreadSettings`).
+    unsettled: tuple[str, ...] = ()
+
+    def unread_settings(self) -> tuple[str, ...]:
+        return self.unsettled
 
     def __getitem__(self, granularity: Granularity) -> GranularityAnswer:
         return self.granularities[granularity]
@@ -202,7 +207,15 @@ def coverage_answer(
         reach=reach(language, unit, facts, map(_measured, gating)),
         advisory=tuple(dict.fromkeys((run.tool, run.advisory) for run in late)),
         late_reach=reach(language, unit, facts, map(_measured, (*gating, *late))),
+        unsettled=_unsettled(gating, known, facts, language),
     )
+
+
+def _unsettled(gating: Iterable[ToolRun], known: Iterable[Tool], facts: Facts, language: str) -> tuple[str, ...]:
+    """The unread settings of the tools whose runs gate coverage, when each has some: any may undo its threshold."""
+    gates = {run.tool for run in gating}
+    unread = [unknowns_for((tool,), facts, hiding=("settings",), language=language) for tool in known if tool.name in gates]
+    return tuple(dict.fromkeys(each for found in unread for each in found)) if unread and all(unread) else ()
 
 
 def language_coverage(language: str, facts: Facts) -> LanguageCoverage:

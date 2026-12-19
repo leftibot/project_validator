@@ -4,7 +4,7 @@ import json
 import unittest
 
 from project_validator.checks.compiler_warnings import compiler_warnings
-from project_validator.core import Result, Status
+from project_validator.core import Options, Result, Status
 from project_validator.ecosystems import C_FAMILY
 from project_validator.ecosystems.cpp import CXX
 from project_validator.ecosystems.python import PYTHON
@@ -18,10 +18,13 @@ from tests.support import (
     c_family_layouts_built_with,
     ci_running,
     github_job,
+    make_context,
     run_as,
     run_in_every_layout,
     run_in_layout,
+    temp_project,
 )
+from tests.test_uncompiled import _demo
 
 # cmake_template's layout: warnings on an INTERFACE target, set by a function, linked through an alias.
 CMAKE_TEMPLATE = {
@@ -354,3 +357,35 @@ class MixedLanguageCompilerWarningsTests(unittest.TestCase):
         self.assertTrue(result.message.startswith("C++: strict compiler warning flags are enabled: -Wall"))
         missing = "; Python: no Python warning settings found; enable at least warnings as errors"
         self.assertTrue(result.message.endswith(missing))
+
+
+class UnreadSettingsTests(unittest.TestCase):
+    """Flags found, beside a CMake file not read that may undo them: unknown (docs/rules.md section 1, rule 3)."""
+
+    FLAGS = "strict compiler warning flags are enabled: -Wall -Wextra -Wpedantic -Wshadow -Wconversion"
+
+    def _files(self) -> dict[str, str]:
+        files = {path: text for path, text in _demo("ON").items() if path != "examples/orphan.cpp"}
+        return {
+            **files,
+            "CMakeLists.txt": files["CMakeLists.txt"] + "include(src/extra.cmake)\n",
+            "src/extra.cmake": "set(X (\n",
+        }
+
+    def test_a_pass_resting_on_a_setting_not_read_is_unknown_keeping_its_floor(self) -> None:
+        with temp_project(self._files()) as root:
+            result = compiler_warnings.run(make_context(root))
+        self.assertEqual(
+            (result.status, result.message, result.floor),
+            (
+                Status.UNKNOWN,
+                f"{self.FLAGS}, but whether its settings leave it in effect is unknown: a setting is not read",
+                1.0,
+            ),
+        )
+        self.assertIn("src/extra.cmake", str(result.details[0]))
+
+    def test_allowing_unknowns_judges_what_was_read(self) -> None:
+        with temp_project(self._files()) as root:
+            result = compiler_warnings.run(make_context(root, Options(allow_unknown=True)))
+        self.assertEqual((result.status, result.message), (Status.PASS, self.FLAGS))

@@ -78,6 +78,8 @@ class ToolAnswer:
     unknowns: tuple[str, ...] = ()
     # Unknowns that may hide a known tool's definition (unread settings).
     unknown_definitions: tuple[str, ...] = ()
+    # Unread settings of the tools providing the level, when each has some (`UnreadSettings`).
+    unsettled: tuple[str, ...] = ()
     # Tools CI runs only where they cannot fail the pipeline, with why.
     advisory: tuple[tuple[str, str], ...] = ()
     # How much of the unit's product code those tools' runs reach, when not all (upstream #760).
@@ -102,6 +104,9 @@ class ToolAnswer:
     # Tests question only: native modules tested from their host language, when the unit has no tests of its own
     # language (see `project_validator.facts.testing.TestedThrough`).
     through: tuple[str, ...] = ()
+
+    def unread_settings(self) -> tuple[str, ...]:
+        return self.unsettled
 
     def providing(self, level: str | None = None) -> tuple[str, ...]:
         """The tools CI runs that provide `level` (default: the answer's)."""
@@ -342,6 +347,19 @@ def lending_units(defined: _Defined, facts: Facts, unit: str) -> tuple[str, ...]
     return tuple(sorted(owners))
 
 
+def _unsettled(
+    level: str, runs: tuple[Ran, ...], known: tuple[Tool, ...], facts: Facts, language: str
+) -> tuple[str, ...]:
+    """The unread settings of the tools providing `level`, when each has some: any may undo what they provide."""
+    providing = {ran.name for ran in runs if level in ran.levels}
+    unread = [
+        unknowns_for((tool,), facts, hiding=("settings",), language=language)
+        for tool in known
+        if tool.name in providing
+    ]
+    return tuple(dict.fromkeys(each for found in unread for each in found)) if unread and all(unread) else ()
+
+
 def _verdict(level: str, runs: tuple[Ran, ...], unknowns: tuple[str, ...]) -> Answer:
     return Answer.YES if any(level in ran.levels for ran in runs) else Answer.UNKNOWN if unknowns else Answer.NO
 
@@ -378,6 +396,7 @@ def tool_answer(
         known=tuple(_known(tool, aspect) for tool in known),
         unknowns=unknowns,
         unknown_definitions=unknowns_for(known, facts, hiding=("settings",), language=language),
+        unsettled=_unsettled(level, runs, known, facts, language),
         advisory=(advisory := _advisory((aspect, level), language, unit, facts, auxiliary, runs)),
         advisory_reach=_advised_reach((aspect, level), language, unit, facts, auxiliary, advisory),
         inert=inert_runs(known, language, facts, _really_run(aspect, language, unit, facts, auxiliary, runs)),

@@ -21,7 +21,7 @@ from project_validator.facts.roles import AUXILIARY_UNITS
 from project_validator.facts.structure import SourceFile, Unit, host_built
 from project_validator.facts.tools import AFTER_MERGE, ON_LABEL, WEAKER, by_settings, handling
 from project_validator.policy import UNREAD, Judge, unknown
-from project_validator.questions import AdvisedTools, InertTools, LanguageAnswers, RanTools, UnitAnswer
+from project_validator.questions import AdvisedTools, InertTools, LanguageAnswers, RanTools, UnitAnswer, UnreadSettings
 from project_validator.questions.compiled import uncompiled
 from project_validator.questions.reach import Reach
 from project_validator.words import counted, folder
@@ -327,6 +327,18 @@ def _reached(result: Result, answer: UnitAnswer, *, allow_unknown: bool) -> Resu
     return _unreached(result, missed, gated.share, found.share)
 
 
+def _unsettled(result: Result, answer: UnitAnswer, *, allow_unknown: bool) -> Result:
+    """A pass or warning resting on settings not read: whether it holds is unknown, keeping what it found as its
+    floor (docs/rules.md section 1, rule 3)."""
+    if result.status not in FILLS or allow_unknown or not isinstance(answer, UnreadSettings):
+        return result
+    if not (unread := answer.unread_settings()):
+        return result
+    asked = f"{result.message}, but whether its settings leave it in effect"
+    found = unknown(asked, unread, *result.details, because="a setting is not read")
+    return replace(found, floor=result.fill, share=result.share)
+
+
 def _only_late(gated: tuple[tuple[str, int], ...], missed: tuple[tuple[str, int], ...]) -> tuple[tuple[str, int], ...]:
     """The places the gating runs miss that runs after merge reach, each with its lines less those no run reaches in
     it (`missed`): a place is named by what its runs miss, so the two name the same code differently."""
@@ -419,6 +431,7 @@ def _results[A: UnitAnswer](found: _Found[A], context: Context, judge: Judge[A],
             answer,
             allow_unknown=allow_unknown,
         )
+        result = _unsettled(result, answer, allow_unknown=allow_unknown)
         judged = result.status
         result = breached(result, context.facts, answer.language, answer.unit, check, _tools_ran(answer))
         result = _compiled(result, judged, answer, context, check)

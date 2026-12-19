@@ -142,6 +142,20 @@ class CoverageAnswerTests(unittest.TestCase):
         unknowns = ["the jobs: a matrix computed by an expression (ci.yml:jobs.test)"]
         self.assertEqual((list(answer.unknowns), answer.as_dict()["unknowns"]), (unknowns, unknowns))
 
+    def test_unread_settings_of_each_gating_tool_are_what_may_undo_it(self) -> None:
+        """docs/rules.md section 1, rule 3: a setting not read may undo a threshold."""
+        tools = (_tool("gate", {"Lang"}, LINE), _tool("second", {"Lang"}, LINE))
+        gate, other = _run("gate", reported(LINE, gated=(LINE,))), _run("second", reported(LINE, gated=(LINE,)))
+        unread = Unknown(origin=ORIGIN, subject="gate's file", reason="r", hides="settings", tools=("gate",))
+        self.assertEqual(coverage_answer("Lang", Facts((gate,)), tools).unread_settings(), ())
+        said = ("gate's file: r (ci.yml:jobs.test)",)
+        self.assertEqual(coverage_answer("Lang", Facts((unread, gate)), tools).unread_settings(), said)
+        # Another gating tool whose settings are all read keeps the threshold.
+        self.assertEqual(coverage_answer("Lang", Facts((unread, gate, other)), tools).unread_settings(), ())
+        # A run that gates nothing is no threshold to undo.
+        reporting = _run("gate", reported(LINE))
+        self.assertEqual(coverage_answer("Lang", Facts((unread, reporting)), tools).unread_settings(), ())
+
     def test_a_threshold_only_after_merge_is_advised_and_a_run_without_one_is_a_run(self) -> None:
         """A run after merge that gates nothing would not count before merge either (upstream #739)."""
         late = "it runs only after merge (on: push)"

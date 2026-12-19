@@ -25,9 +25,11 @@ from tests.support import (
     github_job,
     make_context,
     run_as,
+    run_check,
     run_in_every_layout,
     temp_project,
 )
+from tests.test_uncompiled import _demo
 
 C_HINT = (
     "consider running clang-tidy (CMAKE_CXX_CLANG_TIDY, checks chosen in a .clang-tidy), cppcheck "
@@ -284,3 +286,23 @@ class GoTests(unittest.TestCase):
             "    steps:\n      - uses: golangci/golangci-lint-action@v8\n"
         }
         self.assertEqual(self._run({**files, ".golangci.yml": "linters:\n  enable: [revive]\n"}).status, Status.PASS)
+
+
+class UnreadSettingsTests(unittest.TestCase):
+    def test_an_analyzer_whose_settings_are_not_all_read_is_unknown(self) -> None:
+        """clang-tidy runs through CMake, one of whose files is not read (docs/rules.md section 1, rule 3)."""
+        files = {path: text for path, text in _demo("ON").items() if path != "examples/orphan.cpp"}
+        files["CMakeLists.txt"] += "set(CMAKE_CXX_CLANG_TIDY clang-tidy)\n"
+        files = {**files, **CLANG_TIDY_CONFIG}
+        [cpp] = (place for place in run_check(static_analysis, files).places if place.ecosystem == "C++")
+        self.assertEqual(cpp.result.status, Status.PASS)
+        files = {
+            **files,
+            "CMakeLists.txt": files["CMakeLists.txt"] + "include(src/x.cmake)\n",
+            "src/x.cmake": "set(X (\n",
+        }
+        [cpp] = (place for place in run_check(static_analysis, files).places if place.ecosystem == "C++")
+        self.assertEqual(cpp.result.status, Status.UNKNOWN)
+        self.assertTrue(
+            cpp.result.message.endswith("but whether its settings leave it in effect is unknown: a setting is not read")
+        )
