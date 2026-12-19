@@ -209,7 +209,9 @@ class DataWellformedTests(unittest.TestCase):
                 )
         scheduled = {GITHUB_WORKFLOW: GITHUB_WORKFLOW_ON_SCHEDULE_USING_THE_ACTION}
         self.assertEqual(_run({**action, **scheduled}).status, Status.FAIL)
-        self.assertEqual(_run({**action, **github_steps("run: make")}).status, Status.FAIL)
+        self.assertEqual(_run({**action, **github_steps("run: echo building")}).status, Status.FAIL)
+        # A command not read may check it (docs/rules.md section 1, rule 2).
+        self.assertEqual(_run({**action, **github_steps("run: ${{ inputs.check }}")}).status, Status.UNKNOWN)
 
     def test_the_repository_s_own_action_is_read_at_its_root(self) -> None:
         """`uses: ./` is the action whose action.yml is at the repository's root."""

@@ -20,7 +20,7 @@ from project_validator.facts.auxiliary import auxiliary_label
 from project_validator.facts.roles import AUXILIARY_UNITS
 from project_validator.facts.structure import SourceFile, Unit, host_built
 from project_validator.facts.tools import AFTER_MERGE, ON_LABEL, WEAKER, by_settings, handling
-from project_validator.policy import UNREAD, Judge, unknown
+from project_validator.policy import UNREAD, Judge, lifted, unknown
 from project_validator.questions import AdvisedTools, InertTools, LanguageAnswers, RanTools, UnitAnswer, UnreadSettings
 from project_validator.questions.compiled import uncompiled
 from project_validator.questions.reach import Reach
@@ -323,7 +323,16 @@ def _reached(result: Result, answer: UnitAnswer, *, allow_unknown: bool) -> Resu
         unread = ()
     result = replace(result.with_details(*said, *unread), share=gated.share)
     if found is None or not missed:
-        return _late_only(result, late_only)
+        late = _late_only(result, late_only)
+        # A job not read may gate that code before merge (docs/rules.md section 1, rule 2).
+        unknowns = getattr(answer, "unknowns", ())
+        return (
+            lifted(
+                late, unknowns, f"whether a run before merge reaches the {language} code", allow_unknown=allow_unknown
+            )
+            if late is not result
+            else result
+        )
     return _unreached(result, missed, gated.share, found.share)
 
 

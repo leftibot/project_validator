@@ -439,6 +439,18 @@ class FuzzedTests(unittest.TestCase):
         ci = {".github/workflows/fuzz.yml": json.dumps(workflow), **self._TARGET}
         return _cmake(self, build, ci)
 
+    def test_sanitizers_only_in_fuzzing_beside_a_job_not_read_is_unknown(self) -> None:
+        """The job may run the tests under them (docs/rules.md section 1, rule 2)."""
+        steps = [{"uses": self._RUN, "with": {"sanitizer": found}} for found in ("address", "undefined")]
+        jobs = {
+            "fuzz": {"runs-on": "ubuntu-latest", "steps": steps},
+            "other": {"runs-on": "ubuntu-latest", "steps": [{"run": "${{ inputs.tests }}"}]},
+        }
+        ci = {".github/workflows/fuzz.yml": json.dumps({"on": "pull_request", "jobs": jobs}), **self._TARGET}
+        result = _cmake(self, "", ci)
+        self.assertEqual(result.status, Status.UNKNOWN)
+        self.assertTrue(result.message.startswith("whether sanitizers run beyond the ClusterFuzzLite fuzz targets"))
+
     def test_both_sanitizers_only_in_fuzzing_warn(self) -> None:
         self.assertEqual(
             self._fuzzed("address", "undefined"),

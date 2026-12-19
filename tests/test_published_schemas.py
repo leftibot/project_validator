@@ -47,6 +47,12 @@ class PublishedSchemaTests(unittest.TestCase):
         found = _place({**DEPENDABOT, **copies, **github_job("ubuntu-latest", VALIDATE_DEPENDABOT)}).result
         self.assertEqual(found.message, "CI validates 1 file with a published schema")
 
+    def test_a_file_not_validated_beside_a_command_not_read_is_unknown(self) -> None:
+        """The command may validate it (docs/rules.md section 1, rule 2)."""
+        found = _place({**DEPENDABOT, **github_job("ubuntu-latest", "${{ inputs.validate }}")}).result
+        self.assertEqual(found.status, Status.UNKNOWN)
+        self.assertTrue(found.message.startswith("whether CI validates the files with a published schema is unknown"))
+
     def test_check_jsonschema_naming_the_file_validates_it(self) -> None:
         self.assertEqual(_status({**DEPENDABOT, **github_job("ubuntu-latest", VALIDATE_DEPENDABOT)})[0], Status.PASS)
 

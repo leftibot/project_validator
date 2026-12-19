@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from project_validator.core import Result
 from project_validator.facts.analysis import CHECKS, Strictness
-from project_validator.policy import both, configured_idle, either, skipped_or_unknown, tools_ran
+from project_validator.policy import both, configured_idle, either, lifted, skipped_or_unknown, tools_ran
 from project_validator.policy import files as files_listed
 from project_validator.questions import Answer
 from project_validator.questions.tooling import ToolAnswer
@@ -55,7 +55,10 @@ def judge_analysis(answer: ToolAnswer, *, allow_unknown: bool) -> Result:
         defaults = (f"{tool} has no configuration of its checks, so it runs only its defaults" for tool in undefined)
         problems = [*_idle(answer, answer.required_idle()), *defaults]
         if problems:
-            return Result.warned(f"{tools_ran(answer)}, but {'; '.join(problems)}", *hints, held="rest")
+            rest = Result.warned(f"{tools_ran(answer)}, but {'; '.join(problems)}", *hints, held="rest")
+            # What is not read may run the rest or define its checks (docs/rules.md section 1, rule 2).
+            asks = f"{tools_ran(answer)}, but whether its rest is in place"
+            return lifted(rest, answer.unknowns, asks, allow_unknown=allow_unknown)
         return Result.passed(tools_ran(answer))
     if idle := tuple(dict.fromkeys((*answer.unapplied, *(name for name, _ in answer.defined)))):
         return Result.failed("; ".join(_idle(answer, idle)), *hints)

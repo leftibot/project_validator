@@ -149,6 +149,15 @@ class CoverageTests(unittest.TestCase):
                     self._run(files).message, f"branch coverage is gated with gcovr; path coverage bonus: {bonus}"
                 )
 
+    def test_no_threshold_beside_a_command_not_read_is_unknown(self) -> None:
+        """The command may hold the threshold (docs/rules.md section 1, rule 2)."""
+        files = github_job("ubuntu-latest", "gcovr --xml x && ${{ inputs.gate }}")
+        result = self._run(files)
+        self.assertEqual(result.status, Status.UNKNOWN)
+        asks = "branch coverage is reported with gcovr, but whether a branch threshold fails CI is unknown"
+        self.assertTrue(result.message.startswith(asks))
+        self.assertEqual(self._run(files, Options(allow_unknown=True)).status, Status.FAIL)
+
     def test_every_gcovr_report_but_the_default_text_counts_branches(self) -> None:
         branch = "branch coverage is reported with gcovr, but no threshold fails CI when it falls"
         for options in ("--xml coverage.xml", "--html-details out.html", "--txt-metric branch", "-b", "--sonarqube x"):

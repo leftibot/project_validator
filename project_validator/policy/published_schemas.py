@@ -8,6 +8,8 @@ from dataclasses import replace
 from project_validator.core import Context, Placed, Result
 from project_validator.facts.roles import role
 from project_validator.facts.structure import CONFIGURATION_DIRECTORIES
+from project_validator.policy import lifted
+from project_validator.questions import unread_commands
 from project_validator.questions.published import Entry, commands, entries, entry_for, validated
 from project_validator.words import every, share
 
@@ -32,7 +34,14 @@ def published(context: Context) -> Placed | None:
             unit=".",
             result=Result.passed(f"CI validates {every(count, 'file')} with a published schema"),
         )
-    return Placed(ecosystem="Published schemas", unit=".", result=_unvalidated(missing, count))
+    # A command not read may validate them (docs/rules.md section 1, rule 2).
+    result = lifted(
+        _unvalidated(missing, count),
+        unread_commands(context.facts),
+        "whether CI validates the files with a published schema",
+        allow_unknown=context.options.allow_unknown,
+    )
+    return Placed(ecosystem="Published schemas", unit=".", result=result)
 
 
 def _unvalidated(missing: list[tuple[str, Entry]], count: int) -> Result:

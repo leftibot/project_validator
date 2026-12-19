@@ -102,6 +102,18 @@ class CAndCxxTests(unittest.TestCase):
         )
         self.assertEqual(self._run(files), expected)
 
+    def test_a_rest_warning_beside_a_command_not_read_is_unknown(self) -> None:
+        """The command may define its checks (docs/rules.md section 1, rule 2)."""
+        files = {
+            "CMakeLists.txt": "set(CMAKE_CXX_CLANG_TIDY clang-tidy)\nset(CMAKE_CXX_CPPCHECK cppcheck)\n",
+            **github_job("ubuntu-latest", "cmake -S . -B build && ${{ inputs.more }}"),
+        }
+        result = self._run(files)
+        self.assertEqual(result.status, Status.UNKNOWN)
+        self.assertTrue(
+            result.message.startswith("clang-tidy and cppcheck run, but whether its rest is in place is unknown")
+        )
+
     def test_an_analyzer_target_property_counts_only_where_every_target_gets_it(self) -> None:
         """uber/h3 sets C_CLANG_TIDY on its library only: its apps and tests are not analysed."""
         cmake = (
