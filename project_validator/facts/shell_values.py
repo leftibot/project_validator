@@ -236,7 +236,7 @@ class _Analysis:
         for _ in range(_PASSES):
             start = current.copy()
             if isinstance(command, For):
-                start.variables[command.variable] = None
+                start.variables[command.variable] = self.listed(command, current, text)
             entry = self.script(command.condition, start, text) if isinstance(command, Loop) else start
             after = self.extended(current, self.script(command.body, entry, text))
             if after == current:
@@ -244,6 +244,19 @@ class _Analysis:
             current = after
         _unknown(current, list(current.variables))
         return current
+
+    def listed(self, command: For, state: _State, text: str) -> Values:
+        """What a `for` loop's variable holds in a pass: one of its words (upstream #945). Not known without `in`, for
+        a word with a substitution, or for a variable's value that word splitting would split."""
+        if command.words is None:
+            return None
+        found: set[str] = set()
+        for word in command.words:
+            value = self.substituted(word.value, state) if _plain(word, text) else None
+            if value is None or ("$" in word.value and _spaced(value)):
+                return None
+            found |= value
+        return frozenset(found)  # joining the passes keeps no more than MOST_VALUES (`_joined_values`)
 
     def simple(self, command: Simple, state: _State, text: str) -> _State | None:
         for word in _words(command):

@@ -44,7 +44,8 @@ class ShellValuesTests(unittest.TestCase):
             'X=1\neval "$CMD"\nrun $X',
             "X=1\n. ./env.sh\nrun $X",
             "X=1\nwhile a; do X=$X.; done\nrun $X",
-            "for X in a b; do :; done\nrun $X",
+            "for X in a $Y; do :; done\nrun $X",
+            "for X; do :; done\nrun $X",
             "X=1\n((X++))\nrun $X",
             "X=1\nlet X=2\nrun $X",
             "X=1\n: ${X:=2}\nrun $X",
@@ -78,6 +79,32 @@ class ShellValuesTests(unittest.TestCase):
         self.assertEqual(_at("run $X", "X", given={"X": "a"}), frozenset({"a"}))
         self.assertEqual(_at("if b; then X=c; fi\nrun $X", "X", given={"X": "a"}), frozenset({"a", "c"}))
         self.assertIsNone(_at("eval x\nrun $X", "X", given={"X": "a"}))
+
+    def test_a_for_loop_s_variable_is_one_of_its_words(self) -> None:
+        """Upstream #945: in the loop's body."""
+        cases = {
+            'for X in a "b c"; do\n  run $X\ndone': frozenset({"a", "b c"}),
+            "for X in src/*.py; do\n  run $X\ndone": frozenset({"src/*.py"}),
+            "Y=b\nfor X in a $Y; do\n  run $X\ndone": frozenset({"a", "b"}),
+            # A value word splitting would split is not one word.
+            'Y="a b"\nfor X in $Y; do\n  run $X\ndone': None,
+            "for X in $(ls); do\n  run $X\ndone": None,
+            # A single-quoted word's `$` is text, not followed.
+            "Y=b\nfor X in '$Y'; do\n  run $X\ndone": None,
+        }
+        for script, expected in cases.items():
+            with self.subTest(script=script):
+                self.assertEqual(_at(script, "X", line=script.count("\n")), expected)
+
+    def test_a_for_loop_s_words_count_up_to_the_most_values(self) -> None:
+        most = shell_values.MOST_VALUES
+        for count, expected in ((most, frozenset(map(str, range(most)))), (most + 1, None)):
+            with self.subTest(count=count):
+                words = " ".join(map(str, range(count)))
+                self.assertEqual(_at(f"for X in {words}; do\n  run $X\ndone", "X", line=2), expected)
+
+    def test_a_while_loop_s_condition_runs_before_its_body(self) -> None:
+        self.assertEqual(_at("X=1\nwhile X=2 && true; do\n  run $X\ndone", "X", line=3), frozenset({"2"}))
 
     def test_a_loop_that_sets_the_same_value_again_keeps_it(self) -> None:
         self.assertEqual(_at("X=1\nwhile a; do X=2; done\nrun $X", "X"), frozenset({"1", "2"}))

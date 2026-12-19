@@ -557,6 +557,9 @@ Judged like any other code (2026-12-14):
   the listing names. `git diff --name-only` lists some of the files under its paths (the words after `--`, else
   those from the first that ends in `/`), and a `grep` lets through some of a listing: which files is UNKNOWN, and
   no file outside the listing's paths is reached (#787).
+- In a `for` loop, its variable is one of the loop's words (`for f in src/*.py; do ruff check "$f"; done` reaches
+  `src/*.py`); a word with a substitution, or a variable whose value word splitting would split, leaves it UNKNOWN
+  (#945).
 - A setting behind an environment guard (Ruby `if ENV["COVERAGE"]`) counts only where the command's environment meets
   it, read like the shell tests above, with the variables each CI provider documents in every job (`CI=true`);
   unsettled is UNKNOWN. Cargo's `[workspace.lints]` counts only in crates that set `lints.workspace = true` (#589).

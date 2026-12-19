@@ -130,6 +130,7 @@ class FileListTests(unittest.TestCase):
             ),
             ("ruff check `git ls-files 'plugins/*.py'`", ("plugins/*.py",)),  # backquotes
             ("git ls-files | xargs ruff check", ()),  # every file: all of its scope
+            ('for f in app/*.py; do ruff check "$f"; done', ("app/*.py",)),  # upstream #945
         ):
             with self.subTest(line=line):
                 self.assertEqual(_paths(line), expected)
