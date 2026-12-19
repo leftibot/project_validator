@@ -316,7 +316,11 @@ def _reached(result: Result, answer: UnitAnswer, *, allow_unknown: bool) -> Resu
     said = _said(missed, late_only, gated.lines, language)
     unread = tuple(_lines(_UNREAD, place, lines, gated.lines, language) for place, lines in gated.unread)
     if unread and not allow_unknown:
-        return unknown(f"what its runs reach of the {language} code", gated.reasons, *unread, *said)
+        if not missed:
+            return unknown(f"what its runs reach of the {language} code", gated.reasons, *unread, *said)
+        # Code no run reaches fails, whatever else is unread (docs/rules.md section 1, rule 1); it says why.
+        said = (*(reworded(f"{UNREAD}{why}", why) for why in gated.reasons), *unread, *said)
+        unread = ()
     result = replace(result.with_details(*said, *unread), share=gated.share)
     if found is None or not missed:
         return _late_only(result, late_only)
@@ -431,14 +435,14 @@ _LIST = "list each target's sources by name, or compile each file in a CI build"
 
 
 def _compiled(result: Result, judged: Status, answer: UnitAnswer, context: Context, check: str) -> Result:
-    """A check of what the build compiles (`policy/compiled_sources.toml`) that was `judged` a pass or warning,
+    """A check of what the build compiles (`policy/compiled_sources.toml`) that was `judged` a pass, warning or unknown,
     failed for the product files no CI build compiles (#717), beside any suppression that failed it already; the
     slot keeps the share of the lines a build may compile. Where a target's sources were not all read, whether they
     are compiled is unknown: an error, unless unknowns are allowed."""
-    if judged not in FILLS or check not in policy_tables.load("compiled_sources")["checks"]:
+    if judged in (Status.FAIL, Status.SKIP) or check not in policy_tables.load("compiled_sources")["checks"]:
         return result
     found = uncompiled(answer.language, answer.unit, context.facts)
-    if found is None or (found.unread and context.options.allow_unknown):
+    if found is None or (found.unread and (context.options.allow_unknown or judged is Status.UNKNOWN)):
         return result
     more = len(found.files) - _FILES_SHOWN
     said = (*found.files[:_FILES_SHOWN], *([f"and {more} more"] if more > 0 else ()))
@@ -447,7 +451,9 @@ def _compiled(result: Result, judged: Status, answer: UnitAnswer, context: Conte
     if found.unread:
         return _not_known(result, f"{joined} whether a CI build compiles {files}", found.unread, said)
     message = f"{result.message}{joined} no CI build compiles {files}"
-    failed = replace(result, status=Status.FAIL, message=message, floor=FILLS[judged] * found.compiled)
+    failed = replace(
+        result, status=Status.FAIL, message=message, floor=FILLS.get(judged, result.floor) * found.compiled
+    )
     return failed.with_details(*said, _COMPILE)
 
 

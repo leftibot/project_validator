@@ -222,7 +222,7 @@ if __name__ == "__main__":
 
 
 class BreachedTests(unittest.TestCase):
-    """`breached`: a pass or warning with breaches fails, keeping its share; anything else is left as it is."""
+    """`breached`: a pass, warning or unknown with breaches fails, keeping its share; anything else is left as it is."""
 
     def _breached(self, result: Result, lines: int, check: str = "static-analysis") -> Result:
         source = "".join(f"x{index} = 1  # noqa\n" for index in range(lines))
@@ -243,6 +243,11 @@ class BreachedTests(unittest.TestCase):
                         ("app.py:1: a ruff check suppression names no rule",),
                     ),
                 )
+
+    def test_an_unknown_with_breaches_fails_keeping_its_known_floor(self) -> None:
+        given = Result(status=Status.UNKNOWN, message="whether ruff runs is unknown", floor=0.25)
+        found = self._breached(given, 1)
+        self.assertEqual((found.status, found.floor), (Status.FAIL, 0.25))
 
     def test_five_are_named_and_the_rest_counted(self) -> None:
         self.assertEqual(len(self._breached(Result.passed("ok"), 5).details), 5)
