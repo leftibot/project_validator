@@ -68,9 +68,7 @@ class KnownFloorTests(unittest.TestCase):
 
     def test_an_unknown_result_s_floor_is_its_known_fill(self) -> None:
         with temp_project({"README.md": "x\n"}) as root:
-            context = make_context(root)
-            context._extracted = Facts((*context.facts, Unknown(origin=Origin(path="ci.yml"), subject="s", reason="r")))
-            [report] = run_checks([_check("hidden", self._hiding)], context)
+            [report] = run_checks([_check("hidden", self._hiding)], self._unknown_context(root))
         self.assertEqual((report.result.status, report.result.floor), (Status.UNKNOWN, 0.5))
 
     def test_a_known_result_is_not_run_again(self) -> None:
