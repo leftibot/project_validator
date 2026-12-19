@@ -487,6 +487,8 @@ lost (#558). Switched off for product code, it is one like any other.
 ### Data files
 
 - `data-wellformed` tools to name: check-json/check-yaml/check-toml, yamllint, taplo check, xmllint.
+- A tool CI runs parses its own settings files on every run, a CI linter's included (zizmor's `.github/zizmor.yml`,
+  #944).
 - `schema-validation` applies to data files with a published schema: a filename table from SchemaStore's catalog in
   the policy files (`dependabot.yml`, `.pre-commit-config.yaml`, `CITATION.cff`, `codecov.yml`, `vcpkg.json`,
   `CMakePresets.json`, `package.json`, `tsconfig.json`, ...). CI validates them with `check-jsonschema

@@ -562,6 +562,13 @@ class FormatterUnknownTests(unittest.TestCase):
             idle.message, "2 YAML files parse today, but nothing in CI checks them (1 more is read by GitHub Actions)"
         )
 
+    def test_a_ci_linter_ci_runs_reads_its_settings_file(self) -> None:
+        """zizmor and actionlint read their own settings on every run (upstream #944)."""
+        for linter, settings in (("zizmor .github", ".github/zizmor.yml"), ("actionlint", ".github/actionlint.yaml")):
+            with self.subTest(linter=linter):
+                result = _json({"a.yaml": "a: 1\n", settings: "rules: {}\n"}, linter, format_="YAML")
+                self.assertIn(f"(2 more are read by GitHub Actions, {linter.split()[0]})", result.message)
+
 
 class DeepJsonTests(unittest.TestCase):
     """JSON nested deeper than Python's parser recurses is read without recursion."""

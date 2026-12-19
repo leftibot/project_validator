@@ -8,6 +8,7 @@ from dataclasses import dataclass, replace
 from pathlib import PurePosixPath
 
 from project_validator import policy_tables
+from project_validator.ci import CI_LINT
 from project_validator.ci.github_actions import GITHUB_ACTIONS, action_files, local_action
 from project_validator.core import Detail
 from project_validator.facts import (
@@ -23,6 +24,7 @@ from project_validator.facts import (
 )
 from project_validator.facts.analysis import ANALYSIS
 from project_validator.facts.arguments import option_values, program
+from project_validator.facts.claimed import claimed, running
 from project_validator.facts.structure import Unit
 from project_validator.facts.tools import (
     Claim,
@@ -275,10 +277,12 @@ def _read_by(paths: Iterable[str], facts: Facts) -> dict[str, str]:
     ci = {job.origin.path: job.provider for job in facts.of(CiJob)} | _local_actions(facts)
     found = {path: ci[path] for path in paths if path in ci}
     # A tool CI runs reads the settings files it is configured by, and the build tool its build file.
-    running = {run.tool for run in facts.of(ToolRun) if not run.advisory}
+    run_tools = {run.tool for run in facts.of(ToolRun) if not run.advisory}
     # A formatter CI runs on data files alone is no run on code, and reads its settings all the same.
-    running |= {name for command in facts.of(Command) if (name := _checking_formatter(command))}
-    settings = {found.path: found.reader for found in facts.of(ConfigurationFile) if found.reader in running}
+    run_tools |= {name for command in facts.of(Command) if (name := _checking_formatter(command))}
+    # So does a CI linter (zizmor's `.github/zizmor.yml`, upstream #944).
+    run_tools |= set(running(claimed(facts, CI_LINT)))
+    settings = {found.path: found.reader for found in facts.of(ConfigurationFile) if found.reader in run_tools}
     for path in paths:
         if (entry := entry_for(path, known)) is not None and (by := validated(path, entry, ran)):
             found[path] = by
