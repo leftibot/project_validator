@@ -36,6 +36,10 @@ class AuxiliaryCode(Fact):
     stray: tuple[str, ...] = ()
 
 
+# The score scope's key for the lists given on the command line (`NamedCode.scope`; `--only` and `--skip` too).
+COMMAND_LINE_KEY = "command line"
+
+
 @dataclass(frozen=True, slots=True, kw_only=True)
 class NamedCode(Fact):
     """What decides which code is judged, for the report and the score: the repository file's entries (path, reason)
@@ -54,7 +58,7 @@ class NamedCode(Fact):
         if self.test_data:
             found["test-data"] = dict(self.test_data)
         if given := {option: list(names) for option, names in self.given if names}:
-            found["command line"] = given
+            found[COMMAND_LINE_KEY] = given
         return found
 
 

@@ -10,6 +10,7 @@ import os
 import sys
 import traceback
 from collections.abc import Mapping, Sequence
+from dataclasses import replace
 from pathlib import Path, PurePosixPath
 
 from project_validator import __version__, gitignore, yaml_support
@@ -28,13 +29,13 @@ from project_validator.core import (
 )
 from project_validator.ecosystems import applies_to
 from project_validator.explanations import explain
-from project_validator.facts.auxiliary import Selectors
+from project_validator.facts.auxiliary import COMMAND_LINE_KEY, Selectors
 from project_validator.grid import render_grid, where_from
 from project_validator.named import FILE_NAME, read_named
 from project_validator.plugins import PluginError, discover
 from project_validator.questions.answers import answers
 from project_validator.runner import Report, SelectionError, select, succeeded
-from project_validator.score import shortfalls
+from project_validator.score import Score, shortfalls
 from project_validator.support_matrix import as_dict, render, support_matrix
 from project_validator.views import console as console_view
 from project_validator.views import html as html_view
@@ -301,7 +302,7 @@ def _detail_dicts(details: Sequence[str]) -> list[dict[str, object]]:
 # Each JSON output's format version (upstream #337). A format change bumps its version and is noted in the changelog;
 # schemas are in `project_validator/schemas` (upstream #467).
 JSON_FORMATS = {
-    "results": "8",
+    "results": "9",
     "facts": "2",
     "answers": "1",
     "map": "1",
@@ -527,9 +528,21 @@ def _run(
 
 
 def _analyse_with(context: Context, selected: list[Check], arguments: argparse.Namespace) -> Analysis:
-    """Analyse the `selected` checks, showing progress."""
+    """Analyse the `selected` checks, showing progress; the score records `--only` and `--skip` (#935)."""
     with _progress(arguments) as progress:
-        return analyse(context, selected, progress=progress)
+        found = analyse(context, selected, progress=progress)
+    return replace(found, score=_selection_recorded(found.score, arguments))
+
+
+def _selection_recorded(scored: Score | None, arguments: argparse.Namespace) -> Score | None:
+    """`scored` with `--only` and `--skip` among the lists given on the command line, so the report names them and
+    `--compare` refuses a run that judged other checks."""
+    given = {f"--{option}": names for option in ("only", "skip") if (names := _names(getattr(arguments, option)))}
+    if scored is None or not given:
+        return scored
+    listed = scored.scope.get(COMMAND_LINE_KEY)
+    lists = {**(listed if isinstance(listed, Mapping) else {}), **given}
+    return replace(scored, scope={**scored.scope, COMMAND_LINE_KEY: lists})
 
 
 def _judge(
@@ -540,7 +553,10 @@ def _judge(
 ) -> int:
     """Print the analysis and comparison; the exit code covers the checks, score floors and `--no-regression`: a
     missed floor exits 3 even when a check also fails, so a CI gate on the floor can tell it apart."""
-    compared = None if before is None or analysis.score is None else compare(before, analysis.score)
+    try:
+        compared = None if before is None or analysis.score is None else compare(before, analysis.score)
+    except ComparisonError as error:  # the runs judged different code or checks
+        return _usage_error(parser, str(error))
     _print_analysis(analysis, arguments, compared)
     if (cause := analysis.error) is not None:
         return _extraction_failed(parser, cause)
@@ -584,7 +600,9 @@ def _unscored(arguments: argparse.Namespace) -> str:
 def _meets_floors(parser: argparse.ArgumentParser, arguments: argparse.Namespace, analysis: Analysis) -> bool:
     """Whether the score meets `--require` and `--min-completeness`; reports why not on stderr."""
     assert analysis.score is not None  # noqa: S101 - a run that raised nothing is scored
-    short = shortfalls(analysis.score, require=arguments.require, min_completeness=arguments.min_completeness)
+    short = shortfalls(
+        analysis.score, analysis.reports, require=arguments.require, min_completeness=arguments.min_completeness
+    )
     for reason in short:
         print(f"{parser.prog}: score below its floor: {reason}", file=sys.stderr)
     return not short

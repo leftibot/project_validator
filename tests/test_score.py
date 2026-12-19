@@ -11,11 +11,13 @@ import os
 import tempfile
 import unittest
 from dataclasses import replace
+from pathlib import Path
 from typing import Any
 from unittest import mock
 
 from project_validator.cli import EXIT_FAILURE, EXIT_FLOOR, EXIT_SUCCESS, EXIT_USAGE, main
 from project_validator.core import Check, Detail, Placed, Result, Status
+from project_validator.losses import named_entries
 from project_validator.policy import unread_action
 from project_validator.runner import Report
 from project_validator.score import (
@@ -497,6 +499,11 @@ class SummaryTests(unittest.TestCase):
         self.assertEqual(scored([*first_gates(), failing]).in_place(), "6 of 7 gates in place")
         self.assertEqual(scored(first_gates()).in_place(), "all 6 gates in place")
 
+    def test_a_warning_slot_is_not_in_place(self) -> None:
+        """In place is passing, as for `--require` (#935): a WARN fills half its slot and is no gate in place."""
+        found = scored([*first_gates(), report("type-checking", WARN, place(WARN))])
+        self.assertEqual(found.in_place(), "6 of 7 gates in place")
+
     def test_past_100_the_summary_shows_the_extra_credit(self) -> None:
         reports = [*first_gates(), report("type-checking", PASS, place(PASS, "mypy", "pyright"))]
         expected = "102% · all 7 gates in place, +2 extra credit"
@@ -593,15 +600,18 @@ class CliTests(unittest.TestCase):
 
 
 class GateTests(unittest.TestCase):
-    """`--require` and `--min-completeness` (upstream #295, #492): opt-in floors that fail the run when the score is
-    below them; without them the exit code is the statuses' alone."""
+    """`--require` and `--min-completeness` (upstream #295, #492): opt-in floors that fail the run when it is below
+    them; without them the exit code is the statuses' alone. `--require` goes by status (#935)."""
+
+    def _short(self, *reports: Report | list[Report], **floors: Any) -> list[str]:
+        flat = [found for item in reports for found in (item if isinstance(item, list) else [item])]
+        return shortfalls(score(flat), flat, **floors)
 
     def test_a_score_at_or_above_the_floors_falls_short_of_nothing(self) -> None:
-        in_place = scored(first_gates())
-        self.assertEqual(shortfalls(in_place, require=FIRST, min_completeness=100), [])
-        self.assertEqual(shortfalls(in_place), [])
+        self.assertEqual(self._short(first_gates(), require=FIRST, min_completeness=100), [])
+        self.assertEqual(self._short(first_gates()), [])
 
-    def test_a_required_check_needs_every_slot_in_place(self) -> None:
+    def test_a_required_check_needs_every_slot_to_pass(self) -> None:
         analysis = report(
             "static-analysis",
             FAIL,
@@ -611,24 +621,52 @@ class GateTests(unittest.TestCase):
             place(PASS, ecosystem="Python"),
             place(PASS, ecosystem="Python", auxiliary=("test",)),
         )
-        found = scored(analysis, report("coverage", FAIL, place(FAIL)))
+        coverage = report("coverage", FAIL, place(FAIL))
         self.assertEqual(
-            shortfalls(found, require=("static-analysis",)), ["static-analysis: 2 of 5 slots not in place"]
+            self._short(analysis, coverage, require=("static-analysis",)),
+            ["static-analysis: 2 of 5 slots not in place"],
         )
         self.assertEqual(
-            shortfalls(found, require=("coverage", "static-analysis")),
+            self._short(analysis, coverage, require=("coverage", "static-analysis")),
             ["coverage: 1 slot not in place", "static-analysis: 2 of 5 slots not in place"],
         )
 
-    def test_a_required_check_with_no_slots_is_met(self) -> None:
-        found = scored(first_gates(), report("fuzz-testing", SKIP, place(SKIP)))
-        self.assertEqual(shortfalls(found, require=("fuzz-testing", "sanitizers")), [])
+    def test_a_passing_slot_with_only_weak_tools_is_not_in_place(self) -> None:
+        """Until #931 makes a turned-down tool a WARN; only the required check's weak slots count."""
+        analysis = report(
+            "static-analysis", FAIL, place(PASS, "weak"), place(FAIL, unit="lib"), place(PASS, unit="app")
+        )
+        other = report("type-checking", PASS, place(PASS, "weak"), place(PASS, "weak", unit="lib"))
+        found = score([analysis, other])
+        weak = replace(found, cells=tuple(replace(cell, strengths=(0.1,) * len(cell.tools)) for cell in found.cells))
+        self.assertEqual(
+            shortfalls(weak, [analysis, other], require=("static-analysis",)),
+            ["static-analysis: 2 of 3 slots not in place"],
+        )
+
+    def test_a_required_check_that_applies_nowhere_is_met(self) -> None:
+        found = [*first_gates(), report("fuzz-testing", SKIP, place(SKIP))]
+        self.assertEqual(self._short(found, require=("fuzz-testing", "sanitizers")), [])
+
+    def test_a_required_check_the_score_leaves_out_goes_by_its_status(self) -> None:
+        """A finding that fails, or one that warns, has no filled slot either way; its status decides."""
+        for status, expected in (
+            (FAIL, ["large-files: 1 slot not in place"]),
+            (WARN, ["large-files: 1 slot not in place"]),
+            (PASS, []),
+        ):
+            with self.subTest(status=status):
+                self.assertEqual(self._short(project_wide("large-files", status), require=("large-files",)), expected)
+
+    def test_an_unknown_slot_is_not_in_place(self) -> None:
+        found = report("tests-run", UNKNOWN, place(PASS), place(UNKNOWN, unit="lib"))
+        self.assertEqual(self._short(found, require=("tests-run",)), ["tests-run: 1 of 2 slots not in place"])
 
     def test_the_share_of_the_gates_in_place_is_the_completeness(self) -> None:
-        missing = scored(first_gates(), report("type-checking", FAIL, place(FAIL)))
-        self.assertEqual(shortfalls(missing, min_completeness=88.8), [])
+        missing = [*first_gates(), report("type-checking", FAIL, place(FAIL))]
+        self.assertEqual(self._short(missing, min_completeness=88.8), [])
         self.assertEqual(
-            shortfalls(missing, min_completeness=89, require=("type-checking",)),
+            self._short(missing, min_completeness=89, require=("type-checking",)),
             [
                 "type-checking: 1 slot not in place",
                 "the score, 88.89% without extra credit, is below --min-completeness 89",
@@ -636,9 +674,9 @@ class GateTests(unittest.TestCase):
         )
 
     def test_extra_credit_is_no_completeness(self) -> None:
-        extra = scored(first_gates(), report("type-checking", PASS, place(PASS, "mypy", "pyright")))
-        self.assertGreater(extra.percent, 100)
-        self.assertEqual(shortfalls(extra, min_completeness=100), [])
+        extra = [*first_gates(), report("type-checking", PASS, place(PASS, "mypy", "pyright"))]
+        self.assertGreater(scored(extra).percent, 100)
+        self.assertEqual(self._short(extra, min_completeness=100), [])
 
 
 class GateCliTests(unittest.TestCase):
@@ -683,6 +721,66 @@ class GateCliTests(unittest.TestCase):
     def test_a_required_check_that_does_not_apply_is_met(self) -> None:
         code, errors = self._run("--require", "sanitizers", str(FIXTURES / "well_configured_python"))
         self.assertEqual((code, errors), (EXIT_SUCCESS, ""))
+
+    def test_the_checks_left_out_are_recorded_and_named(self) -> None:
+        """#935: `--only` and `--skip` are lists given on the command line, like `--exclude`."""
+        output = io.StringIO()
+        with contextlib.redirect_stdout(output), contextlib.redirect_stderr(io.StringIO()):
+            main(
+                [
+                    "--only",
+                    "license,coverage",
+                    "--skip",
+                    "coverage",
+                    "--format",
+                    "json",
+                    "--score",
+                    str(FIXTURES / "bare_python"),
+                ]
+            )
+        scope = json.loads(output.getvalue())["score"]["scope"]
+        self.assertEqual(scope["command line"], {"--only": ["license", "coverage"], "--skip": ["coverage"]})
+        self.assertIn("--skip coverage: given on the command line, not from the repository", named_entries(scope))
+
+    def test_the_lists_given_are_recorded_together_and_none_without_any(self) -> None:
+        project = str(FIXTURES / "bare_python")
+        plain = json.loads(run_cli("--only", "license", "--format", "json", "--score", project)[1])
+        given = ("--only", "license", "--exclude", "docs", "--format", "json", "--score", project)
+        both = json.loads(run_cli(*given)[1])
+        self.assertEqual(plain["score"]["scope"]["command line"], {"--only": ["license"]})
+        self.assertEqual(both["score"]["scope"]["command line"], {"--exclude": ["docs"], "--only": ["license"]})
+        bare = json.loads(run_cli("--format", "json", "--score", project)[1])
+        self.assertNotIn("scope", bare["score"])
+
+    def test_a_list_given_names_each_of_its_entries(self) -> None:
+        scope = {"command line": {"--only": ["license", "coverage"], "--skip": "coverage"}}
+        self.assertEqual(
+            named_entries(scope),
+            [
+                "--only license coverage: given on the command line, not from the repository",
+                "--skip : given on the command line, not from the repository",  # not a list: no names
+            ],
+        )
+
+    def test_progress_is_shown_on_a_terminal(self) -> None:
+        events: list[object] = []
+        terminal = mock.patch("sys.stderr.isatty", return_value=True)
+        view = mock.patch("project_validator.cli.ProgressView", return_value=contextlib.nullcontext(events.append))
+        rich = mock.patch("project_validator.views.console.available", return_value=True)
+        with terminal, view, rich, contextlib.redirect_stdout(io.StringIO()):
+            main(["--only", "license", str(FIXTURES / "bare_python")])
+        self.assertTrue(events)
+
+    def test_runs_that_judged_other_checks_are_not_compared(self) -> None:
+        project = str(FIXTURES / "bare_python")
+        with tempfile.TemporaryDirectory() as folder:
+            before = Path(folder) / "before.json"
+            with contextlib.redirect_stdout(io.StringIO()) as output, contextlib.redirect_stderr(io.StringIO()):
+                main(["--only", "license", "--format", "json", "--score", project])
+            before.write_text(output.getvalue(), encoding="utf-8")
+            code, errors = self._run("--only", "license,ci-present", "--compare", str(before), project)
+        self.assertEqual(code, EXIT_USAGE)
+        self.assertIn("the two runs judged different code", errors)
 
     def test_a_required_check_must_be_known_and_run(self) -> None:
         project = str(FIXTURES / "well_configured_python")
