@@ -394,9 +394,10 @@ class HandMadePracticeTests(unittest.TestCase):
         # A command not read may add to what is met, never undo it.
         added = _ask(practice, TWO_PYTHON_UNITS, "lint --strict --pedantic .", "$X", unit="app")
         self.assertEqual(added.unread_settings() if added and added.unknowns else None, ())
-        # A practice that forbids settings is in doubt by its answer already.
-        forbidding = _ask(replace(practice, forbids=True), files, "lint --strict --pedantic .", unit="app")
-        self.assertEqual(forbidding.unread_settings() if forbidding else None, ())
+        # A practice that forbids settings is in doubt by its answer already, met or not.
+        for command in ("lint --strict --pedantic .", "lint ."):
+            forbidding = _ask(replace(practice, forbids=True), files, command, unit="app")
+            self.assertEqual(forbidding.unread_settings() if forbidding else None, ())
 
 
 if __name__ == "__main__":

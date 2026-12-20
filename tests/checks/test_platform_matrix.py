@@ -200,6 +200,7 @@ class MatrixPolicyTests(unittest.TestCase):
             "CI covers 1 OS (linux), 1 X version (1), 1 combination; expected at least 2 operating systems (found 1), "
             "at least 2 X versions (found 1), at least 3 OS/X version combinations (found 1)",
         )
+        self.assertTrue(result.details[0].startswith("add to the CI matrix, so that it runs on "), result.details)
 
 
 class RustPlatformMatrixTests(unittest.TestCase):

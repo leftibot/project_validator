@@ -81,17 +81,13 @@ def _vendored_run(managed: Check, context: Context) -> Result:
     )
 
 
-def _with_vendored(managed: Check) -> Check:
-    """`managed`, also warning about committed third-party code."""
-    return replace(managed, run=partial(_vendored_run, managed))
-
-
-dependency_management = _with_vendored(
-    answered_check(
-        name="dependency-management",
-        description="Dependencies come from a package manager (CPM, vcpkg, uv, Cargo) and are locked, not vendored",
-        languages=_languages,
-        answers=dependency_answers,
-        judge=judge_dependencies,
-    )
+_MANAGED = answered_check(
+    name="dependency-management",
+    description="Dependencies come from a package manager (CPM, vcpkg, uv, Cargo) and are locked, not vendored",
+    languages=_languages,
+    answers=dependency_answers,
+    judge=judge_dependencies,
 )
+# The answered check, also warning about committed third-party code.
+dependency_management = replace(_MANAGED, run=partial(_vendored_run, _MANAGED))
+del _MANAGED  # one check of this name: discovery takes every check of the module

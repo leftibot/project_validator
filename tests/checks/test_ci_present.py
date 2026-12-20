@@ -63,6 +63,15 @@ class CiPresentTests(unittest.TestCase):
             self._run({".github/workflows/ci.yml": "on: push\njobs: {}\n"}).message,
             "the CI (GitHub Actions) runs no build, test or check step: a placeholder is no CI",
         )
+        # A called workflow's steps are its caller's.
+        called = {
+            ".github/workflows/ci.yml": "on: push\njobs:\n  call:\n    uses: ./.github/workflows/reuse.yml\n",
+            ".github/workflows/reuse.yml": "on: workflow_call\njobs:\n  t:\n    runs-on: ubuntu-latest\n    steps:\n"
+            "      - uses: actions/checkout@v4\n",
+        }
+        self.assertIn("only actions/checkout: a placeholder is no CI", self._run(called).message)
+        # An action is named by what comes before its ref's first `@`.
+        self.assertEqual(self._run(github_steps("uses: actions/checkout@v4@x")).status, Status.FAIL)
 
     def test_ci_of_setup_and_listing_steps_only_is_none(self) -> None:
         """Checking out, setting up a toolchain, caching and inspecting the runner build nothing (upstream #584)."""

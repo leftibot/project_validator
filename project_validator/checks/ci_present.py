@@ -32,7 +32,8 @@ def _steps(context: Context, live: tuple[CiFile, ...]) -> tuple[list[tuple[str, 
     paths = {ci_file.path for ci_file in live}
 
     def in_live(path: str, job: str) -> bool:
-        # A step of another repository's workflow (`remote`) is the live file's whose job called it.
+        # A GitHub Actions job is named after its workflow, also for the steps of an action or of a workflow it calls,
+        # here or in another repository (`remote`); other providers' jobs are their file's.
         return path in paths or job.partition(":")[0] in paths
 
     facts = context.facts
@@ -45,13 +46,11 @@ def _steps(context: Context, live: tuple[CiFile, ...]) -> tuple[list[tuple[str, 
         (name, does_nothing(name, command.argv[1:]))
         for command in facts.of(Command)
         # A program that is an expression not read (`${{ inputs.command }}`) is no known step.
-        if command.argv
-        and "$" not in command.argv[0]
-        and in_live((command.via[0] if command.via else command.origin).path, command.job)
+        if command.argv and "$" not in command.argv[0] and in_live(command.origin.path, command.job)
         for name in (PurePosixPath(command.argv[0]).name,)
     ]
     actions = (
-        step.uses.partition("@")[0].lower() for step in facts.of(ActionStep) if in_live(step.origin.path, step.job)
+        step.uses.partition("@")[0].lower() for step in facts.of(ActionStep) if step.job.partition(":")[0] in paths
     )
     return commands + [(action, does_nothing(action)) for action in actions], tuple(map(unread, hidden))
 
