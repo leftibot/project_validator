@@ -5,7 +5,7 @@ import unittest
 from types import MappingProxyType
 
 from project_validator.checks.platform_matrix import platform_matrix
-from project_validator.core import Result, Status
+from project_validator.core import Options, Result, Status
 from project_validator.ecosystems import C_FAMILY
 from project_validator.ecosystems.python import PYTHON
 from project_validator.ecosystems.rust import RUST
@@ -78,6 +78,24 @@ class PythonPlatformMatrixTests(unittest.TestCase):
         self.assertIn("at least 2 Python versions (found 1)", result.message)
         self.assertIn("at least 3 OS/Python version combinations (found 2)", result.message)
         self.assertIn(f"{GITHUB_WORKFLOW}: build (ubuntu-latest): linux / default", result.details)
+
+    def test_a_shortfall_beside_a_matrix_not_read_is_unknown_but_not_beside_a_command_not_read(self) -> None:
+        """A matrix not read may add platforms; a command runs on its job's OS (docs/rules.md section 1, rule 2)."""
+        computed = {
+            "runs-on": "${{ matrix.os }}",
+            "strategy": {"matrix": "${{ fromJSON(needs.plan.outputs.matrix) }}"},
+            "steps": [{"run": "python -m pytest"}],
+        }
+        known = {"runs-on": "ubuntu-latest", "steps": [{"run": "python -m pytest"}]}
+        files = {GITHUB_WORKFLOW: json.dumps({"jobs": {"known": known, "computed": computed}})}
+        result = self._run(files)
+        self.assertEqual(result.status, Status.UNKNOWN)
+        self.assertTrue(result.message.startswith("what CI covers is unknown"))
+        allowed = run_as(self, platform_matrix, files, PYTHON, options=Options(allow_unknown=True))
+        self.assertEqual(allowed.status, Status.FAIL)
+        self.assertEqual(self._run(github_job("ubuntu-latest", "python -m pytest && ./missing.sh")).status, Status.FAIL)
+        remote = {"jobs": {"known": known, "remote": {"uses": "org/repo/.github/workflows/x.yml@v1"}}}
+        self.assertEqual(self._run({GITHUB_WORKFLOW: json.dumps(remote)}).status, Status.UNKNOWN)
 
     def test_python_versions_are_read_from_gitlab_images(self) -> None:
         pipeline = "".join(
@@ -182,6 +200,7 @@ class MatrixPolicyTests(unittest.TestCase):
             "CI covers 1 OS (linux), 1 X version (1), 1 combination; expected at least 2 operating systems (found 1), "
             "at least 2 X versions (found 1), at least 3 OS/X version combinations (found 1)",
         )
+        self.assertTrue(result.details[0].startswith("add to the CI matrix, so that it runs on "), result.details)
 
 
 class RustPlatformMatrixTests(unittest.TestCase):

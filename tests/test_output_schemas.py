@@ -29,7 +29,7 @@ SNAPSHOTS = Path(__file__).parent / "snapshots"
 # Each format's version and its schema's SHA-256 (canonical JSON). Changing a schema changes the format: bump its
 # version in `JSON_FORMATS`, note it in the changelog, then update the pin.
 PINNED = {
-    "results": ("7", "739ab0c1596d99c60cb8c0c1feef4be2402d72e233b9d2564923473c8ce81c78"),
+    "results": ("8", "e17f0857a9b5dca4754db7a009b464bb71ab1779db1cf22d10ffb603c64ef2ff"),
     "facts": ("2", "928d3804d0a423d6d69a64684f6abd08117c6c77241965c81c78654c430958c5"),
     "answers": ("1", "0a032baaab037138811c2cdde62900f569f4aadea4caad683aa2895be8c9d339"),
     "map": ("1", "c1588797dfa19634a7845bce0381c8e2c7bc6893231457f8e52a5a5305f89d0c"),
@@ -110,7 +110,7 @@ class SchemaTests(unittest.TestCase):
     def test_a_status_outside_the_enum_is_refused(self) -> None:
         verdict = {"status": "MAYBE", "message": "", "details": []}
         errors = schema_errors(verdict, "results", "snapshot-result")
-        self.assertIn("status: 'MAYBE' is not one of ['PASS', 'WARN', 'FAIL', 'ERROR', 'SKIP']", errors)
+        self.assertIn("status: 'MAYBE' is not one of ['PASS', 'WARN', 'FAIL', 'UNKNOWN', 'SKIP']", errors)
 
 
 class SnapshotSchemaTests(unittest.TestCase):

@@ -85,7 +85,7 @@ def _row(result: Mapping[str, object], before: Mapping[str, object] | None, chan
     name, language, scored = str(result["name"]), str(result["language"]), _score(result)
     seed = ' <span class="chip">seed</span>' if result.get("seed") else ""
     if scored is None:
-        status = f'<span class="pill s-ERROR">error</span> <span class="muted">{e(result.get("error", ""))}</span>'
+        status = f'<span class="pill run-error">error</span> <span class="muted">{e(result.get("error", ""))}</span>'
     else:
         status = f'<span class="muted">{e(", ".join(changes) or "-")}</span>'
     lines, sized = result.get("lines"), size(result.get("lines"))

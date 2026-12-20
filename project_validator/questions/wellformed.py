@@ -48,6 +48,7 @@ from project_validator.questions import (
     per_unit,
     unknowns_for,
     unread,
+    unread_commands,
 )
 from project_validator.questions.published import Entry, commands, entries, entry_for, validated
 from project_validator.questions.reach import unknown_reach
@@ -269,7 +270,8 @@ def _unknown(runs: _Runs, left: set[str], facts: Facts) -> tuple[str, ...]:
         for run in made
         if isinstance(run, ToolRun) and run.unread and any(run.reaches(path) for path in left)
     )
-    return tuple(dict.fromkeys((*unsettled, *settings, *guessed)))
+    # A command not read may check them (docs/rules.md section 1, rule 2).
+    return tuple(dict.fromkeys((*unsettled, *settings, *guessed, *unread_commands(facts))))
 
 
 def _read_by(paths: Iterable[str], facts: Facts) -> dict[str, str]:

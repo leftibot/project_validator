@@ -410,7 +410,7 @@ class JudgedTests(unittest.TestCase):
 
     def test_a_source_list_not_read_leaves_the_check_unknown(self) -> None:
         result = run_check(compiler_warnings, _demo("OFF", GLOB))
-        self.assertEqual(result.status, Status.ERROR)
+        self.assertEqual(result.status, Status.UNKNOWN)
         self.assertEqual(
             result.message,
             f"{self.FLAGS}, but whether a CI build compiles 2 files is unknown: a target's sources are not read",
@@ -455,6 +455,19 @@ class JudgedTests(unittest.TestCase):
                 "list each target's sources by name, or compile each file in a CI build",
             ),
         )
+
+    def test_an_unknown_judgement_still_fails_for_files_no_build_compiles(self) -> None:
+        """A defect the repository shows fails whatever is unknown (docs/rules.md section 1, rule 1)."""
+        files = {**_demo(), **ci("cmake -Werror=dev -S . -B build", "cmake --build build", "${{ inputs.flags }}")}
+        files["CMakeLists.txt"] = files["CMakeLists.txt"].replace("add_compile_options(-Wall", "message(-Wall")
+        result = run_check(compiler_warnings, files)
+        self.assertEqual(result.status, Status.FAIL)
+        self.assertTrue(
+            result.message.endswith(
+                "is unknown: some of what it runs could not be read, but no CI build compiles 2 files"
+            )
+        )
+        self.assertEqual(result.details[-3:], (ORPHAN, BEHIND, "compile each in a CI build, or remove it"))
 
     def test_a_check_that_already_fails_says_what_it_said(self) -> None:
         files = _demo()

@@ -5,8 +5,9 @@ from __future__ import annotations
 import unittest
 from dataclasses import dataclass, replace
 
-from project_validator.core import Result, Status
+from project_validator.core import Detail, Result, Status
 from project_validator.judging import _reached
+from project_validator.policy import UNREAD
 from project_validator.questions.reach import Reach
 
 
@@ -36,6 +37,13 @@ class _LateAnswer(_OfUnit):
     late_reach: Reach | None
 
 
+@dataclass(frozen=True)
+class _UnreadLateAnswer(_LateAnswer):
+    """With a job not read, which may gate the code only runs after merge reach (`ToolAnswer.unknowns`)."""
+
+    unknowns: tuple[str, ...] = ("the job x: computed (ci.yml)",)
+
+
 class ReachAnyRungTests(unittest.TestCase):
     def test_a_warning_that_misses_code_fails(self) -> None:
         result = _reached(Result.warned("runs after merge only"), _MISSED, allow_unknown=False)
@@ -51,6 +59,32 @@ class ReachAnyRungTests(unittest.TestCase):
         self.assertEqual((result.status, result.floor), (Status.FAIL, 0.75))
 
 
+# Runs whose files are not known may reach generated/, for a reason given at its place.
+_UNREAD = Reach(
+    share=0.75,
+    lines=100,
+    missed=(("tools", 25),),
+    unread=(("generated", 5),),
+    reasons=(Detail("$FILES is not known", file="ci.yml", line=3),),
+)
+
+
+class UnreadReachTests(unittest.TestCase):
+    def test_reach_not_known_is_unknown_and_says_what_only_runs_after_merge_reach(self) -> None:
+        answer = _LateAnswer(reach=_UNREAD, late_reach=None)
+        result = _reached(Result.passed("ruff check runs"), answer, allow_unknown=False)
+        self.assertEqual(result.status, Status.UNKNOWN)
+        self.assertTrue(result.message.startswith("what its runs reach of the Python code is unknown"))
+        self.assertIn("only runs after merge reach tools (25 lines, 25% of the Python lines)", result.details)
+
+    def test_code_no_run_reaches_fails_beside_it_saying_why_at_its_place(self) -> None:
+        """docs/rules.md section 1, rule 1."""
+        result = _reached(Result.passed("ruff check runs"), _Answer(_UNREAD), allow_unknown=False)
+        self.assertEqual(result.status, Status.FAIL)
+        [why] = (found for found in result.details if "$FILES" in found)
+        self.assertEqual((why, getattr(why, "file", None)), (f"{UNREAD}$FILES is not known", "ci.yml"))
+
+
 class StrongestToolTests(unittest.TestCase):
     """The strongest tool wins, per file: code only runs after merge reach warns, code nothing reaches fails."""
 
@@ -59,6 +93,20 @@ class StrongestToolTests(unittest.TestCase):
         result = _reached(Result.passed("ruff check runs"), answer, allow_unknown=False)
         self.assertEqual(result.status, Status.WARN)
         self.assertEqual(result.message, "ruff check runs, but only after merge on tools")
+
+    def test_code_only_runs_after_merge_reach_beside_a_job_not_read_is_unknown(self) -> None:
+        """The job may gate it before merge (docs/rules.md section 1, rule 2)."""
+        answer = _UnreadLateAnswer(reach=_MISSED.reach, late_reach=None)
+        result = _reached(Result.passed("ruff check runs"), answer, allow_unknown=False)
+        self.assertEqual(result.status, Status.UNKNOWN)
+        self.assertTrue(result.message.startswith("whether a run before merge reaches the Python code is unknown"))
+        self.assertEqual(result.floor, 0.5)
+        self.assertEqual(_reached(Result.passed("ruff check runs"), answer, allow_unknown=True).status, Status.WARN)
+        # A pass that reaches everything before merge has nothing to lift.
+        whole = _UnreadLateAnswer(reach=Reach(share=1.0, lines=100, missed=()), late_reach=None)
+        self.assertEqual(
+            _reached(Result.warned("ruff check runs late"), whole, allow_unknown=False).status, Status.WARN
+        )
         self.assertIn("only runs after merge reach tools (25 lines, 25% of the Python lines)", result.details)
 
     def test_code_no_run_reaches_still_fails_with_credit_for_each_rung(self) -> None:
@@ -68,6 +116,12 @@ class StrongestToolTests(unittest.TestCase):
         self.assertEqual(result.status, Status.FAIL)
         self.assertAlmostEqual(result.floor, 0.75 + 0.5 * 0.15)
         self.assertIn("no run reaches bench (10 lines, 10% of the Python lines)", result.details)
+
+    def test_code_no_run_reaches_fails_beside_a_job_not_read(self) -> None:
+        """Rule 1 comes before rule 2 (docs/rules.md section 1): a gate's miss is a defect the repository holds."""
+        late = Reach(share=0.9, lines=100, missed=(("bench", 10),))
+        answer = _UnreadLateAnswer(reach=Reach(share=0.75, lines=100, missed=(("bench", 25),)), late_reach=late)
+        self.assertEqual(_reached(Result.passed("ruff check runs"), answer, allow_unknown=False).status, Status.FAIL)
 
     def test_a_place_only_runs_after_merge_reach_is_counted_without_what_no_run_reaches_in_it(self) -> None:
         """A place is named by what its runs miss, so the runs after merge may leave a part of one (upstream #750)."""

@@ -95,7 +95,7 @@ class WarningsAsErrorsTests(unittest.TestCase):
                 configure = ci_running(provider, "cmake -S . -B build -DCMAKE_COMPILE_WARNING_AS_ERROR:BOOL=ON")
                 result = self._run(configure)
                 if provider in OUTSIDE_TRIGGER:
-                    self.assertEqual(result.status, Status.ERROR, result)
+                    self.assertEqual(result.status, Status.UNKNOWN, result)
                 else:
                     self.assertEqual(result, Result.passed("warnings are treated as errors with -Werror"))
 
@@ -104,7 +104,7 @@ class WarningsAsErrorsTests(unittest.TestCase):
             with self.subTest(ci=provider):
                 result = self._run(ci_running(provider, "cmake -S . -B build -DCMAKE_CXX_FLAGS=-Werror"))
                 if provider in OUTSIDE_TRIGGER:
-                    self.assertEqual(result.status, Status.ERROR, result)
+                    self.assertEqual(result.status, Status.UNKNOWN, result)
                 else:
                     self.assertEqual(result.status, Status.PASS)
                     self.assertEqual(result.message, "warnings are treated as errors with -Werror")

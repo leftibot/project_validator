@@ -312,7 +312,7 @@ class MarkdownScoreTests(unittest.TestCase):
         self.assertNotIn("### Where points are lost", out)
 
     def test_an_unknown_answer_is_marked_as_unknown_not_as_a_second_failure(self) -> None:
-        self.assertEqual(MARKS[Status.ERROR], "❔")
+        self.assertEqual(MARKS[Status.UNKNOWN], "❔")
 
 
 class AuxiliaryGridTests(unittest.TestCase):

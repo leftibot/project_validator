@@ -209,7 +209,9 @@ class DataWellformedTests(unittest.TestCase):
                 )
         scheduled = {GITHUB_WORKFLOW: GITHUB_WORKFLOW_ON_SCHEDULE_USING_THE_ACTION}
         self.assertEqual(_run({**action, **scheduled}).status, Status.FAIL)
-        self.assertEqual(_run({**action, **github_steps("run: make")}).status, Status.FAIL)
+        self.assertEqual(_run({**action, **github_steps("run: echo building")}).status, Status.FAIL)
+        # A command not read may check it (docs/rules.md section 1, rule 2).
+        self.assertEqual(_run({**action, **github_steps("run: ${{ inputs.check }}")}).status, Status.UNKNOWN)
 
     def test_the_repository_s_own_action_is_read_at_its_root(self) -> None:
         """`uses: ./` is the action whose action.yml is at the repository's root."""
@@ -527,10 +529,17 @@ class FormatterUnknownTests(unittest.TestCase):
 
     UNKNOWN = "whether CI checks 2 JSON files is unknown: some of what it runs could not be read"
 
+    def test_a_configuration_read_line_by_line_hides_no_check(self) -> None:
+        """Each of its lines is read as a command: what none of them checks is not checked."""
+        steps = "    steps:\n      - run: prettier --check src\n   bad: [\n"
+        workflow = {GITHUB_WORKFLOW: f"jobs:\n  a:\n    runs-on: ubuntu-latest\n{steps}"}
+        result = _run({**workflow, "a.json": "{}\n", "src/b.json": "{}\n", "package.json": "{}\n"})
+        self.assertTrue(result.message.startswith("JSON: 2 JSON files parse today, but nothing in CI checks them"))
+
     def test_files_only_a_run_of_unknown_files_could_reach(self) -> None:
         files = {**_DATA, "tests/data/bad.json": "{"}
         result = _json(files, "prettier $FILES --check")
-        self.assertEqual((result.status, result.message), (Status.ERROR, self.UNKNOWN))
+        self.assertEqual((result.status, result.message), (Status.UNKNOWN, self.UNKNOWN))
         self.assertEqual(result.details[0], "not read: what prettier reaches: its files are `$FILES`")
         self.assertTrue(result.details[1].startswith("test data, not judged: tests/data/bad.json:1:2: "))
         allowed = _json(files, "prettier $FILES --check", allow_unknown=True)
@@ -554,14 +563,14 @@ class FormatterUnknownTests(unittest.TestCase):
             for unit in (None, "."):
                 with self.subTest(unit=unit):
                     result = judge_wellformed(wellformed_answer("JSON", facts, unit), allow_unknown=False)
-                    self.assertEqual((result.status, result.message), (Status.ERROR, self.UNKNOWN))
+                    self.assertEqual((result.status, result.message), (Status.UNKNOWN, self.UNKNOWN))
                     self.assertIn("runs only if", result.details[0])
 
     def test_settings_of_a_formatter_ci_runs_that_could_not_be_read(self) -> None:
         files = {"a.yaml": "a: 1\n", "lib/b.yaml": "b: 1\n", "package.json": "{"}
         result = _json(files, "prettier lib --check", format_="YAML")
         said = "whether CI checks 1 YAML file is unknown: some of what it runs could not be read"
-        self.assertEqual((result.status, result.message), (Status.ERROR, said))
+        self.assertEqual((result.status, result.message), (Status.UNKNOWN, said))
         self.assertTrue(result.details[0].startswith("not read: the prettier settings: "), result.details)
         # Settings of a formatter CI does not run hide nothing.
         idle = _json(files, "true", format_="YAML")

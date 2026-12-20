@@ -10,7 +10,7 @@ from typing import ClassVar
 
 from project_validator.c_family.sanitizers import TSAN_HINT, threaded
 from project_validator.checks.sanitizers import sanitizers
-from project_validator.core import Result, Status
+from project_validator.core import Options, Result, Status
 from project_validator.ecosystems import C_FAMILY
 from project_validator.ecosystems.go import GO
 from project_validator.ecosystems.rust import RUST
@@ -40,8 +40,10 @@ NONE = Result.failed("no sanitizers found; enable AddressSanitizer, UndefinedBeh
 PROJECT = "project(p LANGUAGES CXX)\n"
 
 
-def _cmake(test: unittest.TestCase, build: str, ci: dict[str, str] | None = None) -> Result:
-    return run_in_layout(test, "CMake C++", sanitizers, {"CMakeLists.txt": PROJECT + build, **(ci or {})})
+def _cmake(
+    test: unittest.TestCase, build: str, ci: dict[str, str] | None = None, options: Options | None = None
+) -> Result:
+    return run_in_layout(test, "CMake C++", sanitizers, {"CMakeLists.txt": PROJECT + build, **(ci or {})}, options)
 
 
 class SanitizersTests(unittest.TestCase):
@@ -308,7 +310,9 @@ class ThreadSanitizerTests(unittest.TestCase):
         ci = {".github/workflows/tsan.yml": json.dumps(workflow)}
         ubsan = "add_compile_options(-fsanitize=undefined)\n"
         self.assertEqual(_cmake(self, ubsan, ci).status, Status.WARN)
-        self.assertEqual(_cmake(self, ubsan + "find_package(Threads)\n", ci).status, Status.ERROR)
+        self.assertEqual(_cmake(self, ubsan + "find_package(Threads)\n", ci).status, Status.UNKNOWN)
+        allowed = _cmake(self, ubsan + "find_package(Threads)\n", ci, Options(allow_unknown=True))
+        self.assertEqual(allowed.status, Status.WARN)
 
     def test_a_bazelrc_config_turning_tsan_on_counts(self) -> None:
         files = {
@@ -439,6 +443,19 @@ class FuzzedTests(unittest.TestCase):
         ci = {".github/workflows/fuzz.yml": json.dumps(workflow), **self._TARGET}
         return _cmake(self, build, ci)
 
+    def test_sanitizers_only_in_fuzzing_beside_a_job_not_read_is_unknown(self) -> None:
+        """The job may run the tests under them (docs/rules.md section 1, rule 2)."""
+        steps = [{"uses": self._RUN, "with": {"sanitizer": found}} for found in ("address", "undefined")]
+        jobs = {
+            "fuzz": {"runs-on": "ubuntu-latest", "steps": steps},
+            "other": {"runs-on": "ubuntu-latest", "steps": [{"run": "${{ inputs.tests }}"}]},
+        }
+        ci = {".github/workflows/fuzz.yml": json.dumps({"on": "pull_request", "jobs": jobs}), **self._TARGET}
+        result = _cmake(self, "", ci)
+        self.assertEqual(result.status, Status.UNKNOWN)
+        self.assertTrue(result.message.startswith("whether sanitizers run beyond the ClusterFuzzLite fuzz targets"))
+        self.assertEqual(_cmake(self, "", ci, Options(allow_unknown=True)).status, Status.WARN)
+
     def test_both_sanitizers_only_in_fuzzing_warn(self) -> None:
         self.assertEqual(
             self._fuzzed("address", "undefined"),
@@ -448,6 +465,17 @@ class FuzzedTests(unittest.TestCase):
                 held="weaker",
             ),
         )
+
+    def test_each_runner_of_the_fuzz_targets_is_named(self) -> None:
+        cifuzz = "google/oss-fuzz/infra/cifuzz/actions/run_fuzzers@master"
+        steps = [
+            {"uses": self._RUN, "with": {"sanitizer": "address"}},
+            {"uses": cifuzz, "with": {"sanitizer": "undefined"}},
+        ]
+        workflow = {"on": "pull_request", "jobs": {"fuzz": {"runs-on": "ubuntu-latest", "steps": steps}}}
+        result = _cmake(self, "", {".github/workflows/fuzz.yml": json.dumps(workflow), **self._TARGET})
+        runners = "ClusterFuzzLite fuzz targets and CIFuzz fuzz targets"
+        self.assertEqual(result.message, f"sanitizers run only in the {runners}: only what they reach is checked")
 
     def test_fuzz_targets_reach_only_their_own_language(self) -> None:
         workflow = {

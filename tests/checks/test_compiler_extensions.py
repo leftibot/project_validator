@@ -59,9 +59,9 @@ class CxxExtensionsTests(unittest.TestCase):
                 configure = ci_running(provider, "cmake -S . -B build -DCMAKE_CXX_EXTENSIONS:BOOL=OFF")
                 result = _cxx({"CMakeLists.txt": "project(p LANGUAGES CXX)\n", **configure}, self)
                 if provider in UNSTRUCTURED_CI_FILES:
-                    self.assertIn(result.status, (Status.PASS, Status.ERROR))
+                    self.assertIn(result.status, (Status.PASS, Status.UNKNOWN))
                 elif provider in OUTSIDE_TRIGGER:
-                    self.assertEqual(result.status, Status.ERROR, result)
+                    self.assertEqual(result.status, Status.UNKNOWN, result)
                 else:
                     expected = "C++ compiler extensions are disabled with -DCMAKE_CXX_EXTENSIONS=OFF"
                     self.assertEqual(result, Result.passed(expected))

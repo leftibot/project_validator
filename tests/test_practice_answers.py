@@ -161,7 +161,7 @@ class HandMadePracticeTests(unittest.TestCase):
         self.assertEqual(
             judge_any_one(unread, allow_unknown=False),
             Result(
-                status=Status.ERROR,
+                status=Status.UNKNOWN,
                 message="whether warnings are treated as errors is unknown: some of what it runs could not be read",
                 details=(
                     "not read: the mypy settings: no",
@@ -374,6 +374,30 @@ class HandMadePracticeTests(unittest.TestCase):
         self.assertEqual(
             (in_app_answer.answer, len(in_app_answer.unknowns)) if in_app_answer else None, (Answer.UNKNOWN, 1)
         )
+
+    def test_a_met_practice_names_the_settings_not_read_that_its_requirements_rest_on(self) -> None:
+        """docs/rules.md section 1, rule 3: mypy's settings do not parse, where gcc's requirement on mypy is asked."""
+        in_app = replace(PEDANTIC, asked=lambda facts, at: bool(facts.all) and (at is None or at[1] == "app"))
+        practice = replace(
+            PRACTICE,
+            compilers=lambda _facts: ("gcc",),
+            requirements=lambda facts, compiler: (STRICTLY, in_app) if compiler == "gcc" and facts.all else (),
+        )
+        files = {**TWO_PYTHON_UNITS, "mypy.ini": "[mypy\n"}
+
+        def unsettled(practice: Practice, unit: str) -> tuple[str, ...] | None:
+            found = _ask(practice, files, "lint --strict --pedantic .", unit=unit)
+            return found.unread_settings() if found and found.answer is Answer.YES else None
+
+        self.assertEqual([said.partition(":")[0] for said in unsettled(practice, "app") or ()], ["the mypy settings"])
+        self.assertEqual(unsettled(practice, "lib"), ())
+        # A command not read may add to what is met, never undo it.
+        added = _ask(practice, TWO_PYTHON_UNITS, "lint --strict --pedantic .", "$X", unit="app")
+        self.assertEqual(added.unread_settings() if added and added.unknowns else None, ())
+        # A practice that forbids settings is in doubt by its answer already, met or not.
+        for command in ("lint --strict --pedantic .", "lint ."):
+            forbidding = _ask(replace(practice, forbids=True), files, command, unit="app")
+            self.assertEqual(forbidding.unread_settings() if forbidding else None, ())
 
 
 if __name__ == "__main__":

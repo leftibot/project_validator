@@ -27,24 +27,25 @@ class Status(enum.StrEnum):
     PASS = "PASS"  # noqa: S105 - a result status, not a password
     WARN = "WARN"
     FAIL = "FAIL"
-    ERROR = "ERROR"
+    UNKNOWN = "UNKNOWN"
     SKIP = "SKIP"
 
     @property
     def severity(self) -> int:
-        """How bad the status is, for the worst of several to win: SKIP < PASS < WARN < FAIL < ERROR."""
+        """How bad the status is, for the worst of several to win: SKIP < PASS < WARN < UNKNOWN < FAIL: a defect the
+        repository shows is FAIL, whatever is unknown (#929)."""
         return _SEVERITY.index(self)
 
 
-_SEVERITY = (Status.SKIP, Status.PASS, Status.WARN, Status.FAIL, Status.ERROR)
+_SEVERITY = (Status.SKIP, Status.PASS, Status.WARN, Status.UNKNOWN, Status.FAIL)
 # How much of its slot a result fills, by status (see `project_validator.score`); other statuses fill nothing.
 FILLS = {Status.PASS: 1.0, Status.WARN: 0.5}
 
 
 def filled_by(status: Status, share: float, floor: float) -> float:
-    """How much of its slot a result fills, before tool strength; an ERROR or FAIL fills its `floor` (a FAIL's: the
+    """How much of its slot a result fills, before tool strength; an UNKNOWN or FAIL fills its `floor` (a FAIL's: the
     share its runs reach)."""
-    return floor if status in {Status.ERROR, Status.FAIL} else FILLS.get(status, 0.0) * share
+    return floor if status in {Status.UNKNOWN, Status.FAIL} else FILLS.get(status, 0.0) * share
 
 
 class Detail(str):
@@ -110,7 +111,7 @@ class Result:
     places: tuple[Placed, ...] = field(default=(), compare=False)
     # The part of the gate's scope it covers, when tools reach only some code (upstream #333); scales its score.
     share: float = 1.0
-    # For an ERROR, what the known facts alone fill: unread files may hide a run, but the runs read still count, so
+    # For an UNKNOWN, what the known facts alone fill: unread files may hide a run, but the runs read still count, so
     # deleting what could not be read never raises the score (upstream #478).
     floor: float = 0.0
     # For a WARN, why the gate is held below the bar, for the ledger (`losses.CAUSES`): "after-merge", "rest", ...

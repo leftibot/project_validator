@@ -98,7 +98,8 @@ summary:focus-visible, .matrix td.cell a:focus-visible { outline-offset: 0; }
 .s-PASS { --s: var(--pass); --s-soft: var(--pass-soft); }
 .s-WARN { --s: var(--warn); --s-soft: var(--warn-soft); }
 .s-FAIL { --s: var(--fail); --s-soft: var(--fail-soft); }
-.s-ERROR { --s: var(--error); --s-soft: var(--error-soft); }
+.s-UNKNOWN,
+.run-error { --s: var(--error); --s-soft: var(--error-soft); }
 .s-SKIP { --s: var(--skip); --s-soft: var(--skip-soft); }
 .pill { white-space: nowrap; display: inline-flex; align-items: center; justify-content: center; gap: .3rem; min-width: 4.2rem;
   padding: .12rem .55rem; border-radius: 999px; font-size: .74rem; font-weight: 700; letter-spacing: .03em;

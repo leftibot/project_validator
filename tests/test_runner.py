@@ -1,11 +1,23 @@
 from __future__ import annotations
 
+import itertools
 import unittest
 from collections.abc import Iterator
+from dataclasses import replace
+from pathlib import Path
 from typing import NoReturn, cast
 from unittest.mock import patch
 
-from project_validator.core import Check, CheckFunction, Context, ExtractionError, Result, Status
+from project_validator.core import (
+    Check,
+    CheckFunction,
+    Context,
+    ExtractionError,
+    Placed,
+    Progress,
+    Result,
+    Status,
+)
 from project_validator.facts import Fact, Facts, Origin, Unknown
 from project_validator.plugins import discover
 from project_validator.runner import Report, SelectionError, run_checks, select, succeeded
@@ -53,9 +65,30 @@ class RunChecksTests(unittest.TestCase):
         for layout in PROJECT_LAYOUTS:
             with layout_project(self, layout) as root:
                 reports = run_checks(checks, make_context(root))
-                self.assertEqual([r.result.status for r in reports], [Status.ERROR, Status.ERROR, Status.PASS])
+                self.assertEqual([r.result.status for r in reports], [Status.UNKNOWN, Status.UNKNOWN, Status.PASS])
                 self.assertEqual(reports[0].result.message, "check raised ValueError: boom")
                 self.assertEqual(reports[1].result.message, "check returned str instead of a Result")
+
+    def test_each_check_is_announced_as_it_starts_and_ends_with_its_time(self) -> None:
+        events: list[Progress] = []
+        with temp_project({"README.md": "x\n"}) as root:
+            context = make_context(root)
+            context.observe(events.append)
+            # A clock a second on at each reading: a check's time is the readings while it runs.
+            with patch("time.perf_counter", side_effect=itertools.count(1000.0)):
+                run_checks([PASSING, WARNING], context)
+        events = [event for event in events if event.kind == "check"]
+        timed = [replace(event, seconds=0.0) for event in events]
+        self.assertEqual(
+            timed,
+            [
+                Progress(kind="check", name="passing", done=False, index=1, total=2),
+                Progress(kind="check", name="passing", done=True, index=1, total=2),
+                Progress(kind="check", name="warning", done=False, index=2, total=2),
+                Progress(kind="check", name="warning", done=True, index=2, total=2),
+            ],
+        )
+        self.assertTrue(all(0 < event.seconds < 100 for event in events if event.done), events)
 
 
 class KnownFloorTests(unittest.TestCase):
@@ -63,19 +96,50 @@ class KnownFloorTests(unittest.TestCase):
 
     def _hiding(self, context: Context) -> Result:
         hidden = any(isinstance(fact, Unknown) and fact.hides == "commands" for fact in context.facts)
-        return Result(status=Status.ERROR, message="not known") if hidden else Result.warned("advisory")
+        return Result(status=Status.UNKNOWN, message="not known") if hidden else Result.warned("advisory")
 
     def test_an_unknown_result_s_floor_is_its_known_fill(self) -> None:
         with temp_project({"README.md": "x\n"}) as root:
-            context = make_context(root)
-            context._extracted = Facts((*context.facts, Unknown(origin=Origin(path="ci.yml"), subject="s", reason="r")))
-            [report] = run_checks([_check("hidden", self._hiding)], context)
-        self.assertEqual((report.result.status, report.result.floor), (Status.ERROR, 0.5))
+            [report] = run_checks([_check("hidden", self._hiding)], self._unknown_context(root))
+        self.assertEqual((report.result.status, report.result.floor), (Status.UNKNOWN, 0.5))
 
     def test_a_known_result_is_not_run_again(self) -> None:
         with temp_project({"README.md": "x\n"}) as root:
             [report] = run_checks([_check("known", self._hiding)], make_context(root))
         self.assertEqual((report.result.status, report.result.floor), (Status.WARN, 0.0))
+
+    def _unknown_context(self, root: Path) -> Context:
+        context = make_context(root)
+        context._extracted = Facts((*context.facts, Unknown(origin=Origin(path="ci.yml"), subject="s", reason="r")))
+        return context
+
+    def test_each_unknown_place_s_floor_is_its_own_known_fill(self) -> None:
+        def placed(unit: str, status: Status) -> Placed:
+            return Placed(ecosystem="C++", unit=unit, result=Result(status=status, message=unit))
+
+        def places(context: Context) -> Result:
+            hidden = any(isinstance(fact, Unknown) for fact in context.facts)
+            found = (placed("a", Status.UNKNOWN), placed("b", Status.PASS), placed("c", Status.UNKNOWN))
+            known = (placed("a", Status.WARN), placed("b", Status.PASS))
+            return Result(status=Status.WARN, message="mixed", places=found if hidden else known)
+
+        with temp_project({"README.md": "x\n"}) as root:
+            [report] = run_checks([_check("places", places)], self._unknown_context(root))
+        floors = [(place.unit, place.result.status, place.result.floor) for place in report.result.places]
+        self.assertEqual(floors, [("a", Status.UNKNOWN, 0.5), ("b", Status.PASS, 0.0), ("c", Status.UNKNOWN, 0.0)])
+        self.assertEqual(report.result.floor, 0.0)  # the check as a whole is not unknown
+
+    def test_a_result_with_no_unknown_place_is_run_once(self) -> None:
+        calls: list[Context] = []
+
+        def known(context: Context) -> Result:
+            calls.append(context)
+            place = Placed(ecosystem="C++", unit=".", result=Result.passed("ok"))
+            return Result(status=Status.PASS, message="ok", places=(place,))
+
+        with temp_project({"README.md": "x\n"}) as root:
+            run_checks([_check("known", known)], self._unknown_context(root))
+        self.assertEqual(len(calls), 1)
 
 
 class ExtractionFailureTests(unittest.TestCase):
@@ -91,11 +155,11 @@ class ExtractionFailureTests(unittest.TestCase):
             context = make_context(root)
             reports = run_checks(discover().checks, context)
         self.assertEqual(len(calls), 1)
-        errors = {r.result.message for r in reports if r.result.status is Status.ERROR}
+        errors = {r.result.message for r in reports if r.result.status is Status.UNKNOWN}
         cause = "the facts could not be extracted: the project's structure raised RuntimeError: boom"
         self.assertEqual(errors, {f"not judged: {cause}"})
         self.assertEqual(str(context.extraction_error), cause)
-        judged = {r.check.name for r in reports if r.result.status is not Status.ERROR}
+        judged = {r.check.name for r in reports if r.result.status is not Status.UNKNOWN}
         self.assertIn("ci-present", judged)  # reads no facts
         self.assertGreater(len(reports) - len(judged), 20)
 

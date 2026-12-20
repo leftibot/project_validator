@@ -794,7 +794,7 @@ class FuzzCorpusTests(unittest.TestCase):
     def test_cifuzz_reads_the_oss_fuzz_corpus_only_shown_by_its_badge(self) -> None:
         cifuzz = {"uses": "google/oss-fuzz/infra/cifuzz/actions/run_fuzzers@master", "with": {"fuzz-seconds": "300"}}
         files = {**CPP_TARGET, **workflow_steps(cifuzz)}
-        self.assertEqual(_judged(files).status, Status.ERROR)
+        self.assertEqual(_judged(files).status, Status.UNKNOWN)
         self.assertEqual(_judged(files, allow_unknown=True).status, Status.WARN)
         badge = "![fuzzing](https://oss-fuzz-build-logs.storage.googleapis.com/badges/x.svg)\n"
         result = _judged({**files, "README.md": badge})

@@ -44,8 +44,18 @@ apply. Dates and history are in the decision log at the end.
 - **SKIP:** not asked: no section on the language's ecosystem page, no named tool supports the dialect, or nothing
   to judge (`dependency-updates` with nothing to update, `dependency-audit` with no dependency declared). A SKIP
   names what it saw when there is something worth a look (docs-site code no test reaches: its files and lines).
-- **UNKNOWN:** whether it is in effect depends on something not in the repository (an outside workflow may run
-  nothing). Say what.
+- **UNKNOWN:** whether it is in effect depends on something not read (an outside workflow may run nothing). Say
+  what. An error unless `--allow-unknown`, which judges by what was read. In each cell:
+  1. A defect the repository shows (a breaching suppression, a known gate that misses a file, a file that does not
+     parse) is FAIL, whatever is unknown.
+  2. An unknown that could add a gate, or its rest, lifts an absence FAIL or a rest WARN to UNKNOWN; never a PASS.
+  3. An unknown that could weaken what was found (its reach, its selection, a setting not read) lowers a PASS or WARN
+     to UNKNOWN.
+  4. It hides only what it could change (section 6).
+
+  Rule 1 comes before rule 2: code a known gate misses stays FAIL beside a job not read that might reach it.
+
+  Across cells and parts the worst wins: SKIP < PASS < WARN < UNKNOWN < FAIL.
 
 FAIL for nothing in effect holds for every check, `mutation-testing` included; it replaces "warns otherwise" in the
 docs. A clean tree with no gate is still FAIL: a snapshot is not a gate. The ledger books each WARN under its own
@@ -78,9 +88,8 @@ Each check names its core in a policy table. Without the core: FAIL. Core but no
 
 **The strongest tool wins,** for every check several tools can do. Each file takes the strongest tool reaching it; the
 check is the worst across files. Stronger means a better rung (before merge, after merge, UNKNOWN or unproven, by hand
-or absent), then core and rest over core alone. A weaker tool never lowers a file's verdict, and an unknown one never
-hides a PASS, nor a FAIL that rests on the repository (a breaching suppression) or on a known gate already reaching the
-file: an unknown stands for runs that may exist, not for undoing what is written. A suppression counts only when it
+or absent), then core and rest over core alone. A weaker tool never lowers a file's verdict; an unknown one follows the
+unknown rule (section 1). A suppression counts only when it
 silences a file's strongest tool (`# noqa` silences ruff too).
 
 The core is the setting that makes the gate act on the language's standard set (its recommended warnings fail the
@@ -328,7 +337,7 @@ behaviour can't be known, given commands as inputs):
   a computed one is unknown. `--fetch` fetches what
   CI names into a cache (pinned refs once; tags and branches again each `--fetch`); judging reads only the cache.
 - Without the cache: each check that part could decide is UNKNOWN, naming it and saying `--fetch` reads it. It can
-  only add gates, so it hides only a check that would otherwise be FAIL or WARN, never a PASS. It hides only in the
+  only add gates (rule 2 of UNKNOWN, section 1). It hides only in the
   languages its job is known to build (rule 14), all of them if none is known; `with:` inputs naming a command, tool
   or path narrow that to the languages they show.
 - The ground truth is labelled from the same cache.

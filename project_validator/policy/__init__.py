@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import re
 from collections.abc import Iterable
+from dataclasses import replace
 from typing import Protocol
 
 from project_validator.core import Detail, Result, Status, reworded
@@ -44,10 +45,18 @@ def unknown(
     unread = tuple(dict.fromkeys(reworded(f"{UNREAD}{found}", found) for found in unknowns))
     check = (_CHECK_UNREAD,) if any(_UNREAD_CI.search(found) for found in unread) else ()
     return Result(
-        status=Status.ERROR,
+        status=Status.UNKNOWN,
         message=f"{message} is unknown: {because}",
         details=(*unread, *check, *details, _ALLOW_UNKNOWN),
     )
+
+
+def lifted(result: Result, unknowns: Iterable[str], asks: str, *, allow_unknown: bool) -> Result:
+    """A failure or warning that what was not read could make good (a job that adds the gate or its rest): unknown,
+    keeping what was found as its floor, unless unknowns are allowed (docs/rules.md section 1, rule 2)."""
+    if result.status not in (Status.FAIL, Status.WARN) or allow_unknown or not (unread := tuple(unknowns)):
+        return result
+    return replace(unknown(asks, unread, *result.details), floor=result.fill, share=result.share)
 
 
 def unread_action(detail: str) -> str:
@@ -126,6 +135,7 @@ __all__ = [
     "both",
     "either",
     "files",
+    "lifted",
     "named_tool",
     "skipped_or_unknown",
     "tools_ran",

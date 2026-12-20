@@ -143,7 +143,7 @@ class JsonSchemaAndOpenApiGapTests(unittest.TestCase):
         Regression: OAI/OpenAPI-Specification (upstream #273).
         """
         result = _run(tests_run, UNKNOWN_TEST_PROGRAM)
-        self.assertEqual(result.status, Status.ERROR, result)
+        self.assertEqual(result.status, Status.UNKNOWN, result)
         self.assertIn("oai-spec-test", " ".join(result.details))
         # Python has no tests, whatever the JavaScript program runs.
         mixed = _run(static_analysis, {**UNKNOWN_TEST_PROGRAM, "tools/build.py": "print(1)\n", "pyproject.toml": ""})

@@ -68,7 +68,7 @@ class CoverageTests(unittest.TestCase):
         for provider in UNSTRUCTURED_CI_FILES:
             with self.subTest(ci=provider):
                 result = self._run(ci_running(provider, "gcovr"))
-                self.assertEqual(result.status, Status.ERROR)
+                self.assertEqual(result.status, Status.UNKNOWN)
                 self.assertEqual(
                     result.message,
                     "whether CI measures branch coverage is unknown: some of what it runs could not be read",
@@ -124,7 +124,15 @@ class CoverageTests(unittest.TestCase):
     def test_gated_lines_warn_and_genhtml_reports_branches_only_when_asked(self) -> None:
         # Enforced line coverage where branch coverage is possible.
         line_gated = self._run(github_job("ubuntu-latest", "gcovr --xml x --fail-under-line 90"))
-        self.assertEqual(line_gated.status, Status.WARN, line_gated)
+        self.assertEqual(
+            line_gated,
+            Result.warned(
+                "branch coverage is reported with gcovr; line coverage is enforced, but no branch threshold",
+                "fail CI when branch coverage falls below a threshold (gcovr --fail-under-branch, a Codecov status "
+                "target)",
+                held="lines",
+            ),
+        )
         enforced = self._run(github_job("ubuntu-latest", "gcovr -r . --fail-under-line 90"))
         self.assertEqual(
             (enforced.status, enforced.message), (Status.WARN, "coverage is enforced, but not branch coverage")
@@ -148,6 +156,15 @@ class CoverageTests(unittest.TestCase):
                 self.assertEqual(
                     self._run(files).message, f"branch coverage is gated with gcovr; path coverage bonus: {bonus}"
                 )
+
+    def test_no_threshold_beside_a_command_not_read_is_unknown(self) -> None:
+        """The command may hold the threshold (docs/rules.md section 1, rule 2)."""
+        files = github_job("ubuntu-latest", "gcovr --xml x && ${{ inputs.gate }}")
+        result = self._run(files)
+        self.assertEqual(result.status, Status.UNKNOWN)
+        asks = "branch coverage is reported with gcovr, but whether a branch threshold fails CI is unknown"
+        self.assertTrue(result.message.startswith(asks))
+        self.assertEqual(self._run(files, Options(allow_unknown=True)).status, Status.FAIL)
 
     def test_every_gcovr_report_but_the_default_text_counts_branches(self) -> None:
         branch = "branch coverage is reported with gcovr, but no threshold fails CI when it falls"
@@ -356,7 +373,7 @@ class PythonCoverageTests(unittest.TestCase):
     def test_settings_that_do_not_parse_are_unknown(self) -> None:
         broken = {"setup.cfg": "[coverage:run\nbranch = true\n", **github_job("ubuntu-latest", "coverage run -m x")}
         result = self._run(broken)
-        self.assertEqual(result.status, Status.ERROR)
+        self.assertEqual(result.status, Status.UNKNOWN)
         self.assertTrue(result.details[0].startswith("not read: the coverage.py settings: "), result.details)
         # Settings of tools that do not measure the language's coverage do not matter.
         unrelated = {"phpunit.xml": "<phpunit>", **github_job("ubuntu-latest", "coverage run --branch -m x")}

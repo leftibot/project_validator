@@ -17,7 +17,7 @@ from project_validator.score import SCORE_VERSION, score
 from tests.support import FIXTURES
 from tests.test_score import place, project_wide, report
 
-PASS, WARN, FAIL, ERROR = Status.PASS, Status.WARN, Status.FAIL, Status.ERROR
+PASS, WARN, FAIL, UNKNOWN = Status.PASS, Status.WARN, Status.FAIL, Status.UNKNOWN
 
 
 def _before(*reports: Report) -> dict[str, object]:
@@ -43,6 +43,17 @@ class CompareTests(unittest.TestCase):
         self.assertEqual(compared.percent_delta, -80.0)
         self.assertEqual(lost.describe(), "static-analysis (C++): pass → fail, -80 points; no longer runs clang-tidy")
 
+    def test_a_loss_of_under_a_point_is_a_regression(self) -> None:
+        others = [project_wide(f"check-{at}", PASS) for at in range(150)]
+        before = _before(report("sanitizers", PASS, place(PASS, "ASan")), *others)
+        [lost] = compare(before, score([report("sanitizers", WARN, place(WARN, "ASan")), *others])).regressions
+        self.assertAlmostEqual(lost.points, -50 / 101)
+
+    def test_a_tool_gained_without_points_is_no_regression(self) -> None:
+        before = _before(report("sanitizers", PASS, place(PASS, "ASan")))
+        compared = compare(before, score([report("sanitizers", PASS, place(PASS, "ASan", "TSan"))]))
+        self.assertEqual((compared.regressions, [gain.tools_gained for gain in compared.gains]), ((), [("TSan",)]))
+
     def test_a_tool_the_slot_stops_running_is_a_regression_even_when_another_fills_it(self) -> None:
         before = _before(report("sanitizers", PASS, place(PASS, "ASan", "UBSan")))
         [lost] = compare(before, score([report("sanitizers", PASS, place(PASS, "ASan"))])).regressions
@@ -50,8 +61,8 @@ class CompareTests(unittest.TestCase):
 
     def test_an_answer_no_longer_known_is_a_regression(self) -> None:
         before = _before(report("coverage", FAIL, place(FAIL)))
-        [lost] = compare(before, score([report("coverage", ERROR, place(ERROR))])).regressions
-        self.assertEqual((lost.before, lost.after, lost.points), (FAIL, ERROR, 0.0))
+        [lost] = compare(before, score([report("coverage", UNKNOWN, place(UNKNOWN))])).regressions
+        self.assertEqual((lost.before, lost.after, lost.points), (FAIL, UNKNOWN, 0.0))
 
     def test_a_new_slot_not_filled_is_a_regression(self) -> None:
         """New code with no gate lowers the score: tool it, or don't add it."""
@@ -77,7 +88,33 @@ class CompareTests(unittest.TestCase):
     def test_a_cell_of_the_earlier_score_that_is_not_one_is_left_out(self) -> None:
         before = _before(report("static-analysis", PASS, place(PASS, "clang-tidy")))
         before["cells"] = ["not a cell", *before["cells"]]  # type: ignore[misc]
-        compared = compare(before, score([report("static-analysis", PASS, place(PASS, "clang-tidy"))]))
+        [lost] = compare(before, score([report("static-analysis", FAIL, place(FAIL))])).regressions
+        self.assertEqual(lost.before, PASS)  # the cell after the bad one is still read
+
+    def test_earlier_cells_that_are_not_a_list_are_none(self) -> None:
+        before = _before(report("static-analysis", PASS, place(PASS, "clang-tidy")))
+        before["cells"] = 5
+        [lost] = compare(before, score([report("static-analysis", FAIL, place(FAIL))])).regressions
+        self.assertIsNone(lost.before)
+
+    def test_an_earlier_cell_without_status_weight_or_tool_list_is_unknown_unfilled_and_untooled(self) -> None:
+        before = _before(report("coverage", PASS, place(PASS, "gcovr")))
+        cells = before["cells"]
+        assert isinstance(cells, list)  # noqa: S101 - a score's cells are a list
+        cell: dict[str, object] = cells[0]
+        del cell["status"], cell["weight"]
+        cell["tools"] = "gcovr"
+        [gained] = compare(before, score([report("coverage", PASS, place(PASS, "gcovr"))])).gains
+        self.assertEqual((gained.before, gained.points, gained.tools_gained), (UNKNOWN, 100.0, ("gcovr",)))
+
+    def test_an_earlier_cell_without_a_place_is_the_project_s(self) -> None:
+        """Matched, the slot that still fails is no change; a new slot unfilled would be a loss."""
+        before = _before(project_wide("license", FAIL))
+        cells = before["cells"]
+        assert isinstance(cells, list)  # noqa: S101 - a score's cells are a list
+        for name in ("ecosystem", "unit"):
+            del cells[0][name]
+        compared = compare(before, score([project_wide("license", FAIL)]))
         self.assertEqual((compared.regressions, compared.gains), ((), ()))
 
     def test_a_slot_that_fills_more_is_a_gain(self) -> None:
@@ -92,6 +129,19 @@ class CompareTests(unittest.TestCase):
         before = _before(report("coverage", PASS, place(PASS, "gcovr")))
         [lost] = compare(before, score([report("coverage", PASS, partial)])).regressions
         self.assertEqual((lost.before, lost.after, lost.points), (PASS, PASS, -50.0))
+
+    def test_a_loss_under_a_point_is_a_regression(self) -> None:
+        nearly = Placed(
+            ecosystem="C++", unit=".", result=Result(status=PASS, message="", share=0.995), tools=("gcovr",)
+        )
+        before = _before(report("coverage", PASS, place(PASS, "gcovr")))
+        [lost] = compare(before, score([report("coverage", PASS, nearly)])).regressions
+        self.assertAlmostEqual(lost.points, -0.5)
+
+    def test_an_answer_that_becomes_known_at_no_points_is_no_regression(self) -> None:
+        before = _before(report("coverage", UNKNOWN, place(UNKNOWN)))
+        compared = compare(before, score([report("coverage", FAIL, place(FAIL))]))
+        self.assertEqual(compared.regressions, ())
 
     def test_the_percent_delta(self) -> None:
         before = _before(report("static-analysis", FAIL, place(FAIL)))

@@ -8,6 +8,7 @@ from project_validator.c_family.sanitizers import FUZZED, TSAN, TSAN_HINT
 from project_validator.core import Result, Status
 from project_validator.facts.practices import PracticeName, handled
 from project_validator.judging import answered_check
+from project_validator.policy import lifted
 from project_validator.policy.practices import judge_settings
 from project_validator.questions.practices import PracticeAnswer, sanitizer_answers
 
@@ -21,11 +22,14 @@ def _judge(answer: PracticeAnswer, *, allow_unknown: bool) -> Result:
     shown = answer.shown()
     if result.status is Status.PASS and shown and all(found.endswith(FUZZED) for found in shown):
         runners = " and ".join(dict.fromkeys(shown))
-        return Result.warned(
+        fuzzed = Result.warned(
             f"sanitizers run only in the {runners}: only what they reach is checked",
             "run the tests under -fsanitize=address,undefined too",
             held="weaker",
         )
+        # What is not read may run the tests under them too (docs/rules.md section 1, rule 2).
+        asks = f"whether sanitizers run beyond the {runners}"
+        return lifted(fuzzed, answer.unknowns, asks, allow_unknown=allow_unknown)
     return result
 
 

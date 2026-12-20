@@ -97,7 +97,7 @@ class CAndCxxHardeningTests(unittest.TestCase):
                 # A heuristic scan strips the closing quote; it is taken to close at the line's end, so options read.
                 result = self._run(ci_running(provider, f"cmake -S . -B build -DCMAKE_CXX_FLAGS='{GCC_FLAGS}'"))
                 if provider in OUTSIDE_TRIGGER:
-                    self.assertEqual(result.status, Status.ERROR, result)
+                    self.assertEqual(result.status, Status.UNKNOWN, result)
                 else:
                     self.assertEqual(result, Result.passed(f"hardening options are enabled: {GCC_OPTIONS}"))
 

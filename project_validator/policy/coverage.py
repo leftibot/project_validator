@@ -5,7 +5,7 @@ from __future__ import annotations
 
 from project_validator.core import Result
 from project_validator.facts.coverage import Granularity, Rung
-from project_validator.policy import unknown
+from project_validator.policy import lifted, unknown
 from project_validator.questions import Answer
 from project_validator.questions.coverage import CoverageAnswer, GranularityAnswer
 
@@ -77,6 +77,17 @@ def _ungated(answer: CoverageAnswer, required: Granularity) -> tuple[str, ...]:
     return tuple(f"{tool}'s threshold fails no run ({why}): in place but not enforced" for tool, why in answer.ungated)
 
 
+def _ungated_result(answer: CoverageAnswer, required: Granularity, message: str, hints: tuple[str, ...]) -> Result:
+    """Coverage measured but not gated at `required`: a warning when a coarser threshold holds, else a failure."""
+    coarser = _enforced_coarser(answer, required)
+    if coarser is not None:  # enforced, but on lines: weaker than the bar
+        return Result.warned(
+            f"{message}; {coarser} coverage is enforced, but no {required} threshold", *hints, held="lines"
+        )
+    # report-only, like any gate that cannot fail CI (docs/rules.md section 1)
+    return Result.failed(f"{message}, but no threshold fails CI when it falls", *hints)
+
+
 def judge_coverage(answer: CoverageAnswer, *, allow_unknown: bool) -> Result:
     """Pass on required coverage a threshold enforces, with path coverage as a bonus; fail when nothing enforces it
     (report-only); skip a language no known tool measures."""
@@ -86,23 +97,21 @@ def judge_coverage(answer: CoverageAnswer, *, allow_unknown: bool) -> Result:
     if answer[required].answer is not Answer.YES:
         return _missing(answer, required, allow_unknown=allow_unknown)
     message = _reached(required, answer[required])
-    hints = (*_next_rungs(required, answer[required]), *_ungated(answer, required))
     if answer[required].rung is not Rung.GATED:
-        coarser = _enforced_coarser(answer, required)
-        if coarser is not None:  # enforced, but on lines: weaker than the bar
-            return Result.warned(
-                f"{message}; {coarser} coverage is enforced, but no {required} threshold", *hints, held="lines"
-            )
-        # report-only, like any gate that cannot fail CI (docs/rules.md section 1)
-        return Result.failed(f"{message}, but no threshold fails CI when it falls", *hints)
+        hints = (*_next_rungs(required, answer[required]), *_ungated(answer, required))
+        # A job or setting not read may hold the threshold (docs/rules.md section 1, rule 2).
+        asks = f"{message}, but whether a {required} threshold fails CI"
+        return lifted(
+            _ungated_result(answer, required, message, hints), answer.unknowns, asks, allow_unknown=allow_unknown
+        )
     path = answer[Granularity.PATH]
     if path.answer is Answer.YES:
         rung = path.rung or Rung.MEASURED
         bonus = f"{rung} with {', '.join(path.at(rung))}" + (" (not reported)" if rung is Rung.MEASURED else "")
-        return Result.passed(f"{message}; path coverage bonus: {bonus}", *hints)
+        return Result.passed(f"{message}; path coverage bonus: {bonus}")
     if path.answer is Answer.IMPOSSIBLE:
-        return Result.passed(message, *hints)
-    return Result.passed(message, *hints, f"consider adding path coverage (e.g. {', '.join(path.known)})")
+        return Result.passed(message)
+    return Result.passed(message, f"consider adding path coverage (e.g. {', '.join(path.known)})")
 
 
 __all__ = ["judge_coverage", "required_coverage"]

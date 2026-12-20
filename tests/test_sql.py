@@ -148,7 +148,7 @@ class SqlTests(unittest.TestCase):
         self.assertEqual(self._run(tests_run, {**SCHEMA_TESTS, **ci("dbt run")}).status, Status.FAIL)
         # A YAML file that does not parse may hold tests: unknown.
         broken = {"models/schema.yml": "models: [", **ci("dbt test")}
-        self.assertEqual(self._run(tests_run, broken).status, Status.ERROR)
+        self.assertEqual(self._run(tests_run, broken).status, Status.UNKNOWN)
 
     def test_pg_prove_runs_the_pgtap_tests(self) -> None:
         self.assertEqual(self._run(tests_run, {**PGTAP_TEST, **ci("pg_prove tests/*.sql")}).status, Status.PASS)

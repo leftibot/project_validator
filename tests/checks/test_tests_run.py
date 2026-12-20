@@ -113,7 +113,7 @@ class CtestRunsTests(unittest.TestCase):
         for provider in CI_FILES:
             for command in ("ctest --test-dir build", "cmake --build build --target test", "cmake --workflow ci"):
                 with self.subTest(ci=provider, command=command):
-                    status = Status.ERROR if provider in OUTSIDE_TRIGGER else Status.PASS
+                    status = Status.UNKNOWN if provider in OUTSIDE_TRIGGER else Status.PASS
                     self.assertEqual(self._run({**cmake, **ci_running(provider, command)}).status, status)
 
 
@@ -262,7 +262,7 @@ class PythonTestsRunTests(unittest.TestCase):
         for provider in UNSTRUCTURED_CI_FILES:
             with self.subTest(ci=provider):
                 result = self._run({"tests/test_app.py": "", **ci_running(provider, "make")})
-                self.assertEqual(result.status, Status.ERROR)
+                self.assertEqual(result.status, Status.UNKNOWN)
                 self.assertEqual(
                     result.message, "whether CI runs the tests is unknown: some of what it runs could not be read"
                 )
@@ -650,7 +650,7 @@ class CrossLanguageTestsTests(unittest.TestCase):
         for found in (files, {**files, "CMakeLists.txt": cmake}):
             with self.subTest(cmake=found["CMakeLists.txt"]):
                 result = self._result(found, ".", "C++")
-                self.assertEqual(result.status, Status.ERROR)
+                self.assertEqual(result.status, Status.UNKNOWN)
                 self.assertTrue(result.message.startswith("whether CI runs the tests is unknown"), result.message)
 
 

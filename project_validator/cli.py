@@ -301,7 +301,7 @@ def _detail_dicts(details: Sequence[str]) -> list[dict[str, object]]:
 # Each JSON output's format version (upstream #337). A format change bumps its version and is noted in the changelog;
 # schemas are in `project_validator/schemas` (upstream #467).
 JSON_FORMATS = {
-    "results": "7",
+    "results": "8",
     "facts": "2",
     "answers": "1",
     "map": "1",

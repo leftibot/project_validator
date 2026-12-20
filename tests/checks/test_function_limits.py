@@ -90,7 +90,7 @@ class FunctionLimitsTests(unittest.TestCase):
     def test_lizard_in_any_ci_counts(self) -> None:
         for provider in CI_FILES:
             with self.subTest(ci=provider):
-                expected = Status.ERROR if provider in OUTSIDE_TRIGGER else Status.PASS
+                expected = Status.UNKNOWN if provider in OUTSIDE_TRIGGER else Status.PASS
                 self.assertEqual(self._run(ci_running(provider, "lizard -L 60 src")).status, expected)
 
     def test_lizard_without_a_length_limit_does_not_count(self) -> None:
@@ -140,7 +140,7 @@ class FunctionLimitsTests(unittest.TestCase):
             with self.subTest(ci=provider):
                 # (A command no layout expands: `make` builds CMake's targets where CMake configures in place.)
                 result = self._run(ci_running(provider, "echo lint"))
-                self.assertEqual(result.status, Status.ERROR)
+                self.assertEqual(result.status, Status.UNKNOWN)
                 self.assertEqual(
                     result.message,
                     "whether CI limits function length is unknown: some of what it runs could not be read",
@@ -185,7 +185,7 @@ class FunctionLimitsTests(unittest.TestCase):
 
     def test_an_unreadable_clang_tidy_file_is_unknown(self) -> None:
         result = self._run({".clang-tidy": "Checks: [\n", **RUNS_CLANG_TIDY})
-        self.assertEqual(result.status, Status.ERROR)
+        self.assertEqual(result.status, Status.UNKNOWN)
         self.assertIn("not read: the clang-tidy settings", result.details[0])
 
     def test_a_language_no_known_tool_measures_is_skipped(self) -> None:
@@ -286,7 +286,7 @@ class OtherLanguageFunctionLimitsTests(unittest.TestCase):
                 with self.subTest(ecosystem=ecosystem.label, ci=provider):
                     result = run_as(self, function_limits, ci_running(provider, "lizard --length 30 src"), ecosystem)
                     if provider in OUTSIDE_TRIGGER:
-                        self.assertEqual(result.status, Status.ERROR)
+                        self.assertEqual(result.status, Status.UNKNOWN)
                     else:
                         self.assertEqual(result, LIMITED_BY_LIZARD)
 

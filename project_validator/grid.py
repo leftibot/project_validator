@@ -28,7 +28,7 @@ MARKS: Mapping[Status, str] = {
     Status.PASS: "✅",
     Status.WARN: "⚠️",
     Status.FAIL: "❌",
-    Status.ERROR: "❔",
+    Status.UNKNOWN: "❔",
     Status.SKIP: "⏭️",
 }
 
@@ -183,7 +183,7 @@ def _place_anchor(report: Report, place: Placed) -> str:
     return _anchor(place_id(report.check.name, place.ecosystem, place.unit))
 
 
-FINDINGS = (Status.WARN, Status.FAIL, Status.ERROR)  # the statuses a finding has
+FINDINGS = (Status.WARN, Status.FAIL, Status.UNKNOWN)  # the statuses a finding has
 
 
 def _finding_body(report: Report, git: Git) -> list[str]:

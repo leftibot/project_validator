@@ -28,16 +28,15 @@ def own_check() -> Check:
 # Held in a mapping so that discovery finds one check here: `schema_validation`.
 _INNER: dict[str, Check] = {"check": own_check()}
 
-_ORDER = {Status.FAIL: 5, Status.ERROR: 4, Status.WARN: 3, Status.PASS: 2, Status.SKIP: 1}
-
 
 def _run(context: Context) -> Result:
     own = _INNER["check"].run(context)
     found = published(context)
     if found is None:
         return own
-    places = (*(own.places if own.status is not Status.SKIP else ()), found)
-    worst = max((place.result for place in places), key=lambda result: _ORDER.get(result.status, 0))
+    # A skipped result names no places today; one that did would still be no place judged.
+    places = (*(own.places if own.status is not Status.SKIP else ()), found)  # pragma: no mutate
+    worst = max((place.result for place in places), key=lambda result: result.status.severity)
     if own.status is Status.SKIP:
         return replace(found.result, places=places)
     message = f"{own.message}; Published schemas: {found.result.message}"

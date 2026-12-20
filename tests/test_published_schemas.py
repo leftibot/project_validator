@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import unittest
 
-from project_validator.core import Placed, Status
+from project_validator.core import Options, Placed, Status
 from project_validator.policy.published_schemas import published
 from tests.support import github_job, make_context, temp_project
 
@@ -13,9 +13,9 @@ FORM = {".github/ISSUE_TEMPLATE/bug.yml": "name: Bug\ndescription: A bug\nbody: 
 VALIDATE_DEPENDABOT = "check-jsonschema --builtin-schema vendor.dependabot .github/dependabot.yml"
 
 
-def _place(files: dict[str, str]) -> Placed:
+def _place(files: dict[str, str], options: Options | None = None) -> Placed:
     with temp_project(files) as root:
-        found = published(make_context(root))
+        found = published(make_context(root, options))
     assert found is not None  # noqa: S101 - every case here has a file with a published schema
     return found
 
@@ -46,6 +46,14 @@ class PublishedSchemaTests(unittest.TestCase):
         copies = {"third_party/lib/.readthedocs.yaml": "version: 2\n", "tests/data/.readthedocs.yaml": "version: 2\n"}
         found = _place({**DEPENDABOT, **copies, **github_job("ubuntu-latest", VALIDATE_DEPENDABOT)}).result
         self.assertEqual(found.message, "CI validates 1 file with a published schema")
+
+    def test_a_file_not_validated_beside_a_command_not_read_is_unknown(self) -> None:
+        """The command may validate it (docs/rules.md section 1, rule 2)."""
+        files = {**DEPENDABOT, **github_job("ubuntu-latest", "${{ inputs.validate }}")}
+        found = _place(files).result
+        self.assertEqual(found.status, Status.UNKNOWN)
+        self.assertTrue(found.message.startswith("whether CI validates the files with a published schema is unknown"))
+        self.assertEqual(_place(files, Options(allow_unknown=True)).result.status, Status.FAIL)
 
     def test_check_jsonschema_naming_the_file_validates_it(self) -> None:
         self.assertEqual(_status({**DEPENDABOT, **github_job("ubuntu-latest", VALIDATE_DEPENDABOT)})[0], Status.PASS)

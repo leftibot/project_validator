@@ -1,9 +1,10 @@
 from __future__ import annotations
 
+import json
 import unittest
 
 from project_validator.checks.ci_present import ADD_CI, ci_present
-from project_validator.core import Result, Status
+from project_validator.core import Options, Result, Status
 from tests.support import (
     BARE_PROJECT,
     CI_FILES,
@@ -62,6 +63,15 @@ class CiPresentTests(unittest.TestCase):
             self._run({".github/workflows/ci.yml": "on: push\njobs: {}\n"}).message,
             "the CI (GitHub Actions) runs no build, test or check step: a placeholder is no CI",
         )
+        # A called workflow's steps are its caller's.
+        called = {
+            ".github/workflows/ci.yml": "on: push\njobs:\n  call:\n    uses: ./.github/workflows/reuse.yml\n",
+            ".github/workflows/reuse.yml": "on: workflow_call\njobs:\n  t:\n    runs-on: ubuntu-latest\n    steps:\n"
+            "      - uses: actions/checkout@v4\n",
+        }
+        self.assertIn("only actions/checkout: a placeholder is no CI", self._run(called).message)
+        # An action is named by what comes before its ref's first `@`.
+        self.assertEqual(self._run(github_steps("uses: actions/checkout@v4@x")).status, Status.FAIL)
 
     def test_ci_of_setup_and_listing_steps_only_is_none(self) -> None:
         """Checking out, setting up a toolchain, caching and inspecting the runner build nothing (upstream #584)."""
@@ -91,6 +101,29 @@ class CiPresentTests(unittest.TestCase):
             with self.subTest(step=step):
                 result = self._run(github_steps("uses: actions/checkout@v4", "run: echo building", step))
                 self.assertEqual(result.status, Status.PASS)
+
+    def test_a_placeholder_beside_a_step_not_read_is_unknown_and_a_step_that_works_still_passes(self) -> None:
+        """A step not read may be a build; it never undoes one (docs/rules.md section 1, rule 2)."""
+        unread = "run: ${{ inputs.command }}"
+        with temp_project({**BARE_PROJECT, **github_steps("run: echo building", unread)}) as root:
+            result = ci_present.run(make_context(root))
+            allowed = ci_present.run(make_context(root, Options(allow_unknown=True)))
+        asks = "whether the CI (GitHub Actions) runs a build, test or check step is unknown"
+        self.assertEqual((result.status, result.message.startswith(asks)), (Status.UNKNOWN, True))
+        self.assertEqual(allowed.status, Status.FAIL)
+        with temp_project({**BARE_PROJECT, **github_steps("run: make test", unread)}) as root:
+            self.assertEqual(ci_present.run(make_context(root)).status, Status.PASS)
+
+    def test_a_job_not_read_beside_a_placeholder_is_unknown_and_a_matrix_not_read_is_not(self) -> None:
+        """A job not read may build; a matrix only says where the same steps run."""
+        placeholder = {"runs-on": "ubuntu-latest", "steps": [{"run": "echo building"}]}
+        remote = {"uses": "org/repo/.github/workflows/x.yml@v1"}
+        computed = {"runs-on": "${{ matrix.os }}", "strategy": {"matrix": "${{ fromJSON(needs.p.outputs.m) }}"}}
+        for job, status in ((remote, Status.UNKNOWN), ({**placeholder, **computed}, Status.FAIL)):
+            jobs = {"a": placeholder, "b": job}
+            files = {**BARE_PROJECT, ".github/workflows/ci.yml": json.dumps({"on": "push", "jobs": jobs})}
+            with self.subTest(status=status):
+                self.assertEqual(self._run(files).status, status)
 
     def test_fails_without_ci_and_lists_what_was_searched(self) -> None:
         result = self._run(BARE_PROJECT)

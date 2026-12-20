@@ -7,7 +7,7 @@ extractors (see docs/architecture.md). Helpers every question needs live here.
 from __future__ import annotations
 
 import enum
-from collections.abc import Callable, Iterable, Mapping
+from collections.abc import Callable, Collection, Iterable, Mapping
 from dataclasses import dataclass, field
 from typing import Protocol, runtime_checkable
 
@@ -40,6 +40,14 @@ class Answered(Protocol):
 class RanTools(Protocol):
     def tools_ran(self) -> tuple[str, ...]:
         """Every tool CI ran for the practice in this unit, each once, in order."""
+        ...
+
+
+@runtime_checkable
+class UnreadSettings(Protocol):
+    def unread_settings(self) -> tuple[str, ...]:
+        """What was not read of the settings that what was found rests on: each may weaken it, so a pass or warning
+        is unknown (docs/rules.md section 1, rule 3)."""
         ...
 
 
@@ -220,14 +228,23 @@ def unknowns_for(
     )
 
 
+def unsettled_by(names: Collection[str], known: Iterable[Tool], facts: Facts) -> tuple[str, ...]:
+    """The unread settings of the tools `names` names, when each has some: any may undo what they give (docs/rules.md
+    section 1, rule 3)."""
+    unread = [unknowns_for((tool,), facts, hiding=("settings",)) for tool in known if tool.name in names]
+    return tuple(dict.fromkeys(each for found in unread for each in found)) if unread and all(unread) else ()
+
+
 # The subject of what a CI configuration read only heuristically leaves out (see `ci.heuristic_notes`).
 _HEURISTIC = "the jobs and commands:"
 
 
-def unread_commands(facts: Facts) -> tuple[str, ...]:
-    """Unread jobs or commands, which may run any tool. A configuration read only heuristically hides none: each of
-    its lines is read as a command."""
-    hidden = unknowns_for((), facts, hiding=("jobs", "commands"))
+def unread_commands(
+    facts: Facts, *, hiding: Iterable[str] = ("jobs", "commands"), language: str | None = None
+) -> tuple[str, ...]:
+    """Unread jobs or commands (or `hiding`), which may run any tool. A configuration read only heuristically hides
+    none: each of its lines is read as a command."""
+    hidden = unknowns_for((), facts, hiding=hiding, language=language)
     return tuple(found for found in hidden if not found.startswith(_HEURISTIC))
 
 
@@ -280,6 +297,7 @@ __all__ = [
     "Question",
     "RanTools",
     "UnitAnswer",
+    "UnreadSettings",
     "answer_dict",
     "auxiliary_units_of",
     "inert_runs",
@@ -292,4 +310,5 @@ __all__ = [
     "unknowns_for",
     "unread",
     "unread_commands",
+    "unsettled_by",
 ]

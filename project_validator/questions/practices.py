@@ -3,7 +3,7 @@ asks for (strict warnings, warnings as errors) are met, and where."""
 
 from __future__ import annotations
 
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Iterable, Sequence
 from dataclasses import dataclass, replace
 
 from project_validator.facts import Facts
@@ -11,6 +11,7 @@ from project_validator.facts.practices import (
     Place,
     Practice,
     PracticeName,
+    Requirement,
     advised,
     decided_in_ci,
     met,
@@ -73,6 +74,11 @@ class PracticeAnswer:
     # When not met: missing requirements found behind build options no CI build sets: the requirement, where, and the
     # definitions that would build it (upstream #772).
     switched_off: tuple[tuple[str, str, tuple[str, ...]], ...] = ()
+    # When met: unread settings that may undo it (`UnreadSettings`).
+    unsettled: tuple[str, ...] = ()
+
+    def unread_settings(self) -> tuple[str, ...]:
+        return self.unsettled
 
     def advised(self) -> tuple[tuple[str, str], ...]:
         """What meets the practice only where CI can't fail, each with why (upstream #479)."""
@@ -250,9 +256,35 @@ def practice_answer(name: str, language: str, facts: Facts, unit: str | None = N
         notes=_notes(practice, facts),
     )
     if met_:
-        return found
+        # A forbidding practice met is in doubt by `_answer` already.
+        return replace(found, unsettled=() if practice.forbids else _unread_settings(practice, facts, compilers, at))
     unreached = () if at is None else _met_elsewhere(practice, facts, compiled)
     return _short_of(replace(found, unreached=unreached), facts, at)
+
+
+def _asked(
+    practice: Practice, facts: Facts, compilers: Sequence[str | None], at: Place | None
+) -> tuple[tuple[Requirement, str | None], ...]:
+    """The practice's requirements asked at `at`, each with its compiler."""
+    return tuple(
+        (found, compiler)
+        for compiler in compilers
+        for found in practice.requirements(facts, compiler)
+        if found.asked(facts, at)
+    )
+
+
+def _reads(practice: Practice, asked: Iterable[tuple[Requirement, str | None]]) -> tuple[str, ...]:
+    """What the practice reads, and the tools its requirements name (a linter run under an unsettled requirement)."""
+    return (*practice.reads, *(tool for found, _compiler in asked for tool in found.tools))
+
+
+def _unread_settings(
+    practice: Practice, facts: Facts, compilers: Sequence[str | None], at: Place | None
+) -> tuple[str, ...]:
+    """The unread settings that may undo a met practice's requirements (docs/rules.md section 1, rule 3)."""
+    asked = _asked(practice, facts, compilers, at)
+    return unknowns_for((), facts, hiding=("settings",), reads=_reads(practice, asked))
 
 
 def _unknowns(
@@ -261,17 +293,10 @@ def _unknowns(
     """Why the practice's answer is not known: unread settings, unread jobs and commands where what CI runs could
     meet a requirement (`decided_in_ci`), and unless met, commands whose running is unsettled. Requirements not asked
     at `at` hide nothing: they could not make it missing."""
-    asked = tuple(
-        (found, compiler)
-        for compiler in compilers
-        for found in practice.requirements(facts, compiler)
-        if found.asked(facts, at)
-    )
-    # Unread settings of the tools its requirements name count too (a linter run under an unsettled requirement).
-    named = tuple(tool for found, _compiler in asked for tool in found.tools)
+    asked = _asked(practice, facts, compilers, at)
     by_ci = any(decided_in_ci(found, facts, compiler) for found, compiler in asked)
     hiding = ("jobs", "commands", "settings") if by_ci else ("settings",)
-    unknowns = unknowns_for((), facts, hiding=hiding, reads=(*practice.reads, *named), language=language)
+    unknowns = unknowns_for((), facts, hiding=hiding, reads=_reads(practice, asked), language=language)
     if met_:
         return unknowns
     # Met only by commands whose running the checkout does not settle.

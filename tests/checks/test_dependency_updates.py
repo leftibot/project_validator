@@ -412,7 +412,7 @@ class ConfigurationTests(unittest.TestCase):
     def test_a_dependabot_file_that_does_not_parse_is_unknown(self) -> None:
         files = {**PYTHON, ".github/dependabot.yml": "updates: [\n"}
         result = run(files)
-        self.assertEqual(result.status, Status.ERROR)
+        self.assertEqual(result.status, Status.UNKNOWN)
         self.assertTrue(any(detail.startswith("not read: the Dependabot settings") for detail in result.details))
         self.assertEqual(run(files, Options(allow_unknown=True)).status, Status.FAIL)
         # Renovate settles what the file could not.
@@ -420,7 +420,7 @@ class ConfigurationTests(unittest.TestCase):
 
     def test_reused_references_with_a_dependabot_file_that_does_not_parse_are_unknown(self) -> None:
         files = {**CHECKOUT, ".github/dependabot.yml": "updates: [\n"}
-        self.assertEqual(run(files).status, Status.ERROR)
+        self.assertEqual(run(files).status, Status.UNKNOWN)
         self.assertEqual(run(files, Options(allow_unknown=True)).status, Status.FAIL)
 
     def test_an_entry_without_an_ecosystem_updates_nothing(self) -> None:

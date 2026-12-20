@@ -191,7 +191,7 @@ class SettingTests(unittest.TestCase):
                 self.assertEqual(
                     unknown.reason, "SimpleCov starts only if ENV['COVERAGE'], which its environment does not settle"
                 )
-                self.assertEqual(run_as(self, COVERAGE, {**helper, **workflow}, RUBY).status, Status.ERROR)
+                self.assertEqual(run_as(self, COVERAGE, {**helper, **workflow}, RUBY).status, Status.UNKNOWN)
 
     def test_a_variable_the_provider_documents_settles_a_guard(self) -> None:
         """GitLab sets CI and GITLAB_CI to `true` in every job; other variables stay unknown there (#589)."""

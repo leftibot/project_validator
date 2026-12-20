@@ -43,7 +43,7 @@ class GithubConditionTests(unittest.TestCase):
         ):
             with self.subTest(workflow=workflow):
                 result = _run(workflow)
-                self.assertEqual(result.status, Status.ERROR, result)
+                self.assertEqual(result.status, Status.UNKNOWN, result)
                 self.assertIn("runs only if", result.details[0])
 
     def test_a_step_on_an_environment_variable_the_job_does_not_set_does_not_run(self) -> None:
@@ -58,7 +58,7 @@ class GithubConditionTests(unittest.TestCase):
                 GITHUB_WORKFLOW: json.dumps({"jobs": {"lint": {"runs-on": "ubuntu-latest", "steps": steps}}}),
             }
             with self.subTest(step=step):
-                self.assertEqual(_run(files).status, Status.ERROR)
+                self.assertEqual(_run(files).status, Status.UNKNOWN)
 
     def test_an_input_its_caller_computes_is_weighed_by_what_the_caller_tests(self) -> None:
         """A caller passing `needs.changes.outputs.tests == 'true'` depends on the run."""
@@ -68,7 +68,7 @@ class GithubConditionTests(unittest.TestCase):
         }
         for value, expected in (
             ("${{ needs.changes.outputs.py == 'true' }}", Status.PASS),
-            ("${{ vars.LINT == 'true' }}", Status.ERROR),
+            ("${{ vars.LINT == 'true' }}", Status.UNKNOWN),
         ):
             caller = {"jobs": {"call": {"uses": "./.github/workflows/lint.yml", "with": {"lint": value}}}}
             files = {GITHUB_WORKFLOW: json.dumps(caller), ".github/workflows/lint.yml": json.dumps(called)}
@@ -168,7 +168,7 @@ class MakeConditionTests(unittest.TestCase):
     def test_a_runner_variable_is_required(self) -> None:
         makefile = "lint:\nifeq ($(GITHUB_EVENT_NAME),push)\n\truff check .\nendif\n"
         result = _run(_make("make lint", makefile=makefile))
-        self.assertEqual(result.status, Status.ERROR)
+        self.assertEqual(result.status, Status.UNKNOWN)
         self.assertIn("runs only if $(GITHUB_EVENT_NAME) == push", result.details[0])
 
     def test_a_recipe_that_runs_somewhere_without_a_requirement_runs(self) -> None:
@@ -198,7 +198,7 @@ class MakeConditionTests(unittest.TestCase):
         """A variable the pipeline does not set may come from GitLab's settings: required, not empty."""
         gitlab = {"Makefile": MAKEFILE, ".gitlab-ci.yml": "lint:\n  script:\n    - make lint\n"}
         result = _run(gitlab)
-        self.assertEqual(result.status, Status.ERROR)
+        self.assertEqual(result.status, Status.UNKNOWN)
         self.assertIn("runs only if $(LINT_ENABLED) == true", result.details[0])
 
 
@@ -213,7 +213,7 @@ class GitlabConditionTests(unittest.TestCase):
             (_gitlab("    - if: $LINT == 'yes'\n", "variables:\n  LINT: 'yes'\n"), Status.PASS),
             (_gitlab("    - if: $LINT == 'yes'\n", "variables:\n  LINT: 'no'\n"), Status.FAIL),
             (_gitlab("    - when: never\n"), Status.FAIL),
-            (_gitlab("    - if: $RUN_LINT\n"), Status.ERROR),  # the project's settings may set it
+            (_gitlab("    - if: $RUN_LINT\n"), Status.UNKNOWN),  # the project's settings may set it
         ):
             with self.subTest(files=files):
                 self.assertEqual(_run(files).status, expected)

@@ -142,7 +142,7 @@ class CliTests(unittest.TestCase):
         with temp_project(files) as root:
             code, output, _ = run_cli("--only", "coverage", str(root))
             self.assertEqual(code, EXIT_FAILURE)
-            self.assertIn("[ERROR] coverage: whether CI measures branch coverage is unknown", output)
+            self.assertIn("[UNKNOWN] coverage: whether CI measures branch coverage is unknown", output)
             code, output, _ = run_cli("--only", "coverage", "--allow-unknown", str(root))
             self.assertEqual(code, EXIT_FAILURE)
             self.assertIn("[FAIL] coverage: no branch coverage measurement found in what CI runs", output)
@@ -151,7 +151,7 @@ class CliTests(unittest.TestCase):
         for layout in PROJECT_LAYOUTS:
             with layout_project(self, layout, BARE_PROJECT) as root:
                 results = json_output(run_cli("--format", "json", str(root))[1], "results")
-                failing = ",".join(entry["check"] for entry in results if entry["status"] in ("FAIL", "ERROR"))
+                failing = ",".join(entry["check"] for entry in results if entry["status"] in ("FAIL", "UNKNOWN"))
                 self.assertEqual(run_cli("--skip", failing, str(root))[0], EXIT_SUCCESS)
 
     def test_a_failing_extractor_is_one_error_on_stderr_and_fails_the_run(self) -> None:
@@ -162,7 +162,7 @@ class CliTests(unittest.TestCase):
             with patch("project_validator.facts.structure.structure_facts", failing):
                 code, output, errors = run_cli(str(root))
             self.assertEqual(code, EXIT_FAILURE)
-            self.assertIn("[ERROR] coverage: not judged: the facts could not be extracted", output)
+            self.assertIn("[UNKNOWN] coverage: not judged: the facts could not be extracted", output)
             cause = "error: the facts could not be extracted: the project's structure raised RuntimeError: boom"
             self.assertEqual(errors.count(cause), 1)
             self.assertEqual(errors.count("Traceback (most recent call last)"), 1)

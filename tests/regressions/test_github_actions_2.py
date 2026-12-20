@@ -276,7 +276,7 @@ class CiLintUnknownTests(unittest.TestCase):
             {"zizmor": {"uses": f"org/shared/.github/workflows/zizmor.yml@{SHA}"}}, path=".github/workflows/zizmor.yml"
         )
         result = run_check(ci_lint, files)
-        self.assertEqual(result.status, Status.ERROR, result)
+        self.assertEqual(result.status, Status.UNKNOWN, result)
 
 
 class ToolchainFreeTextTests(unittest.TestCase):

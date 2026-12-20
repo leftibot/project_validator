@@ -91,8 +91,9 @@ def breaches(facts: Facts, language: str, unit: str, check: str, ran: tuple[str,
 
 
 def breached(result: Result, facts: Facts, language: str, unit: str, check: str, ran: tuple[str, ...]) -> Result:
-    """A pass or warning that fails for the suppressions in the unit that breach `check`, naming them."""
-    if result.status not in FILLS or not check:  # a failure is not in FILLS
+    """A pass, warning or unknown that fails for the suppressions in the unit that breach `check`, naming them: a
+    defect the repository shows fails whatever is unknown (docs/rules.md section 1, rule 1)."""
+    if result.status in (Status.FAIL, Status.SKIP) or not check:
         return result
     found = tuple(breaches(facts, language, unit, check, ran))
     if not found:
@@ -100,7 +101,8 @@ def breached(result: Result, facts: Facts, language: str, unit: str, check: str,
     more = len(found) - _SHOWN
     said = (*found[:_SHOWN], *([f"and {more} more"] if more > 0 else ()))
     message = f"{result.message}, but {_faults(found)}"
-    return replace(result.with_details(*said), status=Status.FAIL, message=message, floor=FILLS[result.status])
+    floor = FILLS.get(result.status, result.floor)  # an unknown keeps what the known facts earn
+    return replace(result.with_details(*said), status=Status.FAIL, message=message, floor=floor)
 
 
 def _faults(found: tuple[str, ...]) -> str:

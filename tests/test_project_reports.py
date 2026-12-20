@@ -738,7 +738,7 @@ class SiteTests(unittest.TestCase):
         """An unread item's step (upstream #586) has no check: it is named `not read`, at its file and line."""
         unread = {"text": "not read: the action o/a@v1: its action.yml is not read", "file": "ci.yml", "line": 7}
         step = _step(
-            check="", id="step-unread-0123456789ab", unread=unread, message="the action o/a@v1", status="ERROR"
+            check="", id="step-unread-0123456789ab", unread=unread, message="the action o/a@v1", status="UNKNOWN"
         )
         with _directory() as data:
             with _directory() as results:

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import re
 from dataclasses import replace
+from functools import partial
 from pathlib import PurePosixPath
 
 from project_validator.core import Check, Context, Result, Status
@@ -68,28 +69,25 @@ def _submodules(context: Context) -> bool:
     return False
 
 
-def _with_vendored(managed: Check) -> Check:
-    """`managed`, also warning about committed third-party code."""
-
-    def run(context: Context) -> Result:
-        result = managed.run(context)
-        # An unknown answer stays an error, whatever is vendored.
-        if not (vendored := _vendored(context)) or result.status is Status.ERROR:
-            return result
-        # Judgements only pass or warn here, so vendored code makes it a warning.
-        return Result.warned(
-            f"third-party code is committed ({', '.join(vendored)}); {result.message}", *result.details, VENDOR_HINT
-        )
-
-    return replace(managed, run=run)
-
-
-dependency_management = _with_vendored(
-    answered_check(
-        name="dependency-management",
-        description="Dependencies come from a package manager (CPM, vcpkg, uv, Cargo) and are locked, not vendored",
-        languages=_languages,
-        answers=dependency_answers,
-        judge=judge_dependencies,
+def _vendored_run(managed: Check, context: Context) -> Result:
+    """`managed`'s result, a warning when third-party code is committed."""
+    result = managed.run(context)
+    # An unknown answer stays unknown, whatever is vendored.
+    if not (vendored := _vendored(context)) or result.status is Status.UNKNOWN:
+        return result
+    # Judgements only pass or warn here, so vendored code makes it a warning.
+    return Result.warned(
+        f"third-party code is committed ({', '.join(vendored)}); {result.message}", *result.details, VENDOR_HINT
     )
+
+
+_MANAGED = answered_check(
+    name="dependency-management",
+    description="Dependencies come from a package manager (CPM, vcpkg, uv, Cargo) and are locked, not vendored",
+    languages=_languages,
+    answers=dependency_answers,
+    judge=judge_dependencies,
 )
+# The answered check, also warning about committed third-party code.
+dependency_management = replace(_MANAGED, run=partial(_vendored_run, _MANAGED))
+del _MANAGED  # one check of this name: discovery takes every check of the module

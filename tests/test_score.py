@@ -38,7 +38,7 @@ from tests.support import FIXTURES, make_context, temp_project
 from tests.test_cli import run_cli
 from tests.test_output_schemas import schema_errors
 
-PASS, WARN, FAIL, ERROR, SKIP = Status.PASS, Status.WARN, Status.FAIL, Status.ERROR, Status.SKIP
+PASS, WARN, FAIL, UNKNOWN, SKIP = Status.PASS, Status.WARN, Status.FAIL, Status.UNKNOWN, Status.SKIP
 
 
 def _check(name: str) -> Check:
@@ -116,7 +116,7 @@ class PercentTests(unittest.TestCase):
         self.assertAlmostEqual(scored(reports).percent, 100 * (2 + 1.5 / 2) / 3.5)
 
     def test_an_error_stays_in_the_slots_and_fills_nothing(self) -> None:
-        reports = [report("tests-run", PASS, place(PASS)), report("type-checking", ERROR, place(ERROR))]
+        reports = [report("tests-run", PASS, place(PASS)), report("type-checking", UNKNOWN, place(UNKNOWN))]
         self.assertAlmostEqual(scored(reports).percent, 100 * 2 / 3.5)
 
     def test_a_pass_is_held_back_by_nothing(self) -> None:
@@ -354,7 +354,9 @@ FETCHED = Detail("not read: the action o/a@v1: its action.yml is not read", file
 
 
 def unknown(*unread: str, ecosystem: str = "C++") -> Placed:
-    return place(ERROR, ecosystem=ecosystem, details=(*unread, "pass --allow-unknown to judge only what could be read"))
+    return place(
+        UNKNOWN, ecosystem=ecosystem, details=(*unread, "pass --allow-unknown to judge only what could be read")
+    )
 
 
 def each_kind_of_step() -> Score:
@@ -362,7 +364,7 @@ def each_kind_of_step() -> Score:
     project-wide slot."""
     return scored(
         report("coverage", FAIL, place(FAIL, unit="lib", message="no coverage", details=("run gcovr",))),
-        report("tests-run", ERROR, unknown(FETCHED)),
+        report("tests-run", UNKNOWN, unknown(FETCHED)),
         report("fuzz-testing", FAIL, place(FAIL)),
         project_wide("license", FAIL),
     )
@@ -393,15 +395,15 @@ class UnreadStepTests(unittest.TestCase):
 
     def test_an_unread_item_is_one_step_worth_every_slot_it_hides(self) -> None:
         reports = [
-            report("tests-run", ERROR, unknown(ACTION)),
-            report("coverage", ERROR, unknown(ACTION)),
-            report("fuzz-testing", ERROR, unknown(ACTION, ecosystem="Python")),
+            report("tests-run", UNKNOWN, unknown(ACTION)),
+            report("coverage", UNKNOWN, unknown(ACTION)),
+            report("fuzz-testing", UNKNOWN, unknown(ACTION, ecosystem="Python")),
             report("type-checking", PASS, place(PASS)),
         ]
         found = scored(reports)
         (step,) = found.next_steps
         self.assertAlmostEqual(step.points, 100 * sum(cell.weight for cell in found.cells[:3]) / found.slots)
-        self.assertEqual((step.check, step.status, step.tier), ("", ERROR, "core"))
+        self.assertEqual((step.check, step.status, step.tier), ("", UNKNOWN, "core"))
         self.assertEqual(
             step.hides,
             ("check-tests-run--cpp--root", "check-coverage--cpp--root", "check-fuzz-testing--python--root"),
@@ -413,7 +415,7 @@ class UnreadStepTests(unittest.TestCase):
         self.assertIn("(jobs.check.steps[1])); pass --fetch to read it", step.describe())
 
     def test_two_unread_items_split_a_slot_s_points(self) -> None:
-        found = scored(report("tests-run", ERROR, unknown(ACTION, SCRIPT)), project_wide("license", FAIL))
+        found = scored(report("tests-run", UNKNOWN, unknown(ACTION, SCRIPT)), project_wide("license", FAIL))
         steps = found.next_steps
         tests_run, license_ = (100 * cell.weight / found.slots for cell in found.cells)
         self.assertEqual([step.check for step in steps], ["", "", "license"])
@@ -423,13 +425,13 @@ class UnreadStepTests(unittest.TestCase):
         self.assertTrue(hints[SCRIPT].startswith("run the tool in a step the validator reads"))
 
     def test_an_error_with_nothing_unread_keeps_its_own_step(self) -> None:
-        reports = [report("tests-run", ERROR, place(ERROR, message="facts could not be extracted"))]
+        reports = [report("tests-run", UNKNOWN, place(UNKNOWN, message="facts could not be extracted"))]
         (step,) = scored(reports).next_steps
         self.assertEqual((step.check, step.unread, step.id), ("tests-run", "", "step-tests-run--cpp--root"))
 
     def test_the_steps_of_a_check_include_the_unread_items_hiding_its_slots(self) -> None:
         found = scored(
-            report("tests-run", ERROR, unknown(ACTION, SCRIPT)), report("coverage", FAIL, place(FAIL)), first_gates()
+            report("tests-run", UNKNOWN, unknown(ACTION, SCRIPT)), report("coverage", FAIL, place(FAIL)), first_gates()
         )
         self.assertEqual({step.check for step in found.steps_for("tests-run")}, {""})
         self.assertEqual([step.check for step in found.steps_for("coverage")], ["coverage"])
@@ -452,7 +454,7 @@ class UnreadStepTests(unittest.TestCase):
                 self.assertTrue(unread_action(local).startswith("run the tool in a step the validator reads"))
 
     def test_an_unread_step_as_json(self) -> None:
-        (step,) = scored(report("coverage", ERROR, unknown(SCRIPT))).next_steps
+        (step,) = scored(report("coverage", UNKNOWN, unknown(SCRIPT))).next_steps
         data = step.as_dict()
         self.assertEqual(data["unread"], {"text": str(SCRIPT), "file": "Makefile", "line": 3})
         self.assertEqual(
@@ -474,12 +476,12 @@ class UnreadStepTests(unittest.TestCase):
         self.assertIn("some-org/lint-action@v1", step["message"])
         self.assertIn("jobs.check.steps[1]", step["message"])
         self.assertEqual(step["hint"], "pass --fetch to read it")
-        errors = [cell for cell in found["cells"] if cell["status"] == "ERROR"]
+        errors = [cell for cell in found["cells"] if cell["status"] == "UNKNOWN"]
         self.assertGreater(len(errors), 1)
         self.assertEqual(sorted(step["hides"]), sorted(cell["place"] for cell in errors))
         lost = sum(cell["weight"] - cell["filled"] for cell in errors)
         self.assertAlmostEqual(step["points"], 100 * lost / found["slots"], places=1)
-        self.assertNotIn("ERROR", [other["status"] for other in found["next_steps"] if not other["unread"]])
+        self.assertNotIn("UNKNOWN", [other["status"] for other in found["next_steps"] if not other["unread"]])
 
 
 class SummaryTests(unittest.TestCase):
@@ -535,7 +537,7 @@ class SummaryTests(unittest.TestCase):
         # and a language with no product lines the floor; 10: an unknown gate fills what was read (#478); 11: mutation
         # testing weighs 1.5; 12: a unit's slots weigh its share of the project's product lines (#483); 13: jscpd with
         # no threshold is a warning (#477); 14: rules wrong for test code are free there (#558)
-        self.assertEqual(SCORE_VERSION, "14")
+        self.assertEqual(SCORE_VERSION, "15")
         self.assertEqual(data["percent"], 100)
         self.assertFalse({"level", "level_name"} & set(data))
         self.assertEqual((data["filled"], data["slots"], data["extra"], data["held"]), (12, 12, 0, 0))
@@ -908,7 +910,7 @@ class UnknownFloorTests(unittest.TestCase):
         self.assertEqual(with_labeller["percent"], without["percent"])
 
     def test_an_unknown_slot_fills_its_floor_and_lacks_the_rest_as_unknown(self) -> None:
-        unknown = Result(status=ERROR, message="not known", floor=0.5)
-        [cell] = scored(report("tests-run", ERROR, Placed(ecosystem="C++", unit=".", result=unknown))).cells
+        unknown = Result(status=UNKNOWN, message="not known", floor=0.5)
+        [cell] = scored(report("tests-run", UNKNOWN, Placed(ecosystem="C++", unit=".", result=unknown))).cells
         self.assertEqual(cell.filled, 1.0)  # half of its 2 slots
         self.assertEqual({cause: lost for cause, lost in cell.lacks() if lost}, {"unknown": 1.0})

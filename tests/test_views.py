@@ -519,7 +519,7 @@ STEPS_TABLE = (
     '<th scope="col">Points</th><th scope="col">Gate</th><th scope="col">Where</th><th scope="col">Now</th>'
     '<th scope="col">What was found</th></tr></thead><tbody>'
     '<tr id="step-unread-b888867e44b2"><td><strong class="plus">+33.3</strong></td><td>not read</td><td>ci.yml:7</td>'
-    '<td><span class="pill s-ERROR">! ERROR</span></td><td>the action o/a@v1: its action.yml is not read<br>'
+    '<td><span class="pill s-UNKNOWN">? UNKNOWN</span></td><td>the action o/a@v1: its action.yml is not read<br>'
     '<span class="muted">pass --fetch to read it</span></td></tr>'
     '<tr id="step-coverage--cpp--lib"><td><strong class="plus">+33.3</strong></td>'
     '<td><a href="#check-coverage--cpp--lib"><code>coverage</code></a></td><td>C++ in lib</td>'

@@ -5,21 +5,46 @@ from __future__ import annotations
 import json
 import unittest
 from dataclasses import replace
-from typing import ClassVar
+from typing import Any, ClassVar
 
 from project_validator.analysis import Analysis, analyse
-from project_validator.core import Placed, Result, Status
+from project_validator.core import Placed, Result, Status, filled_by
 from project_validator.losses import CAUSES, in_points, losses
 from project_validator.plugins import discover
-from project_validator.score import Score, score
+from project_validator.score import CORE, Cell, Score, score
+from project_validator.strength import COVERED
 from tests.support import github_job, make_context, requires_rich, temp_project
 from tests.test_score import place, report
 
-PASS, WARN, FAIL, ERROR = Status.PASS, Status.WARN, Status.FAIL, Status.ERROR
+PASS, WARN, FAIL, UNKNOWN = Status.PASS, Status.WARN, Status.FAIL, Status.UNKNOWN
 
 
 def _by_cause(scored: Score) -> dict[str, float]:
     return {found.cause: round(found.points, 6) for found in losses(scored)}
+
+
+class CellLacksTests(unittest.TestCase):
+    """One slot's shortfall by cause: what is short of the bar, then what its tool's strength leaves."""
+
+    def _lacks(self, status: Status, fields: dict[str, Any]) -> dict[str, float]:
+        cell = Cell(check="static-analysis", ecosystem="C++", unit=".", tier=CORE, status=status, tools=("t",))
+        cell = replace(cell, **fields)
+        return {cause: round(slots / cell.weight, 6) for cause, slots in cell.lacks()}
+
+    def test_each_status_splits_what_it_lacks_between_its_causes(self) -> None:
+        cases: dict[Status, tuple[dict[str, Any], dict[str, float]]] = {
+            UNKNOWN: ({"floor": 0.5, "strengths": (0.8,)}, {"unknown": 0.5, "turned-off": 0.1}),
+            FAIL: ({"floor": 0.6, "strengths": (0.8,)}, {"reach": 0.4, "turned-off": 0.12}),
+            WARN: ({"share": 0.5, "strengths": (0.8,)}, {"warning": 0.5, "reach": 0.25, "turned-off": 0.05}),
+            # At `COVERED` a tool still counts, but for its strength alone.
+            PASS: ({"strengths": (COVERED,)}, {"warning": 0.0, "reach": 0.0, "turned-off": 0.5}),
+        }
+        for status, (fields, expected) in cases.items():
+            with self.subTest(status=status):
+                self.assertEqual(self._lacks(status, fields), expected)
+
+    def test_a_skipped_result_fills_nothing(self) -> None:
+        self.assertEqual(filled_by(Status.SKIP, 1.0, 0.0), 0.0)
 
 
 class LossesTests(unittest.TestCase):
@@ -28,7 +53,7 @@ class LossesTests(unittest.TestCase):
             [
                 report("code-formatting", PASS, place(PASS, "clang-format")),
                 report("static-analysis", FAIL, place(FAIL)),
-                report("coverage", ERROR, place(ERROR)),
+                report("coverage", UNKNOWN, place(UNKNOWN)),
                 report("tests-run", WARN, place(WARN, "ctest")),
             ]
         )
@@ -95,7 +120,7 @@ class LossesTests(unittest.TestCase):
         scored = score(
             [
                 report("static-analysis", FAIL, place(FAIL), place(FAIL, ecosystem="Python")),
-                report("coverage", ERROR, place(ERROR)),
+                report("coverage", UNKNOWN, place(UNKNOWN)),
             ],
             sizes={("C++", "."): 0.9, ("Python", "."): 0.1},
         )
@@ -149,8 +174,8 @@ class LossesTests(unittest.TestCase):
 
     def test_an_error_held_by_unproven_ci_is_booked_under_it(self) -> None:
         """Ground-truth rule 16: ci-current's error on a CI with no proof it runs is its own cause, not "unknown"."""
-        erred = replace(place(ERROR), result=Result(status=ERROR, message="", held="unproven"))
-        [lost] = losses(score([report("ci-current", ERROR, erred)]))
+        erred = replace(place(UNKNOWN), result=Result(status=UNKNOWN, message="", held="unproven"))
+        [lost] = losses(score([report("ci-current", UNKNOWN, erred)]))
         self.assertEqual(lost.cause, "unproven")
 
     def test_the_json_lists_the_losses(self) -> None:

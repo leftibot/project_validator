@@ -38,9 +38,9 @@ project_validator --explain coverage                 # what a check asks, and wh
 project_validator --min-completeness 60 . || [ $? -eq 1 ] # in CI: pass with failing checks, not below 60%
 ```
 
-Each check passes, warns, fails, errors (something that decides it could not be read) or is skipped (it does not
+Each check passes, warns, fails, is unknown (something that decides it could not be read) or is skipped (it does not
 apply). The score is the share of the applicable quality gates in place. The report lists where points are lost and
-the next steps, most valuable first. Exit codes: `0` all passed, `1` a check failed or errored, `2` usage error, `3`
+the next steps, most valuable first. Exit codes: `0` all passed, `1` a check failed or is unknown, `2` usage error, `3`
 a score floor was missed (whether or not a check also failed).
 
 ## Documentation

@@ -55,12 +55,12 @@ What `--help` leaves out:
   just, a `check` script of `package.json` or `composer.json`, and pre-commit's hooks. The checks only CI can meet
   (`ci-present`, `ci-current`, `ci-lint`, `action-pinning`, `platform-matrix`, `ci-build-types`) then warn instead of
   failing.
-- **Unknown answers.** An answer that depends on something unread is an `ERROR`: a gap in the validator, not a finding
+- **Unknown answers.** An answer that depends on something unread is `UNKNOWN`: a gap in the validator, not a finding
   about the project. `--allow-unknown` judges by what could be read. A manifest or task file that does not parse is
   unknown, never empty: its tasks, scripts and test command may be what CI runs.
 - **Other repositories' workflows and actions** are not read: a job that calls another repository's reusable
   workflow, or only an action the validator does not know, is unknown.
-- **Exit codes:** `0` everything passed, `1` a check failed or errored, `2` usage error, `3` a score floor
+- **Exit codes:** `0` everything passed, `1` a check failed or is unknown, `2` usage error, `3` a score floor
   (`--require`, `--min-completeness`) was missed, whether or not a check also failed.
 - **Same output every run.** Two runs of one commit print the same bytes in every format: no timings, clock or
   absolute paths. Timings show only in the progress on stderr and in the TUI.
@@ -68,7 +68,7 @@ What `--help` leaves out:
 ## JSON outputs
 
 Every JSON output (`--format json`, `--map`, `--facts`, `--answers`, and `--list` or `--support-matrix` with `--format
-json`) is an envelope naming its format and version, `{"format": "results", "version": "7", "results": [...]}`, with a
+json`) is an envelope naming its format and version, `{"format": "results", "version": "8", "results": [...]}`, with a
 JSON Schema in `project_validator/schemas`. In `results`, each check, place and next step has a stable `id`, and each
 detail the `file` and `line` it is about ([Ids and locations](architecture.md#ids-and-locations)); `about` holds what is
 shown without being judged.

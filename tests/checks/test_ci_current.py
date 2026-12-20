@@ -338,7 +338,7 @@ class LeftOutTests(unittest.TestCase):
         files = {**readable, **TRAVIS, "README.md": f"# app\n{ORG_BADGE}", "main.cpp": "int main() {}\n"}
         with temp_project(files) as root:
             result = static_analysis.run(make_context(root))
-        self.assertNotEqual(result.status, Status.ERROR)
+        self.assertNotEqual(result.status, Status.UNKNOWN)
         self.assertFalse([detail for detail in result.details if ".travis.yml" in detail])
 
     @unittest.skipUnless(shutil.which("git"), "git is not installed")
@@ -443,7 +443,7 @@ class RetiredImageTests(unittest.TestCase):
 
     def test_a_current_dist_is_no_evidence_either_way(self) -> None:
         travis = "language: cpp\ndist: jammy\nscript: make\n"
-        self.assertEqual(_run({**WORKFLOW, ".travis.yml": travis}).status, Status.ERROR)
+        self.assertEqual(_run({**WORKFLOW, ".travis.yml": travis}).status, Status.UNKNOWN)
 
 
 class UnsettledTests(unittest.TestCase):
@@ -451,22 +451,22 @@ class UnsettledTests(unittest.TestCase):
 
     def test_a_travis_configuration_nothing_settles_is_unknown(self) -> None:
         result = _run({**WORKFLOW, **TRAVIS})
-        self.assertEqual(result.status, Status.ERROR)
+        self.assertEqual(result.status, Status.UNKNOWN)
         self.assertEqual(result.message, "whether Travis CI runs is unknown: nothing in the repository shows it")
         self.assertIn(UNSETTLED, result.details)
         self.assertEqual(result.details[-1], "pass --allow-unknown to judge only what could be read")
 
     def test_a_lone_travis_configuration_is_unknown_too(self) -> None:
-        self.assertEqual(_run(TRAVIS).status, Status.ERROR)
+        self.assertEqual(_run(TRAVIS).status, Status.UNKNOWN)
 
     def test_history_settles_it_only_beside_another_configuration_s(self) -> None:
         """A file is kept current beside another's when both have a history: one committed alone shows nothing."""
         when = "2024-05-01T12:00:00Z"
         alone = _run_with_history({**WORKFLOW, **TRAVIS}, [([".travis.yml"], when)])
-        self.assertEqual(alone.status, Status.ERROR)
+        self.assertEqual(alone.status, Status.UNKNOWN)
         self.assertIn(UNSETTLED, alone.details)
         others = _run_with_history({**WORKFLOW, **GITLAB, **TRAVIS}, [([".github", ".gitlab-ci.yml"], when)])
-        self.assertEqual(others.status, Status.ERROR)
+        self.assertEqual(others.status, Status.UNKNOWN)
         self.assertIn(UNSETTLED, others.details)
         beside = _run_with_history({**WORKFLOW, **TRAVIS}, [([".github", ".travis.yml"], when)])
         self.assertEqual(beside, Result.passed("no CI configuration is known to be defunct"))
@@ -491,7 +491,7 @@ class EvidenceTests(unittest.TestCase):
 
     def test_a_ci_needing_setup_with_no_badge_or_history_errs(self) -> None:
         result = _run({**WORKFLOW, **APPVEYOR})
-        self.assertEqual(result.status, Status.ERROR)
+        self.assertEqual(result.status, Status.UNKNOWN)
         self.assertEqual(result.message, "whether AppVeyor runs is unknown: nothing in the repository shows it")
         self.assertIn(
             "appveyor.yml: no README badge or history shows that AppVeyor runs it: AppVeyor builds a repository only "
@@ -513,18 +513,18 @@ class EvidenceTests(unittest.TestCase):
             with self.subTest(link=link):
                 result = _run({**WORKFLOW, **rtd, "README.md": f"# app\nDocs: {link}\n"})
                 self.assertEqual(result.status, Status.PASS)
-        self.assertEqual(_run({**WORKFLOW, **rtd, "README.md": "# app\n"}).status, Status.ERROR)
+        self.assertEqual(_run({**WORKFLOW, **rtd, "README.md": "# app\n"}).status, Status.UNKNOWN)
 
     def test_a_jenkinsfile_needs_evidence_too(self) -> None:
         result = _run({**WORKFLOW, "Jenkinsfile": "pipeline { stages { stage('t') { steps { sh 'make' } } } }\n"})
-        self.assertEqual(result.status, Status.ERROR)
+        self.assertEqual(result.status, Status.UNKNOWN)
         self.assertIn("Jenkins", result.message)
 
     def test_kokoro_needs_evidence_too(self) -> None:
         """grpc-go: Kokoro jobs are `.cfg` files naming a script, anywhere; Google sets the jobs up on its side."""
         job = {"test/kokoro/xds.cfg": 'build_file: "grpc-go/test/kokoro/xds.sh"\ntimeout_mins: 360\n'}
         result = _run({**WORKFLOW, **job})
-        self.assertEqual(result.status, Status.ERROR)
+        self.assertEqual(result.status, Status.UNKNOWN)
         self.assertIn("Kokoro", result.message)
 
     def test_a_kokoro_job_runs_the_script_it_names(self) -> None:
@@ -543,7 +543,7 @@ class EvidenceTests(unittest.TestCase):
         """Its `ci:` section is configuration, like `.travis.yml`; only a badge or history shows the app runs it."""
         hooks = {".pre-commit-config.yaml": "ci:\n  autofix_prs: false\nrepos: []\n"}
         result = _run({**WORKFLOW, **hooks})
-        self.assertEqual(result.status, Status.ERROR)
+        self.assertEqual(result.status, Status.UNKNOWN)
         self.assertIn("pre-commit.ci", result.message)
         badge = "[![pre-commit.ci](https://results.pre-commit.ci/badge/github/o/r/main.svg)](https://results.pre-commit.ci)\n"
         self.assertEqual(_run({**WORKFLOW, **hooks, "README.md": f"# app\n{badge}"}).status, Status.PASS)
@@ -572,7 +572,7 @@ class DecentCiTests(unittest.TestCase):
         ):
             with self.subTest(path=path):
                 result = _run({**WORKFLOW, path: self.CONFIGURATION})
-                self.assertEqual(result.status, Status.ERROR)
+                self.assertEqual(result.status, Status.UNKNOWN)
                 self.assertEqual(
                     result.message, "whether decent_ci runs is unknown: nothing in the repository shows it"
                 )

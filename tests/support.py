@@ -262,7 +262,7 @@ OUTSIDE_TRIGGER = frozenset(
 def assert_in_ci(test: unittest.TestCase, provider: str, result: Result, expected: Result) -> None:
     """`expected` from CI `provider`, or an error where a trigger set outside the repository runs it (unknown)."""
     if provider in OUTSIDE_TRIGGER:
-        test.assertEqual(result.status, Status.ERROR, result)
+        test.assertEqual(result.status, Status.UNKNOWN, result)
     else:
         test.assertEqual(result, expected)
 
@@ -281,11 +281,13 @@ def run_as(
     return run_in_every_layout(test, selected, files, layouts, options, auxiliary)
 
 
-def run_in_layout(test: unittest.TestCase, name: str, selected: Check, files: Mapping[str, str]) -> Result:
+def run_in_layout(
+    test: unittest.TestCase, name: str, selected: Check, files: Mapping[str, str], options: Options | None = None
+) -> Result:
     """The result of `selected` in a project of the layout called `name` with `files` added."""
     layouts = tuple(layout for layout in PROJECT_LAYOUTS if layout.name == name)
     test.assertTrue(layouts, f"no layout is called {name}")
-    return run_in_every_layout(test, selected, files, layouts)
+    return run_in_every_layout(test, selected, files, layouts, options)
 
 
 class LayoutTestCase(unittest.TestCase):

@@ -86,6 +86,10 @@ class VendoringTests(unittest.TestCase):
                 )
                 self.assertEqual(result, expected)
 
+    def test_each_folder_of_third_party_code_is_named(self) -> None:
+        result = run_in_every_layout(self, dependency_management, {"vendor/a/a.c": "", "external/b/b.c": ""})
+        self.assertTrue(result.message.startswith("third-party code is committed (external/, vendor/); "), result)
+
     def test_git_submodules_warn(self) -> None:
         result = run_in_every_layout(
             self, dependency_management, {**WELL_CONFIGURED, ".gitmodules": '[submodule "x"]\n\tpath = x\n'}
@@ -113,7 +117,7 @@ class VendoringTests(unittest.TestCase):
 
     def test_an_unknown_answer_stays_an_error_whatever_is_vendored(self) -> None:
         files = {"pyproject.toml": "[project\n", ".gitmodules": ""}
-        self.assertEqual(run_as(self, dependency_management, files, PYTHON).status, Status.ERROR)
+        self.assertEqual(run_as(self, dependency_management, files, PYTHON).status, Status.UNKNOWN)
 
     def test_a_file_named_like_a_vendor_directory_is_not_one(self) -> None:
         self.assertEqual(run_in_every_layout(self, dependency_management, {"vendor": ""}).status, Status.PASS)
@@ -213,7 +217,7 @@ class PythonTests(unittest.TestCase):
 
     def test_an_unparsable_conda_environment_is_unknown(self) -> None:
         result = self._run({"environment.yml": "dependencies: [numpy\n"})
-        self.assertEqual(result.status, Status.ERROR, result)
+        self.assertEqual(result.status, Status.UNKNOWN, result)
         self.assertIn("environment.yml", " ".join((result.message, *result.details)))
 
     def test_conda_lock_files_lock_a_conda_environment(self) -> None:
@@ -225,7 +229,7 @@ class PythonTests(unittest.TestCase):
 
     def test_an_unreadable_manifest_is_unknown(self) -> None:
         result = self._run({"pyproject.toml": "[project\n"})
-        self.assertEqual(result.status, Status.ERROR)
+        self.assertEqual(result.status, Status.UNKNOWN)
         self.assertEqual(
             result.message,
             "whether the dependencies are managed and locked is unknown: some of what it runs could not be read",

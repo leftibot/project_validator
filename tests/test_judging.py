@@ -14,8 +14,8 @@ from project_validator.ecosystems.python import PYTHON
 from project_validator.facts import Facts, Origin, Unknown
 from project_validator.facts.coverage import Granularity
 from project_validator.facts.tools import Tool, handling
-from project_validator.judging import answered_check, by_ecosystem, combined, judged
-from project_validator.policy import skipped_or_unknown, unknown
+from project_validator.judging import answered_check, by_ecosystem, combined, judged, labelled
+from project_validator.policy import lifted, skipped_or_unknown, unknown
 from project_validator.questions import Answer, LanguageAnswers
 from project_validator.questions.coverage import CoverageAnswer, GranularityAnswer
 from project_validator.questions.tooling import KnownTool, Ran, ToolAnswer, aspect_answers, extended, tool_answer
@@ -29,12 +29,16 @@ class ResultTests(unittest.TestCase):
             Result(status=Status.SKIP, message="no known tool formats Zig", details=("why",)),
         )
 
-    def test_statuses_are_ordered_by_severity(self) -> None:
-        statuses = (Status.ERROR, Status.SKIP, Status.WARN, Status.PASS, Status.FAIL)
+    def test_statuses_are_ordered_by_severity_a_fail_above_an_unknown(self) -> None:
+        statuses = (Status.UNKNOWN, Status.SKIP, Status.WARN, Status.PASS, Status.FAIL)
         self.assertEqual(
             sorted(statuses, key=lambda status: status.severity),
-            [Status.SKIP, Status.PASS, Status.WARN, Status.FAIL, Status.ERROR],
+            [Status.SKIP, Status.PASS, Status.WARN, Status.UNKNOWN, Status.FAIL],
         )
+
+    def test_a_fail_beside_an_unknown_folds_to_fail(self) -> None:
+        folded = labelled({"C": Result(status=Status.UNKNOWN, message="not read"), "C++": Result.failed("no gate")})
+        self.assertIs(folded.status, Status.FAIL)
 
 
 class SkippedOrUnknownTests(unittest.TestCase):
@@ -56,7 +60,7 @@ class SkippedOrUnknownTests(unittest.TestCase):
         self.assertEqual(
             settled, unknown("whether CI enforces the formatting", ("ci.yml: not read",), "consider zig fmt --check")
         )
-        self.assertEqual(settled.status if settled else None, Status.ERROR)
+        self.assertEqual(settled.status if settled else None, Status.UNKNOWN)
         self.assertIsNone(self._settled(Answer.UNKNOWN, allow_unknown=True))
 
     def test_unread_reusable_workflows_and_actions_are_checked_first(self) -> None:
@@ -72,6 +76,38 @@ class SkippedOrUnknownTests(unittest.TestCase):
     def test_yes_and_no_are_left_to_the_policy(self) -> None:
         self.assertIsNone(self._settled(Answer.YES))
         self.assertIsNone(self._settled(Answer.NO))
+
+
+class UnknownRuleTests(unittest.TestCase):
+    """docs/rules.md section 1: what is not read lifts a shortfall it could make good (rule 2) and lowers a result
+    resting on a setting it may undo (rule 3), each keeping what was found as its floor."""
+
+    FOUND = Result(status=Status.WARN, message="m", details=("d",), share=0.5)
+
+    def test_a_shortfall_what_is_not_read_could_make_good_is_unknown_with_its_fill_as_floor(self) -> None:
+        found = lifted(self.FOUND, ("ci.yml: not read",), "whether it holds", allow_unknown=False)
+        expected = unknown("whether it holds", ("ci.yml: not read",), "d")
+        self.assertEqual((found.message, found.details), (expected.message, expected.details))
+        self.assertEqual((found.floor, found.share), (self.FOUND.fill, 0.5))
+
+    def test_nothing_unread_a_pass_or_unknowns_allowed_leave_it_as_it_is(self) -> None:
+        passed = replace(self.FOUND, status=Status.PASS)
+        for result, unread, allowed in ((self.FOUND, (), False), (passed, ("u",), False), (self.FOUND, ("u",), True)):
+            with self.subTest(status=result.status, unread=unread, allowed=allowed):
+                self.assertIs(lifted(result, unread, "a", allow_unknown=allowed), result)
+
+    def test_a_result_resting_on_a_setting_not_read_is_unknown_keeping_its_details_and_share(self) -> None:
+        answer = replace(_answer("C", ".", "clang-format"), unsettled=("x.cmake: not read",))
+        with temp_project({"a.c": ""}) as root:
+            found = judged(
+                frozenset({"C"}),
+                make_context(root),
+                lambda language, _facts: LanguageAnswers(language=language, units=(answer,)),
+                lambda _answer, *, allow_unknown=False: self.FOUND,
+            )
+        expected = unknown("m, but whether its settings leave it in effect", ("x.cmake: not read",), "d")
+        self.assertEqual((found.status, found.details), (Status.UNKNOWN, expected.details))
+        self.assertEqual((found.floor, found.share), (self.FOUND.fill, 0.5))
 
 
 class CombinedTests(unittest.TestCase):

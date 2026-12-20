@@ -63,16 +63,16 @@ def run_check(selected: Check, context: Context) -> Result:
         if isinstance(result, Result):
             result = fitted(result, context)
     except ExtractionError as error:
-        return Result(status=Status.ERROR, message=f"not judged: {error}")
+        return Result(status=Status.UNKNOWN, message=f"not judged: {error}")
     except Exception as error:  # noqa: BLE001 - any failure inside a check is reported, never propagated
-        return Result(status=Status.ERROR, message=f"check raised {type(error).__name__}: {error}")
+        return Result(status=Status.UNKNOWN, message=f"check raised {type(error).__name__}: {error}")
     if not isinstance(result, Result):
-        return Result(status=Status.ERROR, message=f"check returned {type(result).__name__} instead of a Result")
+        return Result(status=Status.UNKNOWN, message=f"check returned {type(result).__name__} instead of a Result")
     return _entry_level(result) if selected.ci_only and context.local_pipeline else result
 
 
 def _unknown(result: Result) -> bool:
-    return result.status is Status.ERROR or any(place.result.status is Status.ERROR for place in result.places)
+    return result.status is Status.UNKNOWN or any(place.result.status is Status.UNKNOWN for place in result.places)
 
 
 def _where(place: Placed) -> tuple[str, str, tuple[str, ...]]:
@@ -84,11 +84,11 @@ def _floored(result: Result, known: Result) -> Result:
     fills = {_where(place): place.result.fill for place in known.places}
     places = tuple(
         replace(place, result=replace(place.result, floor=fills.get(_where(place), 0.0)))
-        if place.result.status is Status.ERROR
+        if place.result.status is Status.UNKNOWN
         else place
         for place in result.places
     )
-    return replace(result, places=places, floor=known.fill if result.status is Status.ERROR else 0.0)
+    return replace(result, places=places, floor=known.fill if result.status is Status.UNKNOWN else 0.0)
 
 
 def run_checks(selected: Iterable[Check], context: Context) -> list[Report]:
@@ -110,5 +110,5 @@ def run_checks(selected: Iterable[Check], context: Context) -> list[Report]:
 
 
 def succeeded(reports: Iterable[Report], *, strict: bool = False) -> bool:
-    failing = {Status.FAIL, Status.ERROR} | ({Status.WARN} if strict else set())
+    failing = {Status.FAIL, Status.UNKNOWN} | ({Status.WARN} if strict else set())
     return all(report.result.status not in failing for report in reports)

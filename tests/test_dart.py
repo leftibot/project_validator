@@ -202,7 +202,7 @@ class DartTests(unittest.TestCase):
         )
         self.assertEqual(self._run(dependency_management, PACKAGE).status, Status.PASS)
         broken = {"pubspec.yaml": "dependencies: [\n"}
-        self.assertEqual(self._run(dependency_management, broken).status, Status.ERROR)
+        self.assertEqual(self._run(dependency_management, broken).status, Status.UNKNOWN)
 
     def test_dart_tool_must_be_ignored(self) -> None:
         self.assertEqual(self._run(vcs_ignore, {".gitignore": ".dart_tool/\n"}).status, Status.PASS)

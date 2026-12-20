@@ -18,6 +18,7 @@ from project_validator.questions import (
     per_unit,
     runs_of,
     unknowns_for,
+    unsettled_by,
 )
 from project_validator.questions.reach import Reach, reach
 from project_validator.tools.coverage_services import CODECOV, CODECOV_TARGET, UPLOAD_ACTIONS, UPLOADERS
@@ -61,6 +62,11 @@ class CoverageAnswer:
     advisory: tuple[tuple[str, str], ...] = ()
     # What the runs measure with those thresholds after merge added (as `ToolAnswer.late_reach`).
     late_reach: Reach | None = None
+    # Unread settings of the tools whose runs gate coverage, when each has some (`UnreadSettings`).
+    unsettled: tuple[str, ...] = ()
+
+    def unread_settings(self) -> tuple[str, ...]:
+        return self.unsettled
 
     def __getitem__(self, granularity: Granularity) -> GranularityAnswer:
         return self.granularities[granularity]
@@ -167,6 +173,17 @@ def _after_merge(language: str, unit: str, facts: Facts, auxiliary: tuple[str, .
     return _with_uploads(tuple(run for run in advised if run.advisory.startswith(AFTER_MERGE)), facts)
 
 
+def _with_late(
+    runs: tuple[ToolRun, ...], language: str, unit: str, facts: Facts, auxiliary: tuple[str, ...]
+) -> tuple[tuple[ToolRun, ...], tuple[ToolRun, ...]]:
+    """`runs` with the runs only after merge that hold no threshold, and those that do: a threshold only after merge is
+    late (rules section 5). A run after merge with no threshold would not count before merge either: it is a run like
+    any other (upstream #730)."""
+    after = _after_merge(language, unit, facts, auxiliary)
+    late = tuple(run for run in after if _gates(run))
+    return (*runs, *(run for run in after if run not in late)), late
+
+
 def _gates(run: ToolRun) -> bool:
     """Whether a threshold of the run gates some granularity."""
     return any(level(granularity, Rung.GATED) in run.provides[COVERAGE] for granularity in Granularity)
@@ -183,12 +200,8 @@ def coverage_answer(
 ) -> CoverageAnswer:
     """What coverage CI reports for `language` in `unit` (or its `auxiliary` code), and what known `tools` could."""
     known = tuple(tool for tool in tools if measures_coverage(tool) and language in tool.languages)
-    runs = _with_uploads(runs_of(COVERAGE, language, unit, facts, auxiliary=auxiliary), facts)
-    # A threshold only after merge is late (rules section 5). A run after merge with no threshold would not count
-    # before merge either: it is a run like any other (upstream #730).
-    after = _after_merge(language, unit, facts, auxiliary)
-    late = tuple(run for run in after if _gates(run))
-    runs = (*runs, *(run for run in after if run not in late))
+    measured = _with_uploads(runs_of(COVERAGE, language, unit, facts, auxiliary=auxiliary), facts)
+    runs, late = _with_late(measured, language, unit, facts, auxiliary)
     # Only a run with a threshold gates the code it measures (upstream #740).
     gating = tuple(run for run in runs if _gates(run))
     unknowns = unknowns_for(known, facts, language=language)
@@ -202,6 +215,7 @@ def coverage_answer(
         reach=reach(language, unit, facts, map(_measured, gating)),
         advisory=tuple(dict.fromkeys((run.tool, run.advisory) for run in late)),
         late_reach=reach(language, unit, facts, map(_measured, (*gating, *late))),
+        unsettled=unsettled_by({run.tool for run in gating}, known, facts),
     )
 
 

@@ -89,6 +89,6 @@ class CiLintUnknownTests(unittest.TestCase):
             "Makefile": "lint:\n\t$(LINTER) .\n",
         }
         with temp_project(files) as root:
-            self.assertEqual(ci_lint.run(make_context(root)).status, Status.ERROR)
+            self.assertEqual(ci_lint.run(make_context(root)).status, Status.UNKNOWN)
             allowed = ci_lint.run(make_context(root, Options(allow_unknown=True)))
         self.assertEqual(allowed, Result.failed("CI does not lint its GitHub Actions configuration", GITHUB_HINT))

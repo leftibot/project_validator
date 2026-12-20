@@ -48,7 +48,7 @@ class BuildLayoutTests(unittest.TestCase):
         expected = (
             (out_of_source_build, Status.FAIL),
             (top_level_guard, Status.FAIL),
-            (compile_commands, Status.ERROR),
+            (compile_commands, Status.UNKNOWN),
         )
         for selected, status in expected:
             with self.subTest(check=selected.name):

@@ -7,7 +7,7 @@ from collections.abc import Mapping
 from project_validator.checks.ci_build_types import ci_build_types
 from project_validator.ci import CiAnalysis
 from project_validator.ci.defunct import Defunct
-from project_validator.core import Result, Status
+from project_validator.core import Options, Result, Status
 from project_validator.ecosystems import C_FAMILY
 from project_validator.ecosystems.cpp import CXX
 from project_validator.ecosystems.python import PYTHON
@@ -309,6 +309,24 @@ class RustCiBuildTypesTests(unittest.TestCase):
     def test_fails_without_a_known_platform(self) -> None:
         result = self._run({GITHUB_WORKFLOW: "jobs: {}\n"})
         self.assertEqual(result.message, "no OS/Rust toolchain combination found in what CI runs")
+
+    def test_a_build_type_missing_beside_a_command_not_read_is_unknown(self) -> None:
+        """The command not read may build it (docs/rules.md section 1, rule 2)."""
+        files = github_job("ubuntu-latest", "cargo +stable build --release && ${{ inputs.debug_build }}")
+        result = self._run(files)
+        self.assertEqual(result.status, Status.UNKNOWN)
+        self.assertTrue(result.message.startswith("which build types CI builds is unknown"))
+        allowed = run_as(self, ci_build_types, files, RUST, options=Options(allow_unknown=True))
+        self.assertEqual(allowed.status, Status.FAIL)
+
+    def test_a_build_type_missing_beside_a_job_or_matrix_not_read_is_unknown(self) -> None:
+        """Either may build it (docs/rules.md section 1, rule 2)."""
+        build = {"runs-on": "ubuntu-latest", "steps": [{"run": "cargo +stable build --release"}]}
+        matrix = {"runs-on": "${{ matrix.os }}", "strategy": {"matrix": "${{ fromJSON(needs.p.outputs.m) }}"}}
+        for name, job in (("job", {"uses": "org/repo/.github/workflows/x.yml@v1"}), ("matrix", {**build, **matrix})):
+            files = {GITHUB_WORKFLOW: json.dumps({"on": "push", "jobs": {"a": build, "b": job}})}
+            with self.subTest(name):
+                self.assertEqual(self._run(files).status, Status.UNKNOWN)
 
     def test_fails_when_only_release_is_built_without_sanitizers(self) -> None:
         release_only = "cargo +stable build --release && cargo +stable test --release"
