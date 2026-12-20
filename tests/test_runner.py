@@ -20,7 +20,7 @@ from project_validator.core import (
 )
 from project_validator.facts import Fact, Facts, Origin, Unknown
 from project_validator.plugins import discover
-from project_validator.runner import Report, SelectionError, run_checks, select, succeeded
+from project_validator.runner import Report, SelectionError, product_only, run_checks, select, succeeded
 from tests.support import PROJECT_LAYOUTS, layout_project, make_context, temp_project
 
 
@@ -199,3 +199,41 @@ class SucceededTests(unittest.TestCase):
         reports = [Report(check=WARNING, result=Result.warned("hmm"))]
         self.assertTrue(succeeded(reports))
         self.assertFalse(succeeded(reports, strict=True))
+
+
+class ProductOnlyTests(unittest.TestCase):
+    """`--require-tier core` (#934): the exit goes by product code alone."""
+
+    def test_auxiliary_places_are_left_out_and_the_rest_decide(self) -> None:
+        product = Placed(ecosystem="C++", unit=".", result=Result.warned("hmm"))
+        tests = Placed(ecosystem="C++", unit="tests", result=Result.failed("no"), auxiliary=("only in test code",))
+        mixed = Report(check=WARNING, result=replace(Result.failed("no"), places=(product, tests)))
+        self.assertEqual(
+            product_only([mixed]), [replace(mixed, result=replace(mixed.result, status=Status.WARN, places=(product,)))]
+        )
+        self.assertFalse(succeeded([mixed]))
+        self.assertTrue(succeeded(product_only([mixed])))
+
+    def test_a_check_judged_only_on_auxiliary_code_does_not_apply(self) -> None:
+        tests = Placed(ecosystem="C++", unit="tests", result=Result.failed("no"), auxiliary=("only in test code",))
+        alone = Report(check=WARNING, result=replace(Result.failed("no"), places=(tests,)))
+        [left] = product_only([alone])
+        self.assertEqual((left.result.status, left.result.places), (Status.SKIP, ()))
+
+    def test_the_worst_product_place_decides_each_report(self) -> None:
+        """By severity, not by name; a report of product code alone before it is kept, and so is the one after."""
+        places = tuple(
+            Placed(ecosystem=name, unit=".", result=Result(status=status, message=""))
+            for name, status in (("C++", Status.PASS), ("CMake", Status.FAIL), ("Shell", Status.WARN))
+        )
+        tests = Placed(ecosystem="C++", unit="tests", result=Result.failed("no"), auxiliary=("only in test code",))
+        product = Report(check=PASSING, result=Result.passed("ok"))
+        mixed = Report(check=WARNING, result=replace(Result.failed("no"), places=(*places, tests)))
+        self.assertEqual(
+            [(report.result.status, len(report.result.places)) for report in product_only([product, mixed])],
+            [(Status.PASS, 0), (Status.FAIL, 3)],
+        )
+
+    def test_a_report_of_product_code_alone_is_kept_as_it_is(self) -> None:
+        unplaced = Report(check=PASSING, result=Result.failed("no"))
+        self.assertEqual(product_only([unplaced]), [unplaced])

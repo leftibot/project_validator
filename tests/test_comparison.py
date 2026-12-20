@@ -7,10 +7,11 @@ import io
 import json
 import tempfile
 import unittest
+from dataclasses import replace
 from pathlib import Path
 
 from project_validator.cli import EXIT_FAILURE, EXIT_SUCCESS, EXIT_USAGE, main
-from project_validator.comparison import ComparisonError, compare, earlier
+from project_validator.comparison import Change, ComparisonError, compare, earlier
 from project_validator.core import Placed, Result, Status
 from project_validator.runner import Report
 from project_validator.score import SCORE_VERSION, score
@@ -27,6 +28,28 @@ def _before(*reports: Report) -> dict[str, object]:
 
 
 class CompareTests(unittest.TestCase):
+    def test_a_change_of_auxiliary_code_names_its_place(self) -> None:
+        """#934: apart from its unit's product code."""
+        change = Change(
+            check="lint", ecosystem="C++", unit=".", tier="auxiliary", before=None, after=Status.FAIL, points=-1.234567
+        )
+        self.assertEqual(
+            change.as_dict(),
+            {
+                "check": "lint",
+                "ecosystem": "C++",
+                "unit": ".",
+                "place": "check-lint--cpp--root--auxiliary",
+                "tier": "auxiliary",
+                "before": None,
+                "after": "FAIL",
+                "points": -1.2346,
+                "tools_lost": [],
+                "tools_gained": [],
+            },
+        )
+        self.assertEqual(replace(change, before=Status.PASS).as_dict()["before"], "PASS")
+
     def test_nothing_changed_is_no_regression(self) -> None:
         reports = [report("static-analysis", PASS, place(PASS, "clang-tidy")), project_wide("license", PASS)]
         compared = compare(_before(*reports), score(reports))

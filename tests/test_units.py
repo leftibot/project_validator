@@ -563,7 +563,7 @@ def _ecosystems(result: Result) -> set[str]:
 
 
 class AuxiliaryCodeTests(unittest.TestCase):
-    """Code named by `--auxiliary` is judged but only warns, and only by the checks auxiliary code is asked.
+    """Code named by `--auxiliary` is judged, at half weight, and only by the checks auxiliary code is asked.
 
     The report says what named the code auxiliary.
     """
@@ -585,7 +585,7 @@ class AuxiliaryCodeTests(unittest.TestCase):
                 self.assertEqual((python.result.status, python.auxiliary), (Status.FAIL, ()))
                 self.assertNotIn("auxiliary", result.message + "".join(result.details))
 
-    def test_code_named_auxiliary_by_its_role_warns_where_asked_and_is_skipped_elsewhere(self) -> None:
+    def test_code_named_auxiliary_by_its_role_is_judged_where_asked_and_skipped_elsewhere(self) -> None:
         for name in (*PRACTICES, "platform-matrix"):
             with self.subTest(name):
                 result = _check(name, HELPER_SCRIPTS, ("tooling",))
@@ -593,7 +593,7 @@ class AuxiliaryCodeTests(unittest.TestCase):
                 if name in ("coverage", "tests-run", "platform-matrix"):
                     self.assertEqual(python.result.status, Status.SKIP)
                     continue
-                self.assertEqual((python.result.status, python.auxiliary), (Status.WARN, ("tooling",)))
+                self.assertEqual((python.result.status, python.auxiliary), (Status.FAIL, ("tooling",)))
                 self.assertIn("Python (auxiliary: tooling): ", result.message)
                 self.assertNotIn(REPEATED, "".join(result.details))
 
@@ -602,12 +602,12 @@ class AuxiliaryCodeTests(unittest.TestCase):
             with self.subTest(named):
                 result = _check("static-analysis", HELPER_SCRIPTS, (named,))
                 place = _place(result, ecosystem)
-                self.assertEqual((place.result.status, place.auxiliary), (Status.WARN, (named,)))
+                self.assertEqual((place.result.status, place.auxiliary), (Status.FAIL, (named,)))
                 self.assertIn(f"{ecosystem} (auxiliary: {named}): ", result.message)
 
     def test_a_finding_about_auxiliary_code_alone_is_labelled_too(self) -> None:
         result = _check("type-checking", HELPER_SCRIPTS, ("tooling",))  # C++ is skipped: no known type checker
-        self.assertEqual(result.status, Status.WARN)
+        self.assertEqual(result.status, Status.FAIL)
         self.assertTrue(result.message.startswith("Python (auxiliary: tooling): no type checker runs"), result.message)
         self.assertTrue(all(detail.startswith("Python (auxiliary: tooling): ") for detail in result.details))
         self.assertNotIn(REPEATED, "".join(result.details))
@@ -616,13 +616,15 @@ class AuxiliaryCodeTests(unittest.TestCase):
         result = _check("static-analysis", {**HELPER_SCRIPTS, "docs/conf.py": ""}, ("tooling", "docs"))
         self.assertIn("; Python (auxiliary: docs, tooling): ", result.message)
 
-    def test_auxiliary_code_beside_the_product_s_in_one_place_is_labelled_there(self) -> None:
-        """Kotlin named auxiliary beside Java, both JVM in the root: the message says which is auxiliary."""
+    def test_auxiliary_code_beside_the_product_s_in_one_unit_has_its_own_place(self) -> None:
+        """Kotlin named auxiliary beside Java, both JVM in the root: a place each, only Kotlin's auxiliary (#934)."""
         files = {"build.gradle": "plugins { id 'java' }\n", "src/main/java/A.java": "", "tools/B.kt": ""}
-        jvm = _place(_check("static-analysis", files, ("kotlin",)), "JVM")
-        self.assertIn("; Kotlin (auxiliary: kotlin): no static analyzer runs", jvm.result.message)
-        self.assertTrue(jvm.result.message.startswith("Java: no static analyzer runs"), jvm.result.message)
-        self.assertNotIn(REPEATED, "".join(jvm.result.details))
+        result = _check("static-analysis", files, ("kotlin",))
+        java, kotlin = (place for place in result.places if place.ecosystem == "JVM")
+        self.assertEqual((java.auxiliary, kotlin.auxiliary), ((), ("kotlin",)))
+        self.assertTrue(java.result.message.startswith("no static analyzer runs"), java.result.message)
+        self.assertIn("; Kotlin (auxiliary: kotlin): no static analyzer runs", result.message)
+        self.assertNotIn(REPEATED, "".join(kotlin.result.details))
 
     def test_a_run_in_the_scripts_directory_or_from_the_root_counts(self) -> None:
         for directory, auxiliary in (("scripts", ()), (None, ()), ("scripts", ("tooling",)), (None, ("tooling",))):
@@ -656,7 +658,7 @@ class AuxiliaryCodeTests(unittest.TestCase):
         result = _check("static-analysis", scripts)
         self.assertEqual((result.status, _place(result, "Python").auxiliary), (Status.FAIL, ()))
         named = _check("static-analysis", scripts, ("scripts/",))
-        self.assertEqual((named.status, _place(named, "Python").auxiliary), (Status.WARN, ("scripts/",)))
+        self.assertEqual((named.status, _place(named, "Python").auxiliary), (Status.FAIL, ("scripts/",)))
 
     def test_test_helpers_can_be_named_without_losing_the_tests(self) -> None:
         files = {**HELPER_SCRIPTS, "tests/check.py": ""}
@@ -664,7 +666,7 @@ class AuxiliaryCodeTests(unittest.TestCase):
         files |= _workflow(("ctest --test-dir build", None))
         del files["scripts/release.py"]
         python = _place(_check("static-analysis", files), "Python")
-        self.assertEqual((python.result.status, python.auxiliary), (Status.WARN, ("only in test code",)))
+        self.assertEqual((python.result.status, python.auxiliary), (Status.FAIL, ("only in test code",)))
         named = _check("tests-run", files, ("test",))
         self.assertEqual(_place(named, "C++").result.status, Status.PASS, named.message)
         self.assertEqual(_place(named, "Python").result.status, Status.SKIP)
@@ -734,10 +736,10 @@ class AuxiliaryCodeTests(unittest.TestCase):
             self.assertEqual(code, EXIT_FAILURE)
             [report] = json_output(output, "results")
             [python] = [place for place in report["places"] if place["ecosystem"] == "Python"]
-            self.assertEqual((python["status"], python["auxiliary"]), ("WARN", ["tooling"]))
+            self.assertEqual((python["status"], python["auxiliary"]), ("FAIL", ["tooling"]))
             self.assertIn("Python (auxiliary: tooling): ", report["message"])
             code, grid, _ = run_cli(*arguments, "--format", "markdown")
-            self.assertIn(f"| {MARKS[Status.WARN]} |", grid)
+            self.assertIn(f"| {MARKS[Status.FAIL]} | {MARKS[Status.FAIL]} |", grid)
             self.assertIn("| Python (auxiliary: tooling) |", grid)
             self.assertNotIn("(auxiliary) |", grid)
             code, facts, _ = run_cli(*arguments, "--facts")
@@ -788,7 +790,7 @@ class PrimaryTests(unittest.TestCase):
     def test_the_other_languages_are_judged_as_auxiliary_code(self) -> None:
         result = _check("static-analysis", HELPER_SCRIPTS, primary=("c++",))
         python = _place(result, "Python")
-        self.assertEqual((python.result.status, python.auxiliary), (Status.WARN, ("outside --primary c++",)))
+        self.assertEqual((python.result.status, python.auxiliary), (Status.FAIL, ("outside --primary c++",)))
         self.assertIn("Python (outside --primary c++): ", result.message)
 
     def test_primary_and_auxiliary_together_are_a_usage_error(self) -> None:

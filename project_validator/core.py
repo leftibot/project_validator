@@ -197,6 +197,9 @@ class Placed:
     tools: tuple[str, ...] = ()
     # The `--auxiliary` names (role, language, directory) matching the code, when it is auxiliary code only.
     auxiliary: tuple[str, ...] = ()
+    # The share of its ecosystem's product lines in the unit that it judges: a unit places its product and its
+    # auxiliary languages apart (#934).
+    part: float = 1.0
 
 
 DEFAULT_MAX_FILE_SIZE: int = policy_tables.load("limits")["files"]["most_bytes"]

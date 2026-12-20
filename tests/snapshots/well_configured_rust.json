@@ -1997,7 +1997,7 @@
     },
     "data-wellformed": {
       "details": [],
-      "message": "TOML in the root: 1 TOML file parses, and CI reads it with cargo; TOML in fuzz: 1 TOML file parses, and CI reads it with cargo; YAML in the root: 7 YAML files parse, and CI reads them with GitHub Actions, check-jsonschema",
+      "message": "TOML in the root: 1 TOML file parses, and CI reads it with cargo; TOML in fuzz (tests only): 1 TOML file parses, and CI reads it with cargo; YAML in the root: 7 YAML files parse, and CI reads them with GitHub Actions, check-jsonschema",
       "status": "PASS"
     },
     "dependency-audit": {
@@ -2138,7 +2138,7 @@
     },
     "static-analysis": {
       "details": [],
-      "message": "the root: clippy (Cargo.toml) runs; fuzz: clippy (fuzz/Cargo.toml) runs",
+      "message": "the root: clippy (Cargo.toml) runs; fuzz (tests only): clippy (fuzz/Cargo.toml) runs",
       "status": "PASS"
     },
     "status-badges": {

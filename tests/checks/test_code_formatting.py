@@ -404,7 +404,7 @@ class AnswerTests(unittest.TestCase):
             Result(status=Status.SKIP, message="no known tool formats Lang"),
         )
 
-    def test_a_language_only_auxiliary_code_uses_is_judged_as_advisory(self) -> None:
+    def test_a_language_only_auxiliary_code_uses_is_judged_and_labelled(self) -> None:
         files = {"meson.build": "project('app', 'cpp')\n", "src/a.cpp": "", "docs/conf.py": "", **CLANG_FORMAT}
         files |= github_job("ubuntu-latest", "clang-format -n -Werror src/a.cpp")
         with temp_project(files) as root:
@@ -413,7 +413,7 @@ class AnswerTests(unittest.TestCase):
             context = make_context(root, auxiliary=("docs",))
             self.assertIn("Python", context.structure.languages)
             result = code_formatting.run(context)
-        self.assertEqual(result.status, Status.WARN)
+        self.assertEqual(result.status, Status.FAIL)  # its FAIL is a FAIL, at half weight (#934)
         self.assertIn(
             "C++: .clang-format is defined and CI runs clang-format; Python (auxiliary: docs): CI never runs ",
             result.message,

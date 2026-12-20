@@ -36,7 +36,7 @@ from project_validator.facts import Facts
 from project_validator.hints import hint
 from project_validator.judging import NOT_FOR_AUXILIARY
 from project_validator.policy import UNREAD, unread_action
-from project_validator.runner import Report
+from project_validator.runner import Report, product_only
 from project_validator.strength import COVERED, TurnedOff
 from project_validator.words import every, share
 
@@ -49,11 +49,12 @@ if TYPE_CHECKING:
 # formatting; 10 unknowns fill their floor (upstream #478); 11 mutation testing reweighed; 12 unit share of project
 # (upstream #483); 13 jscpd without a threshold only warns (upstream #477); 14 rules wrong for test code are free
 # there (#558); 15 UNKNOWN replaces ERROR and ranks below FAIL (#929); 16 lines by cause: an after-merge warning
-# keeps its pre-merge lines, strength has no cliff, folded languages keep their lines (#930).
-SCORE_VERSION = "16"
+# keeps its pre-merge lines, strength has no cliff, folded languages keep their lines (#930); 17 auxiliary code's FAIL
+# is a FAIL, and a unit of tests or templates is auxiliary (#934).
+SCORE_VERSION = "17"
 # Digest of the scored policy files (`policy_tables.SCORED`): a test fails if they change without a new SCORE_VERSION
 # and prints the new digest.
-POLICY_DIGEST = "5a6a32144322fc6f"
+POLICY_DIGEST = "adfb28d65c934beb"
 
 # The policy tables, with their reasons: policy/score.toml (upstream #440).
 _TABLE = policy_tables.load("score")
@@ -76,7 +77,7 @@ EXTRA: tuple[float, ...] = tuple(_TABLE["extra_credit"]["steps"])
 FAMILIES: Mapping[str, str] = dict(_TABLE["families"])
 
 CORE, AUXILIARY, PROJECT = "core", "auxiliary", "project"
-_WEIGHT: Mapping[str, float] = dict(_TABLE["tiers"])
+_WEIGHT: Mapping[str, float] = {tier: found["weight"] for tier, found in _TABLE["tiers"].items()}
 # The least a language's or unit's slots weigh, so a gap in a small one still costs.
 FLOOR: float = _TABLE["weights"]["floor"]
 
@@ -131,7 +132,7 @@ class Cell:
 
     @property
     def place(self) -> str:
-        return place_id(self.check, self.ecosystem, self.unit)
+        return place_id(self.check, self.ecosystem, self.unit, auxiliary=self.tier == AUXILIARY)
 
     @property
     def lost(self) -> float:
@@ -228,7 +229,7 @@ class Cell:
 
     def as_dict(self) -> dict[str, object]:
         return {
-            **slot_dict(self.check, self.ecosystem, self.unit),
+            **slot_dict(self.check, self.ecosystem, self.unit, self.tier),
             "tier": self.tier,
             "status": str(self.status),
             "tools": list(self.tools),
@@ -239,9 +240,10 @@ class Cell:
         }
 
 
-def slot_dict(check: str, ecosystem: str, unit: str) -> dict[str, object]:
+def slot_dict(check: str, ecosystem: str, unit: str, tier: str) -> dict[str, object]:
     """A slot's JSON identity, with its place id."""
-    return {"check": check, "ecosystem": ecosystem, "unit": unit, "place": place_id(check, ecosystem, unit)}
+    place = place_id(check, ecosystem, unit, auxiliary=tier == AUXILIARY)
+    return {"check": check, "ecosystem": ecosystem, "unit": unit, "place": place}
 
 
 def where(ecosystem: str, unit: str) -> str:
@@ -300,10 +302,12 @@ class NextStep:
     @property
     def id(self) -> str:
         """Where the step is listed (see `project_validator.addresses`)."""
-        return unread_step_id(self.unread) if self.unread else step_id(self.check, self.ecosystem, self.unit)
+        if self.unread:
+            return unread_step_id(self.unread)
+        return step_id(self.check, self.ecosystem, self.unit, auxiliary=self.tier == AUXILIARY)
 
     def as_dict(self) -> dict[str, object]:
-        slot = slot_dict(self.check, self.ecosystem, self.unit)
+        slot = slot_dict(self.check, self.ecosystem, self.unit, self.tier)
         return {
             "id": self.id,
             **slot,
@@ -512,7 +516,7 @@ def _report_cells(report: Report, sizes_: Sizes, units: UnitSizes) -> Iterator[C
         if name in FINDINGS and place.result.status is Status.PASS:
             continue  # no defect found here: nothing to take away
         cell = _cell(name, place.ecosystem, place.unit, tier, place.result, place.tools)
-        size = sizes_.get((place.ecosystem, place.unit), 1.0)
+        size = sizes_.get((place.ecosystem, place.unit), 1.0) * place.part
         yield replace(cell, size=size, unit_size=units.get(place.unit, 1.0))
 
 
@@ -671,14 +675,18 @@ def _statuses(result: Result) -> list[Status]:
     return [place.result.status for place in result.places] or [result.status]
 
 
-def _not_in_place(found: Score, reports: Sequence[Report], check: str) -> str | None:
+def _not_in_place(found: Score, reports: Sequence[Report], check: str, *, tiers: frozenset[str]) -> str | None:
     """`tests-run: 2 of 5 slots not in place`, or None when every slot passes or does not apply.
 
     In place goes by status (#935), so a check the score leaves out counts too. Until the cause table makes a
     turned-down tool a WARN (#931), a passing slot whose strongest tool is below `COVERED` is not in place either."""
     statuses = [status for report in reports if report.check.name == check for status in _statuses(report.result)]
     slots = [status for status in statuses if status is not Status.SKIP]
-    weak = sum(1 for cell in found.cells if cell.check == check and cell.status is Status.PASS and not cell.passes)
+    weak = sum(
+        1
+        for cell in found.cells
+        if cell.check == check and cell.tier in tiers and cell.status is Status.PASS and not cell.passes
+    )
     if missing := sum(1 for status in slots if status is not Status.PASS) + weak:
         return f"{check}: {share(missing, len(slots), 'slot')} not in place"
     return None
@@ -690,13 +698,16 @@ def shortfalls(
     *,
     require: Iterable[str] = (),
     min_completeness: float | None = None,
+    product: bool = False,
 ) -> list[str]:
     """How the run misses `--require` and `--min-completeness`; empty when met.
 
     A required check needs every slot of its `reports` to pass or not apply; one that applies nowhere is met.
-    Completeness excludes extra credit.
+    Completeness excludes extra credit. With `product`, auxiliary code is left out (`--require-tier core`, #934).
     """
-    short = [reason for check in require if (reason := _not_in_place(found, reports, check)) is not None]
+    tiers = frozenset({CORE, PROJECT} if product else {CORE, AUXILIARY, PROJECT})
+    judged = product_only(reports) if product else reports
+    short = [reason for check in require if (reason := _not_in_place(found, judged, check, tiers=tiers)) is not None]
     if min_completeness is not None and found.base < min_completeness:
         short.append(
             f"the score, {_number(found.base)}% without extra credit, is below --min-completeness "

@@ -31,7 +31,7 @@ from project_validator.views import common, html, text, tui
 from project_validator.views import console as console_view
 from project_validator.views.common import LanguageView, language_views
 from project_validator.views.progress import ProgressView
-from tests.support import FIXTURES, json_output, make_context, requires_rich, temp_project
+from tests.support import FIXTURES, checks_named, json_output, make_context, requires_rich, temp_project
 from tests.test_cli import run_cli
 from tests.test_navigation import GIT
 from tests.test_score import FAIL, PASS, each_kind_of_step, place, project_wide, scored
@@ -110,6 +110,52 @@ def _analysis(files: dict[str, str] | None = None, *, fixture: str | None = None
         return analyse(make_context(FIXTURES / fixture), discover().checks)
     with temp_project(files or MIXED) as root:
         return analyse(make_context(root), discover().checks)
+
+
+def _at(ecosystem: str, unit: str, *auxiliary: str) -> Placed:
+    """A failing place, of auxiliary code when `auxiliary` names it."""
+    return Placed(ecosystem=ecosystem, unit=unit, result=Result.failed("x"), auxiliary=auxiliary)
+
+
+def _matrix(analysis: Analysis, *places: Placed) -> str:
+    """The HTML matrix of one check, lint, at `places`."""
+    lint = Report(
+        check=dataclasses.replace(TESTS_RUN, name="lint"),
+        result=Result(status=Status.FAIL, message="x", places=places),
+    )
+    document = html.render(dataclasses.replace(analysis, reports=(lint,), score=None))
+    return document.split('id="matrix"', 1)[1].split("</section>", 1)[0]
+
+
+def _heads(matrix: str) -> list[str]:
+    """The matrix's column headings."""
+    return re.findall(r'<th scope="col" class="col"><span>([^<]*)</span>', matrix)
+
+
+# The places of a check with tools in one place and auxiliary code in another (#934).
+PLACES_LINT = (
+    '<div class="places"><div class="table-wrap"><table><caption class="sr-only">lint, by place</caption>'
+    '<thead><tr><th scope="col">Where</th><th scope="col">Status</th><th scope="col">Result</th><th scope'
+    '="col">Tools</th></tr></thead><tbody><tr id="check-lint--cpp--root"><td>C++</td><td><span class="pil'
+    'l s-FAIL">✘ FAIL</span></td><td>a &amp; b</td><td><span class="tools"><span class="tool">clang-tidy<'
+    '/span><span class="tool">cppcheck</span></span></td></tr><tr id="check-lint--cpp--root--auxiliary"><'
+    'td>C++ (auxiliary: scripts)</td><td><span class="pill s-PASS">✔ PASS</span></td><td>fine</td><td><sp'
+    'an class="muted">-</span></td></tr></tbody></table></div>'
+)
+MATRIX = (
+    '<section class="wrap" id="matrix"><h2>Matrix</h2><div class="card table-wrap matrix-wrap" tabin'
+    'dex="0"><table class="matrix"><caption class="sr-only">Each check\'s result in each language and'
+    ' unit</caption><thead><tr><th scope="col">Check</th><th scope="col" class="col"><span>C++</span'
+    '></th><th scope="col" class="col"><span>C++ (auxiliary)</span></th></tr></thead><tbody><tr><th '
+    'scope="row" class="row"><a href="#check-lint">lint</a></th><td class="cell s-FAIL"><a href="#ch'
+    'eck-lint--cpp--root" title="lint, C++: FAIL: a &amp; b" aria-label="lint, C++: FAIL: a &amp; b"'
+    '>✘</a></td><td class="cell s-PASS"><a href="#check-lint--cpp--root--auxiliary" title="lint, C++'
+    ' (auxiliary: scripts): PASS: fine" aria-label="lint, C++ (auxiliary: scripts): PASS: fine">✔</a'
+    '></td></tr><tr><th scope="row" class="row"><a href="#check-tidy">tidy</a></th><td class="cell s'
+    '-FAIL"><a href="#check-tidy--cpp--root" title="tidy, C++: FAIL: a &amp; b" aria-label="tidy, C+'
+    '+: FAIL: a &amp; b">✘</a></td><td class="none"><span aria-hidden="true">·</span><span class="sr'
+    '-only">not judged</span></td></tr></tbody></table></div></section>'
+)
 
 
 class _Tags(HTMLParser):
@@ -871,6 +917,82 @@ class HtmlTests(unittest.TestCase):
     def test_the_score_and_the_roles_are_explained(self) -> None:
         self.assertIn("100% means every quality gate", self.document)
         self.assertIn("--auxiliary test would judge it as auxiliary", self.document)
+
+    def test_a_unit_s_auxiliary_code_has_its_own_ids_and_matrix_column(self) -> None:
+        """#934: Kotlin named auxiliary beside Java, both JVM in the root: two places, each with its id and cell."""
+        files = {"build.gradle": "plugins { id 'java' }\n", "src/main/java/A.java": "class A {}\n", "tools/B.kt": ""}
+        with temp_project(files) as root:
+            analysis = analyse(make_context(root, auxiliary=("kotlin",)), checks_named("static-analysis"))
+        document = html.render(analysis)
+        ids = re.findall(r' id="([^"]+)"', document)
+        self.assertEqual(sorted({found for found in ids if ids.count(found) > 1}), [])
+        self.assertIn("check-static-analysis--jvm--root--auxiliary", ids)
+        self.assertIn("check-static-analysis--jvm--root", ids)
+        matrix = document.split('id="matrix"', 1)[1].split("</section>", 1)[0]
+        self.assertEqual(matrix.count('<td class="cell'), 2)
+        self.assertIn("<span>JVM (auxiliary)</span>", matrix)
+
+    def test_the_matrix_heads_and_links_each_ecosystem_unit_and_auxiliary_code(self) -> None:
+        """#934: a unit's auxiliary code beside its product code is a column of its own."""
+        places = (_at("Python", "."), _at("C++", ".", "scripts"), _at("C++", "."))
+        found = _matrix(self.analysis, *places, _at("Python", "tests", "tests"), _at("Python", ""))
+        self.assertIn('<thead><tr><th scope="col">Check</th><th scope="col" class="col">', found)
+        self.assertIn('C++</span></th><th scope="col" class="col"><span>C++ (auxiliary)', found)
+        self.assertEqual(_heads(found), ["C++", "C++ (auxiliary)", "Python", "Python", "Python · tests"])
+        where = ("cpp--root", "cpp--root--auxiliary", "python--root", "python", "python--tests--auxiliary")
+        self.assertEqual(re.findall(r'<a href="#check-lint--([^"]+)"', found), list(where))
+        # A unit is named only beside another.
+        self.assertEqual(_heads(_matrix(self.analysis, _at("C++", "lib"))), ["C++"])
+        self.assertEqual(_heads(_matrix(self.analysis, _at("C++", "."), _at("C++", "lib"))), ["C++", "C++ · lib"])
+
+    def test_each_check_lists_its_places_with_their_status_result_and_tools(self) -> None:
+        tools = Placed(ecosystem="C++", unit=".", result=Result.failed("a & b"), tools=("clang-tidy", "cppcheck"))
+        aux = Placed(ecosystem="C++", unit=".", result=Result.passed("fine"), auxiliary=("scripts",))
+        lint = Report(
+            check=dataclasses.replace(TESTS_RUN, name="lint"),
+            result=Result(status=Status.FAIL, message="x", places=(tools, aux)),
+        )
+        tidy = Report(
+            check=dataclasses.replace(TESTS_RUN, name="tidy"),
+            result=Result(status=Status.FAIL, message="x", places=(tools,)),
+        )
+        licence = Report(check=dataclasses.replace(TESTS_RUN, name="license"), result=Result.passed("MIT"))
+        document = html.render(dataclasses.replace(self.analysis, reports=(lint, tidy, licence), score=None))
+        self.assertIn(PLACES_LINT, document)
+        self.assertIn(
+            '<caption class="sr-only">license, by place</caption><thead><tr><th scope="col">Where</th><th sc'
+            'ope="col">Status</th><th scope="col">Result</th><th scope="col">Tools</th></tr></thead><tbody><'
+            'tr id="check-license--project"><td>the whole project</td><td><span class="pill s-PASS">✔ PASS</'
+            'span></td><td>MIT</td><td><span class="muted">-</span></td></tr></tbody></table></div>',
+            document,
+        )
+        start = document.index('<section class="wrap" id="matrix">')
+        self.assertEqual(document[start : document.index("</section>", start) + len("</section>")], MATRIX)
+        # With no place to show, there is no matrix.
+        alone = html.render(dataclasses.replace(self.analysis, reports=(licence,), score=None))
+        facts = alone.index('<section class="wrap" id="facts"')
+        self.assertTrue(alone[:facts].endswith("</div></details></div></section>"), alone[facts - 40 : facts])
+
+    def test_slots_of_older_nights_name_auxiliary_places_by_their_tier(self) -> None:
+        older = {"check": "lint", "ecosystem": "C++", "unit": "."}
+        self.assertEqual(html.slot_place(older), "check-lint--cpp--root")
+        self.assertEqual(html.slot_place({**older, "tier": "auxiliary"}), "check-lint--cpp--root--auxiliary")
+        self.assertEqual(html.slot_place({**older, "place": "check-x"}), "check-x")
+        steps = [
+            {**older, "points": 1, "status": "FAIL"},
+            {**older, "points": 1, "status": "FAIL", "tier": "auxiliary"},
+        ]
+        table = html.steps_table(steps, gate=lambda _step: "lint")
+        self.assertEqual(
+            re.findall(r' id="(step-[^"]+)"', table), ["step-lint--cpp--root", "step-lint--cpp--root--auxiliary"]
+        )
+
+    def test_a_next_step_of_auxiliary_code_links_its_place(self) -> None:
+        analysis = dataclasses.replace(TESTS_RUN, name="static-analysis")
+        aux = Result(status=Status.FAIL, message="", places=(place(FAIL, auxiliary=("tests",)),))
+        document = self._top_steps(score([Report(check=analysis, result=aux)]))
+        link = '<a href="#check-static-analysis--cpp--root--auxiliary"><code>static-analysis</code></a>'
+        self.assertIn(link, document)
 
     def test_several_units_are_scored_each(self) -> None:
         document = html.render(_units_analysis())

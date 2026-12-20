@@ -54,7 +54,7 @@ class StaticAnalysisTests(unittest.TestCase):
             (
                 WELL_CONFIGURED_RUST,
                 (RUST,),
-                "the root: clippy (Cargo.toml) runs; fuzz: clippy (fuzz/Cargo.toml) runs",
+                "the root: clippy (Cargo.toml) runs; fuzz (tests only): clippy (fuzz/Cargo.toml) runs",
             ),
             (WELL_CONFIGURED_GO, (GO,), "go vet, staticcheck and golangci-lint (.golangci.yml) run"),
         )

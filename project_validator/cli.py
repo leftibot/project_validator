@@ -34,7 +34,7 @@ from project_validator.grid import render_grid, where_from
 from project_validator.named import FILE_NAME, read_named
 from project_validator.plugins import PluginError, discover
 from project_validator.questions.answers import answers
-from project_validator.runner import Report, SelectionError, select, succeeded
+from project_validator.runner import Report, SelectionError, product_only, select, succeeded
 from project_validator.score import Score, shortfalls
 from project_validator.support_matrix import as_dict, render, support_matrix
 from project_validator.views import console as console_view
@@ -149,7 +149,7 @@ def _add_scope_options(parser: argparse.ArgumentParser) -> None:
         default=[],
         metavar="WHAT",
         help="judge this code as auxiliary, not the product's: by role (tooling, docs, example, benchmark, test), "
-        "language or ecosystem (python, c++), or directory (scripts/); its failures are warnings, labelled; "
+        "language or ecosystem (python, c++), or directory (scripts/); labelled, it weighs half; "
         "may be repeated; for trying things: the project names its auxiliary code in " + FILE_NAME,
     )
     parser.add_argument(
@@ -200,6 +200,12 @@ def _add_score_options(parser: argparse.ArgumentParser) -> None:
         default=[],
         metavar="CHECKS",
         help="exit 3 unless every slot of these checks is in place (a check that applies nowhere is met)",
+    )
+    parser.add_argument(
+        "--require-tier",
+        choices=("core",),
+        help="core: decide the exit by product code alone, leaving out auxiliary code (tests, the documentation "
+        "site, what --auxiliary names); the report and score still show it",
     )
     parser.add_argument(
         "--min-completeness",
@@ -279,7 +285,7 @@ def report_dicts(reports: list[Report]) -> list[dict[str, object]]:
             "details": _detail_dicts(report.result.details),
             "places": [
                 {
-                    "id": place_id(report.check.name, place.ecosystem, place.unit),
+                    "id": place_id(report.check.name, place.ecosystem, place.unit, auxiliary=bool(place.auxiliary)),
                     "ecosystem": place.ecosystem,
                     "unit": place.unit,
                     "status": str(place.result.status),
@@ -535,9 +541,11 @@ def _analyse_with(context: Context, selected: list[Check], arguments: argparse.N
 
 
 def _selection_recorded(scored: Score | None, arguments: argparse.Namespace) -> Score | None:
-    """`scored` with `--only` and `--skip` among the lists given on the command line, so the report names them and
-    `--compare` refuses a run that judged other checks."""
+    """`scored` with `--only`, `--skip` and `--require-tier` among the lists given on the command line, so the report
+    names them and `--compare` refuses a run that judged other checks or tiers."""
     given = {f"--{option}": names for option in ("only", "skip") if (names := _names(getattr(arguments, option)))}
+    if arguments.require_tier is not None:
+        given["--require-tier"] = [arguments.require_tier]
     if scored is None or not given:
         return scored
     listed = scored.scope.get(COMMAND_LINE_KEY)
@@ -560,7 +568,8 @@ def _judge(
     _print_analysis(analysis, arguments, compared)
     if (cause := analysis.error) is not None:
         return _extraction_failed(parser, cause)
-    passed = succeeded(list(analysis.reports), strict=arguments.strict)
+    reports = product_only(analysis.reports) if arguments.require_tier == "core" else list(analysis.reports)
+    passed = succeeded(reports, strict=arguments.strict)
     held = _holds_ground(parser, arguments, compared)
     if not _meets_floors(parser, arguments, analysis):
         return EXIT_FLOOR
@@ -601,7 +610,11 @@ def _meets_floors(parser: argparse.ArgumentParser, arguments: argparse.Namespace
     """Whether the score meets `--require` and `--min-completeness`; reports why not on stderr."""
     assert analysis.score is not None  # noqa: S101 - a run that raised nothing is scored
     short = shortfalls(
-        analysis.score, analysis.reports, require=arguments.require, min_completeness=arguments.min_completeness
+        analysis.score,
+        analysis.reports,
+        require=arguments.require,
+        min_completeness=arguments.min_completeness,
+        product=arguments.require_tier == "core",
     )
     for reason in short:
         print(f"{parser.prog}: score below its floor: {reason}", file=sys.stderr)

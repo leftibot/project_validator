@@ -152,11 +152,12 @@ class AuxiliaryLanguageTests(unittest.TestCase):
             self.assertEqual(context.facts.of(AuxiliaryCode)[0].stray, ())
 
     def test_a_format_only_in_auxiliary_files_is_not_the_products(self) -> None:
-        """Notebooks that are test inputs are auxiliary; tests-run does not fail for them (black)."""
+        """Notebooks among the tests are auxiliary: labelled, and failing at half weight until run or named test data
+        (black; #934)."""
         notebook = '{"nbformat": 4, "nbformat_minor": 5, "metadata": {}, "cells": []}\n'
         files = {**RUST, "tests/data/jupyter/a.ipynb": notebook, **github_job("ubuntu-latest", "cargo test")}
         result = run_check(tests_run, files)
-        self.assertNotEqual(result.status, Status.FAIL, result)
+        self.assertEqual(result.status, Status.FAIL, result)
         self.assertIn("Jupyter (tests only)", result.message)
 
     def test_editor_settings_files_are_not_sources(self) -> None:

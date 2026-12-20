@@ -28,7 +28,7 @@ findings](fixing.md).
 | choose the output | `--format`, `--html`, `--tui`, `--score`, `--verbose`, `--color` |
 | learn about the checks | `--explain CHECK`, `--list`, `--support-matrix` |
 | choose what is judged | `--only`, `--skip`, `--exclude`, `--auxiliary`, `--primary`, `--local-checks`, `--max-file-size`, `--allow-official-tags` |
-| gate CI | `--strict`, `--require`, `--min-completeness` ([gates](score.md#gates)); `--compare`, `--no-regression` ([since an earlier score](score.md#since-an-earlier-score)) |
+| gate CI | `--strict`, `--require`, `--require-tier`, `--min-completeness` ([gates](score.md#gates)); `--compare`, `--no-regression` ([since an earlier score](score.md#since-an-earlier-score)) |
 | choose what is read | `--allow-unknown`, `--plugin-dir` ([plugins](plugins.md)) |
 | see the validator's own view | `--map`, `--facts`, `--answers` ([the architecture](architecture.md)) |
 
@@ -36,8 +36,8 @@ What `--help` leaves out:
 
 - **Product and auxiliary code.** Every source outside vendored directories is the product's, except a language found
   only in a few stray files (at most 3, under 2% of the product's lines, none in a source folder or declared by a build
-  file); `--primary` naming it keeps it the product's. `--auxiliary` code is still judged, but its failures are warnings
-  labelled `(auxiliary: tooling)`.
+  file); `--primary` naming it keeps it the product's. `--auxiliary` code is still judged, labelled `(auxiliary: tooling)`,
+  and weighs half in the score; its FAIL is a FAIL. `--require-tier core` decides the exit by product code alone.
 - **The repository file,** `.project_validator.toml`, is where the project names its auxiliary code and test data:
   exact files or directories, each with a reason, no wildcards. Test data is not judged. The report, the ledger and
   the score list every entry; `--auxiliary`, `--primary` and `--exclude` are for trying things, marked as given on the

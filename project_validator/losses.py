@@ -66,6 +66,7 @@ class Lost:
     check: str
     ecosystem: str
     unit: str
+    tier: str
     points: float
     detail: str = ""
 
@@ -81,7 +82,7 @@ class Lost:
 
     def as_dict(self) -> dict[str, object]:
         return {
-            **slot_dict(self.check, self.ecosystem, self.unit),
+            **slot_dict(self.check, self.ecosystem, self.unit, self.tier),
             "points": round(self.points, 2),
             "detail": self.detail,
         }
@@ -178,9 +179,16 @@ def losses(scored: Score) -> tuple[Losses, ...]:
     by_cause: dict[str, list[Lost]] = {}
     for cell in scored.cells:
         for cause, slots in cell.lacks():
-            if slots > 1e-9:
+            if slots > 1e-9:  # pragma: no mutate (exactly 1e-9 slots is rounding either way)
                 points, detail = 100.0 * slots / scored.slots, _detail(cell, cause, weakened)
-                lost = Lost(check=cell.check, ecosystem=cell.ecosystem, unit=cell.unit, points=points, detail=detail)
+                lost = Lost(
+                    check=cell.check,
+                    ecosystem=cell.ecosystem,
+                    unit=cell.unit,
+                    tier=cell.tier,
+                    points=points,
+                    detail=detail,
+                )
                 by_cause.setdefault(cause, []).append(lost)
     found = (
         Losses(cause=cause, slots=tuple(sorted(slots, key=lambda lost: (-lost.points, lost.check, lost.where))))

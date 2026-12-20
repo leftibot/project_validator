@@ -17,7 +17,7 @@ from project_validator.components import component_cache
 from project_validator.core import FILLS, Check, Context, Placed, Result, Status, reworded
 from project_validator.ecosystems import Ecosystem, ecosystems_for, registered
 from project_validator.facts import Facts
-from project_validator.facts.auxiliary import auxiliary_label
+from project_validator.facts.auxiliary import auxiliary_label, implied
 from project_validator.facts.roles import AUXILIARY_UNITS
 from project_validator.facts.structure import SourceFile, Unit, host_built
 from project_validator.facts.tools import AFTER_MERGE, ON_LABEL, WEAKER, by_settings, handling
@@ -109,36 +109,35 @@ def _ecosystem_label(ecosystem: Ecosystem, result: Result) -> str:
     return _named(ecosystem.label, _auxiliary_only(result))
 
 
-_COMPANION = "a warning, not a failure: the {label} is not the product"
+# What a companion ecosystem's places are named as auxiliary code (`documentation only`).
+_COMPANION = implied("docs")
 
 
-def _companions(results: Mapping[Ecosystem, Result], facts: Facts) -> dict[Ecosystem, Result]:
-    """Downgrade a companion ecosystem's (a docs site's) failure to a warning when a product language is judged."""
+def _companions(folded: Result, results: Mapping[Ecosystem, Result], facts: Facts) -> Result:
+    """`folded` with a companion ecosystem's (a docs site's) places auxiliary when a product language is judged: its
+    FAIL is a FAIL at half weight (docs/rules.md section 3)."""
+    if not _product_judged(results, facts):
+        return folded
+    labels = {ecosystem.label for ecosystem in results if ecosystem.companion is not None}
+    places = tuple(
+        replace(place, auxiliary=place.auxiliary or (_COMPANION,)) if place.ecosystem in labels else place
+        for place in folded.places
+    )
+    return replace(folded, places=places)
+
+
+def _product_judged(results: Mapping[Ecosystem, Result], facts: Facts) -> bool:
+    """Whether a language with code outside the companion ecosystems' (the docs site's) is judged."""
     companions = [ecosystem.companion for ecosystem in results if ecosystem.companion is not None]
     products = {
         source.language
         for source in facts.of(SourceFile)
         if source.language and not any(pattern.search(source.path) for pattern in companions)
     }
-    if not any(
+    return any(
         ecosystem.kind == "language" and ecosystem.languages & products and result.status is not Status.SKIP
         for ecosystem, result in results.items()
-    ):
-        return dict(results)
-    return {
-        ecosystem: _warned(result, _COMPANION.format(label=ecosystem.label.lower()))
-        if ecosystem.companion is not None
-        else result
-        for ecosystem, result in results.items()
-    }
-
-
-def _warned(result: Result, *why: str) -> Result:
-    """A failure, and its places' failures, as a warning with `why`; other results unchanged."""
-    if result.status is not Status.FAIL:
-        return result
-    places = tuple(replace(place, result=_warned(place.result, *why)) for place in result.places)
-    return replace(result, status=Status.WARN, details=(*result.details, *why), places=places)
+    )
 
 
 def by_ecosystem(results: Mapping[Ecosystem, Result]) -> Result:
@@ -165,21 +164,11 @@ def check_each_ecosystem[Rules](
     """Judge each ecosystem the project uses by its rules; the worst result wins (see `_companions`)."""
     used = ecosystems_for(context.structure.languages_and_formats, rules)
     results = {ecosystem: judge(rules[ecosystem], context) for ecosystem in used}
-    return by_ecosystem(_companions(results, context.facts))
+    return _companions(by_ecosystem(results), results, context.facts)
 
 
-# The checks auxiliary code is asked (ground-truth rule 1); for every other check it is neither judged nor scored.
-FOR_AUXILIARY = frozenset(
-    {
-        "code-formatting",
-        "static-analysis",
-        "type-checking",
-        "compiler-warnings",
-        "warnings-as-errors",
-        "security-scanning",
-        "data-wellformed",
-    }
-)
+# The checks auxiliary code is asked (`policy/score.toml`); for every other check it is neither judged nor scored.
+FOR_AUXILIARY = frozenset(policy_tables.load("score")["tiers"]["auxiliary"]["checks"])
 
 
 class _NotForAuxiliary:
@@ -222,9 +211,6 @@ def _label(place: _Place, places: tuple[_Place, ...], auxiliary: _Auxiliary) -> 
 def _named(name: str, auxiliary: tuple[str, ...] | None) -> str:
     """`Python (tests only)`: a name with its auxiliary label, if any."""
     return f"{name} ({auxiliary_label(auxiliary)})" if auxiliary else name
-
-
-_AUXILIARY_UNIT = "a warning, not a failure: {unit} is {role} code, not the product's"
 
 
 def auxiliary_unit_roles(facts: Facts) -> dict[str, str]:
@@ -449,9 +435,13 @@ def _found[A: UnitAnswer](
     languages: frozenset[str], context: Context, answers: Callable[[str, Facts], LanguageAnswers[A]]
 ) -> _Found[A]:
     found: _Found[A] = []
+    # A unit of tests or templates is auxiliary code as a whole (docs/rules.md section 3).
+    roles = {unit: (implied(role),) for unit, role in auxiliary_unit_roles(context.facts).items()}
     for language in sorted(languages & context.structure.languages_and_formats):
         answered = answers(language, context.facts)
-        found += [(answer, answered.auxiliary.get(answer.unit, ())) for answer in answered.units]
+        found += [
+            (answer, answered.auxiliary.get(answer.unit) or roles.get(answer.unit) or ()) for answer in answered.units
+        ]
     return found
 
 
@@ -464,8 +454,8 @@ def judged[A: UnitAnswer](
 ) -> Result:
     """The policy's judgement of each of `languages` in each unit; one result when they agree.
 
-    A language the practice skips (C in a C++ project) is left out beside judged ones. Failures of auxiliary code are
-    warnings, labelled. Places get their ecosystem names from `by_ecosystem`.
+    A language the practice skips (C in a C++ project) is left out beside judged ones. Auxiliary code is
+    labelled; its FAIL is a FAIL. Places get their ecosystem names from `by_ecosystem`.
     """
     found = _found(languages, context, answers)
     auxiliary: _Auxiliary = {(answer.language, answer.unit): named for answer, named in found if named}
@@ -474,15 +464,17 @@ def judged[A: UnitAnswer](
     merged, named_merged = _merged(results, auxiliary)
     folded = combined(merged, label=lambda place, kept: _label(place, kept, named_merged), none=none)
     units = dict.fromkeys(unit for _, unit in results)
-    return replace(folded, places=tuple(_placed(unit, results, found, auxiliary, context.facts) for unit in units))
+    return replace(
+        folded,
+        places=tuple(place for unit in units for place in _placed(unit, results, found, auxiliary, context.facts)),
+    )
 
 
 def _results[A: UnitAnswer](found: _Found[A], context: Context, judge: Judge[A], check: str) -> dict[_Place, Result]:
-    """Each answer's judgement, with its reach, breaches and auxiliary warnings, by place."""
+    """Each answer's judgement, with its reach and breaches, by place."""
     results: dict[_Place, Result] = {}
-    roles = auxiliary_unit_roles(context.facts)
     allow_unknown = context.options.allow_unknown
-    for answer, named in found:
+    for answer, _ in found:
         result = _reached(
             not_enforced(judge(answer, allow_unknown=allow_unknown), answer, check),
             answer,
@@ -491,11 +483,7 @@ def _results[A: UnitAnswer](found: _Found[A], context: Context, judge: Judge[A],
         result = _unsettled(result, answer, allow_unknown=allow_unknown)
         judged = result.status
         result = breached(result, context.facts, answer.language, answer.unit, check, _tools_ran(answer))
-        result = _compiled(result, judged, answer, context, check)
-        if (role := roles.get(answer.unit)) and not named:
-            result = _warned(result, _AUXILIARY_UNIT.format(unit=answer.unit, role=role))
-        # Auxiliary code failures are warnings; the label says why (upstream #549).
-        results[(answer.language, answer.unit)] = _warned(result) if named else result
+        results[(answer.language, answer.unit)] = _compiled(result, judged, answer, context, check)
     return results
 
 
@@ -554,26 +542,56 @@ def _tools_ran(answer: object) -> tuple[str, ...]:
 
 def _placed[A: UnitAnswer](
     unit: str, results: Mapping[_Place, Result], found: _Found[A], auxiliary: _Auxiliary, facts: Facts
-) -> Placed:
-    """One unit's result across its languages, each weighed by its product lines, with the tools that ran and any
-    auxiliary names."""
+) -> tuple[Placed, ...]:
+    """One unit's results: a place for its product languages and one for its auxiliary ones, each with the tools that
+    ran; the auxiliary place carries the names, so it weighs half and `--require-tier core` leaves it out."""
     here = {language: result for (language, where), result in results.items() if where == unit}
-    # The place is auxiliary only when all its languages are; otherwise each language says so itself.
-    every = all(auxiliary.get((language, unit)) for language in here)
-    named = (
-        sorted({name for (_, where), found_ in auxiliary.items() if where == unit for name in found_}) if every else []
+    product = {language: result for language, result in here.items() if not auxiliary.get((language, unit))}
+    others = {language: result for language, result in here.items() if language not in product}
+    named = tuple(sorted({name for language in others for name in auxiliary[(language, unit)]}))
+    groups = _parts([(group, names) for group, names in ((product, ()), (others, named)) if group], unit, facts)
+    return tuple(
+        Placed(
+            ecosystem="",
+            unit=unit,
+            result=combined(
+                group,
+                label=lambda language, _: _named(language, auxiliary.get((language, unit))),
+                none="",  # pragma: no mutate (only a group with languages is placed)
+                weights=_lines_of(group, unit, facts),
+            ),
+            tools=_tools_of(found, unit, group),
+            auxiliary=names,
+            part=part,
+        )
+        for group, names, part in groups
     )
-    return Placed(
-        ecosystem="",
-        unit=unit,
-        result=combined(
-            here,
-            label=lambda language, _: _named(language, auxiliary.get((language, unit))),
-            none="",  # pragma: no mutate (a unit's place has results: `units` come from them)
-            weights=_lines_of(here, unit, facts),
-        ),
-        tools=tuple(dict.fromkeys(tool for answer, _ in found if answer.unit == unit for tool in _tools_ran(answer))),
-        auxiliary=tuple(named),
+
+
+def _parts(
+    groups: list[tuple[dict[str, Result], tuple[str, ...]]], unit: str, facts: Facts
+) -> list[tuple[dict[str, Result], tuple[str, ...], float]]:
+    """Each group with its names and its share of its languages' product lines in the unit, so that a unit split into
+    product and auxiliary code weighs no more than whole; with no lines, the product code takes it all."""
+    if len(groups) == 1:
+        return [(*groups[0], 1.0)]
+    counted = [
+        (group, names, sum(_product_lines(language, unit, facts) for language in group)) for group, names in groups
+    ]
+    total = sum(count for _, _, count in counted)
+    # With no lines, the product code (no names) takes it all.
+    return [(group, names, count / total if total else float(not names)) for group, names, count in counted]
+
+
+def _tools_of[A: UnitAnswer](found: _Found[A], unit: str, languages: Collection[str]) -> tuple[str, ...]:
+    """The tools that ran on these languages of the unit, each once."""
+    return tuple(
+        dict.fromkeys(
+            tool
+            for answer, _ in found
+            if answer.unit == unit and answer.language in languages
+            for tool in _tools_ran(answer)
+        )
     )
 
 
@@ -581,7 +599,12 @@ def _lines_of(languages: Collection[str], unit: str, facts: Facts) -> dict[str, 
     """Each language's product lines in the unit, to weigh it when several are folded; none for one language."""
     if len(languages) < 2:
         return None
-    return {language: sum(source.lines for source in product_files(language, unit, facts)) for language in languages}
+    return {language: _product_lines(language, unit, facts) for language in languages}
+
+
+def _product_lines(language: str, unit: str, facts: Facts) -> int:
+    """The product lines of `language` in the unit."""
+    return sum(source.lines for source in product_files(language, unit, facts))
 
 
 def _asked[A: UnitAnswer](

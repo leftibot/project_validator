@@ -89,11 +89,12 @@ class ParserDefaultsTests(unittest.TestCase):
         self.assertEqual(arguments.only, ["license", "tests-run"])
         self.assertEqual([str(path) for path in arguments.exclude], ["a", "b/c"])
         self.assertEqual(arguments.auxiliary, ["docs"])
+        self.assertEqual(_parser().parse_args(["--primary", "c++", "--primary", "src/"]).primary, ["c++", "src/"])
 
 
 class ParserChoicesTests(unittest.TestCase):
     def test_an_unknown_format_or_color_is_a_usage_error(self) -> None:
-        for arguments in (("--format", "xml"), ("--color", "sometimes")):
+        for arguments in (("--format", "xml"), ("--color", "sometimes"), ("--require-tier", "auxiliary")):
             with self.subTest(arguments=arguments):
                 code, _, errors = _run(*arguments)
                 self.assertEqual(code, 2)
@@ -105,6 +106,8 @@ class ParserChoicesTests(unittest.TestCase):
             self.assertEqual(parser.parse_args(["--format", choice]).format, choice)
         for choice in ("auto", "always", "never"):
             self.assertEqual(parser.parse_args(["--color", choice]).color, choice)
+        self.assertEqual(parser.parse_args(["--require-tier", "core"]).require_tier, "core")
+        self.assertIsNone(parser.parse_args([]).require_tier)
 
 
 class HelpTests(unittest.TestCase):
@@ -128,6 +131,21 @@ class HelpTests(unittest.TestCase):
                 if action.metavar:
                     self.assertIn(str(action.metavar), text)
 
+    def test_the_help_says_how_to_choose_the_code_judged(self) -> None:
+        text = _normalised(_parser().format_help())
+        for promise in (
+            "--exclude DIR leave DIR, relative to the project, out of the validation, for trying things; the project "
+            "names its test data in .project_validator.toml",
+            "--auxiliary WHAT judge this code as auxiliary, not the product's: by role (tooling, docs, example, "
+            "benchmark, test), language or ecosystem (python, c++), or directory (scripts/); labelled, it weighs half; "
+            "may be repeated; for trying things: the project names its auxiliary code in .project_validator.toml",
+            "--primary WHAT judge only this code as the product's, every other language's as auxiliary: by language "
+            "or ecosystem (python, c++) or directory (src/); formats are judged as they are; may be repeated; not with "
+            "--auxiliary",
+        ):
+            with self.subTest(promise=promise):
+                self.assertIn(_normalised(promise), text)
+
     def test_the_help_says_which_score_options_change_the_exit_code(self) -> None:
         text = _normalised(_parser().format_help())
         for promise in (
@@ -136,6 +154,9 @@ class HelpTests(unittest.TestCase):
             "exit code do not change)",
             "--require CHECKS exit 3 unless every slot of these checks is in place (a check that applies nowhere is "
             "met)",
+            "--require-tier {core} core: decide the exit by product code alone, leaving out auxiliary code (tests, the "
+            "documentation site, what --auxiliary names); the report and score still show it",
+            "test), language or ecosystem (python, c++), or directory (scripts/); labelled, it weighs half; may be",
             "--min-completeness PERCENT exit 3 unless the score, the weighted share of the gates in place without "
             "extra credit, is at least this (0 to 100)",
         ):

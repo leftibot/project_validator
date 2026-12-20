@@ -33,7 +33,7 @@ from project_validator.facts.jobs import Job
 from project_validator.losses import NAMED_NOTE, NAMED_TITLE, in_points, named_entries
 from project_validator.project_map import LanguageFiles
 from project_validator.runner import Report
-from project_validator.score import UNREAD_GATE, NextStep, Score, floor_percent, where
+from project_validator.score import AUXILIARY, UNREAD_GATE, NextStep, Score, floor_percent, where
 from project_validator.views.common import (
     ABOUT_NOTE,
     ABOUT_TITLE,
@@ -192,7 +192,7 @@ GLOSSARY = (
     ("slot", "one gate for one language in one unit, or for the whole project: a pass fills it, a warning half."),
     (
         "auxiliary code",
-        "tests, tooling, examples and the like (--auxiliary): it weighs half, and its failures are warnings.",
+        "tests, tooling, examples and the like (--auxiliary): it weighs half; its failures are failures.",
     ),
     ("reach", "how much of the product's code a tool reads: a tool that reads part of it fills that part."),
     ("extra credit", "points above 100% for a second analyser, scanner or fuzzer, once every gate is in place."),
@@ -328,7 +328,7 @@ def _units_card(analysis: Analysis) -> str:
 ROLES_EXPLAINED = (
     "Every source outside vendored code is judged as the product, unless <code>--auxiliary</code> names it (by role, "
     "language or directory): auxiliary code weighs half in the score, is not asked for the product's own gates, and "
-    "its failures are warnings."
+    "<code>--require-tier core</code> leaves it out of the exit."
 )
 
 
@@ -397,7 +397,8 @@ def _place_link(slot: NextStep, git: Git) -> str:
     if slot.unread:
         url = file_url(git, slot.where)
         return f'<a href="{e(url)}">{e(slot.gate)}</a>' if url else e(slot.gate)
-    return f'<a href="#{place_id(slot.check, slot.ecosystem, slot.unit)}"><code>{e(slot.check)}</code></a>'
+    target = place_id(slot.check, slot.ecosystem, slot.unit, auxiliary=slot.tier == AUXILIARY)
+    return f'<a href="#{target}"><code>{e(slot.check)}</code></a>'
 
 
 def _accepts(language: str, check: str) -> str:
@@ -509,7 +510,9 @@ def _places_table(analysis: Analysis, report: Report) -> str:
                 f'<span class="tools">{tools}</span>' if tools else '<span class="muted">-</span>',
             )
         )
-    ids = [place_id(report.check.name, place.ecosystem, place.unit) for place in places]
+    ids = [
+        place_id(report.check.name, place.ecosystem, place.unit, auxiliary=bool(place.auxiliary)) for place in places
+    ]
     listed = table(("Where", "Status", "Result", "Tools"), rows, f"{report.check.name}, by place", ids)
     return f'<div class="places">{listed}</div>'
 
@@ -579,10 +582,17 @@ def _results(analysis: Analysis) -> str:
     )
 
 
-def _matrix_columns(reports: Sequence[Report]) -> list[tuple[str, str]]:
-    """Each (language, unit) a check judged, the root's first."""
-    columns = {(place.ecosystem, place.unit): None for report in reports for place in report.result.places}
-    return sorted(columns, key=lambda key: (key[1] != ".", key[1], key[0]))
+type _Column = tuple[str, str, bool]  # ecosystem, unit, and whether it is the unit's auxiliary code
+
+
+def _column(place: Placed) -> _Column:
+    return place.ecosystem, place.unit, bool(place.auxiliary)
+
+
+def _matrix_columns(reports: Sequence[Report]) -> list[_Column]:
+    """Each (language, unit) a check judged, the root's first, a unit's auxiliary code after its product code."""
+    columns = {_column(place): None for report in reports for place in report.result.places}
+    return sorted(columns, key=lambda key: (key[1] != ".", key[1], key[0], key[2]))
 
 
 def _matrix_cell(report: Report, place: Placed | None) -> str:
@@ -591,23 +601,33 @@ def _matrix_cell(report: Report, place: Placed | None) -> str:
     status = place.result.status
     label = e(f"{report.check.name}, {place_label(place)}: {status}: {place.result.message}")
     # The cell points at its place's row in the check's result (upstream #550), not at the check.
-    target = place_id(report.check.name, place.ecosystem, place.unit)
+    target = place_id(report.check.name, place.ecosystem, place.unit, auxiliary=bool(place.auxiliary))
     return (
         f'<td class="cell s-{status}"><a href="#{target}" title="{label}" aria-label="{label}">'
         f"{SYMBOLS[status]}</a></td>"
     )
 
 
+def _column_names(ordered: Sequence[_Column]) -> list[str]:
+    """Each column's heading: its ecosystem, with its unit when there are several, and `(auxiliary)` for a unit's
+    auxiliary code beside its product code."""
+    several_units = len({unit for _, unit, _ in ordered}) > 1
+    product = {(label, unit) for label, unit, auxiliary in ordered if not auxiliary}
+    names = []
+    for label, unit, auxiliary in ordered:
+        name = f"{label} ({AUXILIARY})" if auxiliary and (label, unit) in product else label
+        names.append(f"{name} · {unit}" if several_units and unit not in (".", "") else name)
+    return names
+
+
 def _matrix(analysis: Analysis) -> str:
     ordered = _matrix_columns(analysis.reports)
     if not ordered:
         return ""
-    several_units = len({unit for _, unit in ordered}) > 1
-    names = (f"{label} · {unit}" if several_units and unit not in (".", "") else label for label, unit in ordered)
-    head = "".join(f'<th scope="col" class="col"><span>{e(name)}</span></th>' for name in names)
+    head = "".join(f'<th scope="col" class="col"><span>{e(name)}</span></th>' for name in _column_names(ordered))
     rows = []
     for report in analysis.reports:
-        by_place = {(place.ecosystem, place.unit): place for place in report.result.places}
+        by_place = {_column(place): place for place in report.result.places}
         if all(place.result.status is Status.SKIP for place in by_place.values()):
             continue  # no place, or none that it judged
         cells = "".join(_matrix_cell(report, by_place.get(key)) for key in ordered)
@@ -626,7 +646,11 @@ type Slot = Mapping[str, object]  # a slot of the score as the JSON holds it: a 
 def slot_place(slot: Slot) -> str:
     """The id of a slot's place: its JSON `place`, or for older nights one built from check, ecosystem and unit."""
     found = slot.get("place")
-    return str(found) if found else place_id(str(slot["check"]), str(slot["ecosystem"]), str(slot["unit"]))
+    if found:
+        return str(found)
+    return place_id(
+        str(slot["check"]), str(slot["ecosystem"]), str(slot["unit"]), auxiliary=slot.get("tier") == AUXILIARY
+    )
 
 
 def _slot_where(slot: Slot) -> str:
@@ -676,7 +700,13 @@ def steps_table(steps: Sequence[Slot], gate: Callable[[Slot], str]) -> str:
         for step in steps
     )
     ids = [
-        str(step.get("id") or step_id(str(step["check"]), str(step["ecosystem"]), str(step["unit"]))) for step in steps
+        str(
+            step.get("id")
+            or step_id(
+                str(step["check"]), str(step["ecosystem"]), str(step["unit"]), auxiliary=step.get("tier") == AUXILIARY
+            )
+        )
+        for step in steps
     ]
     return table(("Points", "Gate", "Where", "Now", "What was found"), rows, "Next steps", ids)
 

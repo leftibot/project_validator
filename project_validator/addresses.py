@@ -7,6 +7,7 @@ The ids (`docs/architecture.md`, "Ids and locations"):
 
     check-<check>                          a check:      check-coverage
     check-<check>--<ecosystem>--<unit>     a place:      check-coverage--cpp--root, check-coverage--c--libs-core
+    check-<check>--<ecosystem>--<unit>--auxiliary  its auxiliary code's place: check-coverage--cpp--root--auxiliary
     check-<check>--<ecosystem>             a place of the whole project: check-ci-present--python
     check-<check>--project                 the whole project's own result: check-license--project
     step-<check>--<ecosystem>--<unit>      a next step, named like its place: step-coverage--csharp--root
@@ -33,6 +34,7 @@ ROOT = "root"  # the root unit's key
 SITE = "https://cpp-best-practices.github.io/project_validator/"
 CHECKS_PAGE = f"{SITE}docs/checks.html"
 PROJECT = "project"  # the key of the whole project's own gates, which no ecosystem's are
+AUXILIARY = "auxiliary"  # the last part of an auxiliary place's id
 
 _OTHER = re.compile(r"[^a-z0-9_]+")
 
@@ -45,11 +47,14 @@ def key(name: str) -> str:
     return _OTHER.sub("-", lowered).strip("-")
 
 
-def _where(ecosystem: str, unit: str) -> str:
-    """`cpp--root`: a place's ecosystem and unit, the whole project's unit left out."""
+def _where(ecosystem: str, unit: str, *, auxiliary: bool) -> str:
+    """`cpp--root`: a place's ecosystem and unit, the whole project's unit left out; `--auxiliary` for its auxiliary
+    code, which a unit places apart from its product code (#934)."""
     parts = [key(ecosystem) or PROJECT]
     if unit:
         parts.append(ROOT if unit == "." else key(unit))
+    if auxiliary:
+        parts.append(AUXILIARY)
     return "--".join(parts)
 
 
@@ -58,14 +63,15 @@ def check_id(check: str) -> str:
     return f"check-{key(check)}"
 
 
-def place_id(check: str, ecosystem: str, unit: str) -> str:
-    """`check-coverage--cpp--root`: a check's result for an ecosystem in a unit ("" for the whole project)."""
-    return f"{check_id(check)}--{_where(ecosystem, unit)}"
+def place_id(check: str, ecosystem: str, unit: str, *, auxiliary: bool = False) -> str:
+    """`check-coverage--cpp--root`: a check's result for an ecosystem in a unit ("" for the whole project), or for its
+    auxiliary code."""
+    return f"{check_id(check)}--{_where(ecosystem, unit, auxiliary=auxiliary)}"
 
 
-def step_id(check: str, ecosystem: str, unit: str) -> str:
+def step_id(check: str, ecosystem: str, unit: str, *, auxiliary: bool = False) -> str:
     """`step-coverage--cpp--root`: the next step for a check's place."""
-    return f"step-{key(check)}--{_where(ecosystem, unit)}"
+    return f"step-{key(check)}--{_where(ecosystem, unit, auxiliary=auxiliary)}"
 
 
 def unread_step_id(unread: str) -> str:

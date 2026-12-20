@@ -36,7 +36,7 @@ from project_validator.score import (
     sizes,
     unit_sizes,
 )
-from tests.support import FIXTURES, make_context, temp_project
+from tests.support import FIXTURES, github_job, make_context, temp_project
 from tests.test_cli import run_cli
 from tests.test_output_schemas import schema_errors
 
@@ -544,8 +544,8 @@ class SummaryTests(unittest.TestCase):
         # and a language with no product lines the floor; 10: an unknown gate fills what was read (#478); 11: mutation
         # testing weighs 1.5; 12: a unit's slots weigh its share of the project's product lines (#483); 13: jscpd with
         # no threshold is a warning (#477); 14: rules wrong for test code are free there (#558); 15: UNKNOWN ranks below
-        # FAIL (#929); 16: lines by cause (#930)
-        self.assertEqual(SCORE_VERSION, "16")
+        # FAIL (#929); 16: lines by cause (#930); 17: auxiliary code's FAIL is a FAIL at half weight (#934)
+        self.assertEqual(SCORE_VERSION, "17")
         self.assertEqual(data["percent"], 100)
         self.assertFalse({"level", "level_name"} & set(data))
         self.assertEqual((data["filled"], data["slots"], data["extra"], data["held"]), (12, 12, 0, 0))
@@ -644,6 +644,21 @@ class GateTests(unittest.TestCase):
             shortfalls(weak, [analysis, other], require=("static-analysis",)),
             ["static-analysis: 2 of 3 slots not in place"],
         )
+
+    def test_a_tier_selection_leaves_auxiliary_code_out(self) -> None:
+        """`--require-tier core` (#934): auxiliary slots, failing or only weak, decide nothing."""
+        analysis = report(
+            "static-analysis",
+            FAIL,
+            place(PASS),
+            place(FAIL, ecosystem="Python", auxiliary=("test",)),
+            place(PASS, "weak", ecosystem="Shell", auxiliary=("test",)),
+        )
+        weak = score([analysis])
+        weak = replace(weak, cells=tuple(replace(cell, strengths=(0.1,) * len(cell.tools)) for cell in weak.cells))
+        required = ("static-analysis",)
+        self.assertEqual(shortfalls(weak, [analysis], require=required), ["static-analysis: 2 of 3 slots not in place"])
+        self.assertEqual(shortfalls(weak, [analysis], require=required, product=True), [])
 
     def test_a_required_check_that_applies_nowhere_is_met(self) -> None:
         found = [*first_gates(), report("fuzz-testing", SKIP, place(SKIP))]
@@ -772,6 +787,47 @@ class GateCliTests(unittest.TestCase):
             main(["--only", "license", str(FIXTURES / "bare_python")])
         self.assertTrue(events)
 
+    def test_a_tier_selection_decides_the_exit_by_product_code_and_is_recorded(self) -> None:
+        """#934: the shell script `--auxiliary` names fails, and still shows; only the exit leaves it out."""
+        files = {
+            "pyproject.toml": "[project]\nname = 'a'\nversion = '1'\n",
+            "src/a/__init__.py": "x = 1\n",
+            "tools/gen.sh": "#!/bin/sh\necho hi\n",
+            **github_job("ubuntu-latest", "ruff format --check ."),
+        }
+        given = ("--only", "code-formatting", "--auxiliary", "tools/", "--format", "json", "--score")
+        with temp_project(files) as root:
+            self.assertEqual(self._run(*given, str(root))[0], EXIT_FAILURE)
+            output = io.StringIO()
+            with contextlib.redirect_stdout(output), contextlib.redirect_stderr(io.StringIO()):
+                code = main([*given, "--require-tier", "core", str(root)])
+        found = json.loads(output.getvalue())
+        self.assertEqual((code, found["results"][0]["status"]), (EXIT_SUCCESS, "FAIL"))
+        self.assertEqual(found["score"]["scope"]["command line"]["--require-tier"], ["core"])
+
+    def test_the_json_names_a_place_of_auxiliary_code_apart(self) -> None:
+        """#934: a unit's auxiliary code has an id of its own."""
+        files = {"build.gradle": "plugins { id 'java' }\n", "src/main/java/A.java": "class A {}\n", "tools/B.kt": ""}
+        with temp_project(files) as root:
+            given = ("--only", "static-analysis", "--auxiliary", "kotlin", "--format", "json", str(root))
+            found = json.loads(run_cli(*given)[1])
+        ids = [place["id"] for place in found["results"][0]["places"]]
+        self.assertEqual(ids, ["check-static-analysis--jvm--root", "check-static-analysis--jvm--root--auxiliary"])
+
+    def test_a_tier_selection_decides_the_floors_by_product_code(self) -> None:
+        """#934: a check `--require` names is in place when only auxiliary code misses it."""
+        files = {
+            "pyproject.toml": "[project]\nname = 'a'\nversion = '1'\n",
+            "src/a/__init__.py": "x = 1\n",
+            "tools/gen.sh": "#!/bin/sh\necho hi\n",
+            **github_job("ubuntu-latest", "ruff format --check ."),
+        }
+        given = ("--only", "code-formatting", "--auxiliary", "tools/", "--require", "code-formatting")
+        with temp_project(files) as root:
+            code, errors = self._run(*given, str(root))
+            self.assertEqual((code, self._run(*given, "--require-tier", "core", str(root))[0]), (3, 0))
+        self.assertIn("score below its floor: code-formatting", errors)
+
     def test_runs_that_judged_other_checks_are_not_compared(self) -> None:
         project = str(FIXTURES / "bare_python")
         with tempfile.TemporaryDirectory() as folder:
@@ -813,9 +869,56 @@ if __name__ == "__main__":
 SIZES = {("Rust", "."): 0.95, ("Shell", "."): 0.05}
 
 
+class AuxiliaryPlaceIdTests(unittest.TestCase):
+    """#934: an auxiliary place's slots name its own place, apart from its unit's product code."""
+
+    def test_each_slot_of_auxiliary_code_names_its_place(self) -> None:
+        from project_validator.losses import losses
+
+        found = score([report("static-analysis", FAIL, place(FAIL, auxiliary=("tests",)))])
+        aux = "check-static-analysis--cpp--root--auxiliary"
+        found_json = json.loads(json.dumps(found.as_dict()))
+        [cell], [step] = found_json["cells"], found_json["next_steps"]
+        self.assertEqual((cell["place"], step["place"], step["id"]), (aux, aux, aux.replace("check-", "step-", 1)))
+        self.assertEqual({lost.as_dict()["place"] for each in losses(found) for lost in each.slots}, {aux})
+
+    def test_a_lost_slot_says_its_place_points_and_detail(self) -> None:
+        from project_validator.losses import Lost
+
+        lost = Lost(
+            check="lint", ecosystem="C++", unit=".", tier="auxiliary", points=1.23456, detail="clang-tidy at 0.5"
+        )
+        self.assertEqual(
+            lost.as_dict(),
+            {
+                "check": "lint",
+                "ecosystem": "C++",
+                "unit": ".",
+                "place": "check-lint--cpp--root--auxiliary",
+                "points": 1.23,
+                "detail": "clang-tidy at 0.5",
+            },
+        )
+
+
+class ReportCellsTests(unittest.TestCase):
+    def test_a_place_left_out_leaves_the_places_after_it(self) -> None:
+        """A skipped place, or a finding's passing one, is no slot; the places after it still are."""
+        skipped = report("static-analysis", FAIL, place(SKIP, unit="a"), place(FAIL, unit="b"))
+        found = report("data-wellformed", FAIL, place(PASS, unit="a"), place(FAIL, unit="b"))
+        self.assertEqual([cell.unit for cell in score([skipped, found]).cells], ["b", "b"])
+
+
 class SizeTests(unittest.TestCase):
     """Each language's slots weigh its share of its unit's product lines, at least 10% (upstream #331). Project slots
     are unchanged; auxiliary ones weigh half, never more than the language's core slots."""
+
+    def test_a_unit_split_into_product_and_auxiliary_code_weighs_each_its_part(self) -> None:
+        """#934: Rust's product code (0.8 of its lines) and its auxiliary code (0.2) share Rust's size."""
+        product = replace(place(PASS, ecosystem="Rust"), part=0.8)
+        aux = replace(place(FAIL, ecosystem="Rust", auxiliary=("tooling",)), part=0.2)
+        cells = score([report("static-analysis", FAIL, product, aux)], sizes=SIZES).cells
+        self.assertEqual([round(cell.size, 2) for cell in cells], [0.76, 0.19])
 
     def test_a_small_languages_gap_costs_less_than_the_main_ones(self) -> None:
         rust_gap = [report("static-analysis", FAIL, place(FAIL, ecosystem="Rust"), place(PASS, ecosystem="Shell"))]

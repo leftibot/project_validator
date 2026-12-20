@@ -30,13 +30,22 @@ checks = ["type-checking", "sanitizers", "fuzz-testing", "mutation-testing", "de
 weight = 0.5
 checks = ["code-formatting", "vcs-ignore", "license"]
 
-# What a slot weighs by its tier: a language's core code, its auxiliary code (tests, examples, scripts: what
+# What a slot weighs by its tier: a language's core code, its auxiliary code (tests, the documentation site, what
 # --auxiliary names), and the whole project's own gates (a licence, CI). Every slot of a tier weighs the same; a
-# check's priority (above) multiplies it.
-[tiers]
-core = 1.0
-auxiliary = 0.5
-project = 1.0
+# check's priority (above) multiplies it. `checks`: the checks auxiliary code is asked; no other check judges or
+# scores it (docs/rules.md section 3).
+[tiers.core]
+weight = 1.0
+
+[tiers.auxiliary]
+weight = 0.5
+checks = [
+    "code-formatting", "static-analysis", "type-checking", "compiler-warnings", "warnings-as-errors",
+    "security-scanning", "data-wellformed",
+]
+
+[tiers.project]
+weight = 1.0
 
 # What a line is worth by its causes (#930): a line's value is the product of its causes' values, and a slot fills the
 # mean over its lines, times its strongest tool's strength. A cause not listed (what holds a warning below the bar:

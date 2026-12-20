@@ -110,8 +110,10 @@ place; `--strict` fails the run (exit 1) unless every check is in place everywhe
 `--min-completeness PERCENT` (exit 3) unless the score, without extra credit, is at least that. Exit 3 wins over a
 failing check's 1, so a CI gate on a floor tells the two apart. Until a turned-down tool is a warning (#931), a slot
 whose strongest tool is below half strength is not in place either. A required check that applies nowhere is met; one
-`--only` or `--skip` leaves out is a usage error. `--only` and `--skip` are recorded with the score, like the lists of
-[Code named apart](rules.md#3-product-auxiliary-test-data): `--compare` refuses runs that judged other checks.
+`--only` or `--skip` leaves out is a usage error. `--require-tier core` decides each of these by product code alone:
+auxiliary code is still shown and scored, but leaves the exit as it is (#934). `--only`, `--skip` and `--require-tier`
+are recorded with the score, like the lists of [Code named apart](rules.md#3-product-auxiliary-test-data):
+`--compare` refuses runs that judged other checks or tiers.
 
 ## Since an earlier score
 

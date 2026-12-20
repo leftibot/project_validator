@@ -14,8 +14,9 @@ from project_validator.ecosystems.python import PYTHON
 from project_validator.facts import Facts, Origin, Unknown
 from project_validator.facts.auxiliary import auxiliary_label
 from project_validator.facts.coverage import Granularity
+from project_validator.facts.structure import Unit
 from project_validator.facts.tools import Tool, handling
-from project_validator.judging import answered_check, by_ecosystem, combined, judged, labelled
+from project_validator.judging import answered_check, auxiliary_unit_roles, by_ecosystem, combined, judged, labelled
 from project_validator.policy import lifted, skipped_or_unknown, unknown
 from project_validator.questions import Answer, LanguageAnswers
 from project_validator.questions.coverage import CoverageAnswer, GranularityAnswer
@@ -312,9 +313,11 @@ class PlacesTests(unittest.TestCase):
         both = {("C", "."): _answer("C", ".", "clang-format"), ("C++", "."): _answer("C++", ".", "clang-format")}
         statuses = {("C", "."): Result.passed("fine"), ("C++", "."): Result.failed("bad")}
         result = self._judged(both, statuses, auxiliary={"C": {".": ("tests",)}})
-        [placed] = result.places
-        self.assertEqual(placed.result.message, f"C ({auxiliary_label(('tests',))}): fine; C++: bad")
-        self.assertEqual(placed.auxiliary, ())  # its C++ is product: the place is not auxiliary
+        # Its C++ is product: C has a place of its own (#934).
+        self.assertEqual(
+            [(placed.result.message, placed.auxiliary) for placed in result.places], [("bad", ()), ("fine", ("tests",))]
+        )
+        self.assertEqual(result.message, f"C ({auxiliary_label(('tests',))}): fine; C++: bad")
 
     def test_a_unit_of_auxiliary_code_alone_is_named_so_in_its_place(self) -> None:
         units = {
@@ -350,6 +353,39 @@ class PlacesTests(unittest.TestCase):
                 ),
             ),
         )
+
+    def test_a_unit_with_product_and_auxiliary_languages_has_a_place_for_each(self) -> None:
+        """#934: C that --auxiliary names fails beside passing C++ in one unit; only its own place is auxiliary."""
+        result = self._judged(
+            {("C", "."): _answer("C", ".", "astyle"), ("C++", "."): _answer("C++", ".", "clang-format")},
+            {("C", "."): Result.failed("bad"), ("C++", "."): Result.passed("fine")},
+            auxiliary={"C": {".": ("scripts",)}},
+        )
+        self.assertEqual(result.status, Status.FAIL)
+        self.assertEqual(
+            [(place.unit, place.result.status, place.tools, place.auxiliary) for place in result.places],
+            [(".", Status.PASS, ("clang-format",), ()), (".", Status.FAIL, ("astyle",), ("scripts",))],
+        )
+        # With no lines the product code weighs it all; with lines, each its languages' share.
+        self.assertEqual([place.part for place in result.places], [1.0, 0.0])
+        lines = self._judged(
+            {("C", "."): _answer("C", ".", "astyle"), ("C++", "."): _answer("C++", ".", "clang-format")},
+            {("C", "."): Result.failed("bad"), ("C++", "."): Result.passed("fine")},
+            auxiliary={"C": {".": ("scripts",)}},
+            files={"a.c": "int x;\n" * 10, "b.cpp": "int y;\n" * 30},
+        )
+        self.assertEqual([place.part for place in lines.places], [0.75, 0.25])
+
+    def test_auxiliary_languages_of_one_unit_share_a_place_each_named(self) -> None:
+        result = self._judged(
+            {("C", "."): _answer("C", ".", "astyle"), ("C++", "."): _answer("C++", ".", "clang-format")},
+            {("C", "."): Result.failed("bad"), ("C++", "."): Result.passed("fine")},
+            auxiliary={"C": {".": ("scripts",)}, "C++": {".": ("scripts",)}},
+        )
+        [placed] = result.places
+        label = auxiliary_label(("scripts",))
+        self.assertEqual(placed.result.message, f"C ({label}): bad; C++ ({label}): fine")
+        self.assertEqual(placed.auxiliary, ("scripts",))
 
     def test_coverage_places_name_the_tools_of_every_granularity_once(self) -> None:
         answer = CoverageAnswer(
@@ -406,11 +442,24 @@ BENCHMARK = MappingProxyType(
 
 
 class AuxiliaryUnitTests(unittest.TestCase):
-    """A test or docs unit only warns, while a product unit is judged too (#183); benchmarks are product (rule 3)."""
+    """A unit of tests or templates, and a documentation site beside product code, are auxiliary: labelled, half
+    weight, their FAIL a FAIL (#934); benchmarks are product (docs/rules.md section 3)."""
 
     def _result(self, files: Mapping[str, str]) -> Result:
         with temp_project(files) as root:
             return static_analysis.run(make_context(root))
+
+    def test_units_are_auxiliary_only_beside_a_product_unit_with_code_of_its_own(self) -> None:
+        def unit(directory: str, role: str, *languages: str) -> Unit:
+            return Unit(origin=Origin(path=directory), build_systems=(), languages=frozenset(languages), role=role)
+
+        tests, templates = unit("tests", "test", "Python"), unit("templates", "template")
+        # A product with code: every unit of tests or templates is auxiliary, code or not.
+        self.assertEqual(
+            auxiliary_unit_roles(Facts([unit(".", "product", "C++"), templates])), {"templates": "template"}
+        )
+        # A product with no code of its own: the tests are the code, not auxiliary.
+        self.assertEqual(auxiliary_unit_roles(Facts([unit(".", "product"), tests])), {})
 
     def test_a_benchmark_units_failure_beside_a_passing_product_fails(self) -> None:
         result = self._result({**PRODUCT, **BENCHMARK})
@@ -419,11 +468,13 @@ class AuxiliaryUnitTests(unittest.TestCase):
         self.assertFalse(any("auxiliary code" in detail for detail in result.details), result)
         self.assertFalse(any("benches is benchmark code" in detail for detail in result.details), result)
 
-    def test_a_template_units_failure_beside_a_passing_product_warns_saying_why(self) -> None:
+    def test_a_template_units_failure_beside_a_passing_product_fails_labelled(self) -> None:
         template = {"template/Cargo.toml": "[package]\nname = 'new'\nversion = '0.1.0'\n", "template/src/lib.rs": ""}
         result = self._result({**PRODUCT, **template})
-        self.assertEqual(result.status, Status.WARN, result)
-        self.assertIn("Rust: a warning, not a failure: template is template code, not the product's", result.details)
+        self.assertEqual(result.status, Status.FAIL, result)
+        self.assertIn("Rust (templates only): no static analyzer runs", result.message)
+        [rust] = [place for place in result.places if place.ecosystem == "Rust"]
+        self.assertEqual(rust.auxiliary, ("only in template code",))
 
     def test_a_benchmark_unit_alone_is_judged_as_it_is(self) -> None:
         result = self._result(BENCHMARK)
@@ -435,14 +486,23 @@ class AuxiliaryUnitTests(unittest.TestCase):
         ci = {".github/workflows/ci.yml": PRODUCT[".github/workflows/ci.yml"]}
         result = self._result({**docs, **ci})
         self.assertEqual(result.status, Status.FAIL, result)
+        self.assertEqual([place.auxiliary for place in result.places], [()] * len(result.places))
 
-    def test_a_documentation_sites_failure_beside_a_passing_product_warns(self) -> None:
+    def test_a_documentation_site_beside_a_product_in_another_language_is_auxiliary(self) -> None:
+        """The site's own Python (conf.py) is no product language: the Rust crate is."""
+        crate = {"Cargo.toml": "[package]\nname = 'app'\nversion = '0.1.0'\n", "src/lib.rs": ""}
+        docs = {"docs/conf.py": 'project = "app"\n', "docs/index.rst": "App\n===\n"}
+        result = self._result({**crate, **docs})
+        [site] = [place for place in result.places if place.ecosystem == "Documentation site"]
+        self.assertEqual(site.auxiliary, ("only in docs code",))
+
+    def test_a_documentation_sites_failure_beside_a_passing_product_fails_as_auxiliary_code(self) -> None:
         docs = {"docs/conf.py": 'project = "app"\n', "docs/index.rst": "App\n===\n"}
         result = self._result({**PRODUCT, **docs})
-        self.assertEqual(result.status, Status.WARN, result)
-        self.assertTrue(
-            any("a warning, not a failure: the documentation site is not the product" in d for d in result.details),
-            result,
+        self.assertEqual(result.status, Status.FAIL, result)
+        self.assertEqual(
+            [(place.ecosystem, place.auxiliary) for place in result.places],
+            [("Documentation site", ("only in docs code",)), ("Python", ())],
         )
 
 
