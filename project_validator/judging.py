@@ -14,7 +14,20 @@ from typing import TypedDict
 from project_validator import policy_tables
 from project_validator.breaches import breached, breaching_files
 from project_validator.components import component_cache
-from project_validator.core import Check, Context, Placed, Result, Status, reworded, worth
+from project_validator.core import (
+    Check,
+    Context,
+    Histogram,
+    Placed,
+    Result,
+    Status,
+    adding,
+    lost,
+    merged,
+    relined,
+    reworded,
+    scaled,
+)
 from project_validator.ecosystems import Ecosystem, ecosystems_for, registered
 from project_validator.facts import Facts
 from project_validator.facts.auxiliary import auxiliary_label, implied
@@ -54,24 +67,23 @@ def _shares(labels: tuple[str, ...], weights: Mapping[str, float]) -> dict[str, 
 
 class _Lines(TypedDict, total=False):
     share: float
+    lines: Histogram
     floor: float
     causes: tuple[str, ...]
 
 
 def _folded(status: Status, results: tuple[tuple[float, Result], ...]) -> _Lines:
-    """The share, floor and causes of `status` whose histogram is the mean of the `results`' by their shares (see
-    `core.histogram_of`). A warning keeps its lines that pass, warn and are absent; a failure or unknown keeps what
-    they fill, as lines that pass. Its causes are the first of its worst subjects'."""
-    whole = sum(part * lines for part, result in results for causes, lines in result.histogram if not causes)
-    worst = [(part, result) for part, result in results if result.status is status]
-    causes = worst[0][1].causes
-    if status is Status.WARN:
-        reached = whole + sum(part * (result.share - result.floor) for part, result in worst)
-        return {"share": reached, "floor": whole, "causes": causes}
-    if status in (Status.FAIL, Status.UNKNOWN):
-        return {"share": 1.0, "floor": sum(part * result.fill for part, result in results), "causes": causes}
+    """The lines of `status` folded from the `results`, each weighed by its share (#930, #937): a warning or failure
+    keeps each subject's lines under their own causes; an unknown keeps what they fill, as lines that pass. Its causes
+    are the first of its worst subjects'."""
+    worst = [result for _, result in results if result.status is status]
+    causes = worst[0].causes
+    if status in (Status.WARN, Status.FAIL):
+        return {"lines": merged(*(scaled(result.histogram, part) for part, result in results)), "causes": causes}
+    if status is Status.UNKNOWN:
+        return {"floor": sum(part * result.fill for part, result in results), "causes": causes}
     # Passing, it reaches as far as its subjects do (skipped, it judges no line whatever its share).
-    return {"share": whole}
+    return {"share": sum(part * result.share for part, result in results)}
 
 
 def combined[K](
@@ -90,7 +102,8 @@ def combined[K](
         return Result.skipped(none)
     if judged_ := {key: result for key, result in results.items() if result.status is not Status.SKIP}:
         results = judged_
-    if len(set(results.values())) == 1:
+    # Lines are no part of a result's equality (`Result.lines`): results the same but for them are not one.
+    if len({(result, result.histogram) for result in results.values()}) == 1:
         return next(iter(results.values()))
     kept = tuple(results)
     named = {key: label(key, kept) for key in results}
@@ -361,7 +374,9 @@ def _reached(result: Result, answer: UnitAnswer, *, allow_unknown: bool) -> Resu
         gated = late  # nothing gates: the runs after merge are the strongest
     if result.status not in _IN_EFFECT or not isinstance(gated, Reach):
         return result
-    # The strongest tool wins, per file: code only runs after merge reach warns; code no run reaches fails.
+    # The strongest tool wins, per file: code only runs after merge reach warns; code no run reaches fails. Each part
+    # takes the lines its tools give (#937), from what the judge gave the code before its reach.
+    base = result.histogram
     found = late if hasattr(answer, "late_reach") else gated  # None: the runs after merge reach the rest
     language = answer.language
     missed = () if found is None else found.missed
@@ -376,16 +391,16 @@ def _reached(result: Result, answer: UnitAnswer, *, allow_unknown: bool) -> Resu
         unread = ()
     result = replace(result.with_details(*said, *unread), share=gated.share)
     if found is None or not missed:
-        return _late_lifted(result, late_only, answer, allow_unknown=allow_unknown)
-    return _unreached(result, missed, gated.share, found.share)
+        return _late_lifted(result, base, late_only, answer, allow_unknown=allow_unknown)
+    return _unreached(result, base, missed, gated.share, found.share)
 
 
 def _late_lifted(
-    result: Result, late_only: tuple[tuple[str, int], ...], answer: UnitAnswer, *, allow_unknown: bool
+    result: Result, base: Histogram, late_only: tuple[tuple[str, int], ...], answer: UnitAnswer, *, allow_unknown: bool
 ) -> Result:
     """`result`, warning where only runs after merge reach the code `late_only` names: unknown where a job not read may
     gate it before merge (docs/rules.md section 1, rule 2)."""
-    late = _late_only(result, late_only)
+    late = _late_only(result, base, late_only)
     if late is result:
         return result
     asks = f"whether a run before merge reaches the {answer.language} code"
@@ -414,28 +429,31 @@ def _only_late(gated: tuple[tuple[str, int], ...], missed: tuple[tuple[str, int]
     return tuple((place, lines) for place, lines in rest if lines)
 
 
-def _late_only(result: Result, late_only: tuple[tuple[str, int], ...]) -> Result:
-    """The result, warned when some code is reached only after merge."""
+def _late_only(result: Result, base: Histogram, late_only: tuple[tuple[str, int], ...]) -> Result:
+    """The result, warned when some code is reached only after merge: the code gated before merge keeps its lines
+    (`base`), the rest takes after merge's cause beside them (#930, #937)."""
     if not late_only:
         return result
     places = ", ".join(place for place, _ in late_only)
     message = f"{result.message}, but only after merge on {places}"
-    # The code gated before merge fills as it did, the rest late too (#930), keeping its own causes (#931).
-    causes = (AFTER_MERGE_CAUSE, *result.causes)
-    return replace(result, status=Status.WARN, message=message, share=1.0, floor=result.fill, causes=causes)
+    causes = tuple(dict.fromkeys((AFTER_MERGE_CAUSE, *result.causes)))
+    lines = merged(scaled(base, result.share), scaled(adding(base, AFTER_MERGE_CAUSE), 1.0 - result.share))
+    return relined(result, lines, status=Status.WARN, message=message, causes=causes)
 
 
-def _unreached(result: Result, missed: tuple[tuple[str, int], ...], share: float, late_share: float) -> Result:
-    """The result failed for code no run reaches, keeping the credit for what the runs reach."""
-    # Code gated before merge keeps what its lines are worth; code only runs after merge reach, after merge's.
-    credit = worth(result.causes) * share + worth((AFTER_MERGE_CAUSE,)) * (late_share - share)
+def _unreached(
+    result: Result, base: Histogram, missed: tuple[tuple[str, int], ...], share: float, late_share: float
+) -> Result:
+    """The result failed for code no run reaches, keeping the lines of what the runs reach (#937): code gated before
+    merge keeps its own (`base`), code only runs after merge reach takes after merge's beside them."""
     # Code no run reaches fails, whether it is a unit of its own or a folder in one (ground-truth rule, 2026-12-08):
     # the slot keeps what the runs reach, as if the missed code were a failing unit beside it.
     where = "on none of this code" if late_share <= 0 else "not on all the code"
     reach_it = f"make its runs reach {', '.join(place for place, _ in missed)} too"
-    # What no run reaches is absent; what a run reaches is the floor.
-    failed = replace(result, status=Status.FAIL, message=f"{result.message}, but {where}", floor=credit, causes=())
-    return failed.with_details(reach_it)
+    late = scaled(adding(base, AFTER_MERGE_CAUSE), late_share - share)
+    lines = merged(scaled(base, share), late, ((("absent",), 1.0 - late_share),))
+    message = f"{result.message}, but {where}"
+    return relined(result, lines, status=Status.FAIL, message=message, causes=()).with_details(reach_it)
 
 
 def _said(
@@ -543,8 +561,8 @@ def _compiled(result: Result, judged: Status, answer: UnitAnswer, context: Conte
     if found.unread:
         return _not_known(result, f"{joined} whether a CI build compiles {files}", found.unread, said)
     message = f"{result.message}{joined} no CI build compiles {files}"
-    failed = replace(result, status=Status.FAIL, message=message, floor=result.fill * found.compiled, causes=())
-    return failed.with_details(*said, _COMPILE)
+    kept = lost(result.histogram, found.compiled)  # the lines no build compiles are absent; the rest keep theirs (#937)
+    return relined(result, kept, status=Status.FAIL, message=message, causes=()).with_details(*said, _COMPILE)
 
 
 def _not_known(result: Result, question: str, targets: tuple[str, ...], said: tuple[str, ...]) -> Result:

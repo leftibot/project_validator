@@ -288,13 +288,22 @@ class BreachedTests(unittest.TestCase):
                         (),
                     ),
                 )
-                self.assertAlmostEqual(found.floor, fill * 7 / 8)
+                self.assertAlmostEqual(found.fill, fill * 7 / 8)
 
     def test_an_unknown_with_breaches_fails_keeping_its_known_floor_where_none_breaches(self) -> None:
         given = Result(status=Status.UNKNOWN, message="whether ruff runs is unknown", floor=0.25)
         found = self._breached(given, 2)
         self.assertEqual(found.status, Status.FAIL)
-        self.assertAlmostEqual(found.floor, 0.25 * 7 / 9)
+        self.assertAlmostEqual(found.fill, 0.25 * 7 / 9)
+
+    def test_the_lines_of_the_files_without_one_keep_their_causes(self) -> None:
+        """#937: a breaching file's lines are absent; the others keep what held them (after merge, here)."""
+        late = Result(
+            status=Status.WARN, message="", lines=(((), 0.5), (("after-merge",), 0.5)), causes=("after-merge",)
+        )
+        self.assertEqual(
+            self._breached(late, 1).histogram, (((), 0.4375), (("after-merge",), 0.4375), (("absent",), 0.125))
+        )
 
     def test_five_are_named_and_the_rest_counted(self) -> None:
         self.assertEqual(len(self._breached(Result.passed("ok"), 5).details), 5)

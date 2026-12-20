@@ -52,12 +52,48 @@ class ReachAnyRungTests(unittest.TestCase):
     def test_a_failing_warning_keeps_only_a_warning_s_credit_for_what_it_reaches(self) -> None:
         """Otherwise missing code would score above covering all of it after merge (0.75 > 0.5)."""
         result = _reached(Result.warned("runs after merge only", cause="core-only"), _MISSED, allow_unknown=False)
-        self.assertAlmostEqual(result.floor, 0.375)
-        self.assertEqual((result.status, result.causes), (Status.FAIL, ()))
+        self.assertAlmostEqual(result.fill, 0.375)
+        self.assertIs(result.status, Status.FAIL)
 
     def test_a_pass_that_misses_code_keeps_its_reached_share(self) -> None:
         result = _reached(Result.passed("ruff runs"), _MISSED, allow_unknown=False)
-        self.assertEqual((result.status, result.floor), (Status.FAIL, 0.75))
+        self.assertEqual((result.status, result.fill), (Status.FAIL, 0.75))
+
+
+# Half the code is gated before merge; runs after merge reach a quarter more; no run reaches the last quarter.
+_HALF_LATE = _LateAnswer(
+    reach=Reach(share=0.5, lines=100, missed=(("late", 25), ("tools", 25))),
+    late_reach=Reach(share=0.75, lines=100, missed=(("tools", 25),)),
+)
+
+
+class LinesByToolTests(unittest.TestCase):
+    """Each file's lines take the causes of the strongest tool reaching it (#937)."""
+
+    def test_missed_code_is_absent_beside_the_reached_code_s_own_causes(self) -> None:
+        warned = _reached(Result.warned("runs", cause="core-only"), _MISSED, allow_unknown=False)
+        self.assertEqual(warned.histogram, ((("core-only",), 0.75), (("absent",), 0.25)))
+        passed = _reached(Result.passed("ruff runs"), _MISSED, allow_unknown=False)
+        self.assertEqual(passed.histogram, (((), 0.75), (("absent",), 0.25)))
+
+    def test_code_only_runs_after_merge_reach_is_held_by_it_and_its_own_causes(self) -> None:
+        passed = _reached(Result.passed("ruff runs"), _HALF_LATE, allow_unknown=False)
+        self.assertEqual((passed.status, passed.causes), (Status.FAIL, ()))
+        self.assertEqual(passed.histogram, (((), 0.5), (("after-merge",), 0.25), (("absent",), 0.25)))
+        warned = _reached(Result.warned("runs", cause="core-only"), _HALF_LATE, allow_unknown=False)
+        self.assertEqual(
+            warned.histogram,
+            ((("core-only",), 0.5), (("after-merge", "core-only"), 0.25), (("absent",), 0.25)),
+        )
+
+    def test_code_all_runs_reach_only_some_after_merge_warns_with_both_parts(self) -> None:
+        answer = _LateAnswer(reach=Reach(share=0.5, lines=100, missed=(("late", 25), ("old", 25))), late_reach=None)
+        passed = _reached(Result.passed("ruff runs"), answer, allow_unknown=False)
+        self.assertEqual((passed.status, passed.causes), (Status.WARN, ("after-merge",)))
+        self.assertEqual(passed.message, "ruff runs, but only after merge on late, old")
+        self.assertEqual(passed.histogram, (((), 0.5), (("after-merge",), 0.5)))
+        warned = _reached(Result.warned("runs", cause="core-only"), answer, allow_unknown=False)
+        self.assertEqual(warned.histogram, ((("core-only",), 0.5), (("after-merge", "core-only"), 0.5)))
 
 
 # Runs whose files are not known may reach generated/, for a reason given at its place.
@@ -122,7 +158,7 @@ class StrongestToolTests(unittest.TestCase):
         answer = _LateAnswer(reach=Reach(share=0.75, lines=100, missed=(("tools", 15), ("bench", 10))), late_reach=late)
         result = _reached(Result.passed("ruff check runs"), answer, allow_unknown=False)
         self.assertEqual(result.status, Status.FAIL)
-        self.assertAlmostEqual(result.floor, 0.75 + 0.5 * 0.15)
+        self.assertAlmostEqual(result.fill, 0.75 + 0.5 * 0.15)
         self.assertIn("no run reaches bench (10 lines, 10% of the Python lines)", result.details)
 
     def test_code_no_run_reaches_fails_beside_a_job_not_read(self) -> None:

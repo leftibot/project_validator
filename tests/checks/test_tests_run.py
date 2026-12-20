@@ -384,9 +384,9 @@ class MixedLanguageTestsRunTests(unittest.TestCase):
                     "Python: no tests found (test_*.py, *_test.py or tests/*_tests.py files)",
                     f"Python: add tests ({PYTHON_TESTS}), and {RUN_PYTHON}",
                 ),
-                floor=0.5,  # C++'s lines still fill (#930)
             ),
         )
+        self.assertEqual(result.histogram, (((), 0.5), (("absent",), 0.5)))  # C++'s lines still fill (#930)
 
 
 class TestKindsTests(unittest.TestCase):

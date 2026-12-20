@@ -8,11 +8,11 @@ runs the tool it silences (or one obeying its syntax); a compiler's wherever the
 from __future__ import annotations
 
 from collections.abc import Callable, Iterator, Mapping
-from dataclasses import dataclass, replace
+from dataclasses import dataclass
 from functools import cache
 
 from project_validator import policy_tables
-from project_validator.core import Result, Status
+from project_validator.core import Result, Status, lost, relined
 from project_validator.facts import Facts
 from project_validator.facts.suppressions import Suppression, Suppressions, known_markers
 from project_validator.questions.reach import product_files
@@ -121,9 +121,9 @@ def breached(result: Result, facts: Facts, language: str, unit: str, check: str,
     message = f"{result.message}, but {_faults(found)}"
     # A breaching file's lines fill nothing; the rest keep what they fill (an unknown: what the known facts earn, #932).
     lines = {source.path: source.lines for source in product_files(language, unit, facts)}
-    lost = sum(lines[path] for path in {path for path, _ in breaching})
-    floor = result.fill * (1 - lost / sum(lines.values()))  # a breaching file holds a line at least
-    return replace(result.with_details(*said), status=Status.FAIL, message=message, floor=floor, causes=())
+    gone = sum(lines[path] for path in {path for path, _ in breaching})
+    kept = lost(result.histogram, 1 - gone / sum(lines.values()))  # a breaching file holds a line at least (#937)
+    return relined(result.with_details(*said), kept, status=Status.FAIL, message=message, causes=())
 
 
 def _faults(found: tuple[str, ...]) -> str:

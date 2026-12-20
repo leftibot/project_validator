@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import unittest
-from dataclasses import replace
 from pathlib import Path
 from typing import ClassVar
 
@@ -66,15 +65,14 @@ class CheckEachEcosystemTests(unittest.TestCase):
         )
 
     def test_several_ecosystems_combine_into_the_worst_result_with_labelled_findings(self) -> None:
+        found = self._judge({"main.cpp": "", "setup.py": ""})
         self.assertEqual(
-            self._judge({"main.cpp": "", "setup.py": ""}),
-            replace(
-                Result.warned(
-                    "C++: c warned; Python: python passed", "C++: c detail", "Python: python detail", cause="core-only"
-                ),
-                floor=0.5,  # Python's lines fill whole (#930)
+            found,
+            Result.warned(
+                "C++: c warned; Python: python passed", "C++: c detail", "Python: python detail", cause="core-only"
             ),
         )
+        self.assertEqual(found.histogram, ((("core-only",), 0.5), ((), 0.5)))  # Python's lines fill whole (#930)
         self.assertEqual(self._judge({"main.c": "", "Cargo.toml": "", "setup.py": ""}).status, Status.FAIL)
 
     def test_a_format_ecosystem_is_judged_as_a_language_one_is(self) -> None:

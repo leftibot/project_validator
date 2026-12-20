@@ -82,7 +82,10 @@ not known. A line is worth the product of its causes' values (`policy/causes.tom
 strongest tool is below half strength warns, turned down; at no strength it is absent. A FAIL keeps the share of code
 its gates reach; a WARN for code gated only after merge keeps its pre-merge lines whole. So a pre-merge gate missing
 5% (FAIL, 0.95) can outscore an after-merge gate on everything (WARN, 0.5). The share is not capped: a cap would make
-the score depend on layout. Folding the languages of one place keeps each language's lines.
+the score depend on layout. Folding the languages of one place keeps each language's lines. The tool-reach checks
+(formatting, analysis, type checking, warnings, coverage) give each file's lines the causes of the strongest tool
+reaching it: code gated before merge keeps its own, code only runs after merge reach adds after-merge to them, code no
+run reaches is absent. A breach or code no build compiles makes its files' lines absent; the rest keep their causes.
 
 **Evidence beats configuration.** A file in the repository that breaks a check a CI gate seems to run shows the gate
 is not in effect for it (an ignore, a path filter, a mode that can't fail): FAIL, naming the file and the gate.
@@ -723,3 +726,6 @@ None.
   gates FAIL on the by-hand rung; the entry level, where failures warned (upstream #384), is dropped (#931).
 - 2026-12-20: Every check is scored `full` or `penalty` (`[scored]`, #933). A penalty check that finds defects fills
   the share of its items without one, not 0. Badges are no gate: shown in "About the project", not a check.
+- 2026-12-20: The tool-reach checks emit their real line histogram (#937): each file takes the causes of the
+  strongest tool reaching it, so code a core-only run reaches only after merge is worth 0.25, not 0.5, and the
+  losses book after-merge and absent lines apart.
