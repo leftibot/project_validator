@@ -234,7 +234,7 @@ class MoleculeVerifierTests(unittest.TestCase):
         result = run_in_layout(
             self, ANSIBLE_PLAYBOOK, TESTS_RUN, {**SCENARIO, **stray, **VERIFIER, **ci("molecule test")}
         )
-        self.assertEqual(result.status, Status.WARN, result)
+        self.assertEqual(result.status, Status.FAIL, result)  # the Python tests, auxiliary code, are not run (#934)
         self.assertNotIn("testinfra", result.message)  # a Python project is not told to adopt molecule
 
 

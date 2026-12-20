@@ -57,6 +57,11 @@ class IdTests(unittest.TestCase):
         self.assertEqual(place_id("coverage", "C", "."), "check-coverage--c--root")
         self.assertEqual(place_id("coverage", "C++", "libs/core"), "check-coverage--cpp--libs-core")
 
+    def test_a_unit_s_auxiliary_code_is_a_place_of_its_own(self) -> None:
+        """#934: product and auxiliary code of one ecosystem in one unit are two places."""
+        self.assertEqual(place_id("lint", "JVM", ".", auxiliary=True), "check-lint--jvm--root--auxiliary")
+        self.assertEqual(step_id("lint", "JVM", ".", auxiliary=True), "step-lint--jvm--root--auxiliary")
+
     def test_the_whole_project_leaves_its_unit_out_and_has_no_ecosystem(self) -> None:
         self.assertEqual(place_id("license", "", ""), "check-license--project")
         self.assertEqual(place_id("ci-present", "Python", ""), "check-ci-present--python")

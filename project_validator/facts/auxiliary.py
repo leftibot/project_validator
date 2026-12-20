@@ -1,4 +1,4 @@
-"""Auxiliary code: code that is not the product's, judged as advisory (its failures are warnings).
+"""Auxiliary code: code that is not the product's, judged at half weight (its failures are failures).
 
 Non-vendored code is the product's by default, except a language written only in auxiliary code (see `implied`): a
 C++ project's `scripts/release.py` is tooling. The repository file (`project_validator.named`) names exact files and

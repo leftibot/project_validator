@@ -67,7 +67,7 @@ class Change:
 
     def as_dict(self) -> dict[str, object]:
         return {
-            **slot_dict(self.check, self.ecosystem, self.unit),
+            **slot_dict(self.check, self.ecosystem, self.unit, self.tier),
             "tier": self.tier,
             "before": None if self.before is None else str(self.before),
             "after": str(self.after),

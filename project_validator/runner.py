@@ -109,6 +109,21 @@ def run_checks(selected: Iterable[Check], context: Context) -> list[Report]:
     return reports
 
 
+def product_only(reports: Iterable[Report]) -> list[Report]:
+    """`reports` judged on product code alone (`--require-tier core`, #934): each without its auxiliary places, its
+    status the worst of the rest; one judged only on auxiliary code does not apply."""
+    kept: list[Report] = []
+    for report in reports:
+        places = report.result.places
+        product = tuple(place for place in places if not place.auxiliary)
+        if len(product) == len(places):
+            kept.append(report)
+            continue
+        status = max((place.result.status for place in product), key=lambda found: found.severity, default=Status.SKIP)
+        kept.append(replace(report, result=replace(report.result, status=status, places=product)))
+    return kept
+
+
 def succeeded(reports: Iterable[Report], *, strict: bool = False) -> bool:
     failing = {Status.FAIL, Status.UNKNOWN} | ({Status.WARN} if strict else set())
     return all(report.result.status not in failing for report in reports)

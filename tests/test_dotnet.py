@@ -120,9 +120,12 @@ class BuildSettingTests(unittest.TestCase):
         errors = "<Project><PropertyGroup><TreatWarningsAsErrors>true</TreatWarningsAsErrors></PropertyGroup></Project>"
         one = {"src/App/App.csproj": errors, **TEST_PROJECT, **ci(BUILD)}
         result = run_in_layout(self, CSHARP, WARNINGS_AS_ERRORS, one)
-        # The test project is a unit of its own, judged on the reduced tier.
-        self.assertEqual(result.status, Status.WARN)
-        reached = "tests/App.Tests: TreatWarningsAsErrors is found but reaches none of the C# files in tests/App.Tests"
+        # The test project is a unit of its own, auxiliary: its FAIL is a FAIL at half weight (#934).
+        self.assertEqual(result.status, Status.FAIL)
+        reached = (
+            "tests/App.Tests (tests only): TreatWarningsAsErrors is found but reaches none of the C# files in "
+            "tests/App.Tests"
+        )
         self.assertIn(reached, result.details)
         shared = {**_props("TreatWarningsAsErrors=true"), **TEST_PROJECT, **ci(BUILD)}
         self.assertEqual(run_in_layout(self, CSHARP, WARNINGS_AS_ERRORS, shared).status, Status.PASS)
@@ -152,7 +155,7 @@ class TestAndCoverageTests(unittest.TestCase):
             Result.passed(
                 "src/App: [Fact], [Test] or [TestMethod] methods in a test project "
                 "(one referencing the test SDK or a test framework): 1 file in tests/App.Tests, run by dotnet test; "
-                "tests/App.Tests: [Fact], [Test] or [TestMethod] methods in a test project "
+                "tests/App.Tests (tests only): [Fact], [Test] or [TestMethod] methods in a test project "
                 "(one referencing the test SDK or a test framework): 1 file, run by dotnet test"
             ),
         )

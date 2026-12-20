@@ -346,7 +346,7 @@ class AuxiliaryGridTests(unittest.TestCase):
             out.endswith(
                 '<details><summary>❌ <a id="check-coverage"></a><code>coverage</code></summary>\n\n'
                 '- ❌ <a id="check-coverage--cpp--root"></a>C++: none\n  - run gcovr\n'
-                '- ⚠️ <a id="check-coverage--python--root"></a>Python (tests only): none\n'
+                '- ⚠️ <a id="check-coverage--python--root--auxiliary"></a>Python (tests only): none\n'
                 "  - run coverage.py\n  - a warning\n" + means("coverage") + "\n</details>\n\n" + FOOTER
             ),
             out,

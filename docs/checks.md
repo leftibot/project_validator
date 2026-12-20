@@ -9,7 +9,7 @@ on findings: [Fixing findings](fixing.md). Where this page and [the rules](rules
 Each language is judged in each unit (build root or workspace member) holding code in it, wherever that code is: a C++
 project's `scripts/release.py` makes Python one of its languages. A *format* (JSON, images, ...:
 [Data](ecosystems/data.md), [File formats](ecosystems/file_formats.md)) is judged for hygiene only and makes no language
-the project's. Vendored code is not judged; `--auxiliary` code is, with its failures as warnings. [The ecosystem
+the project's. Vendored code is not judged; `--auxiliary` code is, at half weight. [The ecosystem
 pages](ecosystems/) say what each check accepts per language, and a per-language check with no section on
 a page is not asked of that ecosystem; `--support-matrix` prints the grid. A check's status is the worst of its languages'
 and units'.

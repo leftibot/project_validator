@@ -180,7 +180,7 @@ def _anchor(id_: str) -> str:
 
 
 def _place_anchor(report: Report, place: Placed) -> str:
-    return _anchor(place_id(report.check.name, place.ecosystem, place.unit))
+    return _anchor(place_id(report.check.name, place.ecosystem, place.unit, auxiliary=bool(place.auxiliary)))
 
 
 FINDINGS = (Status.WARN, Status.FAIL, Status.UNKNOWN)  # the statuses a finding has

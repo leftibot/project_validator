@@ -228,10 +228,10 @@ class DataWellformedTests(unittest.TestCase):
             "1 JSON file parses today, but nothing in CI checks it",
         )
 
-    def test_a_finding_about_auxiliary_data_is_advisory(self) -> None:
+    def test_a_finding_about_auxiliary_data_fails_labelled(self) -> None:
         with temp_project({"docs/nav.json": "{", "src/main.c": ""}) as root:
             result = data_wellformed.run(make_context(root, auxiliary=("docs",)))
-        self.assertEqual(result.status, Status.WARN)
+        self.assertEqual(result.status, Status.FAIL)  # at half weight (#934)
         self.assertIn("(auxiliary: docs)", result.message)
 
 
