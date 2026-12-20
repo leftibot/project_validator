@@ -38,7 +38,9 @@
             "committed": [
               "notebooks/.ipynb_checkpoints/"
             ],
+            "inside": 1,
             "language": "Jupyter",
+            "tracked": 2,
             "unit": "."
           }
         ]
@@ -409,14 +411,6 @@
         "consider running ruff check notebooks (or nbqa ruff, nbqa flake8, nbqa pylint) in CI"
       ],
       "message": "no static analyzer runs",
-      "status": "FAIL"
-    },
-    "status-badges": {
-      "details": [
-        "add a CI status badge, e.g. ![ci](https://github.com/<owner>/<repo>/actions/workflows/ci.yml/badge.svg)",
-        "add a quality badge: coverage (Codecov, Coveralls) or analysis (SonarCloud, Codacy, OpenSSF Scorecard)"
-      ],
-      "message": "no README",
       "status": "FAIL"
     },
     "tests-run": {

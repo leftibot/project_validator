@@ -19,6 +19,7 @@ from project_validator.facts.outputs import (
     known_build_outputs,
     outputs_of,
 )
+from project_validator.facts.repository import RepositoryFiles
 from project_validator.facts.structure import BuildFile, SourceFile, Unit
 from project_validator.facts.testing import TestFile
 from project_validator.facts.tools import owner, within
@@ -53,15 +54,18 @@ class IgnoreAnswer:
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class CommittedAnswer:
-    """Whether no build output of `language` is committed (`committed` lists those that are)."""
+    """Whether no build output of `language` is committed (`committed` lists those that are; `inside` of the `tracked`
+    files lie in them)."""
 
     language: str
     unit: str = "."
     answer: Answer
     committed: tuple[str, ...] = ()
+    tracked: int = 0
+    inside: int = 0
 
     def as_dict(self) -> dict[str, object]:
-        return answer_dict(self, self.answer, committed=list(self.committed))
+        return answer_dict(self, self.answer, committed=list(self.committed), tracked=self.tracked, inside=self.inside)
 
 
 def ignore_files(facts: Facts) -> tuple[str, ...]:
@@ -172,8 +176,20 @@ def committed_outputs(language: str, facts: Facts) -> LanguageAnswers[CommittedA
                 if fact.output in names and language in fact.languages and _held(fact.origin.path, language, units)
             )
         )
-        answer = CommittedAnswer(language=language, answer=Answer.NO if committed else Answer.YES, committed=committed)
+        tracked = {path for found in facts.of(RepositoryFiles) for path in found.paths}
+        answer = CommittedAnswer(
+            language=language,
+            answer=Answer.NO if committed else Answer.YES,
+            committed=committed,
+            tracked=len(tracked),
+            inside=len({path for path in tracked if _inside(path, committed)}),
+        )
     return LanguageAnswers(language=language, units=(answer,))
+
+
+def _inside(path: str, committed: tuple[str, ...]) -> bool:
+    """Whether `path` is, or lies in, a committed output (a directory ends in "/")."""
+    return any(path == output or (output.endswith("/") and path.startswith(output)) for output in committed)
 
 
 def _formats_by_unit(facts: Facts) -> dict[str, frozenset[str]]:

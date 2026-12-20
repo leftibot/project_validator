@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from fnmatch import fnmatchcase
 from pathlib import PurePosixPath
 
@@ -70,10 +70,11 @@ def large_files(context: Context) -> Result:
         return Result.passed(f"no committed file is larger than {_size(limit)}")
     largest = sorted(large, key=lambda entry: (-entry[0], entry[1]))
     count = len(large)
-    return Result.warned(
+    found = Result.warned(
         f"{count} committed file{'s are' if count != 1 else ' is'} larger than {_size(limit)}",
         *(Detail(f"{path} ({_size(size)})", file=path) for size, path in largest[:LISTED]),
         *((f"and {count - LISTED} more",) if count > LISTED else ()),
         HINT,
         cause="found",
     )
+    return replace(found, floor=(len(files) - count) / len(files))  # the share of files not too large fills (#933)

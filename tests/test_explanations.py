@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import unittest
+from dataclasses import replace
 
 from project_validator.cli import EXIT_SUCCESS, EXIT_USAGE
 from project_validator.explanations import CATEGORIES, WHY, Explanation, category, explain
@@ -31,21 +32,26 @@ class ExplanationTests(unittest.TestCase):
         self.assertEqual(found.priority, 2.0)
         self.assertEqual(found.category, "Analysis")
 
-    def test_an_unscored_check_says_so(self) -> None:
+    def test_a_check_of_the_repository_applies_to_every_project(self) -> None:
         checks = discover().checks
-        lines = explain(next(c for c in checks if c.name == "status-badges"), checks).lines()
-        self.assertIn("Category: Repository; reported but not scored.", lines)
+        lines = explain(next(c for c in checks if c.name == "ci-present"), checks).lines()
         self.assertIn("Applies to: every project.", lines)
 
     def test_a_finding_says_it_only_takes_points_away(self) -> None:
         checks = discover().checks
         lines = "\n".join(explain(next(c for c in checks if c.name == "data-wellformed"), checks).lines())
-        self.assertIn("a defect it finds takes points away, but finding none earns nothing", lines)
+        self.assertIn("the share of its items with a defect takes points away, but finding none earns nothing", lines)
         self.assertNotIn("reported but not scored", lines)
+
+    def test_a_check_no_table_knows_has_no_rationale_and_no_tools(self) -> None:
+        checks = discover().checks
+        unknown = replace(next(c for c in checks if c.name == "ci-present"), name="no-such-check")
+        found = explain(unknown, checks)
+        self.assertEqual((found.why, found.category, found.tools), ("", "Other", {}))
 
     def test_a_check_without_a_rationale_says_what_it_looks_for_only(self) -> None:
         found = Explanation(
-            name="x", description="looks", why="", category="Other", priority=1.0, scored=True, applies_to=(), tools={}
+            name="x", description="looks", why="", category="Other", priority=1.0, applies_to=(), tools={}
         )
         self.assertEqual(found.lines()[:3], ["x", "", "What it looks for: looks"])
         self.assertNotIn("Why it matters", "\n".join(found.lines()))

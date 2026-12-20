@@ -75,7 +75,9 @@
             "committed": [
               "zig-out/"
             ],
+            "inside": 1,
             "language": "Zig",
+            "tracked": 3,
             "unit": "."
           }
         ]
@@ -881,14 +883,6 @@
       "details": [],
       "message": "not applicable to Zig",
       "status": "SKIP"
-    },
-    "status-badges": {
-      "details": [
-        "add a CI status badge, e.g. ![ci](https://github.com/<owner>/<repo>/actions/workflows/ci.yml/badge.svg)",
-        "add a quality badge: coverage (Codecov, Coveralls) or analysis (SonarCloud, Codacy, OpenSSF Scorecard)"
-      ],
-      "message": "no README",
-      "status": "FAIL"
     },
     "tests-run": {
       "details": [

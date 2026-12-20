@@ -14,7 +14,7 @@ findings](fixing.md).
 
 | View | How | Shows |
 | --- | --- | --- |
-| Console report | on a terminal, with rich | the score, what was detected, "About the project" (shown, never judged), the results by category, where points are lost, the next steps |
+| Console report | on a terminal, with rich | the score, what was detected, "About the project" (shown, never judged: the README's badges, ...), the results by category, where points are lost, the next steps |
 | Plain text | CI logs, or without rich | the detection, then one `[STATUS] check: message` line per check |
 | HTML report | `--html FILE` | one self-contained file: all of the above, a matrix of checks by language, a view per language, and a searchable browser of every fact read |
 | TUI | `--tui`, with textual | the same as a tree |

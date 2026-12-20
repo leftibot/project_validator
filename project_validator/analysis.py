@@ -273,7 +273,7 @@ def _finished(
         git=git_of(context.project.root),
         error=error,
         ignored=context.project.ignored(),
-        about=about(facts),  # nor anything about the project
+        about=about(context) if error is None else (),
     )
 
 

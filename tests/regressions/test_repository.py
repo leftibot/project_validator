@@ -9,12 +9,12 @@ import shutil
 import unittest
 from collections.abc import Mapping
 
+from project_validator.about.badges import badges
 from project_validator.checks.committed_artifacts import committed_artifacts
 from project_validator.checks.dependency_management import dependency_management
 from project_validator.checks.dependency_updates import dependency_updates
 from project_validator.checks.license import license_
 from project_validator.checks.security_policy import security_policy
-from project_validator.checks.status_badges import status_badges
 from project_validator.checks.vcs_ignore import vcs_ignore
 from project_validator.core import Check, Result, Status
 from project_validator.facts.licenses import LicenseFile
@@ -272,7 +272,7 @@ NOT_THE_PROJECTS_MANIFEST: dict[str, dict[str, str]] = {
     },
 }
 
-# README text -> the status and the message fragment status-badges should report (upstream #240).
+# README text -> what the About section's Badges row says (upstream #240, #933).
 BADGEN_REFERENCES = (
     "[![Build Status][ci-image]][ci-url]\n[![Coverage Status][cov-image]][cov-url]\n\n"
     "[ci-image]: https://badgen.net/github/checks/o/r/main?label=ci\n[ci-url]: https://github.com/o/r/actions\n"
@@ -282,30 +282,26 @@ DATAHUB_BADGE = (
     '<a href="https://datahub.io/core/gdp"><img src="https://badgen.net/badge/icon/View%20on%20datahub.io/orange'
     '?icon=https://datahub.io/x.svg&label&scale=1.25" alt="badge" /></a>\n'
 )
-BADGE_CASES: dict[str, tuple[str, Status, str]] = {
-    "reference-style badgen links (mime-db)": (BADGEN_REFERENCES, Status.PASS, "Coveralls"),
-    "a datahub badgen image is not Jenkins (datasets/gdp)": (DATAHUB_BADGE, Status.FAIL, "shows no status badges"),
+BADGE_CASES: dict[str, tuple[str, str]] = {
+    "reference-style badgen links (mime-db)": (BADGEN_REFERENCES, "CI: GitHub Actions; quality: Coveralls"),
+    "a datahub badgen image is not Jenkins (datasets/gdp)": (DATAHUB_BADGE, ""),
     "Codecov's coverage.svg (data.table)": (
         CI_BADGE
         + "[![cov](https://codecov.io/github/o/r/coverage.svg?branch=master)](https://codecov.io/github/o/r)\n",
-        Status.PASS,
-        "Codecov",
+        "CI: GitHub Actions; quality: Codecov",
     ),
     "a badge inside an HTML comment (got)": (
         CI_BADGE
         + "<!-- [![cov](https://codecov.io/gh/o/r/branch/main/graph/badge.svg)](https://codecov.io/gh/o/r) -->\n",
-        Status.WARN,
-        "but no quality badge",
+        "CI: GitHub Actions",
     ),
     "a stale travis-ci.org badge beside GitHub Actions (typed-racket)": (
         "[![Build Status](https://travis-ci.org/o/r.svg?branch=master)](https://travis-ci.org/o/r)\n",
-        Status.FAIL,
-        "",
+        "",  # travis-ci.org shut down: the badge shows nothing of the project (ci-current says so)
     ),
     "the legacy visualstudio.com host (Open-XML-SDK)": (
         "[![Build](https://office.visualstudio.com/OC/_apis/build/status/Def?branchName=main)](https://x)\n",
-        Status.WARN,
-        "Azure Pipelines",
+        "CI: Azure Pipelines",
     ),
 }
 
@@ -474,14 +470,12 @@ class LicenseTests(unittest.TestCase):
                 self.assertIn("MIT", result.message, result)
 
 
-class StatusBadgesTests(unittest.TestCase):
+class BadgesTests(unittest.TestCase):
     def test_badges_are_read_by_what_they_show(self) -> None:
         """Status badges are read in their less common forms and hosts, and not inside HTML comments (mime-db, …)."""
-        for name, (readme, status, fragment) in BADGE_CASES.items():
-            with self.subTest(name):
-                result = run_check(status_badges, {"README.md": readme, **github_job("ubuntu-latest", "make")})
-                self.assertEqual(result.status, status, result)
-                self.assertIn(fragment, result.message, result)
+        for name, (readme, expected) in BADGE_CASES.items():
+            with self.subTest(name), temp_project({"README.md": readme, **github_job("ubuntu-latest", "make")}) as root:
+                self.assertEqual([detail.text for detail in badges(make_context(root))], [expected] if expected else [])
 
 
 class ProjectMapTests(unittest.TestCase):

@@ -1,11 +1,13 @@
-"""The README shows whether the build passes and how the code fares."""
+"""The README's badges: whether the build passes and how the code fares, shown without a status (#933)."""
 
 from __future__ import annotations
 
 import re
+from collections.abc import Iterator
 
+from project_validator.about.detail import Detail
 from project_validator.ci import CiProvider
-from project_validator.core import Context, Result, repository_check
+from project_validator.core import Context
 from project_validator.evidence import README, documents
 from project_validator.text import matching_names, pattern
 
@@ -30,6 +32,8 @@ QUALITY_BADGES = (
 )
 # What an HTML comment hides is not shown.
 _COMMENT = re.compile(r"<!--.*?-->", re.DOTALL)
+# What replaces a hidden comment or a dropped URL: any text holding no badge would do.
+_GONE = ""
 _URL = re.compile(r"https?://[^\s)\]>\"']+")
 # A badge URL's repository: github.com/<owner>/<repo>, or a service's github/, gh/ or travis/<owner>/<repo> path.
 _SEGMENT = re.compile(r"[/?&=#]")
@@ -38,39 +42,35 @@ _TABLE_ROW = re.compile(r"^[ \t]*\|.*\|[ \t]*$", re.MULTILINE)
 _DEFINITION = re.compile(r"^[ \t]*\[([^\]]+)\]:[ \t]*(\S+)", re.MULTILINE)
 _REFERENCE = re.compile(r"\]\[([^\]]+)\]")
 _REPOSITORY = re.compile(r"(?:github\.com[/:]|/(?:github|gh|travis)/)[\w.-]+/([\w.-]+?)(?:\.git)?(?=[/?#]|$)")
-CI_HINT = "add a CI status badge, e.g. ![ci](https://github.com/<owner>/<repo>/actions/workflows/ci.yml/badge.svg)"
-QUALITY_HINT = "add a quality badge: coverage (Codecov, Coveralls) or analysis (SonarCloud, Codacy, OpenSSF Scorecard)"
 
 
-@repository_check(name="status-badges", description="The README shows CI status and code quality badges")
-def status_badges(context: Context) -> Result:
+def badges(context: Context) -> Iterator[Detail]:
+    """The first README's CI and quality badges, and those of a CI the project does not configure; nothing without
+    one."""
     readmes = documents(context, README)
     if not readmes:
-        return Result.failed("no README", CI_HINT, QUALITY_HINT)
+        return
     readme = readmes[0]
-    text = _others_removed(_COMMENT.sub("", context.project.read_text(readme)), context)
+    text = _others_removed(_COMMENT.sub(_GONE, context.project.read_text(readme)), context)
     used = {found.provider.name for found in context.ci_files}
     shown = {
         provider.name: matching_names((text,), provider.badges) for provider in context.providers if provider.badges
     }
     ci = [name for provider in context.providers for name in shown.get(provider.name, ()) if _shows(provider, used)]
-    stale = tuple(
-        f"{readme}'s {name} badge is of a CI the project does not configure"
+    quality = matching_names((text,), QUALITY_BADGES)
+    stale = [
+        f"the {name} badge is of a CI the project does not configure"
         for provider in context.providers
         if not _shows(provider, used)
         for name in shown.get(provider.name, ())
-    )
-    quality = matching_names((text,), QUALITY_BADGES)
-    if not ci and not quality:
-        return Result.failed(f"{readme} shows no status badges", *stale, CI_HINT, QUALITY_HINT)
-    if not quality:
-        return Result.warned(
-            f"{readme} shows a CI badge ({', '.join(ci)}) but no quality badge", QUALITY_HINT, cause="core-only"
-        )
-    if not ci:
-        message = f"{readme} shows a quality badge ({', '.join(quality)}) but no CI badge"
-        return Result.warned(message, *stale, CI_HINT, cause="core-only")
-    return Result.passed(f"{readme} shows CI ({', '.join(ci)}) and quality ({', '.join(quality)}) badges")
+    ]
+    words = [
+        *([f"CI: {', '.join(ci)}"] if ci else []),
+        *([f"quality: {', '.join(quality)}"] if quality else []),
+        *stale,
+    ]
+    if words:
+        yield Detail(group="Badges", subject=readme, text="; ".join(words), data={"ci": ci, "quality": quality})
 
 
 def _others_removed(text: str, context: Context) -> str:
@@ -85,10 +85,10 @@ def _others_removed(text: str, context: Context) -> str:
     foreign: set[str] = set()
     for row in _TABLE_ROW.findall(text):
         urls = [*_URL.findall(row), *(references[ref] for ref in _REFERENCE.findall(row) if ref in references)]
-        repositories = {found[0].lower() for url in urls if (found := _REPOSITORY.search(url))}
+        repositories = {found[0].casefold() for url in urls if (found := _REPOSITORY.search(url))}
         if len(repositories) > 1:
             foreign.update(url for url in urls if name not in _segments(url))
-    return _URL.sub(lambda url: "" if url[0] in foreign else url[0], text)
+    return _URL.sub(lambda url: _GONE if url[0] in foreign else url[0], text)
 
 
 def _segments(url: str) -> set[str]:

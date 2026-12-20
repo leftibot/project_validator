@@ -1,7 +1,7 @@
 # The tooling score
 
 The console and HTML reports always show the score; `--score` adds it to the other outputs. It never changes the
-statuses or the exit code by itself. This is score **version 19** (`SCORE_VERSION` in `project_validator/score.py`).
+statuses or the exit code by itself. This is score **version 20** (`SCORE_VERSION` in `project_validator/score.py`).
 
 > **87% · 41 of 47 gates in place**
 
@@ -32,10 +32,11 @@ weight = tier × max(floor, size) × max(floor, unit size) × priority
 - **Tier:** core 1, auxiliary code 0.5 (never more than its language would weigh as the product), project 1.
   Auxiliary code is asked only the checks `[tiers.auxiliary]` lists.
 - **Priority:** the check's group (finds defects, hardens, no defects); every check in no group weighs 1.
-- **Defects the validator finds itself** (`[unscored]` `findings`) only take points away: passing, they are no slot.
-  What a README shows (`cosmetic`) is not scored.
+- **Scored as `full` or `penalty`**, each check once (`[scored]`). A `penalty` check finds defects itself and only
+  takes points away: passing, it is no slot; finding defects, its slot fills the share of its items without one (files,
+  or CI configurations). The README's badges are shown in "About the project", not scored.
 
-The numbers are in `project_validator/policy/score.toml` (`[tiers]`, `[weights]`, `[priority]`, `[unscored]`), and
+The numbers are in `project_validator/policy/score.toml` (`[tiers]`, `[weights]`, `[priority]`, `[scored]`), and
 each cause's status and value in `project_validator/policy/causes.toml`, each with its reason. A change to them bumps
 the score version.
 

@@ -150,10 +150,6 @@
       "aliases": [],
       "description": "Static analyzers are configured and run (e.g. clang-tidy and cppcheck, ruff check, clippy)"
     },
-    "status-badges": {
-      "aliases": [],
-      "description": "The README shows CI status and code quality badges"
-    },
     "tests-run": {
       "aliases": [
         "ctest-runs"

@@ -75,7 +75,9 @@
             "committed": [
               "shop.elc"
             ],
+            "inside": 1,
             "language": "Emacs Lisp",
+            "tracked": 3,
             "unit": "."
           }
         ]
@@ -902,14 +904,6 @@
         "consider running eask lint package, eask lint checkdoc or relint in CI"
       ],
       "message": "no static analyzer runs",
-      "status": "FAIL"
-    },
-    "status-badges": {
-      "details": [
-        "add a CI status badge, e.g. ![ci](https://github.com/<owner>/<repo>/actions/workflows/ci.yml/badge.svg)",
-        "add a quality badge: coverage (Codecov, Coveralls) or analysis (SonarCloud, Codacy, OpenSSF Scorecard)"
-      ],
-      "message": "no README",
       "status": "FAIL"
     },
     "tests-run": {
