@@ -9,7 +9,7 @@
       "const": "results"
     },
     "version": {
-      "const": "8"
+      "const": "9"
     },
     "results": {
       "type": "array",
@@ -237,7 +237,7 @@
           }
         },
         "scope": {
-          "description": "What decided which code was judged, when anything did: the repository file's auxiliary and test-data entries (path to reason) and the lists given on the command line. --compare refuses scores whose paths differ.",
+          "description": "What decided which code and checks were judged, when anything did: the repository file's auxiliary and test-data entries (path to reason) and the lists given on the command line (--only and --skip included). --compare refuses scores whose lists differ.",
           "type": "object",
           "properties": {
             "auxiliary": { "type": "object", "additionalProperties": { "type": "string" } },

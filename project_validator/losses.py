@@ -8,6 +8,7 @@ from __future__ import annotations
 from collections.abc import Mapping
 from dataclasses import dataclass
 
+from project_validator.facts.auxiliary import COMMAND_LINE_KEY
 from project_validator.named import COMMAND_LINE
 from project_validator.score import Cell, Score, slot_dict, where
 from project_validator.words import counted
@@ -162,7 +163,7 @@ def named_entries(scope: Mapping[str, object]) -> list[str]:
     for key, label in _NAMED.items():
         entries = scope.get(key)
         found += [f"{label}: {path} ({reason})" for path, reason in _items(entries)]
-    for option, names in _items(scope.get("command line")):
+    for option, names in _items(scope.get(COMMAND_LINE_KEY)):
         found.append(f"{option} {' '.join(map(str, names if isinstance(names, list) else ()))}: {COMMAND_LINE}")
     return found
 

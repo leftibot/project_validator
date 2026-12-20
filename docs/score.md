@@ -104,11 +104,14 @@ repository's workflow or action, else running the tool in a step the validator r
 
 ## Gates
 
-`--require CHECK[,CHECK...]` fails the run (exit 3, the reason on stderr) unless every slot of those checks is in place;
-`--min-completeness PERCENT` unless the score, without extra credit, is at least that: the weighted figure, not the
-count of gates beside it. Exit 3 wins over a failing check's 1, so a CI gate on a floor tells the two apart. A slot is
-in place when it passes with its strongest tool at least half strong. A required check that applies nowhere is met; one
-`--only` or `--skip` leaves out is a usage error.
+A slot is **in place** when it passes (#935); one that does not apply is no slot. The summary counts the slots in
+place; `--strict` fails the run (exit 1) unless every check is in place everywhere; `--require CHECK[,CHECK...]`
+(exit 3, the reason on stderr) unless those checks are, by status, so a check the score leaves out counts too;
+`--min-completeness PERCENT` (exit 3) unless the score, without extra credit, is at least that. Exit 3 wins over a
+failing check's 1, so a CI gate on a floor tells the two apart. Until a turned-down tool is a warning (#931), a slot
+whose strongest tool is below half strength is not in place either. A required check that applies nowhere is met; one
+`--only` or `--skip` leaves out is a usage error. `--only` and `--skip` are recorded with the score, like the lists of
+[Code named apart](rules.md#3-product-auxiliary-test-data): `--compare` refuses runs that judged other checks.
 
 ## Since an earlier score
 

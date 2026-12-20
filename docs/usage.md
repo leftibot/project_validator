@@ -68,7 +68,7 @@ What `--help` leaves out:
 ## JSON outputs
 
 Every JSON output (`--format json`, `--map`, `--facts`, `--answers`, and `--list` or `--support-matrix` with `--format
-json`) is an envelope naming its format and version, `{"format": "results", "version": "8", "results": [...]}`, with a
+json`) is an envelope naming its format and version, `{"format": "results", "version": "9", "results": [...]}`, with a
 JSON Schema in `project_validator/schemas`. In `results`, each check, place and next step has a stable `id`, and each
 detail the `file` and `line` it is about ([Ids and locations](architecture.md#ids-and-locations)); `about` holds what is
 shown without being judged.

@@ -91,7 +91,7 @@ class JsonIdTests(unittest.TestCase):
         cls.output = json.loads(printed)
 
     def test_the_format_is_version_5(self) -> None:
-        self.assertEqual((self.output["format"], self.output["version"]), ("results", "8"))
+        self.assertEqual((self.output["format"], self.output["version"]), ("results", "9"))
 
     def test_each_check_and_place_has_its_id(self) -> None:
         for result in self.output["results"]:

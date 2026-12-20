@@ -347,7 +347,8 @@ class Score:
 
     @property
     def gates(self) -> int:
-        return sum(1 for cell in self.cells if cell.fill)
+        """The slots in place: passing, as `--require` counts them (#935)."""
+        return sum(1 for cell in self.cells if cell.passes)
 
     def in_place(self) -> str:
         """`41 of 47 gates in place`; `all 47 gates in place` once every slot is filled."""
@@ -656,21 +657,37 @@ def score(
     )
 
 
-def _not_in_place(found: Score, check: str) -> str | None:
-    """`tests-run: 2 of 5 slots not in place`, or None when every slot (or no slot) passes."""
-    slots = [cell for cell in found.cells if cell.check == check]
-    if missing := sum(1 for cell in slots if not cell.passes):
+def _statuses(result: Result) -> list[Status]:
+    """Each slot's status: its places', or the result's own for a check of the whole project."""
+    return [place.result.status for place in result.places] or [result.status]
+
+
+def _not_in_place(found: Score, reports: Sequence[Report], check: str) -> str | None:
+    """`tests-run: 2 of 5 slots not in place`, or None when every slot passes or does not apply.
+
+    In place goes by status (#935), so a check the score leaves out counts too. Until the cause table makes a
+    turned-down tool a WARN (#931), a passing slot whose strongest tool is below `COVERED` is not in place either."""
+    statuses = [status for report in reports if report.check.name == check for status in _statuses(report.result)]
+    slots = [status for status in statuses if status is not Status.SKIP]
+    weak = sum(1 for cell in found.cells if cell.check == check and cell.status is Status.PASS and not cell.passes)
+    if missing := sum(1 for status in slots if status is not Status.PASS) + weak:
         return f"{check}: {share(missing, len(slots), 'slot')} not in place"
     return None
 
 
-def shortfalls(found: Score, *, require: Iterable[str] = (), min_completeness: float | None = None) -> list[str]:
-    """How the score misses `--require` and `--min-completeness`; empty when met.
+def shortfalls(
+    found: Score,
+    reports: Sequence[Report],
+    *,
+    require: Iterable[str] = (),
+    min_completeness: float | None = None,
+) -> list[str]:
+    """How the run misses `--require` and `--min-completeness`; empty when met.
 
-    A required check needs every slot to pass (see `Cell.passes`); one with no slot is met. Completeness excludes extra
-    credit.
+    A required check needs every slot of its `reports` to pass or not apply; one that applies nowhere is met.
+    Completeness excludes extra credit.
     """
-    short = [reason for check in require if (reason := _not_in_place(found, check)) is not None]
+    short = [reason for check in require if (reason := _not_in_place(found, reports, check)) is not None]
     if min_completeness is not None and found.base < min_completeness:
         short.append(
             f"the score, {_number(found.base)}% without extra credit, is below --min-completeness "
