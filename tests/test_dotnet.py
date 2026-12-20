@@ -116,7 +116,8 @@ class BuildSettingTests(unittest.TestCase):
         self.assertEqual(run_as(self, WARNINGS_AS_ERRORS, only_some, DOTNET).status, Status.FAIL)
 
     def test_a_project_s_settings_reach_that_project_and_shared_ones_every_project_below(self) -> None:
-        """A unit is covered when every project compiling its C# gets the setting (docs/rules.md section 4)."""
+        """A unit is covered when every project compiling its C# gets the setting (docs/rules.md section 4), which
+        reaches the projects MSBuild applies it to (docs/reading.md)."""
         errors = "<Project><PropertyGroup><TreatWarningsAsErrors>true</TreatWarningsAsErrors></PropertyGroup></Project>"
         one = {"src/App/App.csproj": errors, **TEST_PROJECT, **ci(BUILD)}
         result = run_in_layout(self, CSHARP, WARNINGS_AS_ERRORS, one)

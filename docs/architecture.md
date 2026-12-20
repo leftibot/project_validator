@@ -121,7 +121,7 @@ Every view addresses a check, a place and a next step by the same stable id, bui
 | --- | --- | --- |
 | a check | `check_id(check)` | `check-coverage` |
 | a place | `place_id(check, ecosystem, unit)` | `check-coverage--cpp--root` |
-| a unit's auxiliary code | `place_id(check, ecosystem, unit, auxiliary=True)` | `check-coverage--cpp--root--auxiliary` |
+| a unit's auxiliary code | `place_id(check, ecosystem, unit, auxiliary=True)` | `check-static-analysis--cpp--root--auxiliary` |
 | a place of the whole project | `place_id(check, ecosystem, "")` | `check-license--project` |
 | a next step | `step_id(check, ecosystem, unit)` | `step-coverage--csharp--root` |
 | an unread item's next step | `unread_step_id(detail)`, a digest of its text | `step-unread-3f2a9c01d4e5` |

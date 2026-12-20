@@ -1,4 +1,4 @@
-"""Which source files no CI build compiles (#717, docs/rules.md section 4): no target lists one, or every target
+"""Which source files no CI build compiles (#717, docs/reading.md): no target lists one, or every target
 that does is behind a switch no CI configure turns on. Said only where the build files settle it; not known where
 a target's sources were not all read."""
 

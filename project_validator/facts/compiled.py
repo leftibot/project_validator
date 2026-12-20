@@ -1,4 +1,4 @@
-"""Source files a build lists in no target (#717, docs/rules.md section 4).
+"""Source files a build lists in no target (#717, docs/reading.md).
 
 Said only of a build system whose reader says what it read of each target's sources (`BuildTarget.unread`), and of
 a file no build file names (a command the reader does not know may compile it) and no source includes (it is

@@ -1,4 +1,4 @@
-"""Source files no CI build compiles (#717, docs/rules.md section 4): no target lists one, or every target that
+"""Source files no CI build compiles (#717, docs/reading.md): no target lists one, or every target that
 does is behind a switch no CI configure turns on. Unknown where a target's sources are not all read."""
 
 from __future__ import annotations

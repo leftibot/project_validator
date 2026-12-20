@@ -7,7 +7,8 @@ The ids (`docs/architecture.md`, "Ids and locations"):
 
     check-<check>                          a check:      check-coverage
     check-<check>--<ecosystem>--<unit>     a place:      check-coverage--cpp--root, check-coverage--c--libs-core
-    check-<check>--<ecosystem>--<unit>--auxiliary  its auxiliary code's place: check-coverage--cpp--root--auxiliary
+    check-<check>--<ecosystem>--<unit>--auxiliary
+                                           its auxiliary code: check-static-analysis--cpp--root--auxiliary
     check-<check>--<ecosystem>             a place of the whole project: check-ci-present--python
     check-<check>--project                 the whole project's own result: check-license--project
     step-<check>--<ecosystem>--<unit>      a next step, named like its place: step-coverage--csharp--root

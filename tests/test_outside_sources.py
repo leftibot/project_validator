@@ -1,4 +1,4 @@
-"""A target of sources that are no file of the project compiles none of it (#726, docs/rules.md section 4)."""
+"""A target of sources that are no file of the project compiles none of it (#726, docs/reading.md)."""
 
 from __future__ import annotations
 

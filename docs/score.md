@@ -1,7 +1,7 @@
 # The tooling score
 
 The console and HTML reports always show the score; `--score` adds it to the other outputs. It never changes the
-statuses or the exit code by itself. This is score **version 15**.
+statuses or the exit code by itself. This is score **version 17** (`SCORE_VERSION` in `project_validator/score.py`).
 
 > **87% · 41 of 47 gates in place**
 
@@ -11,42 +11,32 @@ The score counts the quality gates that keep code from getting worse, so the way
 and keep them on. It must be hard to game: a gate that cannot fail, a rule turned off or a tool that reaches no code
 earns less than the real gate. It measures whether the gates are in place, not the code itself.
 
-## 100% means every gate is in place
+## The formula
 
 A **slot** is one check's result for one language in one unit (a `place` in `--format json`); a check of the whole
-project (licence, CI) is one slot. The score is the weighted share of slots filled:
+project (licence, CI) is one slot, and a check that does not apply is no slot. The score is the weighted share of the
+slots filled:
 
-| Status | Fills |
-| --- | --- |
-| pass | the slot |
-| warn (in place, short of the bar) | half of the lines it warns on; lines gated before merge fill whole |
-| fail | nothing |
-| skip | no slot |
-| pass, by tools that reach part of the code | that share of the slot ([what counts](checks.md#what-counts-for-every-ecosystem)) |
-| unknown | what the runs that were read earn, so deleting an unreadable workflow never raises the score |
+```text
+score  = sum(weight × fill) / sum(weight)                        100% only when every slot is filled
+fill   = mean over the slot's lines of worth(line) × strength    the strongest tool's strength
+worth  = product of the values of the line's causes              pass 1, warn 0.5, absent 0, unknown 0
+weight = tier × max(floor, size) × max(floor, unit size) × priority
+```
 
-Weights (`project_validator/policy/score.toml`):
+- **Lines and causes:** each result splits its lines by cause (passing, warning and why, absent, not known; see
+  [rules.md](rules.md)). A failure fills the lines its gates reach; an unknown fills what the runs read earn, so
+  deleting an unreadable workflow never raises the score.
+- **Size:** a language's share of its unit's product lines, and the unit's share of the project's. Test, tooling,
+  example and vendored code count for no language's size. Project slots take neither.
+- **Tier:** core 1, auxiliary code 0.5 (never more than its language would weigh as the product), project 1.
+  Auxiliary code is asked only the checks `[tiers.auxiliary]` lists.
+- **Priority:** the check's group (finds defects, hardens, no defects); every check in no group weighs 1.
+- **Defects the validator finds itself** (`[unscored]` `findings`) only take points away: passing, they are no slot.
+  What a README shows (`cosmetic`) is not scored.
 
-- **Priority**: see [below](#priority).
-- **Size**: a language's slots weigh its share of its unit's product lines, and a unit's slots its share of the
-  project's, each at least 10%. Test, tooling, example and vendored code count for no language's size.
-- **Auxiliary code** weighs half, never more than its language would as the product, and is not asked for the product's
-  own gates: `coverage`, `fuzz-testing`, `mutation-testing`, `sanitizers`, `hardening`, `platform-matrix`,
-  `ci-build-types`, `security-scanning`, `migration-safety`, `dependency-management`, `dependency-audit` and
-  `dependency-updates`.
-- **Not scored**: `status-badges`.
-- **Defects the validator finds itself** (`data-wellformed`, `repository-hygiene`, `committed-artifacts`, `large-files`,
-  `ci-current`) only take points away: passing, they are no slot.
-
-## Priority
-
-A check's priority multiplies its slots' weight. Every check in no group weighs 1.
-
-| Group | Weight | Checks |
-| --- | --- | --- |
-| finds defects | 2 | `ci-present`, `tests-run`, `static-analysis`, `compiler-warnings`, `warnings-as-errors`, `coverage` |
-| hardens | 1.5 | `type-checking`, `sanitizers`, `fuzz-testing`, `mutation-testing`, `dependency-audit`, `security-scanning` |
-| no defects | 0.5 | `code-formatting`, `vcs-ignore`, `license` |
+The numbers are in `project_validator/policy/score.toml` (`[causes]`, `[tiers]`, `[weights]`, `[priority]`,
+`[unscored]`), each with its reason. A change to them bumps the score version.
 
 ## Strength
 
@@ -54,36 +44,26 @@ A tool's **strength** is 1 less the weights of what its configuration turns off 
 code. A slot is filled as far as its strongest tool is strong; a gate is in place (not a next step) only when that
 tool is at least half strong.
 
-| Turned off in the configuration | Everywhere | In one file |
-| --- | --- | --- |
-| Everything (clang-tidy's `-*`, `-w`) | the tool counts as not run | 0.5 |
-| A diagnostic that finds bugs (`bugprone-*`, `-Wconversion`), no reason given | 0.25 | 0.05 |
-| The same, with a comment saying why on its line or the line above | 0.12 | 0.02 |
-| A lint rule that finds no bugs (naming, line length) or formatting | 0 | 0 |
+- Turning everything off (clang-tidy's `-*`, `-w`) everywhere counts the tool as not run. A diagnostic that finds bugs
+  weighs most, less with a comment saying why, least for some paths only; a rule that finds no bugs (naming, line
+  length) or formatting weighs nothing. "For some paths" is ruff's and flake8's `per-file-ignores`, an ESLint
+  `overrides` entry or flat-config object with `files`, a `.clang-tidy` in a subfolder.
+- A suppression comment in the product's code (`NOLINT`, `# noqa`, `eslint-disable`, ...) that turns off a bug-finding
+  rule, or names none, weighs by its density per thousand lines of the tool's languages, less with a reason after it,
+  and less than turning the rule off.
+- A rule `policy/test_idioms.toml` lists as wrong for test code (ruff's `S101` for pytest's `assert`, clippy's
+  `unwrap_used`) weighs nothing turned off only for test files. Turned off for product code, it counts.
+- A comment naming a glob that covers a check (`# cppcoreguidelines-pro-bounds-*: parsers index by design`) is the
+  reason for each check it covers.
 
-"In one file" is a setting for some paths: ruff's and flake8's `per-file-ignores`, an ESLint `overrides` entry or
-flat-config object with `files`, a `.clang-tidy` in a subfolder. "Everywhere" includes ESLint's top-level `rules` and
-a flat-config object without `files`.
-
-A suppression comment in the product's code (`NOLINT`, `# noqa`, `eslint-disable`, ...) that turns off a bug-finding
-rule, or names none, weighs 0.02 per thousand lines of the tool's languages (0.005 with a reason after it). Comments
-weigh at most 0.5 together, and at most 0.8 of turning the same rule off. Which diagnostics find bugs is in
-`policy/diagnostics.toml` (every rule of a tool it does not name does); the weights in `policy/strength.toml`.
-
-A rule `policy/test_idioms.toml` lists as wrong for test code (ruff's `S101` for pytest's `assert`, clippy's
-`unwrap_used`) weighs nothing when turned off only for test files: in a per-file entry whose paths are all tests
-(`"tests/*" = ["S101"]`), or a comment in a test file. It needs no reason there. Turned off for product code, it counts.
-
-clang-tidy's checks against undefined behaviour (`cppcoreguidelines-pro-bounds-*`, `pro-type-reinterpret-cast`,
-`pro-type-union-access`, `hicpp-no-array-decay`, `hicpp-signed-bitwise`) find bugs. A comment naming a glob that covers
-a check (`# cppcoreguidelines-pro-bounds-*: parsers index by design`) is the reason for each check it covers.
+The weights are in `policy/strength.toml`; which diagnostics find bugs in `policy/diagnostics.toml` (every rule of a
+tool it does not name does).
 
 ## Extra credit
 
-In `static-analysis`, `security-scanning`, `dependency-audit`, `fuzz-testing`, `sanitizers`, `type-checking` and
-`compiler-warnings`, a second distinct tool in a slot earns a quarter of a slot more, a third a tenth. Tools of one
-family (ruff and flake8) count once. Extra credit is held until every slot is filled, so above 100% always means every
-gate is in place.
+In the checks `[extra_credit]` lists, a second distinct tool in a slot earns a quarter of a slot more, a third a tenth;
+tools of one family (ruff and flake8) count once. Extra credit is held until every slot is filled, so above 100% always
+means every gate is in place.
 
 ## Where points are lost
 

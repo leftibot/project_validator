@@ -387,7 +387,7 @@ def _expanded(line: str) -> list[tuple[str, ...]]:
 
 
 class ScopeTests(unittest.TestCase):
-    """Each option reaches the targets the build applies it to (docs/rules.md section 4, 2026-12-11)."""
+    """Each option reaches the targets the build applies it to (docs/reading.md, 2026-12-11)."""
 
     def test_project_target_and_declared_dependency_arguments_reach_their_targets(self) -> None:
         found = _facts(

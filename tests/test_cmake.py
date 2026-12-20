@@ -797,7 +797,7 @@ class BuiltTargetTests(unittest.TestCase):
 
 
 class ScopeTests(unittest.TestCase):
-    """Each option reaches the targets the build applies it to (docs/rules.md section 4, 2026-12-11)."""
+    """Each option reaches the targets the build applies it to (docs/reading.md, 2026-12-11)."""
 
     def test_an_interface_target_s_options_reach_the_targets_linking_it_through_its_alias(self) -> None:
         found = _facts(TEMPLATE)

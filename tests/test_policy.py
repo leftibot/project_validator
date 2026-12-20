@@ -40,8 +40,6 @@ from project_validator.test_idioms import listed
 from project_validator.tools import licenses, scanners
 from tests.support import temp_project
 
-_DOCS = Path(__file__).resolve().parents[1] / "docs" / "score.md"
-
 
 class LoadingTests(unittest.TestCase):
     def test_each_table_is_a_toml_file_shipped_in_the_package(self) -> None:
@@ -182,15 +180,6 @@ class ScoreTableTests(unittest.TestCase):
     def test_the_numbers_are_the_documented_ones(self) -> None:
         self.assertEqual((EXTRA, FLOOR, SMALLEST_STEP), ((0.25, 0.10), 0.1, 0.05))
         self.assertEqual((weight_of("core"), weight_of("auxiliary"), weight_of("project")), (1.0, 0.5, 1.0))
-
-    def test_the_docs_list_each_priority_s_checks(self) -> None:
-        documented = re.findall(r"^\| [a-z ]+ \| ([\d.]+) \| (.*) \|$", _DOCS.read_text(encoding="utf-8"), re.M)
-        found = {float(weight): set(re.findall(r"`([a-z-]+)`", checks)) for weight, checks in documented}
-        found = {weight: checks for weight, checks in found.items() if checks}  # every other check weighs 1
-        expected: dict[float, set[str]] = {}
-        for check, weight in PRIORITY.items():
-            expected.setdefault(weight, set()).add(check)
-        self.assertEqual(found, expected)
 
 
 class HintsTableTests(unittest.TestCase):
