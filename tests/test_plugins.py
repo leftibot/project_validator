@@ -6,7 +6,7 @@ import unittest
 from pathlib import Path
 
 from project_validator import checks
-from project_validator.core import Check, Result, Status
+from project_validator.core import Check, Result, Status, check, repository_check
 from project_validator.ecosystems import BUILT_IN, applies_to, isolated_registry, registered
 from project_validator.plugins import PluginError, Plugins, discover
 from project_validator.runner import run_check
@@ -40,6 +40,12 @@ class DiscoverTests(unittest.TestCase):
             with self.subTest(module=name):
                 module = importlib.import_module(f"{checks.__name__}.{name}")
                 self.assertEqual(len([value for value in vars(module).values() if isinstance(value, Check)]), 1)
+
+    def test_a_check_keeps_its_description_and_languages(self) -> None:
+        made = check(name="n", description="Has a thing", languages=frozenset({"C"}))(lambda _: Result.passed(""))
+        self.assertEqual((made.description, made.languages), ("Has a thing", frozenset({"C"})))
+        repository = repository_check(name="r", description="Has another")(made.run)
+        self.assertEqual((repository.name, repository.description), ("r", "Has another"))
 
     def test_built_in_check_names_are_unique_and_kebab_case(self) -> None:
         names = [found.name for found in discover().checks]

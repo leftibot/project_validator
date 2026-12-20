@@ -204,7 +204,9 @@ class DependencyAndOutputTests(unittest.TestCase):
     def test_an_application_commits_package_resolved(self) -> None:
         app = {"Package.swift": f'dependencies: [{self.PACKAGE}], targets: [.executableTarget(name: "App")]\n'}
         expected = Result.warned(
-            "dependencies are declared in Package.swift (SwiftPM) but not locked", SWIFTPM_PACKAGES.lock_hint
+            "dependencies are declared in Package.swift (SwiftPM) but not locked",
+            SWIFTPM_PACKAGES.lock_hint,
+            cause="core-only",
         )
         self.assertEqual(run_in_layout(self, SWIFTPM, DEPENDENCY_MANAGEMENT, app), expected)
         locked = run_in_layout(self, SWIFTPM, DEPENDENCY_MANAGEMENT, {**app, "Package.resolved": "{}"})

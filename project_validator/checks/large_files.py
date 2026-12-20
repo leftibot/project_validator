@@ -75,4 +75,5 @@ def large_files(context: Context) -> Result:
         *(Detail(f"{path} ({_size(size)})", file=path) for size, path in largest[:LISTED]),
         *((f"and {count - LISTED} more",) if count > LISTED else ()),
         HINT,
+        cause="found",
     )

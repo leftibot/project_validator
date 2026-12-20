@@ -6,6 +6,7 @@ import re
 import unittest
 from pathlib import Path
 
+from project_validator.core import CAUSES
 from project_validator.ecosystems import PROFILES, applies_to, isolated_registry, registered
 from project_validator.plugins import discover
 from tests.support import temp_project
@@ -33,6 +34,11 @@ class ChecksPageTests(unittest.TestCase):
     def test_every_check_is_documented_once(self) -> None:
         rows = [row["check"] for row in CHECK_ROW.finditer(_checks_section())]
         self.assertEqual(sorted(rows), sorted(found.name for found in discover().checks))
+
+    def test_every_cause_is_named(self) -> None:
+        """Each row of `policy/causes.toml`, where the checks page lists the causes each check lands on (#931)."""
+        section = (ROOT / "docs" / "checks.md").read_text().split("## Causes")[1].split("\n## ")[0]
+        self.assertEqual([name for name in CAUSES if f"`{name}`" not in section], [])
 
 
 class NamedPathTests(unittest.TestCase):

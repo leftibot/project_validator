@@ -98,7 +98,7 @@ class CAndCxxTests(unittest.TestCase):
             **CONFIGURES,
         }
         expected = Result.warned(
-            f"clang-tidy and cppcheck run, but {DEFAULTS.format('clang-tidy')}", C_HINT, held="rest"
+            f"clang-tidy and cppcheck run, but {DEFAULTS.format('clang-tidy')}", C_HINT, cause="core-only"
         )
         self.assertEqual(self._run(files), expected)
 

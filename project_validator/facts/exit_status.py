@@ -112,6 +112,7 @@ _CONDITIONS = {
 }
 # How the reason starts for a command run late: after merge, or only on the pull requests someone labels.
 AFTER_MERGE = "it runs only after merge"
+BY_HAND = "it runs only by hand"
 ON_LABEL = "it runs only when a pull request is labelled"
 _BEFORE_AND = "before && in the middle of the script"
 # Reasons that mean the script tests the command's status (`if grep …; then exit 1; fi`, `! grep …`,

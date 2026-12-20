@@ -25,7 +25,7 @@ from project_validator.facts import (
     Origin,
     Unknown,
 )
-from project_validator.facts.exit_status import ERREXIT, STRICT, Shell, only_fails, shell_of
+from project_validator.facts.exit_status import BY_HAND, ERREXIT, STRICT, Shell, only_fails, shell_of
 from project_validator.facts.expansion import (
     ELSEWHERE,
     OUTSIDE,
@@ -700,7 +700,6 @@ _CONVERSATION_EVENTS = frozenset(
 
 # When a job runs (ground-truth rule 5): before merge counts; after merge (`AFTER_MERGE`) only warns; by hand only
 # counts for nothing.
-BY_HAND = "it runs only by hand"
 _BEFORE_MERGE_EVENTS = frozenset({"pull_request", "pull_request_target", "merge_group"})
 _BY_HAND_EVENTS = frozenset({"workflow_dispatch", "repository_dispatch"})
 # Branch names that are the default or a release line: a push only to them runs after merge.

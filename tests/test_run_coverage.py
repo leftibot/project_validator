@@ -680,7 +680,7 @@ class ExcludeTests(unittest.TestCase):
         self.assertAlmostEqual(partly.floor, 0.5 * 30 / 60)
         rest = run("--cov=app --cov=plugins", "--cov=scripts")
         message = "branch coverage is gated with pytest-cov, but only after merge on scripts/"
-        self.assertEqual((rest.status, rest.message, rest.held), (Status.WARN, message, "after-merge"))
+        self.assertEqual((rest.status, rest.message, rest.causes), (Status.WARN, message, ("after-merge",)))
         # Code gated before merge fills its lines; code only runs after merge reach fills half of its own (#930).
         self.assertAlmostEqual(rest.fill, 40 / 60 + 0.5 * 20 / 60)
         self.assertIn("only runs after merge reach scripts/ (20 lines, 33% of the Python lines)", rest.details)

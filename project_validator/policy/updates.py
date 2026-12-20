@@ -94,7 +94,9 @@ def _updated(found: tuple[Updatable, ...], configured: Configured, what: str) ->
         dict.fromkeys(why for item in found for why in configured.without_cooldown(item.subject, item.directory))
     )
     if hasty:
-        return Result.warned(f"{what} updated by {by}, but releases are adopted at once", *hasty, _COOLDOWN_HINT)
+        return Result.warned(
+            f"{what} updated by {by}, but releases are adopted at once", *hasty, _COOLDOWN_HINT, cause="core-only"
+        )
     return Result.passed(f"{what} updated by {by}", *configured.files())
 
 

@@ -33,6 +33,10 @@ contains = "only by hand"
 hint = "run it on pull requests too"
 
 [[hints]]
+contains = "from the local checks"
+hint = "run the local checks in CI (GitHub Actions, GitLab CI, ...) on every change"
+
+[[hints]]
 contains = "script in"
 hint = "run that script in CI"
 

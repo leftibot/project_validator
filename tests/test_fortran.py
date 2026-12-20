@@ -101,7 +101,7 @@ class FortranTests(unittest.TestCase):
         self.assertEqual(
             default,
             Result.warned(
-                "missing Fortran compiler warning flags: -Wpedantic", ANY_FOUND, "enable -Wpedantic", held="rest"
+                "missing Fortran compiler warning flags: -Wpedantic", ANY_FOUND, "enable -Wpedantic", cause="core-only"
             ),
         )
         overridden = self._fpm(compiler_warnings, ci('fpm test --flag "-O2"'))
@@ -203,7 +203,7 @@ class SharedBuildSystemTests(unittest.TestCase):
                 "missing Fortran compiler warning flags: -Wimplicit-interface",
                 f"found {STRICT.replace(' -Wimplicit-interface', '')}",
                 "enable -Wimplicit-interface",
-                held="rest",
+                cause="core-only",
             ),
         )
         self.assertEqual(

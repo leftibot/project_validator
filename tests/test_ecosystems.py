@@ -46,7 +46,7 @@ class EcosystemsForTests(unittest.TestCase):
 
 class CheckEachEcosystemTests(unittest.TestCase):
     RESULTS: ClassVar[dict[Ecosystem, Result]] = {
-        CXX: Result.warned("c warned", "c detail"),
+        CXX: Result.warned("c warned", "c detail", cause="core-only"),
         PYTHON: Result.passed("python passed", "python detail"),
         RUST: Result.failed("rust failed"),
         FORMAT_ECOSYSTEM: Result.passed("data passed"),
@@ -69,7 +69,9 @@ class CheckEachEcosystemTests(unittest.TestCase):
         self.assertEqual(
             self._judge({"main.cpp": "", "setup.py": ""}),
             replace(
-                Result.warned("C++: c warned; Python: python passed", "C++: c detail", "Python: python detail"),
+                Result.warned(
+                    "C++: c warned; Python: python passed", "C++: c detail", "Python: python detail", cause="core-only"
+                ),
                 floor=0.5,  # Python's lines fill whole (#930)
             ),
         )

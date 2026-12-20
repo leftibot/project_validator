@@ -102,6 +102,7 @@ class CiCurrentTests(unittest.TestCase):
                 "Travis CI is not shown to run here, so it can break unnoticed",
                 ".travis.yml: last modified 2018-10-20 (its file date), 7 years before GitHub Actions (2026-04-14)",
                 REMOVE_HINT,
+                cause="found",
             ),
         )
 
@@ -270,6 +271,7 @@ class HistoryTests(unittest.TestCase):
                 "Travis CI is not shown to run here, so it can break unnoticed",
                 ".travis.yml: last changed 2018-10-20, 7 years before GitHub Actions (2026-04-14)",
                 REMOVE_HINT,
+                cause="found",
             ),
         )
 
@@ -482,7 +484,7 @@ class UnsettledTests(unittest.TestCase):
         self.assertEqual(result, Result.passed("no CI configuration is known to be defunct"))
 
     def test_the_ledger_books_it_on_its_own(self) -> None:
-        self.assertEqual(_run({**WORKFLOW, **TRAVIS}).held, "unproven")
+        self.assertEqual(_run({**WORKFLOW, **TRAVIS}).causes, ("unproven",))
 
 
 class EvidenceTests(unittest.TestCase):
@@ -610,6 +612,7 @@ class DecentCiTests(unittest.TestCase):
                 "decent_ci is not shown to run here, so it can break unnoticed",
                 ".decent_ci-Linux.yaml: last changed 2016-03-05, 10 years before GitHub Actions (2026-04-14)",
                 REMOVE_HINT,
+                cause="found",
             ),
         )
 

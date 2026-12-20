@@ -33,11 +33,11 @@ class CiPresentTests(unittest.TestCase):
     def test_pre_commit_ci_is_a_pre_commit_configuration_with_a_ci_section(self) -> None:
         configured = self._run({".pre-commit-config.yaml": "ci:\n  autofix_prs: false\nrepos: []\n"})
         self.assertEqual(configured.message, "CI configuration found for pre-commit.ci")
-        # Without a ci: section the hooks run locally, judged at entry level (upstream #384).
+        # Without a ci: section the hooks run locally, by hand (#931).
         for text in ("repos: []\n", "ci: ["):
             with self.subTest(text=text):
                 local = self._run({".pre-commit-config.yaml": text})
-                self.assertEqual(local.status, Status.WARN)
+                self.assertEqual((local.status, local.causes), (Status.FAIL, ("by-hand",)))
                 self.assertIn("pre-commit run --all-files", local.message)
 
     def test_passes_with_every_ci_provider(self) -> None:

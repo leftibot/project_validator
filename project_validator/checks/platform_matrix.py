@@ -9,7 +9,6 @@ from project_validator.judging import answered_check
 from project_validator.policy.platforms import judge_matrix
 from project_validator.questions.platforms import platform_answers
 
-# Only CI can satisfy it: judged at an entry level without CI (upstream #384).
 platform_matrix = replace(
     answered_check(
         name="platform-matrix",
@@ -18,5 +17,4 @@ platform_matrix = replace(
         answers=platform_answers,
         judge=judge_matrix,
     ),
-    ci_only=True,
 )

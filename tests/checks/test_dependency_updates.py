@@ -144,7 +144,14 @@ class UnitsTests(unittest.TestCase):
         self.assertEqual(
             result.message, "the dependencies are updated by Dependabot (pip), but releases are adopted at once"
         )
-        self.assertIn("Dependabot (pip): no cooldown", result.details)
+        self.assertEqual(
+            result.details[-2:],
+            (
+                "Dependabot (pip): no cooldown",
+                "wait before adopting a release, so a compromised one can be caught first: Dependabot `cooldown` "
+                "(default-days), Renovate `minimumReleaseAge`",
+            ),
+        )
 
     def test_renovate_s_minimum_release_age_preset_is_a_cooldown(self) -> None:
         files = {"renovate.json": json.dumps({"extends": ["security:minimumReleaseAgeNpm"]})}

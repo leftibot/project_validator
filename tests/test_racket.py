@@ -189,6 +189,7 @@ class RacketTests(unittest.TestCase):
                     Result.failed(
                         "statement coverage is reported with raco cover, but no threshold fails CI when it falls",
                         "fail CI when statement coverage falls below a threshold (a Codecov status target)",
+                        cause="report-only",
                     ),
                 )
         self.assertEqual(self._run(coverage, ci("raco test .")).status, Status.FAIL)

@@ -157,7 +157,9 @@ class FuzzTestingTests(unittest.TestCase):
         files |= github_job("ubuntu-latest", "pytest")
         self.assertEqual(
             run_as(self, fuzz_testing, files, PYTHON),
-            Result.warned("only property-based tests (tests/test_p.py); no fuzz targets", PYTHON_HINT),
+            Result.warned(
+                "only property-based tests (tests/test_p.py); no fuzz targets", PYTHON_HINT, cause="core-only"
+            ),
         )
 
     def test_fails_when_targets_never_run(self) -> None:

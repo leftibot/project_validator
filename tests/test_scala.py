@@ -155,12 +155,14 @@ class ScalaTests(unittest.TestCase):
             with self.subTest(command=command):
                 self.assertEqual(
                     self._run(coverage, ci(command)),
-                    Result.failed(f"branch coverage is reported with scoverage{UNGATED}", GATE_HINT),
+                    Result.failed(
+                        f"branch coverage is reported with scoverage{UNGATED}", GATE_HINT, cause="report-only"
+                    ),
                 )
         self.assertEqual(self._run(coverage, ci("sbt coverage test")).status, Status.FAIL)
         self.assertEqual(
             self._run(coverage, ci("sbt jacoco")),
-            Result.failed(f"branch coverage is reported with sbt-jacoco{UNGATED}", GATE_HINT),
+            Result.failed(f"branch coverage is reported with sbt-jacoco{UNGATED}", GATE_HINT, cause="report-only"),
         )
 
     def test_scalafmt_needs_its_configuration_and_a_checking_run(self) -> None:

@@ -149,6 +149,7 @@ class SchemaDeclaredTests(unittest.TestCase):
                 "1 JSON Schema file declares a superseded dialect",
                 "schema/catalog.schema.json: draft-07 is older than 2019-09",
                 "update schema/catalog.schema.json to a current dialect",
+                cause="core-only",
             ),
         )
         # draft-04 named a schema with `id`.
@@ -167,6 +168,7 @@ class SchemaDeclaredTests(unittest.TestCase):
                 "1 OpenAPI file declares a superseded version",
                 "openapi.yaml: Swagger 2.0 is superseded by OpenAPI 3.0",
                 "update openapi.yaml to a current version",
+                cause="core-only",
             ),
         )
 

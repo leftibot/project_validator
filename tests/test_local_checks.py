@@ -1,4 +1,5 @@
-"""Without CI, a local check script or task is the pipeline (upstream #384); CI-only checks warn, not fail."""
+"""Without CI, a local check script or task is read as the pipeline (upstream #384); what it runs runs by hand, so its
+gates fail on the by-hand rung (#931)."""
 
 from __future__ import annotations
 
@@ -6,7 +7,7 @@ import unittest
 
 from project_validator.ci.local_checks import LOCAL_CHECKS, entry_command, local_check_files
 from project_validator.core import Options, Status
-from project_validator.facts import Unknown
+from project_validator.facts import CiJob, Unknown
 from project_validator.plugins import discover
 from project_validator.runner import run_check
 from tests.support import make_context, temp_project
@@ -40,6 +41,14 @@ class EntryPointTests(unittest.TestCase):
                 self.assertEqual([found.path for found in local_check_files(context.project)], [path])
                 self.assertEqual(entry_command(path), command)
 
+    def test_the_entry_point_is_one_job_on_a_machine_nobody_names(self) -> None:
+        with temp_project(PYTHON) as root:
+            [job] = make_context(root).facts.of(CiJob)
+        self.assertEqual(
+            (job.id, job.name, job.provider, job.os),
+            ("local checks: make check", "local checks: make check", LOCAL_CHECKS.name, "unknown"),
+        )
+
     def test_a_makefile_or_package_without_a_check_target_is_no_entry_point(self) -> None:
         files = {
             "Makefile": "all:\n\tcc main.c\ncheck := yes\n",  # a variable named check, no target
@@ -69,22 +78,24 @@ class EntryPointTests(unittest.TestCase):
             tests = run_check(_check("tests-run"), context)
         self.assertNotIn("no CI", tests.message)
         self.assertIn("pytest", " ".join((tests.message, *tests.details)))
+        # What the local checks run, runs by hand: no gate, but named (#931).
+        self.assertEqual((tests.status, tests.causes), (Status.FAIL, ("by-hand",)))
 
 
-class EntryLevelTests(unittest.TestCase):
-    def test_ci_present_warns_naming_the_local_checks(self) -> None:
+class ByHandTests(unittest.TestCase):
+    """Local checks run by hand: the by-hand rung, a FAIL (#931; was an entry level, upstream #384)."""
+
+    def test_ci_present_fails_naming_the_local_checks(self) -> None:
         with temp_project(PYTHON) as root:
             result = run_check(_check("ci-present"), make_context(root))
-        self.assertEqual(result.status, Status.WARN)
+        self.assertEqual((result.status, result.causes), (Status.FAIL, ("by-hand",)))
         self.assertIn("make check", result.message)
-        self.assertIn("entry level", result.message)
 
-    def test_a_ci_only_check_that_would_fail_warns_instead(self) -> None:
+    def test_a_ci_only_check_that_fails_stays_a_failure(self) -> None:
         with temp_project(PYTHON) as root:
             result = run_check(_check("platform-matrix"), make_context(root))
-        self.assertEqual(result.status, Status.WARN)
-        self.assertIn("entry level", " ".join(result.details))
-        self.assertTrue(all(place.result.status is not Status.FAIL for place in result.places))
+        self.assertEqual(result.status, Status.FAIL)
+        self.assertNotIn("entry level", " ".join(result.details))
 
     def test_a_ci_only_check_that_does_not_fail_is_left_as_it_is(self) -> None:
         with temp_project(PYTHON) as root:
@@ -94,8 +105,7 @@ class EntryLevelTests(unittest.TestCase):
     def test_a_check_of_the_code_still_fails(self) -> None:
         with temp_project(PYTHON) as root:
             result = run_check(_check("type-checking"), make_context(root))
-        self.assertIn(result.status, (Status.FAIL, Status.WARN))
-        self.assertNotIn("entry level", " ".join(result.details))
+        self.assertEqual(result.status, Status.FAIL)
 
     def test_without_ci_or_local_checks_ci_present_fails(self) -> None:
         with temp_project({"pkg/__init__.py": ""}) as root:

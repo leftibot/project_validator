@@ -50,8 +50,8 @@ class LabelledRunTests(unittest.TestCase):
         if scored is None:
             self.fail("no score")
         causes = {each.cause: [lost.check for lost in each.slots] for each in scored.losses()}
-        self.assertIn("tests-run", causes.get("label", []))
-        self.assertNotIn("tests-run", causes.get("warning", []))
+        self.assertIn("tests-run", causes.get("labelled-pr", []))
+        self.assertNotIn("tests-run", causes.get("core-only", []))
 
     def test_a_label_every_pull_request_gets_gates(self) -> None:
         labeler = {".github/labeler.yml": "gpu:\n  - changed-files:\n      - any-glob-to-any-file: '**'\n"}

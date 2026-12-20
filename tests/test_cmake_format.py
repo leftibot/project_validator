@@ -37,7 +37,7 @@ class CMakeFormattingTests(unittest.TestCase):
                 self.assertEqual(self._run(code_formatting, ci(line)), Result.passed("CI enforces the gersemi style"))
         unmaintained = ci("cmake-format --check CMakeLists.txt cmake/Shop.cmake")
         warned = self._run(code_formatting, unmaintained)  # cmake-format is unmaintained
-        self.assertEqual((warned.status, warned.held), (Status.WARN, "weaker"))
+        self.assertEqual((warned.status, warned.causes), (Status.WARN, ("weaker-tool",)))
         styled = {".gersemirc": "line_length: 100\n", **ci("gersemi --check .")}
         self.assertEqual(self._run(code_formatting, styled).message, ".gersemirc is defined and CI runs gersemi")
         # Rewriting the files without failing on what changed enforces nothing.

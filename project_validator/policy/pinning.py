@@ -44,7 +44,7 @@ def judge_pinning(answer: PinningAnswer, *, allow_unknown: bool, allow_official_
     if any(found.how in (UNPINNED, BRANCH, MADE_UP, ARGUMENT_TAG, ARGUMENT) for found in loose):
         return Result.failed(f"{some} not pinned to a {pin}", *listed, *hints)
     if loose:
-        return Result.warned(f"{some} pinned to a tag rather than a {pin}", *listed, *hints)
+        return Result.warned(f"{some} pinned to a tag rather than a {pin}", *listed, *hints, cause="core-only")
     if not count:
         return Result.passed("CI uses no actions from other repositories")
     return Result.passed(f"{every(count, kind)} {'is' if count == 1 else 'are'} pinned to a {pin}")

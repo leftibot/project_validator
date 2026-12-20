@@ -35,7 +35,7 @@ def judge_dependencies(answer: DependencyAnswer, *, allow_unknown: bool) -> Resu
         return Result.passed(_declared(answer))
     if answer.locked:
         return Result.passed(f"{_declared(answer)} and locked in {files_listed(answer.locked)}")
-    return Result.warned(f"{_declared(answer)} but not locked", *answer.lock_hints)
+    return Result.warned(f"{_declared(answer)} but not locked", *answer.lock_hints, cause="core-only")
 
 
 __all__ = ["judge_dependencies"]

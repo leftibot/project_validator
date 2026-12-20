@@ -176,10 +176,15 @@ class JavaScriptTests(unittest.TestCase):
             with self.subTest(tool=tool):
                 expected = (
                     Result.failed(
-                        f"branch coverage is measured with deno test{UNGATED}", _REPORT_HINT, _gate_hint(tool)
+                        f"branch coverage is measured with deno test{UNGATED}",
+                        _REPORT_HINT,
+                        _gate_hint(tool),
+                        cause="report-only",
                     )
                     if tool == "deno test"
-                    else Result.failed(f"branch coverage is reported with {tool}{UNGATED}", _gate_hint(tool))
+                    else Result.failed(
+                        f"branch coverage is reported with {tool}{UNGATED}", _gate_hint(tool), cause="report-only"
+                    )
                 )
                 self.assertEqual(self._run(coverage, files), expected)
 
@@ -216,7 +221,9 @@ class JavaScriptTests(unittest.TestCase):
         self.assertEqual(self._run(coverage, lines | ci("npx jest --coverage")).status, Status.WARN)
 
     def test_a_jest_threshold_of_zero_or_for_some_files_alone_gates_nothing(self) -> None:
-        ungated = Result.failed(f"branch coverage is reported with Jest{UNGATED}", _gate_hint("Jest"))
+        ungated = Result.failed(
+            f"branch coverage is reported with Jest{UNGATED}", _gate_hint("Jest"), cause="report-only"
+        )
         for_a_path = "module.exports = { coverageThreshold: { './src/': { branches: 90 } } };\n"
         self.assertEqual(self._run(coverage, {"jest.config.js": for_a_path} | ci("npx jest --coverage")), ungated)
         other = "module.exports = { coverageThreshold: {}, thresholds: { global: { branches: 90 } } };\n"
@@ -234,6 +241,7 @@ class JavaScriptTests(unittest.TestCase):
                         f"branch coverage is reported with Jest{UNGATED}",
                         _gate_hint("Jest"),
                         f"{why}: in place but not enforced",
+                        cause="cant-fail",
                     ),
                 )
 
@@ -253,7 +261,8 @@ class JavaScriptTests(unittest.TestCase):
         """`yarn c8 yarn test` runs the c8 binary when there is no c8 script, then the test script (upstream #188)."""
         files = {**_package(scripts={"test": "node --test"}), **ci("yarn c8 yarn test")}
         self.assertEqual(
-            self._run(coverage, files), Result.failed(f"branch coverage is reported with c8{UNGATED}", _gate_hint("c8"))
+            self._run(coverage, files),
+            Result.failed(f"branch coverage is reported with c8{UNGATED}", _gate_hint("c8"), cause="report-only"),
         )
         script = {**_package(scripts={"c8": "echo nothing"}), **ci("yarn c8")}
         self.assertEqual(self._run(coverage, script).status, Status.FAIL)
@@ -317,7 +326,9 @@ class JavaScriptTests(unittest.TestCase):
             with self.subTest(command=command):
                 result = self._run(compiler_warnings, ci(f"{command} || true"))
                 named = f"{linter} runs in CI but cannot fail it (|| true)"
-                self.assertEqual(result, Result.failed(f"{linter} cannot fail CI (|| true)", hint, named, advice))
+                self.assertEqual(
+                    result, Result.failed(f"{linter} cannot fail CI (|| true)", hint, named, advice, cause="cant-fail")
+                )
 
     def test_a_lint_warning_must_fail_ci(self) -> None:
         passing = ("eslint --max-warnings=0 .", "biome lint --error-on-warnings", "biome ci", "deno lint")
@@ -449,7 +460,9 @@ class DependencyTests(unittest.TestCase):
     def test_declared_dependencies_must_be_locked_even_in_a_library(self) -> None:
         declared = _package(main="index.js", peerDependencies={"react": "^19"})
         expected = Result.warned(
-            "dependencies are declared in package.json (npm packages) but not locked", JS_PACKAGE_MANAGER.lock_hint
+            "dependencies are declared in package.json (npm packages) but not locked",
+            JS_PACKAGE_MANAGER.lock_hint,
+            cause="core-only",
         )
         self.assertEqual(self._npm(dependency_management, declared), expected)
         locked = self._npm(dependency_management, {**declared, "pnpm-lock.yaml": "lockfileVersion: '9.0'\n"})

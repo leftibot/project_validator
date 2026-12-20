@@ -33,7 +33,9 @@ def judge_ignored(answer: IgnoreAnswer | DockerIgnoreAnswer, *, allow_unknown: b
             for output in missing
             if (files := output.unignored())
         )
-        return Result.warned("; ".join(dict.fromkeys(messages)), *dict.fromkeys(output.hint for output in missing))
+        return Result.warned(
+            "; ".join(dict.fromkeys(messages)), *dict.fromkeys(output.hint for output in missing), cause="core-only"
+        )
     found = (f"{path} ignores {entry}" for output in answer.outputs for path, entry in output.entries)
     return Result.passed("; ".join(dict.fromkeys(found)))
 

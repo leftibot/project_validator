@@ -22,6 +22,7 @@ SPEC = {"spec/shop_spec.lua": 'describe("shop", function()\n  it("adds", functio
 LUACOV_UNGATED = Result.failed(
     "line coverage is reported with luacov, but no threshold fails CI when it falls",
     "fail CI when line coverage falls below a threshold (a Codecov status target)",
+    cause="report-only",
 )
 PLENARY_SPEC = {"tests/shop_spec.lua": 'describe("shop", function()\n  it("adds", function() end)\nend)\n'}
 LUA_MATRIX = """\

@@ -9,7 +9,7 @@
       "const": "results"
     },
     "version": {
-      "const": "9"
+      "const": "10"
     },
     "results": {
       "type": "array",
@@ -44,16 +44,23 @@
     "cause": {
       "description": "Why a slot loses points.",
       "enum": [
-        "failing",
-        "unknown",
-        "rest",
-        "lines",
-        "weaker",
-        "property",
-        "warning",
         "after-merge",
-        "label",
+        "labelled-pr",
+        "alert-threshold",
         "unproven",
+        "report-only",
+        "by-hand",
+        "cant-fail",
+        "absent",
+        "core-only",
+        "turned-down",
+        "line-coverage",
+        "off-repo-rules",
+        "weaker-tool",
+        "fix-mode",
+        "new-findings-only",
+        "fuzz-only-sanitizer",
+        "unknown",
         "reach",
         "turned-off",
         "found"

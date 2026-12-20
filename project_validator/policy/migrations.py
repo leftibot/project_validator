@@ -6,14 +6,13 @@ None only warns: migrations may be tried on a copy first, which the validator ca
 from __future__ import annotations
 
 from project_validator.core import Result
-from project_validator.facts.migrations import LINTED
 from project_validator.policy import both, either, unknown
 from project_validator.questions import Answer
 from project_validator.questions.tooling import ToolAnswer
 
 
 def judge_migration_safety(answer: ToolAnswer, *, allow_unknown: bool) -> Result:
-    """Pass when CI runs a migration linter; warn when it does not; skip without migrations."""
+    """Pass when CI runs a migration linter; fail when it does not; skip without migrations."""
     if answer.answer is Answer.IMPOSSIBLE:
         return Result.skipped(f"no known tool checks {answer.language} migrations")
     migrations = answer.definitions()
@@ -26,9 +25,9 @@ def judge_migration_safety(answer: ToolAnswer, *, allow_unknown: bool) -> Result
         return Result.passed(f"CI checks the {found} for unsafe changes with {both(answer.providing())}")
     if answer.answer is Answer.UNKNOWN and not allow_unknown:
         return unknown("whether CI checks the migrations for unsafe changes", answer.unknowns)
-    return Result.warned(
+    return Result.failed(
         f"{found}, but no CI configuration checks them for unsafe changes",
-        f"consider running {either(answer.how(LINTED))}",
+        f"consider running {either(answer.how())}",  # asked at LINTED
     )
 
 

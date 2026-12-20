@@ -10,14 +10,16 @@ from project_validator.checks.migration_safety import migration_safety
 from project_validator.checks.static_analysis import static_analysis
 from project_validator.core import Result, Status
 from project_validator.facts.migrations import LINTED, MIGRATIONS, is_migration
+from project_validator.policy import unknown
 from project_validator.policy.migrations import judge_migration_safety
 from project_validator.questions import Answer
-from project_validator.questions.tooling import ToolAnswer
+from project_validator.questions.tooling import KnownTool, ToolAnswer
 from project_validator.runner import run_check
 from tests.support import ci, github_action, make_context, run_in_layout, temp_project
 
 CHECKED = "CI checks the 1 migration file for unsafe changes with {}"
-NOT_CHECKED = (Status.WARN, "1 migration file, but no CI configuration checks them for unsafe changes")
+# Nothing in effect fails, as for every check (docs/rules.md section 1, #931).
+NOT_CHECKED = (Status.FAIL, "1 migration file, but no CI configuration checks them for unsafe changes")
 LAYOUT = "SQL migrations"
 
 
@@ -73,9 +75,9 @@ class MigrationSafetyTests(unittest.TestCase):
         self.assertEqual(
             run_in_layout(self, LAYOUT, migration_safety, failing), Result.passed(CHECKED.format("squawk"))
         )
-        # By default the action comments on the pull request and fails nothing.
+        # By default the action comments on the pull request and fails nothing: nothing in effect fails (#931).
         commenting = github_action("sbdchd/squawk-action@v1", pattern="migrations/*.sql")
-        self.assertEqual(run_in_layout(self, LAYOUT, migration_safety, commenting).status, Status.WARN)
+        self.assertEqual(run_in_layout(self, LAYOUT, migration_safety, commenting).status, Status.FAIL)
         atlas = github_action(
             "ariga/atlas-action/migrate/lint@v1", dir="file://migrations", **{"dev-url": "sqlite://dev"}
         )
@@ -108,10 +110,27 @@ class MigrationSafetyTests(unittest.TestCase):
 
         # Unknown whether there are migrations (a source unread), or whether CI checks them (CI unread).
         unread = answer(answer=Answer.NO, unknown_definitions=("db/: not read",))
-        self.assertEqual(judge_migration_safety(unread, allow_unknown=False).status, Status.UNKNOWN)
-        self.assertEqual(judge_migration_safety(unread, allow_unknown=True), Result.skipped("no migrations to judge"))
-        unknown = answer(
-            answer=Answer.UNKNOWN, defined=(("squawk", ("migrations/V1__orders.sql",)),), unknowns=("ci.yml",)
+        self.assertEqual(
+            judge_migration_safety(unread, allow_unknown=False),
+            unknown("whether there are migrations", ("db/: not read",)),
         )
-        self.assertEqual(judge_migration_safety(unknown, allow_unknown=False).status, Status.UNKNOWN)
-        self.assertEqual(judge_migration_safety(unknown, allow_unknown=True).status, Status.WARN)
+        self.assertEqual(judge_migration_safety(unread, allow_unknown=True), Result.skipped("no migrations to judge"))
+        unchecked = answer(
+            answer=Answer.UNKNOWN,
+            defined=(("squawk", ("migrations/V1__orders.sql",)),),
+            unknowns=("ci.yml",),
+            known=(KnownTool(name="squawk", can={LINTED: "squawk"}),),
+        )
+        self.assertEqual(
+            judge_migration_safety(unchecked, allow_unknown=False),
+            unknown("whether CI checks the migrations for unsafe changes", ("ci.yml",)),
+        )
+        failed = judge_migration_safety(unchecked, allow_unknown=True)
+        self.assertEqual((failed.status, failed.details), (Status.FAIL, ("consider running squawk",)))
+
+    def test_a_language_no_tool_checks_is_skipped_naming_it(self) -> None:
+        impossible = ToolAnswer(aspect=MIGRATIONS, language="SQL", level=LINTED, answer=Answer.IMPOSSIBLE)
+        self.assertEqual(
+            judge_migration_safety(impossible, allow_unknown=False),
+            Result.skipped("no known tool checks SQL migrations"),
+        )

@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import unittest
 from collections.abc import Mapping
-from dataclasses import dataclass
 
 from project_validator.core import Detail, Options, Result, reworded
 from project_validator.facts import Origin
@@ -13,21 +12,7 @@ from project_validator.judging import labelled, not_enforced
 from project_validator.parsing import Span
 from project_validator.policy import configured_idle, unknown
 from project_validator.runner import run_check
-from tests.support import FIXTURES, checks_named, make_context, temp_project
-
-
-@dataclass(frozen=True, slots=True)
-class Advised:
-    """Tools CI runs that cannot fail a check, and tools that check nothing, each with why."""
-
-    tools: tuple[tuple[str, str], ...]
-    inert: tuple[tuple[str, str], ...] = ()
-
-    def advised(self) -> tuple[tuple[str, str], ...]:
-        return self.tools
-
-    def inert_tools(self) -> tuple[tuple[str, str], ...]:
-        return self.inert
+from tests.support import FIXTURES, Advised, checks_named, make_context, temp_project
 
 
 class DetailTests(unittest.TestCase):

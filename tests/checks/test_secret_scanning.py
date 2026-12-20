@@ -40,9 +40,13 @@ class SecretScanningTests(unittest.TestCase):
                 result = _run({**github_steps(text), CI_FILES["GitLab CI"]: ""})
                 self.assertEqual(result, Result.passed(f"secrets are scanned for with {scanner}"))
 
-    def test_a_pre_commit_hook_counts(self) -> None:
+    def test_a_pre_commit_hook_counts_where_pre_commit_ci_runs_it(self) -> None:
         hooks = "repos:\n  - repo: https://github.com/gitleaks/gitleaks\n    hooks:\n      - id: gitleaks\n"
-        self.assertEqual(_run({".pre-commit-config.yaml": hooks}).status, Status.PASS)
+        self.assertEqual(_run({".pre-commit-config.yaml": hooks + "ci:\n  autofix_prs: false\n"}).status, Status.PASS)
+        # Without pre-commit.ci the hooks run by hand (#931).
+        local = _run({".pre-commit-config.yaml": hooks})
+        self.assertEqual((local.status, local.causes), (Status.FAIL, ("by-hand",)))
+        self.assertIn("run the local checks in CI (GitHub Actions, GitLab CI, ...) on every change", local.details)
 
     def test_fails_when_a_configured_scanner_is_not_run(self) -> None:
         result = _run({".gitleaks.toml": "[allowlist]\n"})

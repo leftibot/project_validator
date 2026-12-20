@@ -53,7 +53,7 @@ class JudgeStrictModeTests(unittest.TestCase):
                 "all 2 scripts stop on the first failure, but 1 lacks the rest of strict mode",
                 "a.sh: lacks -u -o pipefail",
                 _SHELL_HINT,
-                held="rest",
+                cause="core-only",
             ),
         )
         mixed = _judged(SHELL, ("a.sh", "-e"), ("b.sh", "-o pipefail"), ("c.sh", ""), rest_only=frozenset({"b.sh"}))

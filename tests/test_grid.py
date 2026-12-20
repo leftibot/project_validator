@@ -139,7 +139,7 @@ class RenderGridTests(unittest.TestCase):
         self.assertIn(f"| {linked('x')} | ✅ | — |\n", out)
 
     def test_details_and_pipes(self) -> None:
-        warned = Report(check=universal("x"), result=Result.warned("a | b", "d1"))
+        warned = Report(check=universal("x"), result=Result.warned("a | b", "d1", cause="core-only"))
         out = render_grid([warned])
         self.assertIn(f"| {linked('x')} | ⚠️ a \\| b |", out)
         self.assertTrue(
@@ -171,7 +171,10 @@ class RenderGridTests(unittest.TestCase):
                 status=Status.WARN,
                 message="git rm -r --cached <path>",
                 details=("consider ignoring __pycache__/",),
-                places=(Placed(ecosystem="C++", unit=".", result=Result.warned("w"), tools=("![a](b)",)),),
+                places=(
+                    Placed(ecosystem="C++", unit=".", result=Result.warned("w", cause="core-only"), tools=("![a](b)",)),
+                ),
+                causes=("core-only",),
             ),
         )
         out = render_grid([report])
@@ -329,7 +332,7 @@ class AuxiliaryGridTests(unittest.TestCase):
                 Placed(
                     ecosystem="Python",
                     unit=".",
-                    result=Result.warned("none", "run coverage.py", "a warning"),
+                    result=Result.warned("none", "run coverage.py", "a warning", cause="core-only"),
                     auxiliary=("only in test code",),
                 ),
             ),

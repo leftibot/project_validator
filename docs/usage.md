@@ -52,9 +52,8 @@ What `--help` leaves out:
 
 - **Without CI**, the local checks are read as the pipeline: the script `--local-checks` names, else each of `check.sh`,
   `check`, `check.ps1` or `check.py` (at the root or in `scripts/`, `tools/` or `bin/`), a `check` target of make or
-  just, a `check` script of `package.json` or `composer.json`, and pre-commit's hooks. The checks only CI can meet
-  (`ci-present`, `ci-current`, `ci-lint`, `action-pinning`, `platform-matrix`, `ci-build-types`) then warn instead of
-  failing.
+  just, a `check` script of `package.json` or `composer.json`, and pre-commit's hooks. What they run runs only by
+  hand, so each gate it would be fails on the by-hand rung, naming the run.
 - **Unknown answers.** An answer that depends on something unread is `UNKNOWN`: a gap in the validator, not a finding
   about the project. `--allow-unknown` judges by what could be read. A manifest or task file that does not parse is
   unknown, never empty: its tasks, scripts and test command may be what CI runs.
@@ -68,7 +67,7 @@ What `--help` leaves out:
 ## JSON outputs
 
 Every JSON output (`--format json`, `--map`, `--facts`, `--answers`, and `--list` or `--support-matrix` with `--format
-json`) is an envelope naming its format and version, `{"format": "results", "version": "9", "results": [...]}`, with a
+json`) is an envelope naming its format and version, `{"format": "results", "version": "10", "results": [...]}`, with a
 JSON Schema in `project_validator/schemas`. In `results`, each check, place and next step has a stable `id`, and each
 detail the `file` and `line` it is about ([Ids and locations](architecture.md#ids-and-locations)); `about` holds what is
 shown without being judged.

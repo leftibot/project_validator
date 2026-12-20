@@ -209,7 +209,7 @@ class HaskellTests(unittest.TestCase):
                 "missing GHC warning flags: -Wredundant-constraints",
                 "found -Wall -Wcompat -Widentities",
                 "enable -Wredundant-constraints",
-                held="rest",
+                cause="core-only",
             ),
         )
         everything = self._cabal(compiler_warnings, {"app.cabal": "library\n  ghc-options: -Weverything\n"})
@@ -255,6 +255,7 @@ class HaskellTests(unittest.TestCase):
                     Result.failed(
                         "branch coverage is reported with HPC, but no threshold fails CI when it falls",
                         "fail CI when branch coverage falls below a threshold (a Codecov status target)",
+                        cause="report-only",
                     ),
                 )
         self.assertEqual(self._run(coverage, ci("cabal test")).status, Status.FAIL)

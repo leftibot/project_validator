@@ -368,7 +368,7 @@ class DependencyAndOutputTests(unittest.TestCase):
     def test_declared_dependencies_must_be_verified(self) -> None:
         declared = _pom(dependencies="<dependency><artifactId>guava</artifactId></dependency>")
         expected = Result.warned(
-            "dependencies are declared in pom.xml (Maven) but not locked", MAVEN_PACKAGES.lock_hint
+            "dependencies are declared in pom.xml (Maven) but not locked", MAVEN_PACKAGES.lock_hint, cause="core-only"
         )
         self.assertEqual(_maven(self, DEPENDENCY_MANAGEMENT, declared), expected)
         config = {**declared, ".mvn/maven.config": "--strict-checksums\n"}

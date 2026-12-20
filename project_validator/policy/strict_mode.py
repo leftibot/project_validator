@@ -37,7 +37,7 @@ def judge_strict_mode(answer: StrictModeAnswer, *, allow_unknown: bool) -> Resul
             f"{every(count, file)} {stop} on the first failure, but {lack} the rest of strict mode",
             *details,
             hint,
-            held="rest",
+            cause="core-only",
         )
     # A script that goes on after a failing command fails, as code no run reaches does; the slot keeps the share
     # that stops (ground-truth rule, 2026-12-08).

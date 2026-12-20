@@ -174,7 +174,9 @@ class HandMadePracticeTests(unittest.TestCase):
         self.assertEqual(
             judge_any_one(partly, allow_unknown=False),
             Result.warned(
-                "warnings are only partly treated as errors: a and b are set, not c", "enable --pedantic", held="rest"
+                "warnings are only partly treated as errors: a and b are set, not c",
+                "enable --pedantic",
+                cause="core-only",
             ),
         )
 

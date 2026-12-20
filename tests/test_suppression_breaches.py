@@ -231,11 +231,11 @@ class BreachedTests(unittest.TestCase):
         return breached(result, facts, "Python", ".", check, ("ruff check",))
 
     def test_a_pass_or_warning_with_breaches_fails_keeping_its_share(self) -> None:
-        late = Result(status=Status.WARN, message="ruff runs late", floor=0.5, held="after-merge")
+        late = Result(status=Status.WARN, message="ruff runs late", floor=0.5, causes=("after-merge",))
         partial = Result(status=Status.PASS, message="ruff runs", share=0.6)
         cases = (
             (Result.passed("ruff runs"), 1.0),
-            (Result.warned("ruff runs late"), 0.5),
+            (Result.warned("ruff runs late", cause="core-only"), 0.5),
             (late, 0.75),  # what it fills: half gated before merge, half after (#930)
             (partial, 0.6),
         )
@@ -243,12 +243,13 @@ class BreachedTests(unittest.TestCase):
             with self.subTest(given=given):
                 found = self._breached(given, 1)
                 self.assertEqual(
-                    (found.status, found.message, found.floor, found.details),
+                    (found.status, found.message, found.floor, found.details, found.causes),
                     (
                         Status.FAIL,
                         f"{given.message}, but 1 suppression names no rule",
                         floor,
                         ("app.py:1: a ruff check suppression names no rule",),
+                        (),
                     ),
                 )
 

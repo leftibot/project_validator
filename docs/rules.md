@@ -61,8 +61,10 @@ setting applies) is in [reading.md](reading.md); how results become a score, in 
   Across cells and parts the worst wins: SKIP < PASS < WARN < UNKNOWN < FAIL.
 
 FAIL for nothing in effect holds for every check, `mutation-testing` included; it replaces "warns otherwise" in the
-docs. A clean tree with no gate is still FAIL: a snapshot is not a gate. The ledger books each WARN under its own
-cause (after merge, label, ...).
+docs. A clean tree with no gate is still FAIL: a snapshot is not a gate. Each rung and each reason a result falls
+short is a row of one table, `policy/causes.toml`, with its status and value. A run lands on the causes that describe
+it, a line's status is the worst of them, and the ledger books each line under its first (after merge, labelled pull
+request, core only, ...). The checks page lists the causes each check can land on.
 
 **"In effect"** depends on the kind of check:
 
@@ -75,11 +77,12 @@ cause (after merge, label, ...).
   `out-of-source-build`, `top-level-guard`): present.
 
 **Status and score.** Each result splits its lines by cause (a histogram): passing, warning (and why), absent or
-not known. A line is worth the product of its causes' values (pass 1, warn 0.5, absent and unknown 0); a slot fills
-the mean over its lines, times its strongest tool's strength, with no cliff. A FAIL keeps the share of code its gates
-reach; a WARN for code gated only after merge keeps its pre-merge lines whole. So a pre-merge gate missing 5% (FAIL,
-0.95) can outscore an after-merge gate on everything (WARN, 0.5). The share is not capped: a cap would make the score
-depend on layout. Folding the languages of one place keeps each language's lines.
+not known. A line is worth the product of its causes' values (`policy/causes.toml`: warn rows 0.5, absent and unknown
+0); a slot fills the mean over its lines, times its strongest tool's strength, with no cliff. A passing place whose
+strongest tool is below half strength warns, turned down; at no strength it is absent. A FAIL keeps the share of code
+its gates reach; a WARN for code gated only after merge keeps its pre-merge lines whole. So a pre-merge gate missing
+5% (FAIL, 0.95) can outscore an after-merge gate on everything (WARN, 0.5). The share is not capped: a cap would make
+the score depend on layout. Folding the languages of one place keeps each language's lines.
 
 **Evidence beats configuration.** A file in the repository that breaks a check a CI gate seems to run shows the gate
 is not in effect for it (an ignore, a path filter, a mode that can't fail): FAIL, naming the file and the gate.
@@ -272,7 +275,8 @@ Bars that are not flags:
   credit, and its unknowns hide nothing.
 - **After merge only is WARN:** a schedule; a push limited to named branches (the default or release branches, or
   any written without a pattern: `[master, develop, clang-format]`, #765); a tag-only run.
-- **By hand only is FAIL:** `workflow_dispatch` only; pre-commit's `manual` stage.
+- **By hand only is FAIL:** `workflow_dispatch` only; pre-commit's `manual` stage; without CI, the local checks
+  (`make check`, pre-commit's hooks, ...), which are read as the pipeline but run only by hand.
 - A schedule counts fully for `fuzz-testing`, `mutation-testing`, `dependency-audit`, `link-check`.
 - A trigger expression that can't be settled: only "before merge" is UNKNOWN.
 - A job skipped when a change-detection job of the same workflow finds only files it never reads runs before merge
@@ -712,3 +716,5 @@ None.
     the paths it names, anything not read falls to the unknown rule;
   - a result names each item once, with every language it concerns, and names its language whenever the project has
     more than one.
+- 2026-12-20: Causes come from one table (`policy/causes.toml`). Without CI, the local checks run by hand: their
+  gates FAIL on the by-hand rung; the entry level, where failures warned (upstream #384), is dropped (#931).

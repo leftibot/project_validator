@@ -350,7 +350,11 @@ class DependencyTests(unittest.TestCase):
         gems = GEMS
         self.assertEqual(
             self._run(gems),
-            Result.warned("dependencies are declared in Gemfile (Bundler) but not locked", BUNDLER_PACKAGES.lock_hint),
+            Result.warned(
+                "dependencies are declared in Gemfile (Bundler) but not locked",
+                BUNDLER_PACKAGES.lock_hint,
+                cause="core-only",
+            ),
         )
         locked = self._run({**gems, "Gemfile.lock": "GEM\n"})
         self.assertEqual(

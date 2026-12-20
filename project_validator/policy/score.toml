@@ -2,7 +2,7 @@
 # points.
 #
 # Changing anything here changes the score: bump SCORE_VERSION in project_validator/score.py, say why in the
-# changelog, and update docs/score.md (a test checks its table of priorities).
+# changelog, and keep docs/score.md true to it.
 
 # A check's slots weigh its group's weight: the gates that find or keep out defects most directly count most, and their
 # next steps come first; the ones that find none (formatting, ignore files, a licence) count least (upstream #492).
@@ -46,15 +46,6 @@ checks = [
 
 [tiers.project]
 weight = 1.0
-
-# What a line is worth by its causes (#930): a line's value is the product of its causes' values, and a slot fills the
-# mean over its lines, times its strongest tool's strength. A cause not listed (what holds a warning below the bar:
-# "after-merge", "rest", ...) only names it. A line no gate reaches, or whose answer is not known, is worth nothing.
-[causes]
-pass = 1.0
-warn = 0.5
-absent = 0.0
-unknown = 0.0
 
 [weights]
 # The least a language's core slots weigh, whatever its share of its unit's product lines, and the least a unit's

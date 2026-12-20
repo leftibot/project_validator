@@ -3,16 +3,19 @@ and progress while it works."""
 
 from __future__ import annotations
 
+import itertools
 import json
 import shutil
 import subprocess
 import unittest
 from pathlib import Path
+from unittest import mock
 
 from project_validator.analysis import Analysis, Progress, RoleSummary, analyse, file_url, git_of
 from project_validator.core import Options
 from project_validator.plugins import discover
 from tests.support import FIXTURES, make_context, temp_project
+from tests.test_project import git
 
 MIXED = {
     "CMakeLists.txt": "project(app CXX)\n",
@@ -39,6 +42,17 @@ class AnalysisTests(unittest.TestCase):
         self.assertEqual({report.check.name for report in analysis.reports}, {c.name for c in discover().checks})
         self.assertIsNotNone(analysis.score)
         self.assertGreater(analysis.seconds, 0)
+
+    def test_it_lists_what_git_ignores_and_takes_the_time_since_it_started(self) -> None:
+        clock = mock.Mock(perf_counter=mock.Mock(side_effect=itertools.count(1000.0)))
+        with temp_project({"pyproject.toml": "[project]\nname = 'app'\n", ".gitignore": "debug.log\n"}) as root:
+            git(root, "init", "-q")
+            (root / "debug.log").write_text("x\n")
+            with mock.patch("project_validator.analysis.time", clock):
+                analysis = analyse(make_context(root), discover().checks)
+        self.assertEqual(analysis.ignored, ("debug.log",))
+        # The clock ticks one second a reading: the run took as many as it read the clock after starting.
+        self.assertEqual(analysis.seconds, clock.perf_counter.call_count - 1)
 
     def test_the_score_can_be_left_out(self) -> None:
         self.assertIsNone(_analysis(MIXED, scored=False).score)

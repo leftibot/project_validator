@@ -23,7 +23,7 @@ from project_validator.facts.roles import AUXILIARY
 from project_validator.facts.structure import SourceFile
 from project_validator.project_map import ProjectStructure
 from project_validator.runner import Report, run_checks
-from project_validator.score import Score, score, sizes, unit_sizes
+from project_validator.score import Score, score, sizes, turned_down, unit_sizes
 from project_validator.strength import causes, strengths, turned_off
 
 # How many directories a role summary names.
@@ -257,6 +257,8 @@ def _finished(
     """The analysis of a run, scored unless `scored` is false."""
     error = context.extraction_error
     facts = Facts(()) if error is not None else context.facts
+    if error is None:
+        reports = turned_down(reports, strengths(facts))
     return Analysis(
         project=context.project.root,
         validator=__version__,
@@ -266,12 +268,12 @@ def _finished(
         reports=reports,
         score=_score(reports, facts) if scored and error is None else None,
         stages=stages,
-        roles=roles(facts, selectors(facts).roles if error is None else ()),
+        roles=roles(facts, selectors(facts).roles),  # no facts after an extraction error: no roles
         seconds=time.perf_counter() - started,
         git=git_of(context.project.root),
         error=error,
         ignored=context.project.ignored(),
-        about=about(facts) if error is None else (),
+        about=about(facts),  # nor anything about the project
     )
 
 

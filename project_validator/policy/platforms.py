@@ -205,7 +205,7 @@ def _built(built: str, sanitized: dict[str, set[str]], notes: tuple[str, ...]) -
             f"{built}, but {'; '.join(one_sided)}",
             *notes,
             "run each sanitizer in a Debug and in a Release build: optimization changes which bugs it can see",
-            held="rest",
+            cause="core-only",
         )
     if not sanitized:
         return Result.passed(built, *notes)

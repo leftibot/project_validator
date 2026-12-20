@@ -947,7 +947,7 @@
         "consider running squawk migrations/*.sql (or sbdchd/squawk-action with fail-on-violations: true), atlas migrate lint --dir file://migrations --dev-url <dev database> (or ariga/atlas-action/migrate/lint) or liquibase checks run --changelog-file <changelog>"
       ],
       "message": "1 migration file, but no CI configuration checks them for unsafe changes",
-      "status": "WARN"
+      "status": "FAIL"
     },
     "mutation-testing": {
       "details": [],

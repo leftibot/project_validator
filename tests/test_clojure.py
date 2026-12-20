@@ -128,6 +128,7 @@ class ClojureTests(unittest.TestCase):
         ungated = Result.failed(
             "statement coverage is reported with cloverage, but no threshold fails CI when it falls",
             "fail CI when statement coverage falls below a threshold (a Codecov status target)",
+            cause="report-only",
         )
         for line in (
             "lein cloverage --codecov",
@@ -170,7 +171,7 @@ class ClojureTests(unittest.TestCase):
                 "missing Clojure lints: *warn-on-reflection*",
                 "found clj-kondo",
                 "enable *warn-on-reflection*",
-                held="rest",
+                cause="core-only",
             ),
         )
         # Installing clj-kondo is not running it.
