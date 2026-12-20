@@ -117,6 +117,12 @@ class StrongestToolTests(unittest.TestCase):
         self.assertAlmostEqual(result.floor, 0.75 + 0.5 * 0.15)
         self.assertIn("no run reaches bench (10 lines, 10% of the Python lines)", result.details)
 
+    def test_code_no_run_reaches_fails_beside_a_job_not_read(self) -> None:
+        """Rule 1 comes before rule 2 (docs/rules.md section 1): a gate's miss is a defect the repository holds."""
+        late = Reach(share=0.9, lines=100, missed=(("bench", 10),))
+        answer = _UnreadLateAnswer(reach=Reach(share=0.75, lines=100, missed=(("bench", 25),)), late_reach=late)
+        self.assertEqual(_reached(Result.passed("ruff check runs"), answer, allow_unknown=False).status, Status.FAIL)
+
     def test_a_place_only_runs_after_merge_reach_is_counted_without_what_no_run_reaches_in_it(self) -> None:
         """A place is named by what its runs miss, so the runs after merge may leave a part of one (upstream #750)."""
         gated = (("app.py", 5), ("lib/", 30), ("tools/a.py", 4), ("tools/a.pyx", 6))

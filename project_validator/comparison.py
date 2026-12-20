@@ -227,8 +227,9 @@ def _regressed(change: Change, before: _Earlier | None) -> bool:
     if before is None:
         return True
     became_unknown = change.after is Status.UNKNOWN and change.before is not Status.UNKNOWN
-    # A tolerance for rounding: at exactly it, either side is rounding.
-    lost = change.points < -1e-9  # pragma: no mutate
+    rounding = -1e-9
+    # At exactly the rounding, either side is rounding.
+    lost = change.points < rounding  # pragma: no mutate
     return lost or became_unknown or bool(change.tools_lost)
 
 

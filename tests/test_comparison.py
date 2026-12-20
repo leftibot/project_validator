@@ -43,6 +43,17 @@ class CompareTests(unittest.TestCase):
         self.assertEqual(compared.percent_delta, -80.0)
         self.assertEqual(lost.describe(), "static-analysis (C++): pass → fail, -80 points; no longer runs clang-tidy")
 
+    def test_a_loss_of_under_a_point_is_a_regression(self) -> None:
+        others = [project_wide(f"check-{at}", PASS) for at in range(150)]
+        before = _before(report("sanitizers", PASS, place(PASS, "ASan")), *others)
+        [lost] = compare(before, score([report("sanitizers", WARN, place(WARN, "ASan")), *others])).regressions
+        self.assertAlmostEqual(lost.points, -50 / 101)
+
+    def test_a_tool_gained_without_points_is_no_regression(self) -> None:
+        before = _before(report("sanitizers", PASS, place(PASS, "ASan")))
+        compared = compare(before, score([report("sanitizers", PASS, place(PASS, "ASan", "TSan"))]))
+        self.assertEqual((compared.regressions, [gain.tools_gained for gain in compared.gains]), ((), [("TSan",)]))
+
     def test_a_tool_the_slot_stops_running_is_a_regression_even_when_another_fills_it(self) -> None:
         before = _before(report("sanitizers", PASS, place(PASS, "ASan", "UBSan")))
         [lost] = compare(before, score([report("sanitizers", PASS, place(PASS, "ASan"))])).regressions

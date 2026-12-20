@@ -53,6 +53,8 @@ apply. Dates and history are in the decision log at the end.
      to UNKNOWN.
   4. It hides only what it could change (section 6).
 
+  Rule 1 comes before rule 2: code a known gate misses stays FAIL beside a job not read that might reach it.
+
   Across cells and parts the worst wins: SKIP < PASS < WARN < UNKNOWN < FAIL.
 
 FAIL for nothing in effect holds for every check, `mutation-testing` included; it replaces "warns otherwise" in the
