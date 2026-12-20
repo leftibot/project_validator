@@ -86,6 +86,10 @@ class VendoringTests(unittest.TestCase):
                 )
                 self.assertEqual(result, expected)
 
+    def test_each_folder_of_third_party_code_is_named(self) -> None:
+        result = run_in_every_layout(self, dependency_management, {"vendor/a/a.c": "", "external/b/b.c": ""})
+        self.assertTrue(result.message.startswith("third-party code is committed (external/, vendor/); "), result)
+
     def test_git_submodules_warn(self) -> None:
         result = run_in_every_layout(
             self, dependency_management, {**WELL_CONFIGURED, ".gitmodules": '[submodule "x"]\n\tpath = x\n'}

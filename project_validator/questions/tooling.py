@@ -29,6 +29,7 @@ from project_validator.questions import (
     runs_of,
     unapplied,
     unknowns_for,
+    unsettled_by,
 )
 from project_validator.questions.reach import PATHED, Reach, reach
 
@@ -347,19 +348,6 @@ def lending_units(defined: _Defined, facts: Facts, unit: str) -> tuple[str, ...]
     return tuple(sorted(owners))
 
 
-def _unsettled(
-    level: str, runs: tuple[Ran, ...], known: tuple[Tool, ...], facts: Facts, language: str
-) -> tuple[str, ...]:
-    """The unread settings of the tools providing `level`, when each has some: any may undo what they provide."""
-    providing = {ran.name for ran in runs if level in ran.levels}
-    unread = [
-        unknowns_for((tool,), facts, hiding=("settings",), language=language)
-        for tool in known
-        if tool.name in providing
-    ]
-    return tuple(dict.fromkeys(each for found in unread for each in found)) if unread and all(unread) else ()
-
-
 def _verdict(level: str, runs: tuple[Ran, ...], unknowns: tuple[str, ...]) -> Answer:
     return Answer.YES if any(level in ran.levels for ran in runs) else Answer.UNKNOWN if unknowns else Answer.NO
 
@@ -395,13 +383,27 @@ def tool_answer(
         placeholders=_placeholders(aspect, known, facts, unit, auxiliary),
         known=tuple(_known(tool, aspect) for tool in known),
         unknowns=unknowns,
-        unknown_definitions=unknowns_for(known, facts, hiding=("settings",), language=language),
-        unsettled=_unsettled(level, runs, known, facts, language),
+        **_settings_unread(known, facts, language, {ran.name for ran in runs if level in ran.levels}),
         advisory=(advisory := _advisory((aspect, level), language, unit, facts, auxiliary, runs)),
         advisory_reach=_advised_reach((aspect, level), language, unit, facts, auxiliary, advisory),
         inert=inert_runs(known, language, facts, _really_run(aspect, language, unit, facts, auxiliary, runs)),
         unapplied=unapplied(aspect, language, unit, facts, auxiliary=auxiliary),
     )
+
+
+class _SettingsUnread(TypedDict):
+    """An answer's fields for the settings not read: of any known tool, and those of the runs its answer rests on."""
+
+    unknown_definitions: tuple[str, ...]
+    unsettled: tuple[str, ...]
+
+
+def _settings_unread(known: tuple[Tool, ...], facts: Facts, language: str, ran: set[str]) -> _SettingsUnread:
+    """The settings of the `known` tools not read, and those of the tools `ran` names (see `unsettled_by`)."""
+    return {
+        "unknown_definitions": unknowns_for(known, facts, hiding=("settings",), language=language),
+        "unsettled": unsettled_by(ran, known, facts),
+    }
 
 
 class _Reaches(TypedDict):

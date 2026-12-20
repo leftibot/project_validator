@@ -1,12 +1,23 @@
 from __future__ import annotations
 
+import itertools
 import unittest
 from collections.abc import Iterator
+from dataclasses import replace
 from pathlib import Path
 from typing import NoReturn, cast
 from unittest.mock import patch
 
-from project_validator.core import Check, CheckFunction, Context, ExtractionError, Placed, Result, Status
+from project_validator.core import (
+    Check,
+    CheckFunction,
+    Context,
+    ExtractionError,
+    Placed,
+    Progress,
+    Result,
+    Status,
+)
 from project_validator.facts import Fact, Facts, Origin, Unknown
 from project_validator.plugins import discover
 from project_validator.runner import Report, SelectionError, run_checks, select, succeeded
@@ -57,6 +68,27 @@ class RunChecksTests(unittest.TestCase):
                 self.assertEqual([r.result.status for r in reports], [Status.UNKNOWN, Status.UNKNOWN, Status.PASS])
                 self.assertEqual(reports[0].result.message, "check raised ValueError: boom")
                 self.assertEqual(reports[1].result.message, "check returned str instead of a Result")
+
+    def test_each_check_is_announced_as_it_starts_and_ends_with_its_time(self) -> None:
+        events: list[Progress] = []
+        with temp_project({"README.md": "x\n"}) as root:
+            context = make_context(root)
+            context.observe(events.append)
+            # A clock a second on at each reading: a check's time is the readings while it runs.
+            with patch("time.perf_counter", side_effect=itertools.count(1000.0)):
+                run_checks([PASSING, WARNING], context)
+        events = [event for event in events if event.kind == "check"]
+        timed = [replace(event, seconds=0.0) for event in events]
+        self.assertEqual(
+            timed,
+            [
+                Progress(kind="check", name="passing", done=False, index=1, total=2),
+                Progress(kind="check", name="passing", done=True, index=1, total=2),
+                Progress(kind="check", name="warning", done=False, index=2, total=2),
+                Progress(kind="check", name="warning", done=True, index=2, total=2),
+            ],
+        )
+        self.assertTrue(all(0 < event.seconds < 100 for event in events if event.done), events)
 
 
 class KnownFloorTests(unittest.TestCase):

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import unittest
 from collections.abc import Mapping
 
@@ -160,6 +161,16 @@ class BrowserMatrixTests(unittest.TestCase):
         config = "export default { projects: [{ name: 'smoke', use: {} }, { name: 'firefox' }] };\n"
         result = _matrix({**PAGE, "playwright.config.ts": config, **_workflow("npx playwright test")})
         self.assertIn("1 browser engine (Firefox)", result.message)
+
+    def test_a_job_of_no_ecosystem_runs_no_engine(self) -> None:
+        """Its commands, read with the project's facts, run no browser: it is no job of the code."""
+        jobs = {
+            "test": {"runs-on": "ubuntu-latest", "steps": [{"run": "npx playwright test"}]},
+            "spell": {"runs-on": "ubuntu-latest", "steps": [{"run": "codespell"}]},
+        }
+        workflow = {".github/workflows/ci.yml": json.dumps({"on": "pull_request", "jobs": jobs})}
+        result = _matrix({**PAGE, "playwright.config.mjs": PLAYWRIGHT, **workflow})
+        self.assertEqual(result.details, (".github/workflows/ci.yml: test: linux / Chromium, Firefox, WebKit",))
 
     def test_a_job_alone_does_not_tell_its_engines(self) -> None:
         """They are read with the project's facts: its commands and the runners' configurations."""

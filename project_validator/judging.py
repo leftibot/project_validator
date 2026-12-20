@@ -323,17 +323,20 @@ def _reached(result: Result, answer: UnitAnswer, *, allow_unknown: bool) -> Resu
         unread = ()
     result = replace(result.with_details(*said, *unread), share=gated.share)
     if found is None or not missed:
-        late = _late_only(result, late_only)
-        # A job not read may gate that code before merge (docs/rules.md section 1, rule 2).
-        unknowns = getattr(answer, "unknowns", ())
-        return (
-            lifted(
-                late, unknowns, f"whether a run before merge reaches the {language} code", allow_unknown=allow_unknown
-            )
-            if late is not result
-            else result
-        )
+        return _late_lifted(result, late_only, answer, allow_unknown=allow_unknown)
     return _unreached(result, missed, gated.share, found.share)
+
+
+def _late_lifted(
+    result: Result, late_only: tuple[tuple[str, int], ...], answer: UnitAnswer, *, allow_unknown: bool
+) -> Result:
+    """`result`, warning where only runs after merge reach the code `late_only` names: unknown where a job not read may
+    gate it before merge (docs/rules.md section 1, rule 2)."""
+    late = _late_only(result, late_only)
+    if late is result:
+        return result
+    asks = f"whether a run before merge reaches the {answer.language} code"
+    return lifted(late, getattr(answer, "unknowns", ()), asks, allow_unknown=allow_unknown)
 
 
 def _unsettled(result: Result, answer: UnitAnswer, *, allow_unknown: bool) -> Result:

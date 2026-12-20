@@ -97,8 +97,8 @@ def judge_coverage(answer: CoverageAnswer, *, allow_unknown: bool) -> Result:
     if answer[required].answer is not Answer.YES:
         return _missing(answer, required, allow_unknown=allow_unknown)
     message = _reached(required, answer[required])
-    hints = (*_next_rungs(required, answer[required]), *_ungated(answer, required))
     if answer[required].rung is not Rung.GATED:
+        hints = (*_next_rungs(required, answer[required]), *_ungated(answer, required))
         # A job or setting not read may hold the threshold (docs/rules.md section 1, rule 2).
         asks = f"{message}, but whether a {required} threshold fails CI"
         return lifted(
@@ -108,10 +108,10 @@ def judge_coverage(answer: CoverageAnswer, *, allow_unknown: bool) -> Result:
     if path.answer is Answer.YES:
         rung = path.rung or Rung.MEASURED
         bonus = f"{rung} with {', '.join(path.at(rung))}" + (" (not reported)" if rung is Rung.MEASURED else "")
-        return Result.passed(f"{message}; path coverage bonus: {bonus}", *hints)
+        return Result.passed(f"{message}; path coverage bonus: {bonus}")
     if path.answer is Answer.IMPOSSIBLE:
-        return Result.passed(message, *hints)
-    return Result.passed(message, *hints, f"consider adding path coverage (e.g. {', '.join(path.known)})")
+        return Result.passed(message)
+    return Result.passed(message, f"consider adding path coverage (e.g. {', '.join(path.known)})")
 
 
 __all__ = ["judge_coverage", "required_coverage"]

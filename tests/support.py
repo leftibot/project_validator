@@ -281,11 +281,13 @@ def run_as(
     return run_in_every_layout(test, selected, files, layouts, options, auxiliary)
 
 
-def run_in_layout(test: unittest.TestCase, name: str, selected: Check, files: Mapping[str, str]) -> Result:
+def run_in_layout(
+    test: unittest.TestCase, name: str, selected: Check, files: Mapping[str, str], options: Options | None = None
+) -> Result:
     """The result of `selected` in a project of the layout called `name` with `files` added."""
     layouts = tuple(layout for layout in PROJECT_LAYOUTS if layout.name == name)
     test.assertTrue(layouts, f"no layout is called {name}")
-    return run_in_every_layout(test, selected, files, layouts)
+    return run_in_every_layout(test, selected, files, layouts, options)
 
 
 class LayoutTestCase(unittest.TestCase):

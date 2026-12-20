@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import re
 from dataclasses import replace
+from functools import partial
 from pathlib import PurePosixPath
 
 from project_validator.core import Check, Context, Result, Status
@@ -68,20 +69,21 @@ def _submodules(context: Context) -> bool:
     return False
 
 
+def _vendored_run(managed: Check, context: Context) -> Result:
+    """`managed`'s result, a warning when third-party code is committed."""
+    result = managed.run(context)
+    # An unknown answer stays unknown, whatever is vendored.
+    if not (vendored := _vendored(context)) or result.status is Status.UNKNOWN:
+        return result
+    # Judgements only pass or warn here, so vendored code makes it a warning.
+    return Result.warned(
+        f"third-party code is committed ({', '.join(vendored)}); {result.message}", *result.details, VENDOR_HINT
+    )
+
+
 def _with_vendored(managed: Check) -> Check:
     """`managed`, also warning about committed third-party code."""
-
-    def run(context: Context) -> Result:
-        result = managed.run(context)
-        # An unknown answer stays an error, whatever is vendored.
-        if not (vendored := _vendored(context)) or result.status is Status.UNKNOWN:
-            return result
-        # Judgements only pass or warn here, so vendored code makes it a warning.
-        return Result.warned(
-            f"third-party code is committed ({', '.join(vendored)}); {result.message}", *result.details, VENDOR_HINT
-        )
-
-    return replace(managed, run=run)
+    return replace(managed, run=partial(_vendored_run, managed))
 
 
 dependency_management = _with_vendored(

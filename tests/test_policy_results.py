@@ -3,8 +3,12 @@
 from __future__ import annotations
 
 import unittest
+from typing import Any
 
 from project_validator.core import Result
+from project_validator.facts.analysis import CHECKS
+from project_validator.policy import unknown
+from project_validator.policy.analysis import judge_analysis
 from project_validator.policy.declaration import judge_schema_declared
 from project_validator.policy.license import judge_license
 from project_validator.policy.limits import judge_limits
@@ -104,6 +108,56 @@ class LimitsResultTests(unittest.TestCase):
                 " is off or has no limit; set lizard -L or max-lines-per-function",
                 "set lizard -L or max-lines-per-function",
             ),
+        )
+
+
+_ANALYZERS = (
+    KnownTool(name="tidy", can={CHECKS: "tidy"}, required=True, needs_definition=True),
+    KnownTool(name="check", can={CHECKS: "check"}, required=True, needs_definition=True),
+)
+_RUN_BOTH = "consider running tidy and check in CI"
+
+
+def _analysis(answer: Answer, **fields: Any) -> ToolAnswer:
+    given = {"known": _ANALYZERS, **fields}
+    return ToolAnswer(aspect="analysis", language="C++", level=CHECKS, answer=answer, **given)
+
+
+class AnalysisResultTests(unittest.TestCase):
+    def test_what_two_analyzers_lack_is_said_of_each(self) -> None:
+        runs = tuple(Ran(name=name, levels=frozenset({CHECKS})) for name in ("tidy", "check"))
+        defaults = "{} has no configuration of its checks, so it runs only its defaults"
+        self.assertEqual(
+            judge_analysis(_analysis(Answer.YES, runs=runs), allow_unknown=False),
+            Result.warned(
+                f"tidy and check run, but {defaults.format('tidy')}; {defaults.format('check')}", _RUN_BOTH, held="rest"
+            ),
+        )
+        idle = _analysis(Answer.NO, defined=(("tidy", ("a",)), ("check", ("b",))))
+        self.assertEqual(
+            judge_analysis(idle, allow_unknown=False),
+            Result.failed(
+                "tidy is configured (a) but does not run; check is configured (b) but does not run", _RUN_BOTH
+            ),
+        )
+
+    def test_an_answer_not_known_or_impossible_is_settled_first(self) -> None:
+        unread = _analysis(Answer.UNKNOWN, unknowns=("u",))
+        self.assertEqual(
+            judge_analysis(unread, allow_unknown=False),
+            unknown("whether CI runs a static analyzer", ("u",), _RUN_BOTH),
+        )
+        self.assertEqual(
+            judge_analysis(unread, allow_unknown=True), Result.failed("no static analyzer runs", _RUN_BOTH)
+        )
+        impossible = _analysis(Answer.IMPOSSIBLE, known=())
+        self.assertEqual(
+            judge_analysis(impossible, allow_unknown=False), Result.skipped("no known static analyzer handles C++")
+        )
+        # With nothing to suggest, no hint.
+        self.assertEqual(
+            judge_analysis(_analysis(Answer.NO, known=()), allow_unknown=False),
+            Result.failed("no static analyzer runs"),
         )
 
 

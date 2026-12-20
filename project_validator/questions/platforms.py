@@ -96,7 +96,8 @@ def platform_answer(language: str, facts: Facts) -> PlatformAnswer | None:
         notes=notes,
         unversioned=tuple(sorted(unversioned)),
         unplaced=unplaced,
-        unread_jobs=unread_commands(facts, hiding=("jobs", "matrix"), language=language),
+        # A job or matrix not read is of no one language.
+        unread_jobs=unread_commands(facts, hiding=("jobs", "matrix")),
         unknowns=unread_commands(facts, hiding=("jobs", "commands", "matrix"), language=language),
     )
 

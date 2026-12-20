@@ -5,8 +5,9 @@ from __future__ import annotations
 import unittest
 from dataclasses import dataclass, replace
 
-from project_validator.core import Result, Status
+from project_validator.core import Detail, Result, Status
 from project_validator.judging import _reached
+from project_validator.policy import UNREAD
 from project_validator.questions.reach import Reach
 
 
@@ -58,6 +59,32 @@ class ReachAnyRungTests(unittest.TestCase):
         self.assertEqual((result.status, result.floor), (Status.FAIL, 0.75))
 
 
+# Runs whose files are not known may reach generated/, for a reason given at its place.
+_UNREAD = Reach(
+    share=0.75,
+    lines=100,
+    missed=(("tools", 25),),
+    unread=(("generated", 5),),
+    reasons=(Detail("$FILES is not known", file="ci.yml", line=3),),
+)
+
+
+class UnreadReachTests(unittest.TestCase):
+    def test_reach_not_known_is_unknown_and_says_what_only_runs_after_merge_reach(self) -> None:
+        answer = _LateAnswer(reach=_UNREAD, late_reach=None)
+        result = _reached(Result.passed("ruff check runs"), answer, allow_unknown=False)
+        self.assertEqual(result.status, Status.UNKNOWN)
+        self.assertTrue(result.message.startswith("what its runs reach of the Python code is unknown"))
+        self.assertIn("only runs after merge reach tools (25 lines, 25% of the Python lines)", result.details)
+
+    def test_code_no_run_reaches_fails_beside_it_saying_why_at_its_place(self) -> None:
+        """docs/rules.md section 1, rule 1."""
+        result = _reached(Result.passed("ruff check runs"), _Answer(_UNREAD), allow_unknown=False)
+        self.assertEqual(result.status, Status.FAIL)
+        [why] = (found for found in result.details if "$FILES" in found)
+        self.assertEqual((why, getattr(why, "file", None)), (f"{UNREAD}$FILES is not known", "ci.yml"))
+
+
 class StrongestToolTests(unittest.TestCase):
     """The strongest tool wins, per file: code only runs after merge reach warns, code nothing reaches fails."""
 
@@ -72,6 +99,7 @@ class StrongestToolTests(unittest.TestCase):
         answer = _UnreadLateAnswer(reach=_MISSED.reach, late_reach=None)
         result = _reached(Result.passed("ruff check runs"), answer, allow_unknown=False)
         self.assertEqual(result.status, Status.UNKNOWN)
+        self.assertTrue(result.message.startswith("whether a run before merge reaches the Python code is unknown"))
         self.assertEqual(result.floor, 0.5)
         self.assertEqual(_reached(Result.passed("ruff check runs"), answer, allow_unknown=True).status, Status.WARN)
         # A pass that reaches everything before merge has nothing to lift.

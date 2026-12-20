@@ -96,6 +96,16 @@ class CompareTests(unittest.TestCase):
         [gained] = compare(before, score([report("coverage", PASS, place(PASS, "gcovr"))])).gains
         self.assertEqual((gained.before, gained.points, gained.tools_gained), (UNKNOWN, 100.0, ("gcovr",)))
 
+    def test_an_earlier_cell_without_a_place_is_the_project_s(self) -> None:
+        """Matched, the slot that still fails is no change; a new slot unfilled would be a loss."""
+        before = _before(project_wide("license", FAIL))
+        cells = before["cells"]
+        assert isinstance(cells, list)  # noqa: S101 - a score's cells are a list
+        for name in ("ecosystem", "unit"):
+            del cells[0][name]
+        compared = compare(before, score([project_wide("license", FAIL)]))
+        self.assertEqual((compared.regressions, compared.gains), ((), ()))
+
     def test_a_slot_that_fills_more_is_a_gain(self) -> None:
         before = _before(report("static-analysis", WARN, place(WARN, "clang-tidy")))
         compared = compare(before, score([report("static-analysis", PASS, place(PASS, "clang-tidy", "cppcheck"))]))

@@ -94,6 +94,8 @@ class PythonPlatformMatrixTests(unittest.TestCase):
         allowed = run_as(self, platform_matrix, files, PYTHON, options=Options(allow_unknown=True))
         self.assertEqual(allowed.status, Status.FAIL)
         self.assertEqual(self._run(github_job("ubuntu-latest", "python -m pytest && ./missing.sh")).status, Status.FAIL)
+        remote = {"jobs": {"known": known, "remote": {"uses": "org/repo/.github/workflows/x.yml@v1"}}}
+        self.assertEqual(self._run({GITHUB_WORKFLOW: json.dumps(remote)}).status, Status.UNKNOWN)
 
     def test_python_versions_are_read_from_gitlab_images(self) -> None:
         pipeline = "".join(

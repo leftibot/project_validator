@@ -124,7 +124,15 @@ class CoverageTests(unittest.TestCase):
     def test_gated_lines_warn_and_genhtml_reports_branches_only_when_asked(self) -> None:
         # Enforced line coverage where branch coverage is possible.
         line_gated = self._run(github_job("ubuntu-latest", "gcovr --xml x --fail-under-line 90"))
-        self.assertEqual(line_gated.status, Status.WARN, line_gated)
+        self.assertEqual(
+            line_gated,
+            Result.warned(
+                "branch coverage is reported with gcovr; line coverage is enforced, but no branch threshold",
+                "fail CI when branch coverage falls below a threshold (gcovr --fail-under-branch, a Codecov status "
+                "target)",
+                held="lines",
+            ),
+        )
         enforced = self._run(github_job("ubuntu-latest", "gcovr -r . --fail-under-line 90"))
         self.assertEqual(
             (enforced.status, enforced.message), (Status.WARN, "coverage is enforced, but not branch coverage")

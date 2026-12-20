@@ -417,6 +417,13 @@ class FormatterUnknownTests(unittest.TestCase):
 
     UNKNOWN = "whether CI checks 2 JSON files is unknown: some of what it runs could not be read"
 
+    def test_a_configuration_read_line_by_line_hides_no_check(self) -> None:
+        """Each of its lines is read as a command: what none of them checks is not checked."""
+        steps = "    steps:\n      - run: prettier --check src\n   bad: [\n"
+        workflow = {GITHUB_WORKFLOW: f"jobs:\n  a:\n    runs-on: ubuntu-latest\n{steps}"}
+        result = _run({**workflow, "a.json": "{}\n", "src/b.json": "{}\n", "package.json": "{}\n"})
+        self.assertTrue(result.message.startswith("JSON: 2 JSON files parse today, but nothing in CI checks them"))
+
     def test_files_only_a_run_of_unknown_files_could_reach(self) -> None:
         files = {**_DATA, "tests/data/bad.json": "{"}
         result = _json(files, "prettier $FILES --check")

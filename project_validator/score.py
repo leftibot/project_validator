@@ -182,7 +182,8 @@ class Cell:
 
     def lacks(self) -> Iterator[tuple[str, float]]:
         """What the slot lacks, in slots, by cause (see `project_validator.losses`); sums to weight minus filled."""
-        found = FILLS.get(self.status, 0.0)
+        # A status without a fill (FAIL, UNKNOWN, SKIP) lacks it all: a missing default reads the same.
+        found = FILLS.get(self.status, 0.0)  # pragma: no mutate
         if self.check in FINDINGS:
             yield self.held or "found", self.weight
         elif self.status is Status.UNKNOWN:

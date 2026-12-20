@@ -319,6 +319,15 @@ class RustCiBuildTypesTests(unittest.TestCase):
         allowed = run_as(self, ci_build_types, files, RUST, options=Options(allow_unknown=True))
         self.assertEqual(allowed.status, Status.FAIL)
 
+    def test_a_build_type_missing_beside_a_job_or_matrix_not_read_is_unknown(self) -> None:
+        """Either may build it (docs/rules.md section 1, rule 2)."""
+        build = {"runs-on": "ubuntu-latest", "steps": [{"run": "cargo +stable build --release"}]}
+        matrix = {"runs-on": "${{ matrix.os }}", "strategy": {"matrix": "${{ fromJSON(needs.p.outputs.m) }}"}}
+        for name, job in (("job", {"uses": "org/repo/.github/workflows/x.yml@v1"}), ("matrix", {**build, **matrix})):
+            files = {GITHUB_WORKFLOW: json.dumps({"on": "push", "jobs": {"a": build, "b": job}})}
+            with self.subTest(name):
+                self.assertEqual(self._run(files).status, Status.UNKNOWN)
+
     def test_fails_when_only_release_is_built_without_sanitizers(self) -> None:
         release_only = "cargo +stable build --release && cargo +stable test --release"
         result = self._run(github_job("ubuntu-latest", release_only))

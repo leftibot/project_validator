@@ -3,7 +3,7 @@ from __future__ import annotations
 import unittest
 
 from project_validator.checks.static_analysis import static_analysis
-from project_validator.core import Result, Status
+from project_validator.core import Options, Result, Status
 from project_validator.ecosystems import C_FAMILY
 from project_validator.ecosystems.cpp import CXX
 from project_validator.ecosystems.go import GO
@@ -113,6 +113,8 @@ class CAndCxxTests(unittest.TestCase):
         self.assertTrue(
             result.message.startswith("clang-tidy and cppcheck run, but whether its rest is in place is unknown")
         )
+        allowed = run_in_every_layout(self, static_analysis, files, options=Options(allow_unknown=True))
+        self.assertEqual(allowed.status, Status.WARN)
 
     def test_an_analyzer_target_property_counts_only_where_every_target_gets_it(self) -> None:
         """uber/h3 sets C_CLANG_TIDY on its library only: its apps and tests are not analysed."""

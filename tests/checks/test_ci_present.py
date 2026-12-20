@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 import unittest
 
 from project_validator.checks.ci_present import ADD_CI, ci_present
@@ -103,6 +104,17 @@ class CiPresentTests(unittest.TestCase):
         self.assertEqual(allowed.status, Status.FAIL)
         with temp_project({**BARE_PROJECT, **github_steps("run: make test", unread)}) as root:
             self.assertEqual(ci_present.run(make_context(root)).status, Status.PASS)
+
+    def test_a_job_not_read_beside_a_placeholder_is_unknown_and_a_matrix_not_read_is_not(self) -> None:
+        """A job not read may build; a matrix only says where the same steps run."""
+        placeholder = {"runs-on": "ubuntu-latest", "steps": [{"run": "echo building"}]}
+        remote = {"uses": "org/repo/.github/workflows/x.yml@v1"}
+        computed = {"runs-on": "${{ matrix.os }}", "strategy": {"matrix": "${{ fromJSON(needs.p.outputs.m) }}"}}
+        for job, status in ((remote, Status.UNKNOWN), ({**placeholder, **computed}, Status.FAIL)):
+            jobs = {"a": placeholder, "b": job}
+            files = {**BARE_PROJECT, ".github/workflows/ci.yml": json.dumps({"on": "push", "jobs": jobs})}
+            with self.subTest(status=status):
+                self.assertEqual(self._run(files).status, status)
 
     def test_fails_without_ci_and_lists_what_was_searched(self) -> None:
         result = self._run(BARE_PROJECT)

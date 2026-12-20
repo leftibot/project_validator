@@ -15,12 +15,23 @@ from project_validator.core import Result, Status
 from project_validator.ecosystems import isolated_registry, register
 from project_validator.facts import Command, Facts, Origin, Unknown, tools
 from project_validator.facts.coverage import COVERAGE, Granularity, Rung, coverage_tool, measured, reported, rung_of
+from project_validator.facts.jobs import Job, Toolchain
 from project_validator.facts.structure import Unit
 from project_validator.facts.tools import InertRun, Run, Tool, ToolRun
 from project_validator.policy.coverage import judge_coverage, required_coverage
-from project_validator.questions import FORMATS, LANGUAGES, Answer, answer_dict, known_questions, units_of, unknowns_for
+from project_validator.questions import (
+    FORMATS,
+    LANGUAGES,
+    Answer,
+    answer_dict,
+    known_questions,
+    units_of,
+    unknowns_for,
+    unread_commands,
+)
 from project_validator.questions.answers import answers
 from project_validator.questions.coverage import coverage_answer
+from project_validator.questions.platforms import platform_answer
 from tests.support import FORMAT_ECOSYSTEM, calls, github_job, make_context, temp_project
 
 ORIGIN = Origin(path="ci.yml", at=("jobs", "test"))
@@ -43,6 +54,39 @@ class UnknownsForTests(unittest.TestCase):
         self.assertEqual(unknowns_for((), facts), ("c: not split (ci.yml:jobs.test)",))
         self.assertEqual(len(unknowns_for((), facts, reads=("CMake",))), 2)
         self.assertEqual(len(unknowns_for((), facts, reads=("Meson",))), 1)
+
+    def test_a_command_not_read_of_one_language_hides_none_of_another_s(self) -> None:
+        """CodeQL's autobuild for C hides no Python command, nor where CI runs Python (platform-matrix)."""
+        c_only = Facts((Unknown(origin=ORIGIN, subject="c", reason="not read", languages=frozenset({"C"})),))
+        settings = Unknown(origin=ORIGIN, subject="s", reason="not read", hides="settings", tools=("CMake",))
+        self.assertEqual(unread_commands(Facts((settings,))), ())
+        said = ("c: not read (ci.yml:jobs.test)",)
+        self.assertEqual(
+            (unread_commands(c_only, language="Python"), unread_commands(c_only, language="C")), ((), said)
+        )
+        python, c = platform_answer("Python", c_only), platform_answer("C", c_only)
+        self.assertEqual((python.unknowns if python else None, c.unknowns if c else None), ((), said))
+
+    def test_where_ci_runs_a_language_is_by_its_ecosystem_or_toolchain(self) -> None:
+        """A job without the language's ecosystem still runs it with its toolchain; one that sets up none is said."""
+        python = frozenset({"Python"})
+        jobs = (
+            Job(origin=ORIGIN, job="a", name="a", os="linux", compilers=frozenset(), ecosystems=python),
+            Job(
+                origin=ORIGIN,
+                job="b",
+                name="b",
+                os="macos",
+                compilers=frozenset(),
+                toolchains=frozenset({Toolchain(language="Python", version="3.13")}),
+            ),
+            Job(origin=ORIGIN, job="c", name="c", os="linux", compilers=frozenset()),
+        )
+        answer = platform_answer("Python", Facts(jobs))
+        self.assertEqual(
+            ([job.partition(":")[0] for job in answer.jobs], answer.unversioned) if answer else None,
+            (["a", "b"], ("linux",)),
+        )
 
 
 def _never(_: Command, __: Facts) -> Run | None:
@@ -155,6 +199,9 @@ class CoverageAnswerTests(unittest.TestCase):
         # A run that gates nothing is no threshold to undo.
         reporting = _run("gate", reported(LINE))
         self.assertEqual(coverage_answer("Lang", Facts((unread, reporting)), tools).unread_settings(), ())
+        # An unread command is no setting.
+        command = replace(unread, hides="commands")
+        self.assertEqual(coverage_answer("Lang", Facts((command, gate)), tools).unread_settings(), ())
 
     def test_a_threshold_only_after_merge_is_advised_and_a_run_without_one_is_a_run(self) -> None:
         """A run after merge that gates nothing would not count before merge either (upstream #739)."""
@@ -261,6 +308,21 @@ class CoveragePolicyTests(unittest.TestCase):
         self.assertEqual(
             judge_coverage(coverage_answer("Lang", mixed, TOOLS), allow_unknown=False).message,
             "branch coverage is gated with gate",
+        )
+
+    def test_the_path_coverage_bonus_names_each_tool_measuring_it(self) -> None:
+        both = Facts(
+            (
+                _run("cov", reported(BRANCH, gated=(BRANCH,))),
+                _run("paths", measured(PATH)),
+                _run("more", measured(PATH)),
+            )
+        )
+        self.assertEqual(
+            judge_coverage(coverage_answer("Lang", both, (*TOOLS, _tool("more", {"Lang"}, PATH))), allow_unknown=False),
+            Result.passed(
+                "branch coverage is gated with cov; path coverage bonus: measured with paths, more (not reported)"
+            ),
         )
 
     def test_the_threshold_hint_names_how_the_tools_of_the_language_gate(self) -> None:

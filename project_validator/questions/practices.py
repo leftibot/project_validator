@@ -257,8 +257,7 @@ def practice_answer(name: str, language: str, facts: Facts, unit: str | None = N
     )
     if met_:
         # A forbidding practice met is in doubt by `_answer` already.
-        unsettled = () if practice.forbids else _unread_settings(practice, facts, compilers, at, language)
-        return replace(found, unsettled=unsettled)
+        return replace(found, unsettled=() if practice.forbids else _unread_settings(practice, facts, compilers, at))
     unreached = () if at is None else _met_elsewhere(practice, facts, compiled)
     return _short_of(replace(found, unreached=unreached), facts, at)
 
@@ -281,11 +280,11 @@ def _reads(practice: Practice, asked: Iterable[tuple[Requirement, str | None]]) 
 
 
 def _unread_settings(
-    practice: Practice, facts: Facts, compilers: Sequence[str | None], at: Place | None, language: str
+    practice: Practice, facts: Facts, compilers: Sequence[str | None], at: Place | None
 ) -> tuple[str, ...]:
     """The unread settings that may undo a met practice's requirements (docs/rules.md section 1, rule 3)."""
     asked = _asked(practice, facts, compilers, at)
-    return unknowns_for((), facts, hiding=("settings",), reads=_reads(practice, asked), language=language)
+    return unknowns_for((), facts, hiding=("settings",), reads=_reads(practice, asked))
 
 
 def _unknowns(

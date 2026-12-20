@@ -34,7 +34,8 @@ def _run(context: Context) -> Result:
     found = published(context)
     if found is None:
         return own
-    places = (*(own.places if own.status is not Status.SKIP else ()), found)
+    # A skipped result names no places today; one that did would still be no place judged.
+    places = (*(own.places if own.status is not Status.SKIP else ()), found)  # pragma: no mutate
     worst = max((place.result for place in places), key=lambda result: result.status.severity)
     if own.status is Status.SKIP:
         return replace(found.result, places=places)
