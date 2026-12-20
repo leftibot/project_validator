@@ -19,7 +19,7 @@ project (licence, CI) is one slot. The score is the weighted share of slots fill
 | Status | Fills |
 | --- | --- |
 | pass | the slot |
-| warn (in place, short of the bar) | half |
+| warn (in place, short of the bar) | half of the lines it warns on; lines gated before merge fill whole |
 | fail | nothing |
 | skip | no slot |
 | pass, by tools that reach part of the code | that share of the slot ([what counts](checks.md#what-counts-for-every-ecosystem)) |
@@ -51,8 +51,8 @@ A check's priority multiplies its slots' weight. Every check in no group weighs 
 ## Strength
 
 A tool's **strength** is 1 less the weights of what its configuration turns off and of the suppression comments in the
-code. A slot is filled as far as its strongest tool is strong, and a gate counts only when that tool is at least half
-strong.
+code. A slot is filled as far as its strongest tool is strong; a gate is in place (not a next step) only when that
+tool is at least half strong.
 
 | Turned off in the configuration | Everywhere | In one file |
 | --- | --- | --- |

@@ -12,6 +12,7 @@ from project_validator.core import Check, Options, Placed, Result, Status
 from project_validator.ecosystems.cpp import CXX
 from project_validator.ecosystems.python import PYTHON
 from project_validator.facts import Facts, Origin, Unknown
+from project_validator.facts.auxiliary import auxiliary_label
 from project_validator.facts.coverage import Granularity
 from project_validator.facts.tools import Tool, handling
 from project_validator.judging import answered_check, by_ecosystem, combined, judged, labelled
@@ -35,6 +36,20 @@ class ResultTests(unittest.TestCase):
             sorted(statuses, key=lambda status: status.severity),
             [Status.SKIP, Status.PASS, Status.WARN, Status.UNKNOWN, Status.FAIL],
         )
+
+    def test_folding_keeps_each_language_s_lines(self) -> None:
+        """Upstream #877: a FAIL that reaches part of its code keeps that part when folded beside another language."""
+        partly = Result(status=Status.FAIL, message="", share=0.6, floor=0.6)
+        late = Result(status=Status.WARN, message="", held="after-merge")
+        self.assertAlmostEqual(labelled({"C": partly, "Objective-C": late}).fill, (0.6 + 0.5) / 2)
+        # Weighed by each language's lines: 300 of C, 100 of Objective-C.
+        folded = labelled({"C": partly, "Objective-C": late}, {"C": 300, "Objective-C": 100})
+        self.assertIs(folded.status, Status.FAIL)
+        self.assertAlmostEqual(folded.fill, 0.75 * 0.6 + 0.25 * 0.5)
+        # Folded warnings keep what holds them below the bar.
+        gated = Result(status=Status.WARN, message="", floor=0.5, held="after-merge")
+        warned = labelled({"C": gated, "Objective-C": Result.passed("")}, {"C": 100, "Objective-C": 100})
+        self.assertEqual(warned.histogram, ((("pass",), 0.75), (("warn", "after-merge"), 0.25)))
 
     def test_a_fail_beside_an_unknown_folds_to_fail(self) -> None:
         folded = labelled({"C": Result(status=Status.UNKNOWN, message="not read"), "C++": Result.failed("no gate")})
@@ -104,6 +119,7 @@ class UnknownRuleTests(unittest.TestCase):
                 make_context(root),
                 lambda language, _facts: LanguageAnswers(language=language, units=(answer,)),
                 lambda _answer, *, allow_unknown=False: self.FOUND,
+                "formatting",
             )
         expected = unknown("m, but whether its settings leave it in effect", ("x.cmake: not read",), "d")
         self.assertEqual((found.status, found.details), (Status.UNKNOWN, expected.details))
@@ -126,7 +142,7 @@ class CombinedTests(unittest.TestCase):
     def test_results_that_differ_are_labelled_and_the_worst_wins(self) -> None:
         self.assertEqual(
             self._combined({"c": self.PASSED, "d": self.FAILED}),
-            Result(status=Status.FAIL, message="C: fine; D: bad"),
+            Result(status=Status.FAIL, message="C: fine; D: bad", floor=0.5),  # C's lines still fill
         )
 
     def test_labels_see_the_keys_that_are_kept(self) -> None:
@@ -265,32 +281,71 @@ class ExtendedAnswersTests(unittest.TestCase):
 
 class PlacesTests(unittest.TestCase):
     def _judged(
-        self, answers_by_place: dict[tuple[str, str], ToolAnswer], statuses: dict[tuple[str, str], Result]
+        self,
+        answers_by_place: dict[tuple[str, str], ToolAnswer],
+        statuses: dict[tuple[str, str], Result],
+        files: dict[str, str] | None = None,
+        auxiliary: dict[str, dict[str, tuple[str, ...]]] | None = None,
     ) -> Result:
         def answers(language: str, facts: Facts) -> LanguageAnswers[ToolAnswer]:
             return LanguageAnswers(
-                language=language, units=tuple(a for (lang, _), a in answers_by_place.items() if lang == language)
+                language=language,
+                units=tuple(a for (lang, _), a in answers_by_place.items() if lang == language),
+                auxiliary=(auxiliary or {}).get(language, {}),
             )
 
         def judge(answer: ToolAnswer, /, *, allow_unknown: bool = False) -> Result:
             return statuses[(answer.language, answer.unit)]
 
-        with temp_project({"a.c": "", "b.cpp": ""}) as root:
-            return judged(frozenset({"C", "C++"}), make_context(root), answers, judge)
+        with temp_project(files or {"a.c": "", "b.cpp": ""}) as root:
+            return judged(frozenset({"C", "C++"}), make_context(root), answers, judge, "formatting")
+
+    def test_a_place_weighs_each_language_by_its_product_lines(self) -> None:
+        """30 lines of C pass and 10 of C++ fail: the place fills 0.75 (#930)."""
+        both = {("C", "."): _answer("C", ".", "clang-format"), ("C++", "."): _answer("C++", ".", "clang-format")}
+        statuses = {("C", "."): Result.passed("fine"), ("C++", "."): Result.failed("bad")}
+        result = self._judged(both, statuses, files={"a.c": "int x;\n" * 30, "b.cpp": "int y;\n" * 10})
+        [placed] = result.places
+        self.assertAlmostEqual(placed.result.fill, 0.75)
+
+    def test_a_language_of_auxiliary_code_is_named_so_in_its_place(self) -> None:
+        both = {("C", "."): _answer("C", ".", "clang-format"), ("C++", "."): _answer("C++", ".", "clang-format")}
+        statuses = {("C", "."): Result.passed("fine"), ("C++", "."): Result.failed("bad")}
+        result = self._judged(both, statuses, auxiliary={"C": {".": ("tests",)}})
+        [placed] = result.places
+        self.assertEqual(placed.result.message, f"C ({auxiliary_label(('tests',))}): fine; C++: bad")
+        self.assertEqual(placed.auxiliary, ())  # its C++ is product: the place is not auxiliary
+
+    def test_a_unit_of_auxiliary_code_alone_is_named_so_in_its_place(self) -> None:
+        units = {
+            ("C", "tests"): _answer("C", "tests", "clang-format"),
+            ("C", "docs"): _answer("C", "docs", "clang-format"),
+        }
+        statuses = {place: Result.passed("fine") for place in units}
+        result = self._judged(units, statuses, auxiliary={"C": {"tests": ("tests",), "docs": ("docs",)}})
+        self.assertEqual(
+            {placed.unit: placed.auxiliary for placed in result.places}, {"tests": ("tests",), "docs": ("docs",)}
+        )
+
+    def test_no_unit_in_the_languages_skips_saying_so(self) -> None:
+        result = self._judged({}, {})
+        self.assertEqual(
+            (result.status, result.message), (Status.SKIP, "no unit of the project is written in these languages")
+        )
 
     def test_one_place_per_unit_with_the_tools_that_ran(self) -> None:
         result = self._judged(
             {("C", "."): _answer("C", ".", "clang-format"), ("C++", "."): _answer("C++", ".", "clang-format", "other")},
             {("C", "."): Result.passed("fine"), ("C++", "."): Result.failed("bad")},
         )
-        self.assertEqual(result, Result(status=Status.FAIL, message="C: fine; C++: bad"))
+        self.assertEqual(result, Result(status=Status.FAIL, message="C: fine; C++: bad", floor=0.5))
         self.assertEqual(
             result.places,
             (
                 Placed(
                     ecosystem="",
                     unit=".",
-                    result=Result(status=Status.FAIL, message="C: fine; C++: bad"),
+                    result=Result(status=Status.FAIL, message="C: fine; C++: bad", floor=0.5),
                     tools=("clang-format", "other"),
                 ),
             ),
@@ -309,7 +364,9 @@ class PlacesTests(unittest.TestCase):
             return LanguageAnswers(language=language, units=(answer,))
 
         with temp_project({"a.c": ""}) as root:
-            result = judged(frozenset({"C"}), make_context(root), answers, lambda found, /, **_: Result.passed("ok"))
+            result = judged(
+                frozenset({"C"}), make_context(root), answers, lambda found, /, **_: Result.passed("ok"), "coverage"
+            )
         self.assertEqual([placed.tools for placed in result.places], [("gcovr", "lcov")])
 
     def test_places_do_not_take_part_in_equality_and_survive_with_details(self) -> None:

@@ -12,7 +12,7 @@ from dataclasses import dataclass, replace
 from functools import cache
 
 from project_validator import policy_tables
-from project_validator.core import FILLS, Result, Status
+from project_validator.core import Result, Status
 from project_validator.facts import Facts
 from project_validator.facts.suppressions import Suppression, Suppressions, known_markers
 from project_validator.questions.reach import product_files
@@ -101,8 +101,8 @@ def breached(result: Result, facts: Facts, language: str, unit: str, check: str,
     more = len(found) - _SHOWN
     said = (*found[:_SHOWN], *([f"and {more} more"] if more > 0 else ()))
     message = f"{result.message}, but {_faults(found)}"
-    floor = FILLS.get(result.status, result.floor)  # an unknown keeps what the known facts earn
-    return replace(result.with_details(*said), status=Status.FAIL, message=message, floor=floor)
+    # It keeps what it fills (an unknown: what the known facts earn).
+    return replace(result.with_details(*said), status=Status.FAIL, message=message, floor=result.fill)
 
 
 def _faults(found: tuple[str, ...]) -> str:

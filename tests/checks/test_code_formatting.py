@@ -3,6 +3,7 @@ from __future__ import annotations
 import json
 import unittest
 from collections.abc import Mapping
+from dataclasses import replace
 from typing import ClassVar
 
 from project_validator.checks.code_formatting import code_formatting
@@ -352,9 +353,12 @@ class UnitCodeFormattingTests(unittest.TestCase):
         result = self._run({**self.WORKSPACE, **github_job("ubuntu-latest", "cd a && cargo fmt --check")})
         self.assertEqual(
             result,
-            Result.failed(
-                "a: CI enforces the rustfmt style; b: CI never runs rustfmt; its formatting is not enforced",
-                "b: consider a CI job that runs cargo fmt --check",
+            replace(
+                Result.failed(
+                    "a: CI enforces the rustfmt style; b: CI never runs rustfmt; its formatting is not enforced",
+                    "b: consider a CI job that runs cargo fmt --check",
+                ),
+                floor=0.5,  # unit a still fills (#930)
             ),
         )
 
@@ -374,11 +378,14 @@ class MixedLanguageCodeFormattingTests(unittest.TestCase):
         result = run_as(self, code_formatting, dict(WELL_CONFIGURED), CXX, PYTHON)
         self.assertEqual(
             result,
-            Result.failed(
-                "C++: .clang-format is defined and CI runs clang-format; "
-                "Python: CI never runs ruff format, black, autopep8 or yapf; its formatting is not enforced",
-                "Python: consider a CI job that runs ruff format --check (or black --check, autopep8 --diff "
-                "--exit-code or yapf --diff)",
+            replace(
+                Result.failed(
+                    "C++: .clang-format is defined and CI runs clang-format; "
+                    "Python: CI never runs ruff format, black, autopep8 or yapf; its formatting is not enforced",
+                    "Python: consider a CI job that runs ruff format --check (or black --check, autopep8 --diff "
+                    "--exit-code or yapf --diff)",
+                ),
+                floor=0.5,  # C++'s lines still fill (#930)
             ),
         )
 

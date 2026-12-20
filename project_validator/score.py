@@ -23,6 +23,7 @@ from __future__ import annotations
 
 import math
 import re
+from collections import defaultdict
 from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
 from dataclasses import dataclass, field, replace
 from pathlib import PurePosixPath
@@ -30,7 +31,7 @@ from typing import TYPE_CHECKING
 
 from project_validator import policy_tables
 from project_validator.addresses import place_id, step_id, unread_step_id
-from project_validator.core import FILLS, Detail, Result, Status, filled_by, reworded
+from project_validator.core import Detail, Histogram, Result, Status, filled, histogram_of, reworded, worth
 from project_validator.facts import Facts
 from project_validator.hints import hint
 from project_validator.judging import NOT_FOR_AUXILIARY
@@ -47,11 +48,12 @@ if TYPE_CHECKING:
 # by strongest tool (upstream #295); 8 priorities replace levels (upstream #492); 9 defect-finding gates outweigh
 # formatting; 10 unknowns fill their floor (upstream #478); 11 mutation testing reweighed; 12 unit share of project
 # (upstream #483); 13 jscpd without a threshold only warns (upstream #477); 14 rules wrong for test code are free
-# there (#558); 15 UNKNOWN replaces ERROR and ranks below FAIL (#929).
-SCORE_VERSION = "15"
+# there (#558); 15 UNKNOWN replaces ERROR and ranks below FAIL (#929); 16 lines by cause: an after-merge warning
+# keeps its pre-merge lines, strength has no cliff, folded languages keep their lines (#930).
+SCORE_VERSION = "16"
 # Digest of the scored policy files (`policy_tables.SCORED`): a test fails if they change without a new SCORE_VERSION
 # and prints the new digest.
-POLICY_DIGEST = "6856136ad0d144b2"
+POLICY_DIGEST = "5a6a32144322fc6f"
 
 # The policy tables, with their reasons: policy/score.toml (upstream #440).
 _TABLE = policy_tables.load("score")
@@ -138,7 +140,7 @@ class Cell:
 
     @property
     def strength(self) -> float:
-        """The strongest tool's strength; the slot fills only at `COVERED` or above."""
+        """The strongest tool's strength; the gate is in place only at `COVERED` or above."""
         return max(self.strengths, default=1.0)
 
     @property
@@ -165,11 +167,15 @@ class Cell:
         return tier * max(FLOOR, self.unit_size) * priority_of(self.check)
 
     @property
+    def histogram(self) -> Histogram:
+        """Its lines by cause (see `core.histogram_of`)."""
+        return histogram_of(self.status, self.share, self.floor, self.held)
+
+    @property
     def reach(self) -> float:
-        """How far the gate is in place, before tool strength; 0 for `FINDINGS` and tools below `COVERED`."""
-        if self.check in FINDINGS or self.strength < COVERED:
-            return 0.0
-        return filled_by(self.status, self.share, self.floor)
+        """How far the gate is in place, before tool strength (no cliff: strength multiplies it, #930); 0 for
+        `FINDINGS`."""
+        return 0.0 if self.check in FINDINGS else filled(self.histogram)
 
     @property
     def fill(self) -> float:
@@ -181,25 +187,27 @@ class Cell:
         return self.weight * self.fill
 
     def lacks(self) -> Iterator[tuple[str, float]]:
-        """What the slot lacks, in slots, by cause (see `project_validator.losses`); sums to weight minus filled."""
-        # A status without a fill (FAIL, UNKNOWN, SKIP) lacks it all: a missing default reads the same.
-        found = FILLS.get(self.status, 0.0)  # pragma: no mutate
+        """What the slot lacks, in slots, by cause (see `project_validator.losses`); sums to weight minus filled. Each
+        line lacks what its causes are short of, and what its tool's strength leaves of the rest."""
         if self.check in FINDINGS:
             yield self.held or "found", self.weight
-        elif self.status is Status.UNKNOWN:
-            yield self.held or "unknown", self.weight * (1.0 - self.reach)
-            yield "turned-off", self.weight * self.reach * (1.0 - self.strength)
-        elif self.status is Status.FAIL and self.reach:  # runs reach part of the code (see `Result.floor`)
-            yield "reach", self.weight * (1.0 - self.reach)
-            yield "turned-off", self.weight * self.reach * (1.0 - self.strength)
-        elif not found:
-            yield self.held or "failing", self.weight
-        elif self.strength < COVERED:
-            yield "turned-off", self.weight
-        else:
-            yield self.held or "warning", self.weight * (1.0 - found)
-            yield "reach", self.weight * found * (1.0 - self.share)
-            yield "turned-off", self.weight * found * self.share * (1.0 - self.strength)
+            return
+        lines = self.histogram
+        reached = any(causes != ("absent",) for causes, _ in lines)
+        by_cause: defaultdict[str, float] = defaultdict(float)
+        for causes, part in lines:
+            value, slots = worth(causes), self.weight * part
+            # Each line's own cause is no other line's (passing, warning, absent, not known).
+            by_cause[self._cause(causes, reached=reached)] = slots * (1.0 - value)
+            by_cause["turned-off"] += slots * value * (1.0 - self.strength)
+        yield from ((cause, slots) for cause, slots in by_cause.items() if slots)
+
+    def _cause(self, causes: tuple[str, ...], *, reached: bool) -> str:
+        """The ledger's cause for lines short of the bar: code no run reaches beside code one does, else what holds
+        them (`held`), or their own label (`unknown`, a warning's)."""
+        if causes == ("absent",):
+            return "reach" if reached else self.held or "failing"
+        return causes[-1]
 
     @property
     def families(self) -> tuple[str, ...]:
@@ -207,8 +215,9 @@ class Cell:
 
     @property
     def extra(self) -> float:
-        """Extra credit in slots, for each tool family past the first in an `EXTRA_CREDIT` gate."""
-        if self.check not in EXTRA_CREDIT or not self.reach:
+        """Extra credit in slots, for each tool family past the first in an `EXTRA_CREDIT` gate whose strongest tool is
+        at least `COVERED` strong."""
+        if self.check not in EXTRA_CREDIT or not self.reach or self.strength < COVERED:
             return 0.0
         return sum(EXTRA[: max(0, len(self.families) - 1)]) * self.weight * self.reach * self.power
 
