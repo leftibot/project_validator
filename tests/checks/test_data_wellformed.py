@@ -467,7 +467,7 @@ class ParserReachTests(unittest.TestCase):
 
     def test_what_a_parser_names_is_unknown_where_it_cannot_be_read(self) -> None:
         result = _json(_DATA, "jsonlint $FILES")
-        self.assertEqual(result.status, Status.ERROR)
+        self.assertEqual(result.status, Status.UNKNOWN)
         self.assertEqual(result.details[0], "not read: what jsonlint reaches: its files are `$FILES`")
 
 
