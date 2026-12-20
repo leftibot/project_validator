@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import unittest
 
 from project_validator.build_systems.cmake.build import cmake_declared_languages
@@ -17,10 +18,20 @@ from project_validator.checks.tests_run import tests_run
 from project_validator.checks.warnings_as_errors import warnings_as_errors
 from project_validator.core import Check, Result, Status
 from project_validator.ecosystems import C_AND_CXX
-from project_validator.ecosystems.fortran import FORTRAN_ECOSYSTEM, FPM_SETTINGS, fpm_build_types
+from project_validator.ecosystems.fortran import FORTRAN_ECOSYSTEM, FPM_SETTINGS, ci_compilers, fpm_build_types
 from project_validator.facts import Setting
 from project_validator.facts.outputs import known_build_outputs
-from tests.support import ci, command, github_job, github_steps, make_context, run_as, run_in_layout, temp_project
+from tests.support import (
+    GITHUB_WORKFLOW,
+    ci,
+    command,
+    github_job,
+    github_steps,
+    make_context,
+    run_as,
+    run_in_layout,
+    temp_project,
+)
 
 FORTRAN = frozenset({"Fortran"})
 STRICT = "-Wall -Wextra -Wpedantic -Wimplicit-interface"
@@ -201,6 +212,43 @@ class SharedBuildSystemTests(unittest.TestCase):
         legacy = "project('app', 'fortran', default_options: ['fortran_std=legacy'])\n"
         result = run_in_layout(self, "Meson Fortran", compiler_extensions, {"meson.build": legacy})
         self.assertEqual(result.status, Status.FAIL)
+
+
+class FortranCompilerTests(unittest.TestCase):
+    def test_a_fortran_compiler_is_not_the_c_and_cxx_compiler(self) -> None:
+        """Upstream #777: EnergyPlus sets `FC: gfortran-13`; C++ is built with the runner's compiler."""
+        cmake = "cmake_minimum_required(VERSION 3.20)\nproject(app CXX Fortran)\nadd_executable(app main.cpp f.f90)\n"
+        files = {"CMakeLists.txt": cmake, "main.cpp": "int main() {}\n", "f.f90": "program p\nend program p\n"}
+        jobs = {
+            name: {"runs-on": runner, "env": {"FC": fc}, "steps": [{"run": "cmake -B b && cmake --build b"}]}
+            for name, runner, fc in (
+                ("mac", "macos-15", "gfortran-13"),
+                ("win", "windows-2022", "gfortran-13"),
+                ("lin", "ubuntu-24.04", "flang"),
+            )
+        }
+        files[GITHUB_WORKFLOW] = json.dumps({"on": "pull_request", "jobs": jobs})
+        with temp_project(files) as root:
+            found = platform_matrix.run(make_context(root)).places
+        places = {place.ecosystem: place.result.message for place in found}
+        # C++ uses the runner's compiler, Fortran the one FC names.
+        details = {place.ecosystem: place.result.details for place in found}
+        self.assertIn(f"{GITHUB_WORKFLOW}: lin: linux / gcc (runner default)", details["C++"])
+        self.assertIn(f"{GITHUB_WORKFLOW}: lin: linux / flang", details["Fortran"])
+        three = "CI covers 3 OSes (linux, macos, windows), "
+        expected = {"C++": f"{three}3 compilers (appleclang, gcc, msvc), 3 combinations"}
+        expected["Fortran"] = f"{three}2 compilers (flang, gcc), 3 combinations"
+        self.assertEqual(places, expected)
+
+    def test_a_job_that_builds_no_fortran_names_no_fortran_compiler(self) -> None:
+        cmake = "cmake_minimum_required(VERSION 3.20)\nproject(app Fortran)\nadd_executable(app f.f90)\n"
+        files = {"CMakeLists.txt": cmake, "f.f90": "program p\nend program p\n"}
+        files |= {"py/pyproject.toml": '[project]\nname = "a"\n', "py/a.py": "x = 1\n"}
+        build = {"runs-on": "ubuntu-24.04", "env": {"FC": "flang"}, "steps": [{"run": "cmake -B b && cmake --build b"}]}
+        python = {"runs-on": "ubuntu-24.04", "env": {"CC": "icx"}, "steps": [{"run": "cd py && pip install ."}]}
+        files[GITHUB_WORKFLOW] = json.dumps({"on": "pull_request", "jobs": {"f": build, "p": python}})
+        with temp_project(files) as root:
+            self.assertEqual(ci_compilers(make_context(root).facts), ("flang",))
 
 
 class ArtifactTests(unittest.TestCase):

@@ -824,6 +824,7 @@
       "ecosystems": [
         "JSON Schema"
       ],
+      "fortran_compilers": [],
       "heuristic": false,
       "job": ".github/workflows/ci-lint.yml:ci-lint",
       "kind": "Job",
@@ -841,6 +842,7 @@
         "Ansible",
         "Terraform"
       ],
+      "fortran_compilers": [],
       "heuristic": false,
       "job": ".github/workflows/ci.yml:lint",
       "kind": "Job",
@@ -858,6 +860,7 @@
         "Ansible",
         "Python"
       ],
+      "fortran_compilers": [],
       "heuristic": false,
       "job": ".github/workflows/ci.yml:test",
       "kind": "Job",
@@ -879,6 +882,7 @@
       "configurations": [],
       "default_compiler": true,
       "ecosystems": [],
+      "fortran_compilers": [],
       "heuristic": false,
       "job": ".github/workflows/copy-paste-detection.yml:copy-paste-detection",
       "kind": "Job",

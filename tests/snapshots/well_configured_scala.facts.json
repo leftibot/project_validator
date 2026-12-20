@@ -1673,6 +1673,7 @@
       "ecosystems": [
         "JSON Schema"
       ],
+      "fortran_compilers": [],
       "heuristic": false,
       "job": ".github/workflows/ci-lint.yml:ci-lint",
       "kind": "Job",
@@ -1690,6 +1691,7 @@
         "JVM",
         "Scala"
       ],
+      "fortran_compilers": [],
       "heuristic": false,
       "job": ".github/workflows/ci.yml:test[0]",
       "kind": "Job",
@@ -1716,6 +1718,7 @@
         "JVM",
         "Scala"
       ],
+      "fortran_compilers": [],
       "heuristic": false,
       "job": ".github/workflows/ci.yml:test[1]",
       "kind": "Job",
@@ -1742,6 +1745,7 @@
         "JVM",
         "Scala"
       ],
+      "fortran_compilers": [],
       "heuristic": false,
       "job": ".github/workflows/ci.yml:test[2]",
       "kind": "Job",
@@ -1768,6 +1772,7 @@
         "JVM",
         "Scala"
       ],
+      "fortran_compilers": [],
       "heuristic": false,
       "job": ".github/workflows/ci.yml:test[3]",
       "kind": "Job",
@@ -1794,6 +1799,7 @@
         "JVM",
         "Scala"
       ],
+      "fortran_compilers": [],
       "heuristic": false,
       "job": ".github/workflows/ci.yml:test[4]",
       "kind": "Job",
@@ -1820,6 +1826,7 @@
         "JVM",
         "Scala"
       ],
+      "fortran_compilers": [],
       "heuristic": false,
       "job": ".github/workflows/ci.yml:test[5]",
       "kind": "Job",
@@ -1843,6 +1850,7 @@
       "configurations": [],
       "default_compiler": false,
       "ecosystems": [],
+      "fortran_compilers": [],
       "heuristic": false,
       "job": ".github/workflows/ci.yml:scan",
       "kind": "Job",
@@ -1857,6 +1865,7 @@
       "configurations": [],
       "default_compiler": false,
       "ecosystems": [],
+      "fortran_compilers": [],
       "heuristic": false,
       "job": ".github/workflows/copy-paste-detection.yml:copy-paste-detection",
       "kind": "Job",
@@ -1873,6 +1882,7 @@
       "ecosystems": [
         "Python"
       ],
+      "fortran_compilers": [],
       "heuristic": false,
       "job": ".github/workflows/function-limits.yml:function-limits",
       "kind": "Job",

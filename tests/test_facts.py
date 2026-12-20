@@ -131,6 +131,10 @@ class ShellTests(unittest.TestCase):
         self.assertEqual(unsplittable, Unsplittable(line='echo "open', reason="No closing quotation", span=Span(1, 6)))
         self.assertEqual(command.argv if isinstance(command, ShellCommand) else None, ("echo", "open"))
 
+    def test_the_branches_of_a_case_with_no_subject_are_read(self) -> None:
+        (command,) = split_script("case\nin x) pytest;;\nesac\n")
+        self.assertEqual(command.argv if isinstance(command, ShellCommand) else None, ("pytest",))
+
 
 class GitHubActionsFactTests(unittest.TestCase):
     WORKFLOW = """\

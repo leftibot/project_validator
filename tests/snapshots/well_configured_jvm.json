@@ -1227,9 +1227,7 @@
         "units": [
           {
             "answer": "yes",
-            "checked_by": [
-              "check-jsonschema"
-            ],
+            "checked_by": [],
             "language": "YAML",
             "parsed": [
               ".github/dependabot.yml",
@@ -1317,7 +1315,7 @@
     },
     "data-wellformed": {
       "details": [],
-      "message": "XML: 1 XML file parses, and CI reads it with mvn; YAML: 6 YAML files parse, and CI checks them with check-jsonschema",
+      "message": "XML: 1 XML file parses, and CI reads it with mvn; YAML: 6 YAML files parse, and CI reads them with GitHub Actions, check-jsonschema",
       "status": "PASS"
     },
     "dependency-audit": {

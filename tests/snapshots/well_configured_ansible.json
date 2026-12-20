@@ -295,7 +295,7 @@
           {
             "answer": "yes",
             "checked_by": [
-              "check-jsonschema"
+              "ansible-lint"
             ],
             "language": "YAML",
             "parsed": [
@@ -390,7 +390,7 @@
     },
     "data-wellformed": {
       "details": [],
-      "message": "13 YAML files parse, and CI checks them with check-jsonschema",
+      "message": "13 YAML files parse, and CI checks them with ansible-lint",
       "status": "PASS"
     },
     "dependency-audit": {

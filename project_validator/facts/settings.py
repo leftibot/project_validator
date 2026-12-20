@@ -32,7 +32,8 @@ def _nothing(_path: str, _text: str) -> Iterator[Fact]:
 class SettingsReader:
     """Reads one tool's settings from its configuration files.
 
-    `files` are names, globs or path ends (`sorbet/config`) found anywhere; `named_by` gives files a command names.
+    `files` are names, globs or path ends (`sorbet/config`) found anywhere; `named_by` gives files a command names, and
+    `given_by` the settings a command line gives itself (`clang-tidy --config=…`).
     Files only understood together (CMake) are read by `read_project`, once, when one exists, or always if `files` is
     empty.
     """
@@ -41,6 +42,7 @@ class SettingsReader:
     files: tuple[str, ...]
     read: Read = _nothing
     named_by: Callable[[Command], Iterable[str]] | None = None
+    given_by: Callable[[Command], Iterable[Fact]] | None = None
     read_project: Callable[[Context], Iterable[Fact]] | None = None
     # Reads vendored projects' files instead of this project's (their license files).
     vendored: bool = False
@@ -134,6 +136,9 @@ def settings_facts(context: Context, readers: Iterable[SettingsReader], commands
         found = reader.read(path, project.read_text(path))
         # A test fixture may not parse on purpose: it hides none of the project's settings.
         yield from (fact for fact in found if not isinstance(fact, Unknown)) if role(path) == "test" else found
+    for reader in readers:
+        if reader.given_by is not None:
+            yield from (fact for command in commands.of(Command) for fact in reader.given_by(command))
     # Project readers run once if one of their files exists, or always if they name none.
     project_readers = (*(reader for reader, _ in wanted), *(reader for reader in readers if not reader.files))
     for reader in dict.fromkeys(project_readers):

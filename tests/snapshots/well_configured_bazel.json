@@ -209,9 +209,7 @@
         "units": [
           {
             "answer": "yes",
-            "checked_by": [
-              "check-jsonschema"
-            ],
+            "checked_by": [],
             "language": "JSON",
             "parsed": [
               ".buildifier.json"
@@ -230,9 +228,7 @@
         "units": [
           {
             "answer": "yes",
-            "checked_by": [
-              "check-jsonschema"
-            ],
+            "checked_by": [],
             "language": "YAML",
             "parsed": [
               ".github/dependabot.yml",
@@ -317,7 +313,7 @@
     },
     "data-wellformed": {
       "details": [],
-      "message": "JSON: 1 JSON file parses, and CI checks it with check-jsonschema; YAML: 4 YAML files parse, and CI checks them with check-jsonschema",
+      "message": "JSON: 1 JSON file parses, and CI reads it with buildifier; YAML: 4 YAML files parse, and CI reads them with GitHub Actions, check-jsonschema",
       "status": "PASS"
     },
     "dependency-audit": {

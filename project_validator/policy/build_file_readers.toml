@@ -29,3 +29,19 @@ programs = [["cargo"]]
 [[file]]
 names = ["Dockerfile", "Containerfile"]
 programs = [["docker", "build"], ["docker", "buildx", "build"], ["docker", "image", "build"], ["podman", "build"], ["buildah", "build"], ["buildah", "bud"]]
+
+[[file]]
+names = ["pubspec.yaml", "analysis_options.yaml"]
+programs = [["dart"], ["flutter"]]
+
+[[file]]
+names = ["buf.yaml", "buf.gen.yaml", "buf.work.yaml"]
+programs = [["buf"]]
+
+[[file]]
+names = ["Chart.yaml", "values.yaml"]
+programs = [["helm"], ["ct"]]
+
+[[file]]
+names = ["packages.lock.json"]
+programs = [["dotnet"], ["nuget"]]

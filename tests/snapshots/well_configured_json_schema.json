@@ -346,7 +346,6 @@
           {
             "answer": "yes",
             "checked_by": [
-              "check-jsonschema",
               "prettier"
             ],
             "language": "JSON",
@@ -388,7 +387,6 @@
           {
             "answer": "yes",
             "checked_by": [
-              "check-jsonschema",
               "prettier"
             ],
             "language": "YAML",
@@ -475,7 +473,7 @@
     },
     "data-wellformed": {
       "details": [],
-      "message": "JSON: 4 JSON files parse, and CI checks them with check-jsonschema, prettier; YAML: 4 YAML files parse, and CI checks them with check-jsonschema, prettier",
+      "message": "JSON: 4 JSON files parse, and CI checks them with prettier; YAML: 4 YAML files parse, and CI checks them with prettier",
       "status": "PASS"
     },
     "dependency-audit": {

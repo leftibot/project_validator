@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import unittest
 
-from project_validator.facts.tools import ToolRun, _first_word
+from project_validator.facts.tools import ToolRun, path_words
 from tests.support import github_job, make_context, temp_project
 
 PROJECT = {"pyproject.toml": "[project]\nname = 'app'\n", "src/app.py": "", "tests/test_app.py": ""}
@@ -35,8 +35,43 @@ class ToolScopeTests(unittest.TestCase):
                 self.assertEqual(self._scopes(command), {(".",)})
 
     def test_paths_start_after_an_interpreter_s_build_script_only(self) -> None:
-        self.assertEqual(_first_word(("texlua", "build.lua", "check")), 2)
-        self.assertEqual(_first_word(("lua", "-e", "print(1)")), 1)
+        cases = {
+            ("texlua", "build.lua", "check"): ("check",),
+            ("texlua", "build.lua"): (),
+            ("texlua",): (),
+            ("lua", "-e", "print(1)", "src"): ("src",),
+            # An option before the script takes it as its value, as for any option of an unlisted program.
+            ("texlua", "-W", "build.lua", "check"): ("check",),
+            # Only an interpreter runs its first word.
+            ("luacheck", "a.lua", "b.lua"): ("a.lua", "b.lua"),
+            # Only a first word is the script.
+            ("texlua", "check", "b.lua"): ("check", "b.lua"),
+        }
+        for argv, expected in cases.items():
+            with self.subTest(argv=argv):
+                self.assertEqual(path_words(argv), expected)
+
+    def test_paths_of_jq_and_yq_follow_their_filter(self) -> None:
+        """Upstream #759: the filter, an option's values and a filter file are no paths; nor are the words after
+        jq's `--args`."""
+        cases = {
+            ("jq", "-r", ".version", "package.json"): ("package.json",),
+            ("jq", "."): (),
+            ("jq", "--arg", "n", "v", "."): (),
+            ("jq", "--arg", "n", "v", ".", "a.json"): ("a.json",),
+            ("jq", ".", "a.json", "--argjson", "n", "1"): ("a.json",),
+            ("jq", "-f", "q.jq", "a.json"): ("a.json",),
+            ("jq", "--from-file=q.jq", "a.json"): ("a.json",),
+            ("jq", "--indent=2", ".", "a.json"): ("a.json",),
+            ("jq", "-n", "$ARGS", "--args", "a", "b"): (),
+            ("yq", ".a"): (),
+            ("yq", "-o", "json", ".a", "x.yaml"): ("x.yaml",),
+            ("yq", "e", ".a", "x.yaml"): ("x.yaml",),
+            ("yq", "eval-all", ".a"): (),
+        }
+        for argv, expected in cases.items():
+            with self.subTest(argv=argv):
+                self.assertEqual(path_words(argv), expected)
 
 
 class ToolsAskedTests(unittest.TestCase):

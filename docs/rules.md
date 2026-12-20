@@ -130,12 +130,20 @@ Bars that are not flags:
   (Go) counts as branch. None: FAIL. MC/DC or path coverage enforced by its own threshold (gcovr
   `--fail-under-condition` with `-fcondition-coverage`, dotnet-tarp `--tarp-fail-under-mcdc`) earns extra credit
   (`finer_coverage` in `policy/score.toml`); measured only, a note (#511).
+  A report's threshold (`coverage report --fail-under`) gates what the runs before it in its job measured: a
+  run's `--source` replaces the settings' `source`, and the report's own `--include` keeps to its paths (#763).
 - **`dependency-updates`:** FAIL: no updater, switched off (`open-pull-requests-limit: 0`, `"enabled": false`, an
   ignore matching all), or something that can be updated isn't (name it). WARN: no cooldown (Dependabot `cooldown`,
   Renovate `minimumReleaseAge`; any length). PASS: everything covered, with a cooldown.
 - **`data-wellformed`:** a file that doesn't parse, or that nothing in CI parses: FAIL. CI parsing all: PASS. A
   formatter's run (`prettier --check`, `biome check`) parses the files it reaches, by its settings and arguments,
-  as for code; where what it reaches is not known, the files nothing else parses are UNKNOWN (#749).
+  as for code; where what it reaches is not known, the files nothing else parses are UNKNOWN (#749). A parser's
+  run (`yamllint`, `jq`, `check-jsonschema`, the `check-json` hook) parses the files it names or its hook selects;
+  one naming only files outside the checkout (`$RUNNER_TEMP`) parses none, as does `jq`, `jsonlint` or `yq` given no
+  file: it reads its standard input. A filter, an option's values (`jq --arg n v`) and a filter file (`jq -f`) are no
+  files (`policy/command_lines.toml`). Validators of data (`ajv`, `frictionless`,
+  `ansible-lint`, Redocly) parse what they are given, prettier parses XML with its XML plugin, and build tools read
+  their build files (`pubspec.yaml`, `buf.yaml`, `Chart.yaml`, `packages.lock.json`) (#759).
 - **`schema-validation`:** any file with a published schema not validated in CI: FAIL.
 
 ## 3. Product, auxiliary, test data
@@ -279,9 +287,13 @@ Bars that are not flags:
   for every change it could affect (#542).
 - A background command can fail CI only when its `$!` is recorded and later named by a `wait` whose status is
   checked (`if ! wait "$pid"`, `wait "$pid" ||`, or under `set -e`; go-github's per-module loops).
+- Without `set -e`, a command can fail CI only when nothing runs after it: the script's last command, or the last
+  of an `if` or `case` branch whose compound commands end the script (#775).
 - A job that builds nothing is no platform the project is built on (`platform-matrix`, `ci-build-types`): it only
   uses actions that run none of the project, formats code, lints the CI configuration (#745), or handles files and
   publishes what another job built (`find`, `cp`, `gh release`; `policy/inert_commands.toml`).
+- A compiler a job names for Fortran alone (gfortran, ifx and ifort, flang) is its Fortran compiler only: C and
+  C++ there are built with the compilers it names for them, else the runner's default (#777).
 
 ## 6. Outside the repository
 
@@ -379,7 +391,10 @@ A suppression is an allowed exception only when it:
    attributes; Java annotations): the comment above the run gives the reason of each suppression in it. Any other
    line ends the run: a blank one, `#include`, `#define`, `#endif`, code. For configuration (ruff
    `per-file-ignores`, ESLint `overrides`, a `.clang-tidy` in a subfolder): a comment beside the entry. A file format
-   with no comments (JSON) is judged on rule 1 alone.
+   with no comments (JSON) is judged on rule 1 alone. clang-tidy's `-checks=` and `--config=` on a CI command line
+   count as a `.clang-tidy`'s settings, for the whole project as a compiler's `-Wno-…` does; `-checks=` is added to
+   the checks of the settings that apply, and a `.clang-tidy` counts for function length only where some run takes
+   its settings from it. `--config-file=` reads the file it names in place of a `.clang-tidy` (#792).
 
 Anything else is a breach of the silenced tool's check (clippy, `noqa`, `NOLINT`, `eslint-disable`:
 `static-analysis`; a rustc lint, `#pragma warning`: `compiler-warnings`; `@ts-ignore`, `type: ignore`:
@@ -472,6 +487,8 @@ lost (#558). Switched off for product code, it is one like any other.
 ### Data files
 
 - `data-wellformed` tools to name: check-json/check-yaml/check-toml, yamllint, taplo check, xmllint.
+- A tool CI runs parses its own settings files on every run, a CI linter's included (zizmor's `.github/zizmor.yml`,
+  #944).
 - `schema-validation` applies to data files with a published schema: a filename table from SchemaStore's catalog in
   the policy files (`dependabot.yml`, `.pre-commit-config.yaml`, `CITATION.cff`, `codecov.yml`, `vcpkg.json`,
   `CMakePresets.json`, `package.json`, `tsconfig.json`, ...). CI validates them with `check-jsonschema
@@ -513,6 +530,8 @@ Judged like any other code (2026-12-14):
   command substitution is read.
 - A command in a command substitution (`echo "$($X -N)"`) takes the variables' values where it runs, as any other
   command does (#800).
+- An array assigned words (`cmd=(ctest -C Release)`, `cmd+=(-L unit)`) stands for them in `"${cmd[@]}"`, as a
+  scalar does in `$cmd`; one that cannot be followed is unknown, as a scalar is (#768).
 - Shell tests `[ -n/-z "$X" ]`, `[[ ]]`, `test`, and `=`/`==`/`!=` against literals are evaluated when X is known
   unset (a GitHub job never sets it) or holds a literal; only the branch they settle runs, its command
   substitutions included (#776). Other tests leave either branch possible (lazygit's coverage branch).
@@ -522,6 +541,9 @@ Judged like any other code (2026-12-14):
   regeneration: no unknown. `.DEFAULT:` recipes are not interpreted. (For now.)
 - make's `$(eval …)` in a recipe gives the shell nothing to run. What it assigns is state of the running make and is
   not followed: a later reference keeps the value the makefile gives outside recipes (#743).
+- A command run after `cd` to an absolute or home folder runs outside the project, except in a build folder the job
+  configures from the project (`cmake -S . -B /tmp/build`, `meson setup --wipe /tmp/build`, or `cmake
+  "$GITHUB_WORKSPACE"` run there): that folder is the project's wherever it is, as `build/` is (#770).
 - A command a GitHub job runs where another repository is checked out runs outside the project, as `cd /tmp && …`
   does: the workspace root after `actions/checkout` with a `repository:` named in full that is not the project's
   and no `path:`, else its `path:` folder. A repository an expression names may be the project's (#742).
@@ -531,10 +553,14 @@ Judged like any other code (2026-12-14):
   `include` and `exclude` alone decide what the run reaches, each inherited through local `extends` where the file
   does not set it (an empty list sets it), a later base before an earlier one. A base's patterns are relative to the
   base; those under `${configDir}`, to the project file read. Other project files in the folder are not read (#755).
+  For `data-wellformed`, the project file read is parsed in CI, whatever its name (#946).
 - A run given its files by a listing (`git ls-files`, `find`; through `xargs`, `-exec` or `$(...)`) reaches what
   the listing names. `git diff --name-only` lists some of the files under its paths (the words after `--`, else
   those from the first that ends in `/`), and a `grep` lets through some of a listing: which files is UNKNOWN, and
   no file outside the listing's paths is reached (#787).
+- In a `for` loop, its variable is one of the loop's words (`for f in src/*.py; do ruff check "$f"; done` reaches
+  `src/*.py`); a word with a substitution, or a variable whose value word splitting would split, leaves it UNKNOWN
+  (#945).
 - A setting behind an environment guard (Ruby `if ENV["COVERAGE"]`) counts only where the command's environment meets
   it, read like the shell tests above, with the variables each CI provider documents in every job (`CI=true`);
   unsettled is UNKNOWN. Cargo's `[workspace.lints]` counts only in crates that set `lints.workspace = true` (#589).

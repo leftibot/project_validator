@@ -912,6 +912,7 @@
       "ecosystems": [
         "JSON Schema"
       ],
+      "fortran_compilers": [],
       "heuristic": false,
       "job": ".github/workflows/ci-lint.yml:ci-lint",
       "kind": "Job",
@@ -928,6 +929,7 @@
       "ecosystems": [
         "Nix"
       ],
+      "fortran_compilers": [],
       "heuristic": false,
       "job": ".github/workflows/ci.yml:build[0]",
       "kind": "Job",
@@ -949,6 +951,7 @@
       "ecosystems": [
         "Nix"
       ],
+      "fortran_compilers": [],
       "heuristic": false,
       "job": ".github/workflows/ci.yml:build[1]",
       "kind": "Job",
@@ -970,6 +973,7 @@
       "ecosystems": [
         "Nix"
       ],
+      "fortran_compilers": [],
       "heuristic": false,
       "job": ".github/workflows/ci.yml:build[2]",
       "kind": "Job",
@@ -991,6 +995,7 @@
       "ecosystems": [
         "Nix"
       ],
+      "fortran_compilers": [],
       "heuristic": false,
       "job": ".github/workflows/ci.yml:lint",
       "kind": "Job",
@@ -1010,6 +1015,7 @@
       "configurations": [],
       "default_compiler": false,
       "ecosystems": [],
+      "fortran_compilers": [],
       "heuristic": false,
       "job": ".github/workflows/copy-paste-detection.yml:copy-paste-detection",
       "kind": "Job",

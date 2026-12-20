@@ -19,7 +19,7 @@ from project_validator import policy_tables
 from project_validator.components import known
 from project_validator.core import Project
 from project_validator.facts import Command, Fact, Facts, Setting
-from project_validator.facts.arguments import given_options, option_values, positional, starts_with
+from project_validator.facts.arguments import before_separator, given_options, option_values, positional, starts_with
 from project_validator.facts.coverage import COVERAGE
 from project_validator.facts.roles import role
 from project_validator.facts.tools import Claim, Definition, Run, Tool, provided
@@ -263,22 +263,25 @@ def _filtered_out(words: tuple[str, ...], text: Callable[[], str]) -> str:
     for found in policy_tables.load("inert_commands")["test_filters"]:
         if (argv := _from(words, found["program"])) is None:
             continue
-        given, value = _filter(argv, found)
-        word = re.fullmatch(found["pattern"], value) if value else None
+        if (filtered := _filter(argv, found)) is None:
+            # A command is one runner's: no later entry matches it.
+            continue  # pragma: no mutate
+        given, value = filtered
+        word = re.fullmatch(found["pattern"], value)
         if word is not None and word[1].lower() not in text():
             return f"no test's name matches {given}"
     return ""
 
 
-def _filter(argv: tuple[str, ...], found: Mapping[str, Any]) -> tuple[str, str]:
-    """A test runner's filter in `argv`, as given and its value (by option or first positional before `--`);
-    ("", "") when none."""
+def _filter(argv: tuple[str, ...], found: Mapping[str, Any]) -> tuple[str, str] | None:
+    """A test runner's filter in `argv`, as given and its value (by option or first positional before `--`); None when
+    none."""
     if option := found.get("option"):
         values = option_values(argv, option)
-        return (f"{option} {values[-1]}", values[-1]) if values else ("", "")
-    before = argv[: argv.index("--")] if "--" in argv else argv
-    words, _ = positional(before[len(found["program"]) - 1 :], frozenset(found.get("with_values", ())))
-    return (words[0], words[0]) if words else ("", "")
+        return (f"{option} {values[-1]}", values[-1]) if values else None
+    before = before_separator(argv)
+    words, _ = positional(before[len(found["program"]) - 1 :], frozenset(found["with_values"]))
+    return (words[0], words[0]) if words else None
 
 
 def _source_text(project: Project, facts: Facts) -> str:

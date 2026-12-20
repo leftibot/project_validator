@@ -16,7 +16,7 @@ from typing import TYPE_CHECKING
 
 from project_validator.ecosystems.javascript import JS_LANGUAGES, PACKAGE_JSON, _scripts_in
 from project_validator.facts import Command, Unknown, resolved
-from project_validator.facts.arguments import positional, program
+from project_validator.facts.arguments import before_separator, positional, program
 from project_validator.facts.expansion import CommandExpander, Expansion, Script, joined
 from project_validator.facts.manifests import Unreadable
 from project_validator.facts.shell import command_line, split_words
@@ -63,7 +63,7 @@ def _run_all(command: Command, context: Context) -> list[Expansion] | None:
     argv = resolved(command)
     if (name := program(argv)) not in _PROGRAMS:
         return None
-    given = argv[: argv.index("--")] if "--" in argv else argv
+    given = before_separator(argv)
     tasks, subject = positional(given, _VALUE_OPTIONS)[0], f"the scripts {name} runs"
     path = joined(command.directory, PACKAGE_JSON)
     if isinstance(scripts := _scripts_in(context, path), Unreadable):

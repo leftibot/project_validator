@@ -28,6 +28,11 @@ class GivenLanguagesTests(unittest.TestCase):
         [unknown] = _unknowns("${{ matrix.cxx }} -std=c++17 test.cpp ftxui.cpp -I. -o test -pthread")
         self.assertEqual(unknown.languages, frozenset({"C++"}))
 
+    def test_an_expression_after_a_folder_is_the_program_and_one_before_is_not(self) -> None:
+        [unknown] = _unknowns("/opt/bin/${{ matrix.cxx }} test.cpp")
+        self.assertEqual(unknown.subject, "the command '/opt/bin/${{ matrix.cxx }} test.cpp'")
+        self.assertEqual(_unknowns("${{ matrix.root }}/bin/clang-tidy test.cpp"), [])
+
     def test_a_folder_no_files_or_an_unknown_file_leave_it_to_the_job(self) -> None:
         """Then the job's languages contain it, as before (`containment.contain`)."""
         for words in (["src/"], ["check"], ["a.cpp", "notes.unknownext"]):

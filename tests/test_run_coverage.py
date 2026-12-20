@@ -130,9 +130,16 @@ class FileListTests(unittest.TestCase):
             ),
             ("ruff check `git ls-files 'plugins/*.py'`", ("plugins/*.py",)),  # backquotes
             ("git ls-files | xargs ruff check", ()),  # every file: all of its scope
+            ('for f in app/*.py; do ruff check "$f"; done', ("app/*.py",)),  # upstream #945
         ):
             with self.subTest(line=line):
                 self.assertEqual(_paths(line), expected)
+
+    def test_what_a_compound_command_pipes_is_not_read(self) -> None:
+        line = "{ git ls-files '*.py'; } | xargs ruff check"
+        with temp_project({**PYTHON, **github_job("ubuntu-latest", line)}) as root:
+            [run] = make_context(root).facts.where(ToolRun, tool="ruff check")
+        self.assertEqual(run.unread, "what its input lists")
 
     def test_find_exec_runs_its_command(self) -> None:
         files = {**PYTHON, "scripts/build.sh": "#!/bin/sh\necho\n"}
@@ -631,6 +638,17 @@ class ExcludeTests(unittest.TestCase):
         files = {**PYTHON, ".coveragerc": "[run]\nbranch = true\nsource = app\n"}
         line = "pytest --cov=plugins --cov-branch --cov-fail-under=90"
         self.assertAlmostEqual(_run(line, files=files, check=coverage).share, 10 / 60)
+
+    def test_a_report_gates_what_the_runs_before_it_measured(self) -> None:
+        """Upstream #763: `--source` replaces the settings' `source`, and the report holds only what was measured."""
+        files = {**PYTHON, ".coveragerc": "[run]\nbranch = true\nsource = app\n"}
+        line = "coverage run --source=plugins -m pytest && coverage report --fail-under=90"
+        self.assertAlmostEqual(_run(line, files=files, check=coverage).share, 10 / 60)
+        # With no run before it, a report gates what its settings name.
+        self.assertAlmostEqual(_run("coverage report --fail-under=90", files=files, check=coverage).share, 0.5)
+        # The report's own `--include` keeps to its paths.
+        line = "coverage run --source=app,plugins -m pytest && coverage report --include=app/* --fail-under=90"
+        self.assertAlmostEqual(_run(line, files=files, check=coverage).share, 0.5)
 
     def test_a_coverage_source_names_a_package_by_its_dots(self) -> None:
         files = {**PYTHON, "app/core/model.py": LINES * 30, ".coveragerc": "[run]\nbranch = true\nsource = app.core\n"}

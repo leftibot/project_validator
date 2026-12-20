@@ -704,6 +704,26 @@ class FuzzCorpusTests(unittest.TestCase):
         self.assertIn("corpus: committed seed corpus seeds/http", result.details)
         self.assertIn("fuzzing time of ./build/fuzz: 1000 runs", result.details)
 
+    def test_a_seed_input_is_all_after_the_first_equals_sign(self) -> None:
+        line = "./build/fuzz -seed_inputs=seeds/a=b -runs=10"
+        result = _judged({**CPP_TARGET, "seeds/a=b/x": "x", **workflow_steps(line)})
+        self.assertIn("corpus: committed seed corpus seeds/a=b", result.details)
+
+    def test_an_option_or_a_listing_file_is_no_corpus_directory(self) -> None:
+        """libFuzzer reads `-word` as a flag and `@file` as a list of inputs, whatever folders the repository has."""
+        line = "./build/fuzz -seeds -seed_inputs=@seeds -runs=10"
+        result = _judged({**CPP_TARGET, "-seeds/a": "x", "@seeds/a": "x", **workflow_steps(line)})
+        self.assertEqual(result.status, Status.WARN)
+
+    def test_only_a_fuzzer_s_own_program_takes_corpus_directories(self) -> None:
+        """Jazzer.js under jest: jest's arguments select tests, not corpus directories (policy/fuzzing.toml)."""
+        jest = {"run": "npx jest testdata", "env": {"JAZZER_FUZZ": "1"}}
+        own = {**JS_TARGET, "testdata/a": "x", **workflow_steps("npx jazzer fuzz/a.fuzz.js testdata")}
+        self.assertEqual(_judged(own, "JavaScript").status, Status.PASS)
+        self.assertEqual(
+            _judged({**JS_TARGET, "testdata/a": "x", **workflow_steps(jest)}, "JavaScript").status, Status.WARN
+        )
+
     def test_a_directory_holding_fuzz_targets_is_no_corpus(self) -> None:
         result = _judged({**CPP_TARGET, **workflow_steps("./build/fuzz fuzz -max_total_time=60")})
         self.assertEqual(result.status, Status.WARN)

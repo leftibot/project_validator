@@ -218,6 +218,8 @@ class PathsThatHoldNothingTests(unittest.TestCase):
             ("shellcheck /dev/null", "shellcheck", "/dev/null"),
             ("ruff format --check missing.py", "ruff format", "missing.py"),
             ("ruff check LICENSE.md", "ruff check", "LICENSE.md"),
+            # An option's value is judged when it has a suffix of the run's languages.
+            ("mypy --config-file gone.py", "mypy", "gone.py"),
         ):
             with self.subTest(line=line):
                 runs, inert = self._runs(line)
@@ -226,8 +228,23 @@ class PathsThatHoldNothingTests(unittest.TestCase):
                     inert, ((tool, f"no file of the project's code is among the paths it names: {named}"),)
                 )
 
+    def test_meson_s_source_folder_is_no_folder_the_job_writes(self) -> None:
+        """After `meson setup build gen`, `gen/` is the source the build reads: a linter naming it checks nothing."""
+        why = "no file of the project's code is among the paths it names: gen/"
+        self.assertEqual(self._runs("meson setup build gen", "ruff check gen/")[1], (("ruff check", why),))
+        self.assertEqual(self._runs("meson setup gen", "ruff check gen/")[0], ("ruff check",))
+
     def test_a_path_that_holds_its_files_beside_one_that_doesnt_is_a_run(self) -> None:
         self.assertEqual(self._runs("ruff check src nothing/")[0], ("ruff check",))
+        self.assertEqual(self._runs('ruff check "$RUNNER_TEMP/a.py" src/')[0], ("ruff check",))
+        # In a loop's folder, no path is judged, but what a variable lists is read.
+        loop = 'for d in a b; do (cd "$d" && ruff check src {}); done'
+        self.assertEqual(self._runs(loop.format('"$RUNNER_TEMP/b.py"'))[0], ("ruff check",))
+        with temp_project({**PYTHON, **_workflow(loop.format("$FILES"))}) as root:
+            [run] = make_context(root).facts.of(ToolRun)
+        self.assertEqual(run.unread, "`$FILES`")
+        # An address is no path of the project.
+        self.assertEqual(self._runs("ruff check https://example.com/a.py")[0], ("ruff check",))
 
     def test_a_flag_before_the_path_does_not_hide_it(self) -> None:
         """Only valued options (inert_commands.toml) take the next word; after a flag it is a path (upstream #574)."""
@@ -368,6 +385,22 @@ class TestPathsNothingMakesTests(unittest.TestCase):
                 self.assertEqual(self._runs(made, "pytest build/tests"), ("pytest",))
         self.assertEqual(self._runs("mkdir -p build/tests/unit", "pytest build/tests"), ("pytest",))
 
+    def test_a_build_tree_a_configure_names_is_made(self) -> None:
+        """A build makes folders, not source files, but anything may be in the tree a configure makes."""
+        for made in ("cmake -B build", "cmake -S . -Bbuild", "meson setup build"):
+            with self.subTest(made=made):
+                self.assertEqual(self._runs(made, "pytest build/test_gen.py"), ("pytest",))
+        # A tree is named from where the configure runs.
+        self.assertEqual(self._runs("cd sub && cmake -B build", "pytest sub/build/test_gen.py"), ("pytest",))
+        # meson's source folder, after the build tree, is no tree.
+        self.assertEqual(self._runs("meson setup build src", "pytest src/test_gen.py"), ())
+
+    def test_a_configure_names_no_other_build_tree(self) -> None:
+        """Another folder, a bare `-B` or none names no build tree."""
+        for made in ("cmake -B other", "cmake -B", "meson setup", "meson setup --wipe"):
+            with self.subTest(made=made):
+                self.assertEqual(self._runs(made, "pytest build/test_gen.py"), ())
+
     def test_a_path_made_only_later_is_not_there_when_it_runs(self) -> None:
         self.assertEqual(self._runs("pytest build/tests", "mkdir -p build"), ())
 
@@ -416,7 +449,14 @@ class TestPathsNothingMakesTests(unittest.TestCase):
         files = {"scripts/run.sh": "echo hi\n", "test/a.bats": "@test 'x' { true; }\n"}
         self.assertIn("kcov", self._runs("kcov out/ scripts/run.sh", files=files))
         self.assertIn("kcov", self._runs("kcov out/ bats test", files=files))
-        self.assertIn(("kcov", f"{_MADE}: build/run_tests"), self._inert("kcov out/ build/run_tests", files=files))
+        for line in ("kcov out/ build/run_tests", "kcov out/ build/run_tests test"):
+            with self.subTest(line=line):
+                self.assertIn(("kcov", f"{_MADE}: build/run_tests"), self._inert(line, files=files))
+        # Only the word after the report directory is read: what follows is the command's.
+        self.assertEqual(self._inert("kcov out/ scripts/run.sh gone/args", files=files), ())
+        self.assertEqual(
+            self._inert("kcov out/ gone/run scripts/run.sh", files=files), (("kcov", f"{_MADE}: gone/run"),)
+        )
 
     def test_the_finding_says_why(self) -> None:
         with temp_project({**PYTHON, **_workflow("pytest build/tests")}) as root:

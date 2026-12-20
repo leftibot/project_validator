@@ -9,10 +9,9 @@ from typing import ClassVar
 from project_validator.build_systems.make import Makefile, parse_makefile
 from project_validator.ecosystems.python.tox import braces
 from project_validator.facts import ActionStep, Command, Facts, Origin, Unknown, as_dict, resolved
-from project_validator.facts.arguments import positional
+from project_validator.facts.arguments import given_options, positional
 from project_validator.facts.conditions import ALWAYS
 from project_validator.facts.expansion import (
-    OUTSIDE,
     CommandExpander,
     expanded,
     known_actions,
@@ -149,6 +148,31 @@ class EngineTests(unittest.TestCase):
         self.assertIn((("pwd",), "."), commands)
         self.assertIn((("ls",), "web"), commands)
 
+    def test_where_each_cd_goes(self) -> None:
+        for script, where in (
+            ("pushd sub", "sub"),
+            ("cd $OUT/", "$OUT"),
+            ("cd sub && cd $OUT", "$OUT"),
+            ("cd /srv/x/", "/srv/x"),
+            ("cd $GITHUB_WORKSPACE", "."),
+            ("cd $GITHUB_WORKSPACE/web/ui", "web/ui"),
+            # A default is taken where the variable is not set.
+            ("cd ${D:-build/}", "build"),
+            ("cd ${D:-out/X}", "out/X"),
+            ("cd ${D:-/opt}", "/opt"),
+            ("cd ${D:-}", "."),
+            # The root is no folder of the project.
+            ("cd /", "/"),
+            ("cd //", "/"),
+            ("cd ${D:-/}", "/"),
+            ("D=x\ncd ${D:-build}", "${D:-build}"),
+            # Home, and the folder before, are outside the project.
+            *((f"cd {home}", "/") for home in ("$HOME/x", "${HOME}", "~", "-")),
+        ):
+            with self.subTest(script=script):
+                found = project_facts(github_job("ubuntu-latest", f"{script}\npwd")).of(Command)
+                self.assertEqual([command.directory for command in found if command.argv == ("pwd",)], [where])
+
     def test_a_directory_a_variable_names_is_unknown_not_elsewhere(self) -> None:
         files = {"CMakeLists.txt": "enable_testing()\n", **github_job("x", "cd $BUILD_DIR && ctest && make")}
         with temp_project(files) as root:
@@ -182,6 +206,17 @@ class EngineTests(unittest.TestCase):
             ),
             (["run", "lint"], {"--prefix": "web", "--dir": "x"}),
         )
+
+    def test_given_options_join_a_separate_value_only(self) -> None:
+        cases = {
+            ("x", "--a", "v", "--", "--b"): ["--a", "--a=v"],
+            ("x", "--a"): ["--a"],
+            ("x", "--a=b", "c"): ["--a=b"],
+            ("x", "--a", "-b"): ["--a", "-b"],
+        }
+        for argv, expected in cases.items():
+            with self.subTest(argv=argv):
+                self.assertEqual(list(given_options(argv)), expected)
 
 
 # A GitLab job running make: the project's settings may set variables its environment does not show.
@@ -255,10 +290,14 @@ class ScriptValuesTests(unittest.TestCase):
         facts = project_facts(github_job("ubuntu-latest", 'X=ctest\nif true; then\n  echo "$($X -N)"\nfi'))
         found = [resolved(command) for command in facts.of(Command) if command.argv[0] != "actions/checkout"]
         self.assertIn(("ctest", "-N"), found)
+        # An assignment in the substitution holds there.
+        facts = project_facts(github_job("ubuntu-latest", 'echo "$(Y=ctest; $Y -L x)"'))
+        self.assertIn(("ctest", "-L", "x"), [resolved(command) for command in facts.of(Command)])
 
     def test_a_script_runs_outside_a_container_unless_told_so(self) -> None:
         facts = script_facts("cd /opt/x && ctest", job="j", origin=Origin(path="ci.sh"))
-        self.assertEqual([command.directory for command in facts if isinstance(command, Command)], [OUTSIDE, OUTSIDE])
+        # An absolute folder is kept as written, outside the project (upstream #770).
+        self.assertEqual([command.directory for command in facts if isinstance(command, Command)], ["/opt/x", "/opt/x"])
 
 
 class MakeTests(unittest.TestCase):
@@ -840,6 +879,8 @@ class ToxTests(unittest.TestCase):
             # `coverage run -m pytest` runs pytest.
             "tox run -e $PYTHON-tests": [("coverage", "run", "-m", "pytest"), ("pytest",)],
             "tox list": [],
+            # An environment matching every factor given, by either spelling.
+            "tox p --factors typing,mypy": [("echo", "not-tests"), ("mypy", "src", "tests")],
         }
         for line, expected in cases.items():
             with self.subTest(line=line):
@@ -885,12 +926,26 @@ class ToxTests(unittest.TestCase):
         outside = "[testenv]\nchangedir = {envtmpdir}\ncommands = pytest\n"
         self.assertEqual(directories({"tox.ini": outside}, "tox -e py"), ["."])
 
+    def test_the_configuration_read_is_the_one_named_or_found_where_tox_runs(self) -> None:
+        for line, files in (
+            ("tox -c ci/tox.ini -e lint", {"ci/tox.ini": TOX_INI}),
+            ("tox --conf ci/tox.ini -e lint", {"ci/tox.ini": TOX_INI}),
+            ("cd sub && tox -e lint", {"sub/tox.ini": TOX_INI}),
+        ):
+            with self.subTest(line=line):
+                self.assertEqual([argv for argv in _tox(files, line) if argv[0] != "tox"], [("ruff", "check", ".")])
+
     def test_what_cannot_be_read_is_unknown(self) -> None:
         for files in ({}, {"pyproject.toml": "[project]\n"}, {"tox.ini": "[tox\n"}, {"tox.toml": "env = ["}):
             with self.subTest(files=files):
                 unknowns = project_facts({**files, **github_job("ubuntu-latest", "tox -e lint")}).of(Unknown)
                 # Other readers of a broken tox.ini report it too.
                 self.assertIn("the tox environments", [unknown.subject for unknown in unknowns])
+        for files in ({}, {"pyproject.toml": "[project]\n"}):
+            with self.subTest(files=files):
+                unknowns = project_facts({**files, **github_job("ubuntu-latest", "tox -e lint")}).of(Unknown)
+                reasons = [unknown.reason for unknown in unknowns if unknown.subject == "the tox environments"]
+                self.assertEqual(reasons, ["no tox configuration is found"])
         # An environment no section defines runs nothing.
         self.assertEqual(_tox({"tox.ini": "[tox]\nenv_list = a\n"}, "tox"), [])
         self.assertEqual(_tox({"tox.toml": "[env.a]\ndescription = 'x'\n"}, "tox -e a"), [])
@@ -1096,6 +1151,30 @@ class ShellScriptTests(unittest.TestCase):
                 self.assertNotIn(("ruff", "check", "."), _tox(files, line))
 
 
+class ArrayCommandTests(unittest.TestCase):
+    """A command held in an array stands for its words, as one in a scalar does (upstream #768)."""
+
+    @staticmethod
+    def _run(script: str) -> tuple[list[tuple[str, ...]], list[str]]:
+        facts = project_facts(github_job("ubuntu-latest", script))
+        commands = [resolved(found) for found in facts.of(Command) if found.argv[0] != "actions/checkout"]
+        return commands, [found.reason for found in facts.of(Unknown)]
+
+    def test_an_array_s_words_are_the_command(self) -> None:
+        held = 'cmd=(ctest -C Release)\ncmd+=(-L unit)\n"${cmd[@]}" -j 2 || code=$?'
+        self.assertEqual(self._run(held), ([("ctest", "-C", "Release", "-L", "unit", "-j", "2")], []))
+
+    def test_an_array_nothing_sets_is_unknown(self) -> None:
+        said = "its program is the variable ${nothing[@]}, which nothing the job runs is seen to set"
+        self.assertEqual(self._run('"${nothing[@]}" -j 2')[1], [said])
+
+    def test_an_array_set_to_what_is_not_known_is_no_unset_one(self) -> None:
+        for script in ('cmd=($(which ctest))\n"${cmd[@]}" -j 2', 'cmd=("my prog" -x)\n"${cmd[@]}" -j 2'):
+            with self.subTest(script=script):
+                commands, unknowns = self._run(script)
+                self.assertEqual((commands[-1], unknowns), (("${cmd[@]}", "-j", "2"), []))
+
+
 class AnywhereTests(unittest.TestCase):
     def test_launchers_run_outside_the_project_but_definitions_are_not_read_there(self) -> None:
         """After `cd` to a variable's directory, launchers still run (#482); a makefile there is not the project's."""
@@ -1152,6 +1231,16 @@ class CiEnvironmentTests(unittest.TestCase):
             with self.subTest(line=line):
                 self.assertEqual(bool(self._facts(f"run: {line}").of(Unknown)), unknown)
 
+    def test_an_unknown_program_says_which_command_and_variable(self) -> None:
+        for line, reason in (
+            ("$CABAL test", "its program is the variable $CABAL, which"),
+            ("${PREFIX}ruff check .", "its program is named by the variable ${PREFIX}, which"),
+        ):
+            with self.subTest(line=line):
+                [unknown] = self._facts(f"run: {line}").of(Unknown)
+                self.assertTrue(unknown.reason.startswith(reason), unknown.reason)
+                self.assertEqual(unknown.subject, f"the command {line!r}")
+
     def test_a_program_that_is_an_expression_not_evaluated_is_unknown(self) -> None:
         """`run: ${{ matrix.runs.test }}` with the matrix computed at run time runs what is not seen."""
         workflow = {
@@ -1167,6 +1256,12 @@ class CiEnvironmentTests(unittest.TestCase):
             facts = make_context(root).facts
         [unknown] = [unknown for unknown in facts.of(Unknown) if unknown.hides == "commands"]
         self.assertIn("${{ matrix.runs.test }}", unknown.reason)
+        # In a folder, given files: the files tell what it may check.
+        workflow["jobs"]["test"]["steps"] = [{"run": "./${{ matrix.runs.test }} a.py"}]
+        with temp_project({GITHUB_WORKFLOW: json.dumps(workflow)}) as root:
+            [unknown] = [unknown for unknown in make_context(root).facts.of(Unknown) if unknown.hides == "commands"]
+        self.assertEqual(unknown.subject, "the command './${{ matrix.runs.test }} a.py'")
+        self.assertEqual(unknown.languages, frozenset({"Python"}))
 
     def test_a_scripts_constant_assignment_is_resolved(self) -> None:
         """A value set once to plain text is substituted: `export PREFIX=""` then `${PREFIX}ruff` runs ruff (httpx)."""

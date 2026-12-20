@@ -410,9 +410,7 @@
         "units": [
           {
             "answer": "yes",
-            "checked_by": [
-              "check-jsonschema"
-            ],
+            "checked_by": [],
             "language": "YAML",
             "parsed": [
               ".github/dependabot.yml",
@@ -499,7 +497,7 @@
     },
     "data-wellformed": {
       "details": [],
-      "message": "Data: 6 YAML files parse, and CI checks them with check-jsonschema; File formats: 1 INI file parses",
+      "message": "Data: 6 YAML files parse, and CI reads them with GitHub Actions, check-jsonschema, markdownlint-cli2, mkdocs; File formats: 1 INI file parses",
       "status": "PASS"
     },
     "dependency-audit": {

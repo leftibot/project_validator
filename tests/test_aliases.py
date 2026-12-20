@@ -15,7 +15,7 @@ from project_validator.ecosystems.dotnet.tools import _nuget_audit
 from project_validator.ecosystems.graphql import _graphql_inspector_action
 from project_validator.ecosystems.haskell.tools import _hpc
 from project_validator.ecosystems.javascript import _tasks
-from project_validator.ecosystems.javascript.analysis import _tsconfig
+from project_validator.ecosystems.javascript.analysis import tsconfig_read
 from project_validator.ecosystems.julia import _runtest
 from project_validator.ecosystems.jvm.fuzzing import _names_a_class_or_jar
 from project_validator.ecosystems.kubernetes import _kube_linter_action
@@ -88,7 +88,7 @@ class CoverageSpellingTests(AliasTestCase):
 class CommandSpellingTests(AliasTestCase):
     def test_tsc_names_its_configuration_with_any_project_or_build_option(self) -> None:
         self.assert_spellings(
-            _tsconfig,
+            tsconfig_read,
             [
                 *("tsc -p app/tsconfig.json", "tsc --project app/tsconfig.json", "tsc -b app/tsconfig.json"),
                 *("tsc --build app/tsconfig.json", "tsc -p app"),

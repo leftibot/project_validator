@@ -199,10 +199,9 @@ with_values = [
 pattern = '^(\w+)$'
 
 # Test and coverage runners whose positional arguments are paths they read (upstream #476). A run given only paths that
-# neither exist nor were made earlier in the job checks nothing (see `facts.tools`). The first `writes` arguments are
-# outputs (kcov's report directory) and only the next `reads` are read (kcov's command; its arguments follow).
-# Other runners take tasks (`sbt core/testOnly`), packages (Go), name patterns (jest) or build outputs (gcov), so they
-# are not judged this way.
+# neither exist nor were made earlier in the job checks nothing (see `facts.tools`). A coverage tool that launches the
+# tests (kcov) is judged by the command it runs. Other runners take tasks (`sbt core/testOnly`), packages (Go), name
+# patterns (jest) or build outputs (gcov), so they are not judged this way.
 [[test_run_paths]]
 program = ["pytest"]
 
@@ -229,11 +228,6 @@ program = ["mocha"]
 
 [[test_run_paths]]
 program = ["gcovr"]
-
-[[test_run_paths]]
-program = ["kcov"]
-writes = 1
-reads = 1
 
 # Flags undone by a later flag on the same command (upstream #477): the last one wins, so the earlier one is not
 # enforced (`cargo clippy -- -D warnings -A warnings`); the finding names both. `levels` take a value and set its

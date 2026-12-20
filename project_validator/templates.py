@@ -93,8 +93,9 @@ def known(values: Mapping[str, str]) -> Lookup:
     return lambda reference: values.get(reference.name)
 
 
-# The shell's references: `$NAME` and `${NAME}`. Its groups, in order, are the braced and the bare name.
-SHELL = Syntax(re.compile(r"\$(?:\{(?P<name>[A-Za-z_]\w*)\}|(?P<name_bare>[A-Za-z_]\w*))"))
+# The shell's references: `$NAME`, `${NAME}`, and an array's elements `${NAME[@]}` (named `NAME[@]`). Its groups, in
+# order, are the braced and the bare name.
+SHELL = Syntax(re.compile(r"\$(?:\{(?P<name>[A-Za-z_]\w*(?:\[@\])?)\}|(?P<name_bare>[A-Za-z_]\w*))"))
 
 
 __all__ = ["SHELL", "Lookup", "Reference", "Syntax", "Template", "known"]

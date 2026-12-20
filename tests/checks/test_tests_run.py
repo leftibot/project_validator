@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import json
 import unittest
+from typing import ClassVar
 
 from project_validator.checks.tests_run import _answers, tests_run
 from project_validator.core import Options, Result, Status
@@ -116,6 +117,42 @@ class CtestRunsTests(unittest.TestCase):
                     self.assertEqual(self._run({**cmake, **ci_running(provider, command)}).status, status)
 
 
+class BuildFolderElsewhereTests(unittest.TestCase):
+    """A build folder configured from the project is the project's wherever it is (upstream #770)."""
+
+    CMAKE: ClassVar[dict[str, str]] = {"CMakeLists.txt": "enable_testing()\nadd_test(NAME t COMMAND t)\n"}
+
+    def _status(self, *steps: str) -> Status:
+        files = {**self.CMAKE, **github_job("ubuntu-latest", *steps)}
+        return run_in_every_layout(self, tests_run, files, c_family_layouts_built_with(tests_run, "CMake")).status
+
+    def test_tests_run_in_a_build_folder_outside_the_workspace_count(self) -> None:
+        configured = ("cmake -S . -B /tmp/build", "cmake --build /tmp/build")
+        for steps in (
+            (*configured, "cd /tmp/build && ctest"),
+            (*configured, "cd /tmp/build && cmake --build . --target test"),
+            ('mkdir /tmp/build && cd /tmp/build && cmake "$GITHUB_WORKSPACE" && make && ctest',),
+            ("mkdir -p /tmp/b", 'cd /tmp/b && cmake -S "$GITHUB_WORKSPACE" -B .', "cd /tmp/b && ctest"),
+            ('cd /tmp/b && cmake "$GITHUB_WORKSPACE/"', "cd /tmp/b && ctest"),
+            ("cmake -S . -B/tmp/build", "cd /tmp/build && ctest"),
+        ):
+            with self.subTest(steps=steps):
+                self.assertEqual(self._status(*steps), Status.PASS)
+
+    def test_a_folder_outside_that_the_project_does_not_configure_is_not_the_project_s(self) -> None:
+        for steps in (
+            ("cmake -S . -B /tmp/build", "cd /tmp/other && ctest"),
+            ("cd /tmp/build && cmake /opt/dep && ctest",),
+            ("cmake -S . -B/tmp/other", "cd /tmp/build && ctest"),
+            ('cd /tmp/build && cmake "$GITHUB_WORKSPACE" -B /tmp/other', "cd /tmp/build && ctest"),
+            ("cd .. && ctest",),
+            ("cmake -S . -b /tmp/build", "cd /tmp/build && ctest"),
+            ("cmake -S . -DOUT=/tmp/build -B", "cd /tmp/build && ctest"),
+        ):
+            with self.subTest(steps=steps):
+                self.assertEqual(self._status(*steps), Status.FAIL)
+
+
 class MesonTestsTests(unittest.TestCase):
     def _run(self, files: dict[str, str]) -> Result:
         layouts = c_family_layouts_built_with(tests_run, "Meson")
@@ -136,6 +173,21 @@ class MesonTestsTests(unittest.TestCase):
             result,
             Result.failed(f"{meson}: 1 file, {NOT_RUN_C}", RUN_C),
         )
+
+    def test_a_meson_build_folder_outside_the_workspace_is_the_project_s(self) -> None:
+        """As a CMake one is (upstream #770)."""
+        files = {"tests/meson.build": "test('unit', exe)\n"}
+        for setup, status in (
+            ("meson setup /tmp/build", Status.PASS),
+            ("meson setup --wipe /tmp/build", Status.PASS),
+            ("meson setup --buildtype release -Dx=1 /tmp/build", Status.PASS),
+            ("meson setup --buildtype /tmp/build", Status.FAIL),
+            ("meson configure /tmp/build", Status.FAIL),
+            ("cmake setup /tmp/build", Status.FAIL),
+        ):
+            with self.subTest(setup=setup):
+                steps = github_job("ubuntu-latest", setup, "cd /tmp/build && meson test")
+                self.assertEqual(self._run({**files, **steps}).status, status)
 
     def test_passes_when_ci_runs_meson_test(self) -> None:
         for command in ("meson test -C build", "ninja -C build test"):
