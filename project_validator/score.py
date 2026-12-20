@@ -51,11 +51,11 @@ if TYPE_CHECKING:
 # there (#558); 15 UNKNOWN replaces ERROR and ranks below FAIL (#929); 16 lines by cause: an after-merge warning
 # keeps its pre-merge lines, strength has no cliff, folded languages keep their lines (#930); 17 auxiliary code's FAIL
 # is a FAIL, and a unit of tests or templates is auxiliary (#934); 18 causes from one table, local checks by hand fail,
-# a gate turned down warns (#931).
-SCORE_VERSION = "18"
+# a gate turned down warns (#931); 19 a breaching suppression zeroes its file's lines and costs no strength (#932).
+SCORE_VERSION = "19"
 # Digest of the scored policy files (`policy_tables.SCORED`): a test fails if they change without a new SCORE_VERSION
 # and prints the new digest.
-POLICY_DIGEST = "cf77c2d3575fde45"
+POLICY_DIGEST = "03127e7713d5c4ac"
 
 # The policy tables, with their reasons: policy/score.toml (upstream #440).
 _TABLE = policy_tables.load("score")

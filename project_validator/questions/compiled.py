@@ -4,13 +4,14 @@ a target's sources were not all read."""
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from dataclasses import dataclass
 
 from project_validator import policy_tables
 from project_validator.facts import Facts
 from project_validator.facts.build import BuildTarget
 from project_validator.facts.compiled import Unlisted
-from project_validator.facts.structure import BuildFile
+from project_validator.facts.structure import BuildFile, SourceFile
 from project_validator.job_configurations import configured, may_build
 from project_validator.policy import both
 from project_validator.questions.reach import product_files
@@ -20,30 +21,36 @@ from project_validator.words import folder
 @dataclass(frozen=True, slots=True, kw_only=True)
 class Uncompiled:
     """The product files of a language in a unit that no CI build compiles, each as `path: why`, and the share of
-    the product lines that some build may compile. `unread`: the targets whose sources were not all read, each as
-    `name (entries)`: one may compile any of the files, so with any it is not known."""
+    the product lines that some build may compile, of those not lost already. `unread`: the targets whose sources
+    were not all read, each as `name (entries)`: one may compile any of the files, so with any it is not known."""
 
     files: tuple[str, ...]
     compiled: float
     unread: tuple[str, ...] = ()
 
 
-def uncompiled(language: str, unit: str, facts: Facts) -> Uncompiled | None:
+def uncompiled(language: str, unit: str, facts: Facts, *, lost: frozenset[str]) -> Uncompiled | None:
     """The product files of `language` in `unit` that no CI build compiles; None when there is none to name, or the
     build files do not settle it: more than one build system may build the language (one naming no language may
-    build any)."""
+    build any). Its share is of the lines not in the files `lost` already (#932)."""
     builds = {found.build_system for found in facts.of(BuildFile) if _may_compile(found, language)}
     targets = [target for target in facts.of(BuildTarget) if target.build_system in builds]
     if len(builds) != 1:
         return None
     unlisted = {found.origin.path for found in facts.of(Unlisted)}
     sources = product_files(language, unit, facts)
-    found = {why: source.lines for source in sources if (why := _why(source.path, targets, unlisted, facts))}
-    lost = sum(found.values())
-    if not lost:  # files with no lines hold nothing to compile
+    found = {source: why for source in sources if (why := _why(source.path, targets, unlisted, facts))}
+    if not sum(source.lines for source in found):  # files with no lines hold nothing to compile
         return None
     unread = tuple(_unread(target) for target in targets if not target.settled)
-    return Uncompiled(files=tuple(found), compiled=1 - lost / sum(source.lines for source in sources), unread=unread)
+    return Uncompiled(files=tuple(found.values()), compiled=_share(sources, found, lost), unread=unread)
+
+
+def _share(sources: list[SourceFile], left_out: Mapping[SourceFile, str], lost: frozenset[str]) -> float:
+    """The share of the lines of the `sources` not `lost` already that some build may compile."""
+    kept = [source for source in sources if source.path not in lost]
+    missing = sum(source.lines for source in kept if source in left_out)
+    return 1 - missing / total if (total := sum(source.lines for source in kept)) else 1.0
 
 
 def _unread(target: BuildTarget) -> str:

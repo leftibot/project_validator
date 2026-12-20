@@ -1,7 +1,7 @@
 # The tooling score
 
 The console and HTML reports always show the score; `--score` adds it to the other outputs. It never changes the
-statuses or the exit code by itself. This is score **version 18** (`SCORE_VERSION` in `project_validator/score.py`).
+statuses or the exit code by itself. This is score **version 19** (`SCORE_VERSION` in `project_validator/score.py`).
 
 > **87% · 41 of 47 gates in place**
 
@@ -49,9 +49,10 @@ and is a next step.
   weighs most, less with a comment saying why, least for some paths only; a rule that finds no bugs (naming, line
   length) or formatting weighs nothing. "For some paths" is ruff's and flake8's `per-file-ignores`, an ESLint
   `overrides` entry or flat-config object with `files`, a `.clang-tidy` in a subfolder.
-- A suppression comment in the product's code (`NOLINT`, `# noqa`, `eslint-disable`, ...) that turns off a bug-finding
-  rule, or names none, weighs by its density per thousand lines of the tool's languages, less with a reason after it,
-  and less than turning the rule off.
+- An allowed suppression comment in the product's code (`NOLINT`, `# noqa`, `eslint-disable`, ...: one naming its rule
+  and giving a reason, [rules.md](rules.md#7-suppressions)) that turns off a bug-finding rule weighs by its density per
+  thousand lines of the tool's languages, less than turning the rule off. One that breaches costs no strength: its
+  file's lines fill nothing instead.
 - A rule `policy/test_idioms.toml` lists as wrong for test code (ruff's `S101` for pytest's `assert`, clippy's
   `unwrap_used`) weighs nothing turned off only for test files. Turned off for product code, it counts.
 - A comment naming a glob that covers a check (`# cppcoreguidelines-pro-bounds-*: parsers index by design`) is the
