@@ -25,7 +25,7 @@ and units'.
 | `platform-matrix` | CI covers at least 2 operating systems, 2 toolchains (compilers or language versions) and 3 OS/toolchain combinations, counting only jobs that may build or test the project. SQL needs 2 database engine versions; browser JavaScript 2 browser engines its tests run in. A vmactions virtual machine counts as the system it boots |
 | `ci-build-types` | every OS/toolchain combination in CI builds Debug and Release; each sanitizer CI runs, runs in a Debug and in a Release build. Warns otherwise |
 | `sanitizers` | sanitizers run in some configuration |
-| `compiler-warnings` | a strict warning set is enabled. Warns listing what is missing. Fails for a product source file no CI build compiles, naming it; unknown where a target's sources are not all read (CMake; `rules.md` section 4) |
+| `compiler-warnings` | a strict warning set is enabled. Warns listing what is missing. Fails for a product source file no CI build compiles, naming it; unknown where a target's sources are not all read (CMake; `reading.md`, "What a build compiles") |
 | `warnings-as-errors` | warnings fail the build, the lint or the tests. Fails for a product source file no CI build compiles, as `compiler-warnings` does |
 | `compiler-extensions` | compiler extensions are off (`-std=c++NN`, not `-std=gnu++NN`). `cxx-extensions` is its old name |
 | `out-of-source-build` | the build prevents in-source builds. Warns otherwise |

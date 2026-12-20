@@ -309,7 +309,7 @@ def _applies(aspect: str, facts: Facts, unit: str, auxiliary: tuple[str, ...]) -
 
 def _defined(aspect: str, known: tuple[Tool, ...], facts: Facts, at: Place, auxiliary: tuple[str, ...]) -> _Defined:
     """Each known tool defined in files that apply to the unit (`at`), with those files: by their paths, and those the
-    build scopes where it applies them (docs/rules.md section 4)."""
+    build scopes where it applies them (docs/reading.md)."""
     applies = _applies(aspect, facts, at[1], auxiliary)
 
     def kept(tool: Tool) -> tuple[str, ...]:
