@@ -6,9 +6,10 @@ out unless all skip, agreeing results are said once, otherwise each is labelled 
 
 from __future__ import annotations
 
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Collection, Mapping
 from dataclasses import replace
 from pathlib import PurePosixPath
+from typing import TypedDict
 
 from project_validator import policy_tables
 from project_validator.breaches import breached
@@ -23,26 +24,65 @@ from project_validator.facts.tools import AFTER_MERGE, ON_LABEL, WEAKER, by_sett
 from project_validator.policy import UNREAD, Judge, lifted, unknown
 from project_validator.questions import AdvisedTools, InertTools, LanguageAnswers, RanTools, UnitAnswer, UnreadSettings
 from project_validator.questions.compiled import uncompiled
-from project_validator.questions.reach import Reach
+from project_validator.questions.reach import Reach, product_files
 from project_validator.words import counted, folder
 
 
-def labelled(results: Mapping[str, Result]) -> Result:
-    """One result for several labelled subjects: the worst status and least share win."""
+def labelled(results: Mapping[str, Result], weights: Mapping[str, float] | None = None) -> Result:
+    """One result for several labelled subjects: the worst status wins, and each subject keeps its lines (upstream
+    #877), as the mean of their histograms by `weights` (each subject's lines; the same when not given or all 0)."""
+    status = max((result.status for result in results.values()), key=lambda status: status.severity)
+    shares = _shares(tuple(results), weights or {})
     return Result(
-        status=max((result.status for result in results.values()), key=lambda status: status.severity),
+        status=status,
         message="; ".join(f"{label}: {result.message}" for label, result in results.items()),
         details=tuple(
             reworded(f"{label}: {detail}", detail) for label, result in results.items() for detail in result.details
         ),
-        share=min(result.share for result in results.values()),
+        **_folded(status, tuple((shares[label], result) for label, result in results.items())),
     )
 
 
-def combined[K](results: Mapping[K, Result], *, label: Callable[[K, tuple[K, ...]], str], none: str) -> Result:
+def _shares(labels: tuple[str, ...], weights: Mapping[str, float]) -> dict[str, float]:
+    """Each label's share of the lines `weights` gives every label; the same for each when none or all weigh 0."""
+    total = sum(weights.values())
+    if not total:
+        return dict.fromkeys(labels, 1.0 / len(labels))
+    return {label: weights[label] / total for label in labels}
+
+
+class _Lines(TypedDict, total=False):
+    share: float
+    floor: float
+    held: str
+
+
+def _folded(status: Status, results: tuple[tuple[float, Result], ...]) -> _Lines:
+    """The share, floor and held of `status` whose histogram is the mean of the `results`' by their shares (see
+    `core.histogram_of`). A warning keeps its lines that pass, warn and are absent; a failure or unknown keeps what
+    they fill, as lines that pass."""
+    whole = sum(part * lines for part, result in results for causes, lines in result.histogram if causes == ("pass",))
+    if status is Status.WARN:
+        warned = [(part, result) for part, result in results if result.status is Status.WARN]
+        reached = whole + sum(part * (result.share - result.floor) for part, result in warned)
+        return {"share": reached, "floor": whole, "held": next((one.held for _, one in warned if one.held), "")}
+    if status in (Status.FAIL, Status.UNKNOWN):
+        return {"share": 1.0, "floor": sum(part * result.fill for part, result in results), "held": ""}
+    # Passing, it reaches as far as its subjects do (skipped, it judges no line whatever its share).
+    return {"share": whole}
+
+
+def combined[K](
+    results: Mapping[K, Result],
+    *,
+    label: Callable[[K, tuple[K, ...]], str],
+    none: str,
+    weights: Mapping[K, float] | None = None,
+) -> Result:
     """One result for several subjects (see the module docstring); skipped with `none` when there are none.
 
-    `label` gets each subject and all kept subjects, to name it as far as it differs.
+    `label` gets each subject and all kept subjects, to name it as far as it differs; `weights`, each subject's lines
+    (see `labelled`).
     """
     if not results:
         return Result.skipped(none)
@@ -51,7 +91,11 @@ def combined[K](results: Mapping[K, Result], *, label: Callable[[K, tuple[K, ...
     if len(set(results.values())) == 1:
         return next(iter(results.values()))
     kept = tuple(results)
-    return labelled({label(key, kept): result for key, result in results.items()})
+    named = {key: label(key, kept) for key in results}
+    return labelled(
+        {named[key]: result for key, result in results.items()},
+        {named[key]: weight for key, weight in (weights or {}).items() if key in named},
+    )
 
 
 def _auxiliary_only(result: Result) -> tuple[str, ...]:
@@ -175,7 +219,7 @@ def _label(place: _Place, places: tuple[_Place, ...], auxiliary: _Auxiliary) -> 
     return _named(name, auxiliary.get(place, ()))
 
 
-def _named(name: str, auxiliary: tuple[str, ...]) -> str:
+def _named(name: str, auxiliary: tuple[str, ...] | None) -> str:
     """`Python (tests only)`: a name with its auxiliary label, if any."""
     return f"{name} ({auxiliary_label(auxiliary)})" if auxiliary else name
 
@@ -367,7 +411,8 @@ def _late_only(result: Result, late_only: tuple[tuple[str, int], ...]) -> Result
         return result
     places = ", ".join(place for place, _ in late_only)
     message = f"{result.message}, but only after merge on {places}"
-    return replace(result, status=Status.WARN, message=message, share=1.0, held="after-merge")
+    # The code gated before merge fills whole, the rest as far as a warning does (#930).
+    return replace(result, status=Status.WARN, message=message, share=1.0, floor=result.fill, held="after-merge")
 
 
 def _unreached(result: Result, missed: tuple[tuple[str, int], ...], share: float, late_share: float) -> Result:
@@ -415,7 +460,7 @@ def judged[A: UnitAnswer](
     context: Context,
     answers: Callable[[str, Facts], LanguageAnswers[A]],
     judge: Judge[A],
-    check: str = "",
+    check: str,
 ) -> Result:
     """The policy's judgement of each of `languages` in each unit; one result when they agree.
 
@@ -429,7 +474,7 @@ def judged[A: UnitAnswer](
     merged, named_merged = _merged(results, auxiliary)
     folded = combined(merged, label=lambda place, kept: _label(place, kept, named_merged), none=none)
     units = dict.fromkeys(unit for _, unit in results)
-    return replace(folded, places=tuple(_placed(unit, results, found, auxiliary) for unit in units))
+    return replace(folded, places=tuple(_placed(unit, results, found, auxiliary, context.facts) for unit in units))
 
 
 def _results[A: UnitAnswer](found: _Found[A], context: Context, judge: Judge[A], check: str) -> dict[_Place, Result]:
@@ -476,9 +521,7 @@ def _compiled(result: Result, judged: Status, answer: UnitAnswer, context: Conte
     if found.unread:
         return _not_known(result, f"{joined} whether a CI build compiles {files}", found.unread, said)
     message = f"{result.message}{joined} no CI build compiles {files}"
-    failed = replace(
-        result, status=Status.FAIL, message=message, floor=FILLS.get(judged, result.floor) * found.compiled
-    )
+    failed = replace(result, status=Status.FAIL, message=message, floor=result.fill * found.compiled)
     return failed.with_details(*said, _COMPILE)
 
 
@@ -510,9 +553,10 @@ def _tools_ran(answer: object) -> tuple[str, ...]:
 
 
 def _placed[A: UnitAnswer](
-    unit: str, results: Mapping[_Place, Result], found: _Found[A], auxiliary: _Auxiliary
+    unit: str, results: Mapping[_Place, Result], found: _Found[A], auxiliary: _Auxiliary, facts: Facts
 ) -> Placed:
-    """One unit's result across its languages, with the tools that ran and any auxiliary names."""
+    """One unit's result across its languages, each weighed by its product lines, with the tools that ran and any
+    auxiliary names."""
     here = {language: result for (language, where), result in results.items() if where == unit}
     # The place is auxiliary only when all its languages are; otherwise each language says so itself.
     every = all(auxiliary.get((language, unit)) for language in here)
@@ -522,10 +566,22 @@ def _placed[A: UnitAnswer](
     return Placed(
         ecosystem="",
         unit=unit,
-        result=combined(here, label=lambda language, _: _named(language, auxiliary.get((language, unit), ())), none=""),
+        result=combined(
+            here,
+            label=lambda language, _: _named(language, auxiliary.get((language, unit))),
+            none="",  # pragma: no mutate (a unit's place has results: `units` come from them)
+            weights=_lines_of(here, unit, facts),
+        ),
         tools=tuple(dict.fromkeys(tool for answer, _ in found if answer.unit == unit for tool in _tools_ran(answer))),
         auxiliary=tuple(named),
     )
+
+
+def _lines_of(languages: Collection[str], unit: str, facts: Facts) -> dict[str, float] | None:
+    """Each language's product lines in the unit, to weigh it when several are folded; none for one language."""
+    if len(languages) < 2:
+        return None
+    return {language: sum(source.lines for source in product_files(language, unit, facts)) for language in languages}
 
 
 def _asked[A: UnitAnswer](

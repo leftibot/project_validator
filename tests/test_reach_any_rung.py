@@ -94,13 +94,19 @@ class StrongestToolTests(unittest.TestCase):
         self.assertEqual(result.status, Status.WARN)
         self.assertEqual(result.message, "ruff check runs, but only after merge on tools")
 
+    def test_each_place_reached_only_after_merge_is_named(self) -> None:
+        answer = _LateAnswer(reach=Reach(share=0.7, lines=100, missed=(("tools", 25), ("docs", 5))), late_reach=None)
+        result = _reached(Result.passed("ruff check runs"), answer, allow_unknown=False)
+        self.assertEqual(result.message, "ruff check runs, but only after merge on tools, docs")
+
     def test_code_only_runs_after_merge_reach_beside_a_job_not_read_is_unknown(self) -> None:
         """The job may gate it before merge (docs/rules.md section 1, rule 2)."""
         answer = _UnreadLateAnswer(reach=_MISSED.reach, late_reach=None)
         result = _reached(Result.passed("ruff check runs"), answer, allow_unknown=False)
         self.assertEqual(result.status, Status.UNKNOWN)
         self.assertTrue(result.message.startswith("whether a run before merge reaches the Python code is unknown"))
-        self.assertEqual(result.floor, 0.5)
+        # What is known fills: the 75% gated before merge whole, the 25% only after merge as a warning (#930).
+        self.assertEqual(result.floor, 0.75 + 0.5 * 0.25)
         self.assertEqual(_reached(Result.passed("ruff check runs"), answer, allow_unknown=True).status, Status.WARN)
         # A pass that reaches everything before merge has nothing to lift.
         whole = _UnreadLateAnswer(reach=Reach(share=1.0, lines=100, missed=()), late_reach=None)

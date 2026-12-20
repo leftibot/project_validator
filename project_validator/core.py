@@ -3,10 +3,11 @@
 from __future__ import annotations
 
 import enum
+import math
 import os
 import shutil
 import subprocess
-from collections.abc import Callable, Collection, Iterator
+from collections.abc import Callable, Collection, Iterator, Mapping
 from dataclasses import dataclass, field
 from functools import cached_property
 from pathlib import Path, PurePosixPath
@@ -38,14 +39,43 @@ class Status(enum.StrEnum):
 
 
 _SEVERITY = (Status.SKIP, Status.PASS, Status.WARN, Status.UNKNOWN, Status.FAIL)
-# How much of its slot a result fills, by status (see `project_validator.score`); other statuses fill nothing.
-FILLS = {Status.PASS: 1.0, Status.WARN: 0.5}
+# What a line is worth by each of its causes (policy/score.toml `[causes]`); a cause not listed (what holds a WARN
+# below the bar: "after-merge", "rest", ...) only names it.
+CAUSE_VALUES: Mapping[str, float] = policy_tables.load("score")["causes"]
+# A result's lines by cause, each a share of the lines it judges (#930).
+type Histogram = tuple[tuple[tuple[str, ...], float], ...]
 
 
-def filled_by(status: Status, share: float, floor: float) -> float:
-    """How much of its slot a result fills, before tool strength; an UNKNOWN or FAIL fills its `floor` (a FAIL's: the
-    share its runs reach)."""
-    return floor if status in {Status.UNKNOWN, Status.FAIL} else FILLS.get(status, 0.0) * share
+def worth(causes: tuple[str, ...]) -> float:
+    """What a line with these causes is worth: the product of its causes' values."""
+    return math.prod(CAUSE_VALUES.get(cause, 1.0) for cause in causes)
+
+
+# How much a line passing or warning fills, by status (see `project_validator.score`); other statuses fill nothing.
+FILLS = {Status.PASS: worth(("pass",)), Status.WARN: worth(("warn",))}
+
+
+def histogram_of(status: Status, share: float, floor: float, held: str) -> Histogram:
+    """The lines of a result by cause, from its status, `share` and `floor` (#930): `floor` is the share of its lines
+    that fill whole (a FAIL's or UNKNOWN's runs read, a WARN's code gated before merge), `share` how far it reaches;
+    the rest is absent, or for an UNKNOWN not known. A SKIP judges no line."""
+    if status is Status.SKIP:
+        return ()
+    parts: Histogram
+    if status is Status.PASS:
+        parts = ((("pass",), share), (("absent",), 1.0 - share))
+    elif status is Status.WARN:
+        parts = ((("pass",), floor), (("warn", held or "warning"), share - floor), (("absent",), 1.0 - share))
+    elif status is Status.UNKNOWN:
+        parts = ((("pass",), floor), (("unknown", held or "unknown"), 1.0 - floor))
+    else:
+        parts = ((("pass",), floor), (("absent",), 1.0 - floor))
+    return tuple((causes, lines) for causes, lines in parts if lines > 0)
+
+
+def filled(histogram: Histogram) -> float:
+    """How much of its slot a histogram fills, before tool strength: the mean worth of its lines."""
+    return sum(lines * worth(causes) for causes, lines in histogram)
 
 
 class Detail(str):
@@ -112,15 +142,21 @@ class Result:
     # The part of the gate's scope it covers, when tools reach only some code (upstream #333); scales its score.
     share: float = 1.0
     # For an UNKNOWN, what the known facts alone fill: unread files may hide a run, but the runs read still count, so
-    # deleting what could not be read never raises the score (upstream #478).
+    # deleting what could not be read never raises the score (upstream #478). For a FAIL, the share its runs reach; for
+    # a WARN, the share of its code that is in place, gated before merge (see `histogram_of`).
     floor: float = 0.0
     # For a WARN, why the gate is held below the bar, for the ledger (`losses.CAUSES`): "after-merge", "rest", ...
     held: str = ""
 
     @property
+    def histogram(self) -> Histogram:
+        """Its lines by cause (see `histogram_of`)."""
+        return histogram_of(self.status, self.share, self.floor, self.held)
+
+    @property
     def fill(self) -> float:
         """How much of its slot it fills, before tool strength."""
-        return filled_by(self.status, self.share, self.floor)
+        return filled(self.histogram)
 
     @classmethod
     def passed(cls, message: str, *details: str) -> Result:

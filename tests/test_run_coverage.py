@@ -360,10 +360,10 @@ class ShareTests(unittest.TestCase):
     def test_a_test_runner_given_paths_is_not_judged_by_what_it_reaches(self) -> None:
         self.assertEqual(_run("pytest tests/test_app.py", check=tests_run).share, 1.0)
 
-    def test_results_folded_together_keep_the_least_share(self) -> None:
+    def test_results_folded_together_keep_each_share_by_its_lines(self) -> None:
         half, most = (Result(status=Status.PASS, message="", share=share) for share in (0.5, 0.75))
-        folded = labelled({"a": half, "b": most})
-        self.assertEqual(folded.share, 0.5)
+        folded = labelled({"a": half, "b": most}, {"a": 100, "b": 300})
+        self.assertAlmostEqual(folded.share, 0.25 * 0.5 + 0.75 * 0.75)
 
     def test_a_subcommand_is_no_path(self) -> None:
         """In `deno fmt --check`, `fmt` is the subcommand, not the fmt/ folder."""
@@ -680,7 +680,9 @@ class ExcludeTests(unittest.TestCase):
         self.assertAlmostEqual(partly.floor, 0.5 * 30 / 60)
         rest = run("--cov=app --cov=plugins", "--cov=scripts")
         message = "branch coverage is gated with pytest-cov, but only after merge on scripts/"
-        self.assertEqual((rest.status, rest.message, rest.share), (Status.WARN, message, 1.0))
+        self.assertEqual((rest.status, rest.message, rest.held), (Status.WARN, message, "after-merge"))
+        # Code gated before merge fills its lines; code only runs after merge reach fills half of its own (#930).
+        self.assertAlmostEqual(rest.fill, 40 / 60 + 0.5 * 20 / 60)
         self.assertIn("only runs after merge reach scripts/ (20 lines, 33% of the Python lines)", rest.details)
         some = run("--cov=app", "--cov=scripts")
         self.assertEqual(some.status, Status.FAIL)

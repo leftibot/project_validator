@@ -543,8 +543,9 @@ class SummaryTests(unittest.TestCase):
         # family; 7: comments by rule; 8: no levels, priority weights (#492); 9: the gates that find defects weigh most,
         # and a language with no product lines the floor; 10: an unknown gate fills what was read (#478); 11: mutation
         # testing weighs 1.5; 12: a unit's slots weigh its share of the project's product lines (#483); 13: jscpd with
-        # no threshold is a warning (#477); 14: rules wrong for test code are free there (#558)
-        self.assertEqual(SCORE_VERSION, "15")
+        # no threshold is a warning (#477); 14: rules wrong for test code are free there (#558); 15: UNKNOWN ranks below
+        # FAIL (#929); 16: lines by cause (#930)
+        self.assertEqual(SCORE_VERSION, "16")
         self.assertEqual(data["percent"], 100)
         self.assertFalse({"level", "level_name"} & set(data))
         self.assertEqual((data["filled"], data["slots"], data["extra"], data["held"]), (12, 12, 0, 0))

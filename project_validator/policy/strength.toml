@@ -5,8 +5,8 @@
 # Changing a number here changes the score: bump SCORE_VERSION in project_validator/score.py, say why in the
 # changelog, and update docs/score.md's tables.
 
-# The strength a gate's strongest tool needs for the gate to count. Below it, the slot is not filled, holds its level
-# back, and turning back on what is off is a next step.
+# The strength a gate's strongest tool needs for the gate to be in place. Below it, the slot still fills by that
+# strength (#930), but turning back on what is off is a next step.
 covered = 0.5
 
 # What turning a diagnostic off weighs, by its kind (see diagnostics.toml), where it is off, and whether a comment on

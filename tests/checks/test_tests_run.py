@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import json
 import unittest
+from dataclasses import replace
 from typing import ClassVar
 
 from project_validator.checks.tests_run import _answers, tests_run
@@ -377,10 +378,13 @@ class MixedLanguageTestsRunTests(unittest.TestCase):
         result = run_as(self, tests_run, dict(WELL_CONFIGURED), CXX, PYTHON)
         self.assertEqual(
             result,
-            Result.failed(
-                f"C++: {CTEST_TESTS}: 2 files, run by ctest; "
-                "Python: no tests found (test_*.py, *_test.py or tests/*_tests.py files)",
-                f"Python: add tests ({PYTHON_TESTS}), and {RUN_PYTHON}",
+            replace(
+                Result.failed(
+                    f"C++: {CTEST_TESTS}: 2 files, run by ctest; "
+                    "Python: no tests found (test_*.py, *_test.py or tests/*_tests.py files)",
+                    f"Python: add tests ({PYTHON_TESTS}), and {RUN_PYTHON}",
+                ),
+                floor=0.5,  # C++'s lines still fill (#930)
             ),
         )
 

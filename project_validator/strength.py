@@ -2,7 +2,8 @@
 
     strength = max(0, 1 - weights of what the configuration turns off - density of suppressions in the code)
 
-A gate counts only if its strongest tool is at least `COVERED` strong; its extra credit scales with strength.
+A slot fills as far as its strongest tool is strong; the gate is in place only at `COVERED` or above. Its extra credit
+scales with strength.
 A turned-off diagnostic weighs by kind, scope and whether a comment says why (`WEIGHTS`); turning everything off
 everywhere (`-*`, `ALL`, `-w`) leaves nothing. Code suppressions of bug-finding rules weigh `DENSITY` per thousand
 product lines of the tool's languages (`JUSTIFIED_DENSITY` if justified), at most `MOST_DENSITY`; suppressing only

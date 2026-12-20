@@ -71,9 +71,12 @@ cause (after merge, label, ...).
 - **Property** of the repository or build (`security-policy`, `license`, `compile-commands`, `status-badges`,
   `out-of-source-build`, `top-level-guard`): present.
 
-**Status and score.** A FAIL keeps the share of code its gates reach; a WARN scores a flat 0.5. So a pre-merge gate
-missing 5% (FAIL, 0.95) can outscore an after-merge gate on everything (WARN, 0.5). The share is not capped: a cap
-would make the score depend on layout.
+**Status and score.** Each result splits its lines by cause (a histogram): passing, warning (and why), absent or
+not known. A line is worth the product of its causes' values (pass 1, warn 0.5, absent and unknown 0); a slot fills
+the mean over its lines, times its strongest tool's strength, with no cliff. A FAIL keeps the share of code its gates
+reach; a WARN for code gated only after merge keeps its pre-merge lines whole. So a pre-merge gate missing 5% (FAIL,
+0.95) can outscore an after-merge gate on everything (WARN, 0.5). The share is not capped: a cap would make the score
+depend on layout. Folding the languages of one place keeps each language's lines.
 
 **Evidence beats configuration.** A file in the repository that breaks a check a CI gate seems to run shows the gate
 is not in effect for it (an ignore, a path filter, a mode that can't fail): FAIL, naming the file and the gate.

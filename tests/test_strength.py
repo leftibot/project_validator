@@ -145,9 +145,10 @@ def _scored(strength: Mapping[str, float]) -> tuple[float, float, list[str]]:
 
 
 class ScoreTests(unittest.TestCase):
-    def test_a_gate_counts_only_when_its_strongest_tool_is_half_strong(self) -> None:
+    def test_a_gate_below_half_strength_fills_by_its_strength_but_is_not_in_place(self) -> None:
+        """Strength multiplies smoothly (#930); until #931 makes it a warning, below `COVERED` it is not in place."""
         self.assertEqual(COVERED, 0.5)
-        self.assertEqual(_scored({"clang-tidy": 0.4, "cppcheck": 0.3})[:1], (0,))
+        self.assertAlmostEqual(_scored({"clang-tidy": 0.4, "cppcheck": 0.3})[0], 0.4)
         self.assertEqual(_scored({"clang-tidy": 0.4, "cppcheck": 0.3})[2], ["static-analysis"])
         self.assertEqual(_scored({})[0], 1)
 
@@ -202,10 +203,10 @@ class ReenableTests(unittest.TestCase):
         self.assertEqual(step.hint, "re-enable bugprone-a in .clang-tidy and fix what clang-tidy finds")
         self.assertEqual(
             step.describe(),
-            "static-analysis (C++): +32.5 points; re-enable bugprone-a in .clang-tidy and fix what clang-tidy finds",
+            "static-analysis (C++): +12.5 points; re-enable bugprone-a in .clang-tidy and fix what clang-tidy finds",
         )
-        # The slot refills to 0.65: 2 slots of 4 (see `PRIORITY`), 32.5 points.
-        self.assertAlmostEqual(step.points, 100 * 0.65 * 2 / 4)
+        # The slot refills from 0.4 to 0.65, with no cliff at `COVERED` (#930): 2 slots of 4 (see `PRIORITY`).
+        self.assertAlmostEqual(step.points, 100 * 0.25 * 2 / 4)
         unblocked = score(reports, strengths={"clang-tidy": 0.75}, turned_off=(off,))
         [step] = [step for step in unblocked.next_steps if step.message.startswith("re-enable")]
         self.assertAlmostEqual(step.points, 100 * 0.25 * 2 / 4)  # a gate in place still gains what it restores
@@ -263,7 +264,8 @@ class ReenableTests(unittest.TestCase):
         off = TurnedOff(tool="clang-tidy", diagnostic="bugprone-a", path=".clang-tidy", weight=0.15)
         reports = [report("static-analysis", PASS, place(PASS, "clang-tidy", "cppcheck"))]
         found = score(reports, strengths={"clang-tidy": 0.3, "cppcheck": 0.4}, turned_off=(off,))
-        self.assertFalse([step for step in found.next_steps if step.message.startswith("re-enable")])  # 0.45: not yet
+        [step] = [step for step in found.next_steps if step.message.startswith("re-enable")]
+        self.assertAlmostEqual(step.points, 100 * 0.05)  # clang-tidy back to 0.45 tops cppcheck's 0.4 by 0.05
 
     def test_from_a_project(self) -> None:
         files = {"main.cpp": "int main() {}\n", ".clang-tidy": "Checks: 'bugprone-*,-bugprone-narrowing-conversions'\n"}

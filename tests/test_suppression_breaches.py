@@ -231,7 +231,15 @@ class BreachedTests(unittest.TestCase):
         return breached(result, facts, "Python", ".", check, ("ruff check",))
 
     def test_a_pass_or_warning_with_breaches_fails_keeping_its_share(self) -> None:
-        for given, floor in ((Result.passed("ruff runs"), 1.0), (Result.warned("ruff runs late"), 0.5)):
+        late = Result(status=Status.WARN, message="ruff runs late", floor=0.5, held="after-merge")
+        partial = Result(status=Status.PASS, message="ruff runs", share=0.6)
+        cases = (
+            (Result.passed("ruff runs"), 1.0),
+            (Result.warned("ruff runs late"), 0.5),
+            (late, 0.75),  # what it fills: half gated before merge, half after (#930)
+            (partial, 0.6),
+        )
+        for given, floor in cases:
             with self.subTest(given=given):
                 found = self._breached(given, 1)
                 self.assertEqual(

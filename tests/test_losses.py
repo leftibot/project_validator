@@ -8,7 +8,7 @@ from dataclasses import replace
 from typing import Any, ClassVar
 
 from project_validator.analysis import Analysis, analyse
-from project_validator.core import Placed, Result, Status, filled_by
+from project_validator.core import Placed, Result, Status
 from project_validator.losses import CAUSES, in_points, losses
 from project_validator.plugins import discover
 from project_validator.score import CORE, Cell, Score, score
@@ -32,19 +32,34 @@ class CellLacksTests(unittest.TestCase):
         return {cause: round(slots / cell.weight, 6) for cause, slots in cell.lacks()}
 
     def test_each_status_splits_what_it_lacks_between_its_causes(self) -> None:
-        cases: dict[Status, tuple[dict[str, Any], dict[str, float]]] = {
-            UNKNOWN: ({"floor": 0.5, "strengths": (0.8,)}, {"unknown": 0.5, "turned-off": 0.1}),
-            FAIL: ({"floor": 0.6, "strengths": (0.8,)}, {"reach": 0.4, "turned-off": 0.12}),
-            WARN: ({"share": 0.5, "strengths": (0.8,)}, {"warning": 0.5, "reach": 0.25, "turned-off": 0.05}),
-            # At `COVERED` a tool still counts, but for its strength alone.
-            PASS: ({"strengths": (COVERED,)}, {"warning": 0.0, "reach": 0.0, "turned-off": 0.5}),
-        }
-        for status, (fields, expected) in cases.items():
-            with self.subTest(status=status):
+        cases: list[tuple[Status, dict[str, Any], dict[str, float]]] = [
+            (UNKNOWN, {"floor": 0.5, "strengths": (0.8,)}, {"unknown": 0.5, "turned-off": 0.1}),
+            (FAIL, {"floor": 0.6, "strengths": (0.8,)}, {"reach": 0.4, "turned-off": 0.12}),
+            (WARN, {"share": 0.5, "strengths": (0.8,)}, {"warning": 0.25, "reach": 0.5, "turned-off": 0.05}),
+            # A tool counts for its strength alone, below `COVERED` too (#930).
+            (PASS, {"strengths": (COVERED,)}, {"turned-off": 0.5}),
+            # A warning gated before merge on half its code: the rest warns, after merge.
+            (WARN, {"floor": 0.5, "held": "after-merge"}, {"after-merge": 0.25}),
+        ]
+        for status, fields, expected in cases:
+            with self.subTest(status=status, fields=fields):
                 self.assertEqual(self._lacks(status, fields), expected)
 
     def test_a_skipped_result_fills_nothing(self) -> None:
-        self.assertEqual(filled_by(Status.SKIP, 1.0, 0.0), 0.0)
+        self.assertEqual(Result.skipped("").fill, 0.0)
+
+
+class HistogramTests(unittest.TestCase):
+    """A result's lines by cause (#930)."""
+
+    def test_a_failure_or_unknown_s_floor_is_lines_that_pass(self) -> None:
+        failed = Result(status=FAIL, message="", floor=0.6)
+        self.assertEqual(failed.histogram, ((("pass",), 0.6), (("absent",), 0.4)))
+        unknown = Result(status=UNKNOWN, message="", floor=0.25)
+        self.assertEqual(unknown.histogram, ((("pass",), 0.25), (("unknown", "unknown"), 0.75)))
+
+    def test_lines_not_known_fill_nothing_whatever_holds_them(self) -> None:
+        self.assertEqual(Result(status=UNKNOWN, message="", floor=0.25, held="rest").fill, 0.25)
 
 
 class LossesTests(unittest.TestCase):
@@ -82,9 +97,10 @@ class LossesTests(unittest.TestCase):
         self.assertAlmostEqual(scored.base, 75.0)
         self.assertEqual(_by_cause(scored), {"reach": 25.0})
 
-    def test_a_tool_turned_off_below_half_loses_its_whole_slot_to_what_is_turned_off(self) -> None:
+    def test_a_tool_turned_off_below_half_loses_what_is_turned_off(self) -> None:
+        """No cliff (#930): a tool at 0.4 loses 0.6 of its slot to what is turned off."""
         scored = score([report("static-analysis", PASS, place(PASS, "clang-tidy"))], strengths={"clang-tidy": 0.4})
-        self.assertEqual(_by_cause(scored), {"turned-off": 100.0})
+        self.assertEqual(_by_cause(scored), {"turned-off": 60.0})
 
     def test_what_weakens_a_tool_is_split_between_its_configuration_and_the_comments(self) -> None:
         scored = score(

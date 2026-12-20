@@ -38,6 +38,15 @@ core = 1.0
 auxiliary = 0.5
 project = 1.0
 
+# What a line is worth by its causes (#930): a line's value is the product of its causes' values, and a slot fills the
+# mean over its lines, times its strongest tool's strength. A cause not listed (what holds a warning below the bar:
+# "after-merge", "rest", ...) only names it. A line no gate reaches, or whose answer is not known, is worth nothing.
+[causes]
+pass = 1.0
+warn = 0.5
+absent = 0.0
+unknown = 0.0
+
 [weights]
 # The least a language's core slots weigh, whatever its share of its unit's product lines, and the least a unit's
 # slots weigh, whatever its share of the project's product lines (upstream #483): a gap in a small language, or in a
