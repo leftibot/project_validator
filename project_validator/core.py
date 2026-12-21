@@ -7,7 +7,7 @@ import math
 import os
 import shutil
 import subprocess
-from collections.abc import Callable, Collection, Iterator, Mapping
+from collections.abc import Callable, Collection, Iterable, Iterator, Mapping
 from dataclasses import dataclass, field, replace
 from functools import cached_property
 from pathlib import Path, PurePosixPath
@@ -117,6 +117,13 @@ def merged(*histograms: Histogram) -> Histogram:
         for causes, part in histogram:
             lines[causes] = lines.get(causes, 0.0) + part
     return tuple(lines.items())
+
+
+def itemized(items: Iterable[tuple[str, ...]]) -> Histogram:
+    """The lines of a check that fills by its own items (scripts, files, manifests), each the causes of one item: every
+    item weighs the same (#933, #939)."""
+    causes = list(items)
+    return merged(*(((each, 1 / len(causes)),) for each in causes))
 
 
 def lost(histogram: Histogram, kept: float) -> Histogram:

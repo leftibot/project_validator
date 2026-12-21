@@ -9,7 +9,7 @@ from __future__ import annotations
 from collections.abc import Iterable, Iterator
 from dataclasses import replace
 
-from project_validator.core import Detail, Result
+from project_validator.core import Detail, Result, itemized
 from project_validator.policy import both, either, skipped_or_unknown
 from project_validator.questions.updates import (
     PRE_COMMIT_CI,
@@ -68,9 +68,8 @@ def _hint(subject: str, directories: tuple[str, ...], found: Configured) -> str:
     return "; or ".join(configured_ or [how for _, how in ways])
 
 
-def _not_updated(message: str, missing: tuple[Updatable, ...], found: Configured, share: float = 0.0) -> Result:
-    """Fail that `missing` is not updated, with how to update each subject; the slot keeps the updated `share`
-    (ground-truth rule, 2026-12-08: what is left out fails, as code no run reaches does)."""
+def _not_updated(message: str, missing: tuple[Updatable, ...], found: Configured) -> Result:
+    """Fail that `missing` is not updated, with how to update each subject."""
     if not found.updaters:
         message = NOTHING + (f": {', '.join(found.empty)} updates nothing" if found.empty else "")
     nothing = (Detail.about(_UPDATES_NOTHING.format(path=path), (path,)) for path in found.empty)
@@ -79,7 +78,7 @@ def _not_updated(message: str, missing: tuple[Updatable, ...], found: Configured
         _hint(subject, tuple(dict.fromkeys(item.directory for item in missing if item.subject == subject)), found)
         for subject in subjects
     )
-    return replace(Result.failed(message, *nothing, *hints, *found.files()), floor=share if found.updaters else 0.0)
+    return Result.failed(message, *nothing, *hints, *found.files())
 
 
 _COOLDOWN_HINT = (
@@ -94,9 +93,14 @@ def _updated(found: tuple[Updatable, ...], configured: Configured, what: str) ->
         dict.fromkeys(why for item in found for why in configured.without_cooldown(item.subject, item.directory))
     )
     if hasty:
-        return Result.warned(
+        warned = Result.warned(
             f"{what} updated by {by}, but releases are adopted at once", *hasty, _COOLDOWN_HINT, cause="core-only"
         )
+        # Each manifest its own item (#939): one updated without a cooldown is core-only.
+        lines = itemized(
+            ("core-only",) if configured.without_cooldown(item.subject, item.directory) else () for item in found
+        )
+        return replace(warned, lines=lines)
     return Result.passed(f"{what} updated by {by}", *configured.files())
 
 
@@ -105,8 +109,11 @@ def _judged(found: tuple[Updatable, ...], configured: Configured, what: str, *, 
     if missing := tuple(updatable for updatable in found if not updatable.by):
         paths = ", ".join(path for updatable in missing for path in updatable.paths)
         managers = f" ({both(dict.fromkeys(updatable.subject for updatable in missing))})" if named else ""
-        share = (len(found) - len(missing)) / len(found)
-        return _not_updated(f"the {what} in {paths}{managers} are not updated", missing, configured, share)
+        failed = _not_updated(f"the {what} in {paths}{managers} are not updated", missing, configured)
+        # Each manifest its own item (#939): one nothing updates is absent, as code no run reaches is (ground-truth
+        # rule, 2026-12-08).
+        lines = itemized(("absent",) if not item.by else () for item in found)
+        return replace(failed, lines=lines)
     return _updated(found, configured, f"the {what} are")
 
 

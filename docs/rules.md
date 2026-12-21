@@ -446,8 +446,8 @@ lost (#558). Switched off for product code, it is one like any other.
   forms: `set -euo pipefail` (bash, zsh), `set -eu` (sh), `Set-StrictMode -Version Latest` and
   `$ErrorActionPreference = 'Stop'` (PowerShell). Shebang flags count.
 - Judged per script by the core rule (section 2): bash or zsh with only `set -eu` is WARN, as is PowerShell with
-  `$ErrorActionPreference = 'Stop'` but no `Set-StrictMode`. A unit is the worst of its scripts. A later `set +e` or
-  `set +u` undoes it. `trap ... ERR` doesn't replace `set -e`.
+  `$ErrorActionPreference = 'Stop'` but no `Set-StrictMode`. A unit is the worst of its scripts; each script fills
+  as one item of its own cause. A later `set +e` or `set +u` undoes it. `trap ... ERR` doesn't replace `set -e`.
 - `static-analysis`: shellcheck runs. `warnings-as-errors`: shellcheck fails on any finding.
 - zsh: not asked `static-analysis` or `warnings-as-errors` (shellcheck doesn't support it). zunit tests are asked;
   `code-formatting` is asked (shfmt supports zsh).
@@ -733,3 +733,6 @@ None.
   losses book after-merge and absent lines apart.
 - 2026-12-21: A setting the build applies to some targets counts for their files; the lines of a file a target
   compiles without it are absent (#938), where before the unit failed whole.
+- 2026-12-21: The content checks (strict mode, data-wellformed, schema-validation, dependency-updates) give each
+  script, file or manifest its own cause, each one item (#939): a core-only script beside a failing one fills as
+  core-only, not whole.

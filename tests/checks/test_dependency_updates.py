@@ -153,6 +153,25 @@ class UnitsTests(unittest.TestCase):
             ),
         )
 
+    def test_each_manifest_is_one_item_of_its_own_cause(self) -> None:
+        """The workflow and a composite action each count once (#939): absent where nothing updates it, core-only
+        where releases are adopted at once."""
+        steps = [{"uses": "actions/checkout@v4"}, {"uses": "./.github/actions/setup"}]
+        workflow = {
+            GITHUB_WORKFLOW: json.dumps({"on": "push", "jobs": {"b": {"runs-on": "ubuntu-latest", "steps": steps}}})
+        }
+        files = {**COMPOSITE, **workflow}
+        found = run({**files, **dependabot(("github-actions", "/"))})
+        self.assertEqual((found.status, dict(found.histogram)), (Status.FAIL, {("absent",): 0.5, (): 0.5}))
+        weekly = {"package-ecosystem": "github-actions", "schedule": {"interval": "weekly"}}
+        updates = [
+            {**weekly, "directory": "/", "cooldown": {"default-days": 7}},
+            {**weekly, "directory": "/.github/actions/setup"},
+        ]
+        config = {".github/dependabot.yml": json.dumps({"version": 2, "updates": updates})}
+        hasty = run({**files, **config})
+        self.assertEqual((hasty.status, dict(hasty.histogram)), (Status.WARN, {("core-only",): 0.5, (): 0.5}))
+
     def test_renovate_s_minimum_release_age_preset_is_a_cooldown(self) -> None:
         files = {"renovate.json": json.dumps({"extends": ["security:minimumReleaseAgeNpm"]})}
         self.assertEqual(run({**PYTHON, **files}).status, Status.PASS)
@@ -405,6 +424,22 @@ class ConfigurationTests(unittest.TestCase):
                     result.message, "no automated dependency updates configured: .github/dependabot.yml updates nothing"
                 )
                 self.assertIn(".github/dependabot.yml has no `updates` entries, so it updates nothing", result.details)
+
+    def test_each_file_that_updates_nothing_is_named(self) -> None:
+        empty = "version: 2\nupdates: []\n"
+        result = run({**CHECKOUT, ".github/dependabot.yml": empty, ".github/dependabot.yaml": empty})
+        self.assertEqual(
+            result.message,
+            "no automated dependency updates configured: .github/dependabot.yaml, .github/dependabot.yml "
+            "updates nothing",
+        )
+
+    def test_each_manifest_not_updated_is_named_and_the_configuration_given(self) -> None:
+        result = run({**PYTHON, "requirements.txt": "requests\n", **dependabot(("npm", "/"))})
+        self.assertEqual(
+            result.message, "the dependencies in pyproject.toml, requirements.txt (Python packages) are not updated"
+        )
+        self.assertEqual(result.details[-1], ".github/dependabot.yml")
 
     def test_every_dependabot_and_renovate_location_counts(self) -> None:
         for path in (".github/dependabot.yaml", ".github/renovate.json", ".gitlab/renovate.json5", ".renovaterc"):

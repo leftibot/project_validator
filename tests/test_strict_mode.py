@@ -29,8 +29,13 @@ class JudgeStrictModeTests(unittest.TestCase):
     def test_the_share_without_it_fails_and_is_kept(self) -> None:
         result = _judged(SHELL, ("a.sh", "-e"), ("b.sh", ""))
         self.assertEqual(
-            (result.status, result.message, result.details, result.floor),
-            (Status.FAIL, "strict mode is off in 1 of 2 scripts", ("a.sh: lacks -e", _SHELL_HINT), 0.5),
+            (result.status, result.message, result.details, result.histogram),
+            (
+                Status.FAIL,
+                "strict mode is off in 1 of 2 scripts",
+                ("a.sh: lacks -e", _SHELL_HINT),
+                ((("absent",), 0.5), ((), 0.5)),
+            ),
         )
         self.assertEqual(_judged(SHELL, ("a.sh", "-e")).message, "strict mode is off in 1 script")
         self.assertEqual(
@@ -57,15 +62,21 @@ class JudgeStrictModeTests(unittest.TestCase):
             ),
         )
         mixed = _judged(SHELL, ("a.sh", "-e"), ("b.sh", "-o pipefail"), ("c.sh", ""), rest_only=frozenset({"b.sh"}))
+        # Each script keeps its own cause (#939): b.sh stops but lacks the rest, so it is core-only, not whole.
         self.assertEqual(
-            (mixed.status, mixed.message, mixed.details, mixed.floor),
+            (mixed.status, mixed.message, mixed.details, mixed.histogram),
             (
                 Status.FAIL,
                 "strict mode is off in 1 of 3 scripts",
                 ("a.sh: lacks -e", "b.sh: lacks -o pipefail", _SHELL_HINT),
-                2 / 3,
+                ((("absent",), 1 / 3), (("core-only",), 1 / 3), ((), 1 / 3)),
             ),
         )
+
+    def test_each_script_is_one_item_of_its_own_cause(self) -> None:
+        """Whatever its size (#933, #939): a core-only script beside a strict one fills half its lines as core-only."""
+        warned = _judged(SHELL, ("a.sh", "-u"), ("b.sh", ""), rest_only=frozenset({"a.sh"}))
+        self.assertEqual(warned.histogram, ((("core-only",), 0.5), ((), 0.5)))
 
     def test_the_warning_counts_one_script_and_several(self) -> None:
         rest = frozenset({"a.sh", "b.sh"})
