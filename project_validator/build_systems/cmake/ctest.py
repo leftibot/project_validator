@@ -7,11 +7,11 @@ from collections.abc import Iterator
 from pathlib import PurePosixPath
 
 from project_validator import policy_tables
-from project_validator.build_systems.cmake.build import in_cmake_build_tree, target_run
+from project_validator.build_systems.cmake.build import built_targets, in_cmake_build_tree, target_run
 from project_validator.build_systems.cmake.commands import target_of
 from project_validator.build_systems.cmake.conditions import LANGUAGE_NAMES
 from project_validator.facts import Command, Facts, Setting, resolved
-from project_validator.facts.arguments import option_values, program, starts_with
+from project_validator.facts.arguments import program, starts_with
 from project_validator.facts.testing import test_runner, tested
 from project_validator.facts.tools import Definition, Run
 
@@ -48,8 +48,7 @@ def _ctest(command: Command, facts: Facts) -> Run | None:
         return None
     if "--workflow" in argv:
         return tested()
-    # A configure takes no target: only `cmake --build` names one.
-    return tested() if {"test", "RUN_TESTS"} & set(option_values(argv, "--target", "-t")) else None
+    return tested() if {"test", "RUN_TESTS"} & set(built_targets(argv)) else None
 
 
 CTEST = test_runner(

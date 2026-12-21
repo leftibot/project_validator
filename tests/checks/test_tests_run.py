@@ -5,6 +5,7 @@ import unittest
 from dataclasses import replace
 from typing import ClassVar
 
+from project_validator.build_systems.cmake.build import built_targets
 from project_validator.checks.tests_run import _answers, tests_run
 from project_validator.core import Options, Result, Status
 from project_validator.ecosystems import C_FAMILY
@@ -117,11 +118,27 @@ class CtestRunsTests(unittest.TestCase):
                 "cmake --build build --target test",
                 "cmake --build build -t test",
                 "cmake --build build --target RUN_TESTS",
+                "cmake --build build --target all test",
+                "cmake --build build -t all -t test",
                 "cmake --workflow ci",
             ):
                 with self.subTest(ci=provider, command=command):
                     status = Status.UNKNOWN if provider in OUTSIDE_TRIGGER else Status.PASS
                     self.assertEqual(self._run({**cmake, **ci_running(provider, command)}).status, status)
+
+
+class BuiltTargetsTests(unittest.TestCase):
+    def test_the_targets_after_each_target_option_up_to_the_next_option(self) -> None:
+        """`cmake --build` builds every target named, else `all` (#846)."""
+        found = {
+            ("cmake", "--build", "b", "--target", "a", "test", "-j", "4"): ["a", "test"],
+            ("cmake", "--build", "b", "-t", "a", "--verbose", "-t", "test"): ["a", "test"],
+            ("cmake", "--build", "b", "--target"): ["all"],
+            ("cmake", "--build", "b"): ["all"],
+        }
+        for argv, expected in found.items():
+            with self.subTest(argv=argv):
+                self.assertEqual(built_targets(argv), expected)
 
 
 class BuildFolderElsewhereTests(unittest.TestCase):

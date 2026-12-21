@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import posixpath
 import re
+from itertools import takewhile
 from pathlib import Path
 
 from project_validator.build_configurations import build_type_kinds
@@ -60,6 +61,17 @@ def cmake_compiler_evidence(argv: tuple[str, ...]) -> tuple[str, ...]:
         elif not word.startswith("-G"):  # `-GNinja`
             shown.append(word)
     return tuple(shown)
+
+
+def built_targets(argv: tuple[str, ...]) -> list[str]:
+    """The targets `cmake --build` builds: those after `--target` (or `-t`), else every `ALL` target."""
+    targets = [
+        name
+        for at, word in enumerate(argv)
+        if word in ("--target", "-t")
+        for name in takewhile(lambda name: not name.startswith("-"), argv[at + 1 :])
+    ]
+    return targets or ["all"]
 
 
 def cmake_configures(argv: tuple[str, ...]) -> bool:

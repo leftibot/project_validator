@@ -12,7 +12,7 @@ from dataclasses import dataclass, replace
 from pathlib import PurePosixPath
 
 from project_validator.build_systems.cmake.build import CMAKE as CMAKE_BUILD_SYSTEM
-from project_validator.build_systems.cmake.build import CMAKE_PACKAGE_MANAGERS, definitions
+from project_validator.build_systems.cmake.build import CMAKE_PACKAGE_MANAGERS, built_targets, definitions
 from project_validator.build_systems.cmake.commands import Collector, CustomTarget
 from project_validator.build_systems.cmake.ctest import CTEST, TEST_EXECUTABLES
 from project_validator.build_systems.cmake.evaluation import Evaluation
@@ -116,20 +116,6 @@ CMAKE = SettingsReader(name="CMake", files=(*CMAKE_FILES, *PRESET_FILES), read_p
 _BUILT_BY_ALL = ("all", "ALL_BUILD")
 
 
-def _built(argv: tuple[str, ...]) -> list[str]:
-    """The targets `cmake --build` builds: those after `--target` (or `-t`), else every `ALL` target."""
-    targets: list[str] = []
-    naming = False
-    for word in argv[2:]:
-        if word in ("--target", "-t"):
-            naming = True
-        elif word.startswith("-"):
-            naming = False
-        elif naming:
-            targets.append(word)
-    return targets or ["all"]
-
-
 def _scripts(project: CMakeProject, name: str, built: set[tuple[str, str]]) -> Iterator[Script]:
     """The commands building the custom target `name` runs, after those of the custom targets it depends on."""
     found = (
@@ -156,7 +142,7 @@ def _custom_targets(command: Command, context: Context) -> list[Expansion] | Non
         return None
     project = cmake_project(context)
     built: set[tuple[str, str]] = set()
-    scripts: list[Expansion] = [script for name in _built(argv) for script in _scripts(project, name, built)]
+    scripts: list[Expansion] = [script for name in built_targets(argv) for script in _scripts(project, name, built)]
     return scripts or None
 
 
