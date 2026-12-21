@@ -11,10 +11,10 @@ from project_validator.questions.tooling import ToolAnswer
 
 
 def _idle(answer: ToolAnswer, tools: tuple[str, ...]) -> list[str]:
-    """Each of `tools`, which CI does not run, as configured or not, or run by the build on only some targets."""
+    """Each of `tools`, which CI does not run, as configured or not, or run by the build on none of the targets."""
     where = "here" if answer.unit == "." else f"in {answer.unit}"
     return [
-        f"the build runs {tool} on only some of the targets compiling the {answer.language} files {where}"
+        f"the build runs {tool} on none of the targets compiling the {answer.language} files {where}"
         if tool in answer.unapplied
         else configured_idle(tool, files)
         if (files := answer.definitions((tool,)))

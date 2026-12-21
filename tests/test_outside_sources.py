@@ -9,7 +9,8 @@ from project_validator.core import Status
 from tests.support import ci, run_check, said
 
 WARNINGS = "-Wall -Wextra -Wpedantic -Wshadow -Wconversion"
-UNREACHED = "no compiler warning flags reach the C++ files here"
+# The files a target may compile without the warnings lack them (#938).
+UNSET = "but a target compiles 1 file without the setting"
 
 
 def _beside(other: str, **files: str) -> dict[str, str]:
@@ -55,7 +56,8 @@ class OutsideSourcesTests(unittest.TestCase):
         self.assertEqual(found, {"C": Status.FAIL, "C++": Status.PASS}, said(result))
 
     def test_a_target_whose_sources_are_not_read_may_compile_the_files_below_it(self) -> None:
-        """A glob, a variable nothing read sets, no source at all: the warnings must reach it too."""
+        """A glob, a variable nothing read sets, no source at all: the warnings must reach it too, or its files' lines
+        are absent."""
         for other in (
             "file(GLOB MORE src/*.cpp)\nadd_library(more ${MORE})",
             "add_library(more ${MORE})",
@@ -64,4 +66,4 @@ class OutsideSourcesTests(unittest.TestCase):
             with self.subTest(other=other):
                 result = run_check(compiler_warnings, _beside(other))
                 self.assertEqual(result.status, Status.FAIL, said(result))
-                self.assertIn(UNREACHED, said(result))
+                self.assertIn(UNSET, said(result))
