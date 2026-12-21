@@ -15,7 +15,7 @@ from project_validator.facts import Command, Fact, Facts, Origin, Setting, resol
 from project_validator.facts.analysis import Strictness, analysed, analyzer, type_checked, type_checker
 from project_validator.facts.arguments import has_option, positional, program, starts_with
 from project_validator.facts.audit import audited, auditor
-from project_validator.facts.coverage import Granularity, coverage_tool, gated_settings, reported
+from project_validator.facts.coverage import Gates, Granularity, coverage_tool, gated_settings, reported
 from project_validator.facts.expansion import CommandExpander, Expansion, Launched, joined, launcher, variable
 from project_validator.facts.formatting import Enforcement, flagged, format_tool, formatted
 from project_validator.facts.limits import Rule, limiter, unlimited
@@ -275,16 +275,15 @@ _SIMPLECOV_CONFIG = ".simplecov"
 _MINIMUM_NAME = re.compile(r"\bminimum_coverage(?:_by_file)?\b")
 # Its arguments, up to a modifier (`if`, `unless`) guarding it.
 _MINIMUM = re.compile(r"\b(minimum_coverage(?:_by_file)?)\b[ \t(]*((?:(?!\b(?:if|unless)\b)[^\n#)])*)")
-_CRITERION = re.compile(r":?\b(line|branch)\b\s*(?::|=>)\s*([\d.]+)")
+_CRITERION = re.compile(r":?\b(line|branch)\b\s*(?::|=>)\s*([^,}\n]+?)\s*(?=[,}]|$)")
 _CRITERIA = {"line": Granularity.LINE, "branch": Granularity.BRANCH}
 
 
 def _minimums(text: str) -> Iterator[tuple[str, object]]:
     """Each minimum SimpleCov fails below, as (`minimum_coverage.<criterion>`, value)."""
     for name, arguments in _MINIMUM.findall(text):
-        found = _CRITERION.findall(arguments) or [
-            ("line", number) for number in re.findall(r"^[\d.]+$", arguments.strip())
-        ]
+        # A plain value is for lines; a computed one (`ENV["MIN"].to_f`) is kept as written (#812).
+        found = _CRITERION.findall(arguments) or ([("line", arguments.strip())] if arguments.strip() else [])
         yield from ((f"{name}.{criterion}", value) for criterion, value in found)
 
 
@@ -349,27 +348,25 @@ def _simplecov(command: Command, facts: Facts) -> Run | None:
     enabling = _condition(read, "enable_coverage")
     branches = any_of(enabling.values())
     branch = holds(branches, lookup) if enabling else False
-    gated, ungated, unsettled = _simplecov_gates(read, lookup, counts_branches=branch is True)
-    run = reported(Granularity.LINE, Granularity.BRANCH if branch else None, gated=gated, read=read, ungated=ungated)
+    (gated, ungated, unread), unsettled = _simplecov_gates(read, lookup, counts_branches=branch is True)
+    branch_found = Granularity.BRANCH if branch else None
+    run = reported(Granularity.LINE, branch_found, gated=gated, read=read, ungated=ungated, unread=unread)
     if branch is None:
         unsettled.append(f"SimpleCov counts branches only if {branches}, which its environment does not settle")
-    return replace(run, unsettled="; ".join(unsettled))
+    return replace(run, unsettled="; ".join(filter(None, [run.unsettled, *unsettled])))
 
 
-def _simplecov_gates(
-    read: tuple[Setting, ...], lookup: Lookup, *, counts_branches: bool
-) -> tuple[tuple[Granularity, ...], str, list[str]]:
-    """What SimpleCov's minimums gate where its environment meets their guard, why low ones gate nothing, and what
-    the environment leaves unsettled. A branch minimum gates only the branches counted."""
+def _simplecov_gates(read: tuple[Setting, ...], lookup: Lookup, *, counts_branches: bool) -> tuple[Gates, list[str]]:
+    """What SimpleCov's minimums gate where its environment meets their guard (see `gated_on`), and what the
+    environment leaves unsettled. A branch minimum gates only the branches counted."""
     criteria = {"line", "branch"} if counts_branches else {"line"}
     given = [(_CRITERIA[name], setting) for setting in read if (name := setting.key.split(".")[-1]) in criteria]
     # Each file with a minimum says what guards it ("" for nothing).
     guards = {setting.path: str(setting.value) for setting in read if setting.key == "minimum_coverage.when"}
     guard = any_of(dict.fromkeys(guards[setting.path] for _, setting in given))
     applies = holds(guard, lookup)
-    gated, ungated = gated_settings(found for found in given if applies)
     why = f"SimpleCov's minimum coverage applies only if {guard}, which its environment does not settle"
-    return gated, ungated, [why] if applies is None else []
+    return gated_settings(found for found in given if applies), [why] if applies is None else []
 
 
 SIMPLECOV = coverage_tool(

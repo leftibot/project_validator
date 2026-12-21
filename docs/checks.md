@@ -116,7 +116,8 @@ The ecosystem pages name tools and settings; these rules apply to all of them an
   analyzer package reference, `[lints.clippy]`); tool configuration files (`.clang-tidy`, clippy's own) count by
   their path. The ecosystem pages say how each build scopes.
 - **A threshold must be able to fail.** A coverage floor of 0 gates nothing, and a function length limit of 1000 or
-  more is no limit (`policy/thresholds.toml`).
+  more is no limit (`policy/thresholds.toml`). A threshold or limit that is not a number (`--fail-under=$MIN`, a bare
+  `--cov-fail-under`, `-L $LIMIT`) is UNKNOWN, as a mutation break threshold is.
 - **A formatter must check, not rewrite** (`black --check`, not `black .`), unless the job then fails on the change or
   commits it. A formatter with built-in defaults needs no settings file.
 - **Multi-language scanners** count for the languages they read:

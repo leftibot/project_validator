@@ -367,6 +367,9 @@ class CoverletRunTests(unittest.TestCase):
         unrelated = Setting(origin=project, tool="Other", key="CollectCoverage", value="true")
         facts = Facts([collects, names, collector, unrelated])
         self.assertEqual(_coverlet(command("dotnet test"), facts), measured(*both, read=[collects, collector]))
+        self.assertEqual(
+            _coverlet(command("dotnet test"), Facts([names, collector])), measured(*both, read=[collector])
+        )
         self.assertIsNone(_coverlet(command("dotnet test"), Facts([unrelated])))
         self.assertIsNone(_coverlet(command("dotnet build"), facts))
 

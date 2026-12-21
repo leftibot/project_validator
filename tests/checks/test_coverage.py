@@ -295,6 +295,21 @@ class PythonCoverageTests(unittest.TestCase):
                 result = self._run(ci_running(provider, *commands))
                 assert_in_ci(self, provider, result, Result.passed("branch coverage is gated with coverage.py"))
 
+    def test_every_coverage_py_report_gates_the_branches_its_job_s_coverage_run_measured(self) -> None:
+        """Each report command gates with `--fail-under`; a `--branch` on another command measures no branches."""
+        for report in ("report", "xml", "json", "html", "lcov"):
+            with self.subTest(report=report):
+                found = self._run(
+                    github_job("ubuntu-latest", "coverage run --branch -m pytest", f"coverage {report} --fail-under=90")
+                )
+                self.assertEqual(found, Result.passed("branch coverage is gated with coverage.py"))
+        lines = self._run(
+            github_job(
+                "ubuntu-latest", "coverage run -m pytest", "./ci --branch main", "coverage report --fail-under=90"
+            )
+        )
+        self.assertEqual(lines.message, "coverage is enforced, but not branch coverage")
+
     def test_coverage_py_reports_what_the_job_measured_and_gates_with_fail_under(self) -> None:
         """`coverage run` measures; `coverage report`/`xml`/`json`/`html` reports; `fail_under` gates."""
         run = "coverage run --branch -m pytest"
@@ -592,6 +607,20 @@ class RustCoverageTests(unittest.TestCase):
             with self.subTest(case=case):
                 found = self._run({**github_job("ubuntu-latest", command), path: config})
                 self.assertEqual(found.details[0], f"line coverage is {rung} with cargo-tarpaulin")
+
+    def test_a_tarpaulin_threshold_that_is_no_number_is_unknown(self) -> None:
+        """`--fail-under $MIN`, or a `fail-under` that is no number, may fail CI or not (#812)."""
+        for files, given in (
+            (github_job("ubuntu-latest", "cargo tarpaulin --fail-under $MIN"), "--fail-under=$MIN"),
+            (
+                {**github_job("ubuntu-latest", "cargo tarpaulin"), "tarpaulin.toml": '[r]\nfail-under = "x"\n'},
+                "r.fail-under: x",
+            ),
+        ):
+            with self.subTest(given=given):
+                found = self._run(files)
+                self.assertEqual(found.status, Status.UNKNOWN, found)
+                self.assertIn(f"whether a threshold fails CI: {given}, not a number", " ".join(found.details), found)
 
     def test_a_tarpaulin_threshold_of_zero_fails_no_run(self) -> None:
         for files in (

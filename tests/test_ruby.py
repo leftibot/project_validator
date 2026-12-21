@@ -141,6 +141,8 @@ class SettingTests(unittest.TestCase):
             "lines, guarded": (start % "minimum_coverage 90 unless ENV['LAX']", "", Status.WARN),
             "guarded, not met": (start % "minimum_coverage branch: 80 if ENV['STRICT']", "", Status.FAIL),
             "a comment": (start % "# minimum_coverage branch: 80", "", Status.FAIL),
+            "computed": (start % 'minimum_coverage branch: ENV["MIN"].to_f', "", Status.UNKNOWN),
+            "no value": (start % "minimum_coverage", "", Status.FAIL),
         }
         for case, (helper, environment, status) in cases.items():
             with self.subTest(case=case):

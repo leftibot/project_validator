@@ -94,7 +94,9 @@ class FunctionLimitsTests(unittest.TestCase):
                 self.assertEqual(self._run(ci_running(provider, "lizard -L 60 src")).status, expected)
 
     def test_lizard_without_a_length_limit_does_not_count(self) -> None:
-        for command in ("lizard src", "lizard -l cpp src", "lizard -C 10 src", "lizard -L many", "lizard -T ccn=5"):
+        # A limit that is no number (`-L many`) is unknown instead (#812).
+        self.assertEqual(self._run(github_job("x", "lizard -L many")).status, Status.UNKNOWN)
+        for command in ("lizard src", "lizard -l cpp src", "lizard -C 10 src", "lizard -T ccn=5"):
             with self.subTest(command=command):
                 self.assertEqual(
                     self._run(github_job("x", command)),

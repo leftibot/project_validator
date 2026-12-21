@@ -362,6 +362,8 @@ class SurvivorGateTests(unittest.TestCase):
         self.assertGated(STRYKER_NET, "dotnet stryker", config)
         self.assertReportOnly(STRYKER_NET, "dotnet stryker", None, "no thresholds.break or --break-at or -b set")
         self.assertReportOnly(STRYKER_NET, "dotnet stryker --break-at 0", None, "--break-at of 0 fails on none")
+        both = "--break-at of 0 fails on none; -b of 0 fails on none"
+        self.assertReportOnly(STRYKER_NET, "dotnet stryker --break-at 0 -b 0", None, both)
 
     def test_a_threshold_whose_value_is_not_known_is_unknown(self) -> None:
         run = STRYKER_NET.claims(command("dotnet stryker --break-at $BREAK"), Facts())

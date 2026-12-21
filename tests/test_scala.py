@@ -128,6 +128,33 @@ class RecognitionTests(unittest.TestCase):
         self.assertFalse(uses(SCALA_ECOSYSTEM, "mvn verify"))
 
 
+_FAILS = "coverageFailOnMinimum := true\n"
+# sbt-scoverage's minimums (#920): the build, the coverage check's status, and the note on what fails nothing.
+SCOVERAGE_MINIMUMS = {
+    "branches": (f"{_FAILS}ThisBuild / coverageMinimumBranchTotal := 80\n", Status.PASS, ""),
+    "statements": (f"coverageMinimumStmtTotal := 90\n{_FAILS}", Status.WARN, ""),
+    "legacy, per file": (
+        f"{_FAILS}coverageMinimum := 70\ncoverageMinimumBranchPerFile := 60\n",
+        Status.PASS,
+        "",
+    ),
+    "not failing": (
+        "coverageMinimumBranchTotal := 80\ncoverageMinimumStmtTotal := 90\ncoverageFailOnMinimum := false\n",
+        Status.FAIL,
+        "coverageMinimumStmtTotal: 90, coverageMinimumBranchTotal: 80 without coverageFailOnMinimum := true",
+    ),
+    "at 0": (f"{_FAILS}coverageMinimumBranchTotal := 0\n", Status.FAIL, "coverageMinimumBranchTotal: 0"),
+    "in a settings list": (
+        f"settings(\n  {_FAILS.strip()},\n  coverageMinimumBranchTotal := 80, // ok\n)\n",
+        Status.PASS,
+        "",
+    ),
+    "computed": (f'{_FAILS}coverageMinimumBranchTotal := sys.env("MIN").toDouble\n', Status.UNKNOWN, ""),
+    "in a text block": (f'{_FAILS}val s = """coverageMinimumBranchTotal := 80"""\n', Status.FAIL, ""),
+    "a text block": (f'{_FAILS}coverageMinimumBranchTotal := """80"""\n', Status.FAIL, ""),
+}
+
+
 class ScalaTests(unittest.TestCase):
     def _run(self, selected: Check, files: dict[str, str]) -> Result:
         return run_as(self, selected, files, SCALA_ECOSYSTEM)
@@ -175,24 +202,7 @@ class ScalaTests(unittest.TestCase):
     def test_scoverage_s_minimums_gate_when_it_fails_on_them(self) -> None:
         """sbt-scoverage's minimums (#920) fail the report only with `coverageFailOnMinimum := true`."""
         report = ci("sbt coverage test coverageReport")
-        fails = "coverageFailOnMinimum := true\n"
-        cases = {
-            "branches": (f"{fails}ThisBuild / coverageMinimumBranchTotal := 80\n", Status.PASS, ""),
-            "statements": (f"coverageMinimumStmtTotal := 90\n{fails}", Status.WARN, ""),
-            "legacy, per file": (
-                f"{fails}coverageMinimum := 70\ncoverageMinimumBranchPerFile := 60\n",
-                Status.PASS,
-                "",
-            ),
-            "not failing": (
-                "coverageMinimumBranchTotal := 80\ncoverageMinimumStmtTotal := 90\ncoverageFailOnMinimum := false\n",
-                Status.FAIL,
-                "coverageMinimumStmtTotal: 90, coverageMinimumBranchTotal: 80 without coverageFailOnMinimum := true",
-            ),
-            "at 0": (f"{fails}coverageMinimumBranchTotal := 0\n", Status.FAIL, "coverageMinimumBranchTotal: 0"),
-            "in a text block": (f'{fails}val s = """coverageMinimumBranchTotal := 80"""\n', Status.FAIL, ""),
-        }
-        for case, (build, status, ungated) in cases.items():
+        for case, (build, status, ungated) in SCOVERAGE_MINIMUMS.items():
             with self.subTest(case=case):
                 result = self._run(coverage, {**report, "build.sbt": build})
                 note = f"scoverage's threshold fails no run ({ungated}): in place but not enforced"

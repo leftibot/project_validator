@@ -178,6 +178,13 @@ COVERLET_THRESHOLDS = {
     "console": (ci(f"{_CONSOLE} --threshold 80 --threshold-type branch"), Status.PASS),
     "console, at 0": (ci(f"{_CONSOLE} --threshold 0"), Status.FAIL),
     "collector": (ci('dotnet test --collect "XPlat Code Coverage" /p:Threshold=80'), Status.FAIL),
+    # A threshold that is no number is not known (#812).
+    "not a number": (ci(f"{_COVERLET_RUN} /p:Threshold=$MIN"), Status.UNKNOWN),
+    "not a number, in the project": (
+        {**_props("CollectCoverage=true", "Threshold=$(MIN)"), **ci("dotnet test")},
+        Status.UNKNOWN,
+    ),
+    "console, not a number": (ci(f"{_CONSOLE} --threshold $MIN"), Status.UNKNOWN),
 }
 
 

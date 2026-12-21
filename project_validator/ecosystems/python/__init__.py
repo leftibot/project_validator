@@ -213,20 +213,20 @@ def _covdefaults(command: Command, facts: Facts, named: str | None) -> Setting |
     return plugins if plugins is not None and _COVDEFAULTS.search(str(plugins.value)) else None
 
 
-def _lines_and(branch: bool, *read: Setting | None, gate: tuple[bool, str] | None = None) -> Run:
+def _lines_and(branch: bool, *read: Setting | None, gate: tuple[bool, str, str] | None = None) -> Run:
     """Line (and, with `branch`, branch) coverage: measured, or with a `gate` reported and gated per it (on
     coverage.py's one blended figure), with why the threshold gates nothing when it doesn't."""
     found = (Granularity.LINE, Granularity.BRANCH if branch else None)
     settings = [setting for setting in read if setting is not None]
     if gate is None:
         return measured(*found, read=settings)
-    gates, ungated = gate
-    return reported(*found, gated=found if gates else (), read=settings, ungated=ungated)
+    gates, ungated, unread = gate
+    return reported(*found, gated=found if gates else (), read=settings, ungated=ungated, unread=unread)
 
 
 def _gate(
     words: tuple[str, ...], option: str, threshold: Setting | None, covdefaults: Setting | None
-) -> tuple[bool, str]:
+) -> tuple[bool, str, str]:
     """Whether coverage.py's threshold gates (see `floors`), and why not: the option wins over `fail_under`, which
     wins over covdefaults' 100."""
     given = thresholds(words, option)

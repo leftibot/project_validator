@@ -251,7 +251,10 @@ SCOVERAGE_SETTINGS = SettingsReader(
         "scoverage",
         path,
         _options_code(path, text),
-        {key: (re.compile(rf"\b{key}\s*:=\s*([\d.]+)"), None) for key in _SCOVERAGE_MINIMUMS}
+        {
+            key: (re.compile(rf"\b{key}\s*:=\s*(\S.*?)\s*,?\s*(?://.*)?$", re.MULTILINE), None)
+            for key in _SCOVERAGE_MINIMUMS
+        }
         | {_FAIL_ON_MINIMUM: (re.compile(rf"\b{_FAIL_ON_MINIMUM}\s*:=\s*true\b"), True)},
     ),
 )
@@ -269,12 +272,12 @@ def _scoverage_report(command: Command, facts: Facts) -> Run | None:
         return None
     minimums = tuple(setting for setting in facts.settings("scoverage") if setting.key in _SCOVERAGE_MINIMUMS)
     fails = facts.setting("scoverage", _FAIL_ON_MINIMUM)
-    gated, ungated = gated_settings((_SCOVERAGE_MINIMUMS[minimum.key], minimum) for minimum in minimums)
+    gated, ungated, unread = gated_settings((_SCOVERAGE_MINIMUMS[minimum.key], minimum) for minimum in minimums)
     if fails is None and minimums:  # each minimum is in place, but fails nothing
-        gated, ungated = (), ", ".join(f"{minimum.key}: {minimum.value}" for minimum in minimums)
+        gated, ungated, unread = (), ", ".join(f"{minimum.key}: {minimum.value}" for minimum in minimums), ""
         ungated += f" without {_FAIL_ON_MINIMUM} := true"
     read = (*minimums, *filter(None, [fails]))
-    return reported(Granularity.STATEMENT, Granularity.BRANCH, gated=gated, read=read, ungated=ungated)
+    return reported(Granularity.STATEMENT, Granularity.BRANCH, gated=gated, read=read, ungated=ungated, unread=unread)
 
 
 # scoverage instruments statements and branches; JaCoCo (sbt-jacoco) counts lines and branches.

@@ -6,13 +6,18 @@ are in place but not enforced, and the result names the threshold."""
 from __future__ import annotations
 
 import unittest
+from collections.abc import Callable, Sequence
 
 from project_validator import policy_tables
 from project_validator.checks.coverage import coverage
 from project_validator.checks.function_limits import function_limits
 from project_validator.core import Status
-from project_validator.facts.tools import ToolRun
-from tests.support import checked_with_steps, facts_with_steps, said
+from project_validator.facts import Command, Facts, Origin, Setting, Unknown
+from project_validator.facts import coverage as coverage_facts
+from project_validator.facts import limits as limit_facts
+from project_validator.facts.tools import Run, Tool, ToolRun
+from project_validator.tools.coverage import _gcovr, _lcov
+from tests.support import checked_with_steps, command, facts_with_steps, said
 
 PYTHON = {"pyproject.toml": "[project]\nname = 'shop'\n", "src/shop.py": "x = 1\n", "tests/test_shop.py": ""}
 RUBY = {"Gemfile": "source 'https://rubygems.org'\n", "lib/shop.rb": "class Shop; end\n"}
@@ -162,3 +167,239 @@ class CoverageFloorTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class ThresholdThatIsNoNumberTests(unittest.TestCase):
+    """A threshold that is no number (`$MIN`, a bare option) is not known: no gate, and no absence of one (#812)."""
+
+    def test_a_coverage_threshold_that_is_no_number_is_unknown(self) -> None:
+        for line in (
+            "coverage report --fail-under=$MIN",
+            "pytest --cov --cov-branch --cov-fail-under",
+            "pytest --cov --cov-branch --cov-fail-under=${{ vars.MIN }}",
+        ):
+            with self.subTest(line=line):
+                self.assertFalse(_gated(PYTHON, "coverage run --branch -m pytest", line))
+                self.assertEqual(
+                    checked_with_steps(coverage, PYTHON, "coverage run --branch -m pytest", line).status, Status.UNKNOWN
+                )
+        # A number beside it settles it.
+        both = "coverage report --fail-under=$MIN --fail-under=90"
+        self.assertEqual(
+            checked_with_steps(coverage, PYTHON, "coverage run --branch -m pytest", both).status, Status.PASS
+        )
+
+    def test_a_coverage_threshold_that_is_no_number_is_unknown_with_each_tool(self) -> None:
+        for files, line in (
+            (RUST, "cargo llvm-cov --branch --fail-under-lines $MIN"),
+            (CPP, "gcovr --branches --fail-under-branch $MIN"),
+        ):
+            with self.subTest(line=line):
+                self.assertEqual(checked_with_steps(coverage, files, line).status, Status.UNKNOWN)
+        self.assertTrue(_gated(RUST, "cargo llvm-cov --branch --fail-under-regions 80"))
+
+    def test_a_length_limit_that_is_no_number_is_unknown(self) -> None:
+        for files, lines in (
+            (PYTHON, ("lizard --length $LIMIT src",)),
+            ({**RUBY, ".rubocop.yml": "Metrics/MethodLength:\n  Max: <%= ENV['MAX'] %>\n"}, ("rubocop",)),
+        ):
+            with self.subTest(lines=lines):
+                self.assertEqual(checked_with_steps(function_limits, files, *lines).status, Status.UNKNOWN)
+        # A real limit beside it settles it.
+        go = {**GO, ".golangci.yml": _GOLANGCI.format(lines="$LINES", statements=30)}
+        self.assertEqual(checked_with_steps(function_limits, go, "golangci-lint run").status, Status.PASS)
+
+
+class LimitFactsTests(unittest.TestCase):
+    """How a function length run carries limits that are no number (#812)."""
+
+    def test_a_limited_run_reads_and_guesses_nothing_unless_told(self) -> None:
+        run = limit_facts.limited()
+        self.assertEqual((run.read, run.heuristic, run.advisory, run.unsettled), ((), False, "", ""))
+        self.assertIn(limit_facts.LIMITS, run.provides[limit_facts.FUNCTION_LENGTH])
+        told = limit_facts.limited(read=("a.yml",), heuristic=True, unread="-L $X")
+        self.assertEqual((told.read, told.heuristic), (("a.yml",), True))
+        self.assertEqual(told.unsettled, "whether it limits function length: -L $X, not a number")
+        self.assertNotIn(limit_facts.LIMITS, told.provides[limit_facts.FUNCTION_LENGTH])
+
+    def test_only_an_active_run_with_a_limit_that_lets_everything_through_is_advisory(self) -> None:
+        cases = {(True, "-L 1000"): "-L 1000", (False, "-L 1000"): "", (True, ""): "", (False, ""): ""}
+        for (active, unlimited), advisory in cases.items():
+            with self.subTest(active=active, unlimited=unlimited):
+                self.assertEqual(limit_facts.limited(active=active, unlimited=unlimited).advisory, advisory)
+
+    def test_limits_that_are_no_number_are_named_unless_a_number_limits(self) -> None:
+        golangci = limit_facts.unlimited("golangci-lint", {"funlen.lines": 60, "funlen.statements": 40})
+        both = {".golangci.yml": _GOLANGCI.format(lines="$A", statements="$B")}
+        self.assertEqual(
+            golangci(facts_with_steps({**GO, **both})),
+            ("", "linters-settings.funlen.lines: $A, linters-settings.funlen.statements: $B"),
+        )
+        # With none set, nothing is judged, even if the defaults would let every function through.
+        self.assertEqual(limit_facts.unlimited("Nothing", {"x": 5000})(facts_with_steps(GO)), ("", ""))
+
+    def test_lizard_s_limits_that_are_no_number_are_named_unless_a_number_limits(self) -> None:
+        cases = {
+            "lizard -L $A -T nloc=$B src": ["whether it limits function length: -L $A, -T nloc=$B, not a number"],
+            "lizard -L $A -L 30 src": [],
+        }
+        for line, reasons in cases.items():
+            with self.subTest(line=line):
+                found = facts_with_steps(PYTHON, line).of(Unknown)
+                self.assertEqual([unknown.reason for unknown in found if unknown.tools == ("lizard",)], reasons)
+        # `-L5` is a limit of 5; `-L1000` of 1000, which is none.
+        self.assertEqual(checked_with_steps(function_limits, PYTHON, "lizard -L5 src").status, Status.PASS)
+        self.assertEqual(checked_with_steps(function_limits, PYTHON, "lizard -L1000 src").status, Status.FAIL)
+
+
+class CoverageThresholdFactsTests(unittest.TestCase):
+    """What a coverage run carries for thresholds that are low or no number (#812)."""
+
+    def test_thresholds_no_number_are_named_per_granularity_unless_a_number_gates(self) -> None:
+        line, branch = coverage_facts.Granularity.LINE, coverage_facts.Granularity.BRANCH
+        given = ((line, "a=$A", "$A"), (line, "b=$B", "$B"), (branch, "c=$C", "$C"), (branch, "d=0", "0"))
+        self.assertEqual(coverage_facts.gated_on(given), ((), "d=0", "a=$A, b=$B, c=$C"))
+        self.assertEqual(coverage_facts.floors([("a=$A", "$A"), ("b=90", "90")]), (True, "", ""))
+        unread = coverage_facts.measured(line, unread="a=$A")
+        self.assertEqual(unread.unsettled, "whether a threshold fails CI: a=$A, not a number")
+
+    def test_lcov_and_gcovr_carry_their_settings_and_thresholds(self) -> None:
+        line, branch = coverage_facts.Granularity.LINE, coverage_facts.Granularity.BRANCH
+        rc = Setting(origin=Origin(path="ci/lcov.rc"), tool="lcov", key="branch_coverage", value="1")
+        options = "--config-file ci/lcov.rc --fail-under-lines 0 --fail-under-branches $MIN"
+        self.assertEqual(
+            _lcov(command(f"genhtml {options} c.info"), Facts([rc])),
+            coverage_facts.reported(
+                line, branch, read=[rc], ungated="--fail-under-lines=0", unread="--fail-under-branches=$MIN"
+            ),
+        )
+        self.assertEqual(
+            _lcov(command(f"lcov --capture {options}"), Facts([rc])),
+            coverage_facts.measured(
+                line, branch, read=[rc], ungated="--fail-under-lines=0", unread="--fail-under-branches=$MIN"
+            ),
+        )
+        cfg = Setting(origin=Origin(path="gcovr.cfg"), tool="gcovr", key="fail-under-branch", value="$MIN")
+        expected = coverage_facts.reported(line, branch, read=[cfg], unread="--fail-under-branch=$MIN")
+        self.assertEqual(_gcovr(command("gcovr -b"), Facts([cfg])), expected)
+
+
+def _stub_run(command: Command, facts: Facts) -> Run | None:
+    """A linter run of `lint`, reading its own file, matched heuristically unless an `exact` setting says not."""
+    if not command.line.startswith("lint"):
+        return None
+    return Run(provides={}, read=("lint.yml",), heuristic=not any(s.key == "exact" for s in facts.of(Setting)))
+
+
+def _keyed(key: str) -> Callable[[Facts], Sequence[Setting]]:
+    return lambda facts: [setting for setting in facts.of(Setting) if setting.key == key]
+
+
+def _unlimited(facts: Facts) -> tuple[str, str]:
+    keys = {setting.key for setting in facts.of(Setting)}
+    return ("too high" if "high" in keys else "", "max: $X" if "unread" in keys else "")
+
+
+def _setting(key: str, value: object = True) -> Setting:
+    return Setting(origin=Origin(path=f"{key}.yml"), tool="lint", key=key, value=value)
+
+
+class LimiterTests(unittest.TestCase):
+    """A function length limiter built in the test, so each mutant of `limiter` is in force (#812)."""
+
+    def _tool(self, *, default: bool = False) -> Tool:
+        rule = limit_facts.Rule(
+            describe="its rule on",
+            enabled=_keyed("on"),
+            disabled=_keyed("off"),
+            default=default,
+            flagged=lambda command: "--rule" in command.line,
+            unlimited=_unlimited,
+        )
+        return limit_facts.limiter(
+            name="lint's rule",
+            languages=frozenset({"Go"}),
+            how="lint --rule",
+            runs=_stub_run,
+            rule=rule,
+            reads=("lint",),
+        )
+
+    def test_a_limiter_is_a_tool_that_limits_function_length(self) -> None:
+        tool = self._tool()
+        self.assertEqual(
+            (tool.name, tool.languages, tool.can, tool.reads),
+            (
+                "lint's rule",
+                frozenset({"Go"}),
+                {limit_facts.FUNCTION_LENGTH: {limit_facts.LIMITS: "lint --rule"}},
+                ("lint",),
+            ),
+        )
+        definition = tool.definitions[limit_facts.FUNCTION_LENGTH]
+        on, off = _setting("on"), _setting("off", ("a", False))
+        facts = Facts([on, off])
+        self.assertEqual((definition.describe, definition.default), ("its rule on", False))
+        self.assertEqual(list(definition.found(facts)), ["on.yml"])
+        self.assertEqual(
+            list(definition.placeholders(facts)), [("off.yml", "off.yml turns lint's rule off (off: [a, false])")]
+        )
+        self.assertTrue(self._tool(default=True).definitions[limit_facts.FUNCTION_LENGTH].default)
+
+    def test_a_limiter_s_run_limits_when_its_rule_is_on(self) -> None:
+        on, off, high, unread = _setting("on"), _setting("off"), _setting("high"), _setting("unread")
+        cases: tuple[tuple[Tool, str, list[Setting], Run], ...] = (
+            (self._tool(), "lint .", [], limit_facts.limited(active=False, read=("lint.yml",), heuristic=True)),
+            (self._tool(), "lint --rule .", [], limit_facts.limited(read=("lint.yml",), heuristic=True)),
+            (
+                self._tool(),
+                "lint .",
+                [on, high],
+                limit_facts.limited(read=("lint.yml", on), heuristic=True, unlimited="too high"),
+            ),
+            (
+                self._tool(),
+                "lint .",
+                [on, unread],
+                limit_facts.limited(read=("lint.yml", on), heuristic=True, unread="max: $X"),
+            ),
+            (self._tool(default=True), "lint .", [], limit_facts.limited(read=("lint.yml",), heuristic=True)),
+            (
+                self._tool(default=True),
+                "lint .",
+                [off],
+                limit_facts.limited(active=False, read=("lint.yml", off), heuristic=True),
+            ),
+        )
+        for tool, line, settings, expected in cases:
+            with self.subTest(line=line, settings=[setting.key for setting in settings]):
+                self.assertEqual(tool.claims(command(line), Facts(settings)), expected)
+        self.assertIsNone(self._tool().claims(command("other ."), Facts()))
+
+    def test_a_limiter_s_run_is_as_heuristic_as_the_linter_s(self) -> None:
+        exact = self._tool().claims(command("lint --rule ."), Facts([_setting("exact")]))
+        self.assertEqual(exact, limit_facts.limited(read=("lint.yml",)))
+
+    def test_unlimited_weighs_set_limits_against_the_defaults_left(self) -> None:
+        golangci = {"funlen.lines": 2000, "funlen.statements": None}
+        lines = facts_with_steps({**GO, ".golangci.yml": "linters-settings:\n  funlen:\n    lines: 3000\n"})
+        self.assertEqual(
+            limit_facts.unlimited("golangci-lint", golangci)(lines),
+            ("its limit lets every function through: linters-settings.funlen.lines: 3000", ""),
+        )
+        mixed = facts_with_steps({**GO, ".golangci.yml": _GOLANGCI.format(lines="$A", statements=30)})
+        self.assertEqual(
+            limit_facts.unlimited("golangci-lint", {"funlen.lines": 60, "funlen.statements": 40})(mixed), ("", "")
+        )
+
+    def test_no_limit_names_every_limit_and_counts_zero_as_one(self) -> None:
+        self.assertEqual(limit_facts.no_limit([("a: 0", 0)]), "")
+        self.assertEqual(
+            limit_facts.no_limit([("a: 5000", 5000), ("b: 9000", 9000)]),
+            "its limit lets every function through: a: 5000, b: 9000",
+        )
+
+    def test_lizard_s_limit_without_a_value_is_unknown(self) -> None:
+        found = facts_with_steps(PYTHON, "lizard src -L").of(Unknown)
+        reasons = [unknown.reason for unknown in found if unknown.tools == ("lizard",)]
+        self.assertEqual(reasons, ["whether it limits function length: -L , not a number"])

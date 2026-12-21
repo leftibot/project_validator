@@ -129,16 +129,23 @@ GRADLE_SETTINGS = SettingsReader(name="Gradle", files=("*.gradle", "*.gradle.kts
 
 
 def _jvm_coverage(report: Wiring, check: Wiring, tool: str) -> Claim:
-    """A report measures lines and branches; a check (#919) gates what the build's limits of `tool` do."""
+    """A report measures lines and branches; a check (#919) gates what the build's limits of `tool` do, unknown if
+    a switch that may turn it off is (#812)."""
 
     def checked(command: Command, facts: Facts) -> Run | None:
-        gated, ungated, limits = limited(tool, facts, resolved(command))
-        return plugin_run(
+        (gated, ungated, unread), limits, unsettled = limited(tool, facts, resolved(command))
+        run = plugin_run(
             check,
             lambda read: reported(
-                Granularity.LINE, Granularity.BRANCH, gated=gated, read=(*read, *limits), ungated=ungated
+                Granularity.LINE,
+                Granularity.BRANCH,
+                gated=gated,
+                read=(*read, *limits),
+                ungated=ungated,
+                unread=unread,
             ),
         )(command, facts)
+        return run and replace(run, unsettled="; ".join(filter(None, [run.unsettled, unsettled])))
 
     return either(checked, plugin_run(report, lambda read: reported(Granularity.LINE, Granularity.BRANCH, read=read)))
 

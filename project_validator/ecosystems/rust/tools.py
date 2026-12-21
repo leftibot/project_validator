@@ -72,9 +72,9 @@ def _cargo_llvm_cov(command: Command, _: Facts) -> Run | None:
     if (argv := _cargo(command, "llvm-cov")) is None:
         return None
     branch = has_option(argv, "--branch")
-    gated, ungated = gated_by(argv, {"--fail-under-lines": LINE, "--fail-under-regions": REGION})
+    gated, ungated, unread = gated_by(argv, {"--fail-under-lines": LINE, "--fail-under-regions": REGION})
     path = PATH if has_option(argv, "--mcdc") else None
-    return reported(LINE, REGION, BRANCH if branch else None, path, gated=gated, ungated=ungated)
+    return reported(LINE, REGION, BRANCH if branch else None, path, gated=gated, ungated=ungated, unread=unread)
 
 
 def _tarpaulin_named(command: Command) -> list[str]:
@@ -98,9 +98,9 @@ def _cargo_tarpaulin(command: Command, facts: Facts) -> Run | None:
         return None
     configured = _tarpaulin_thresholds(command, facts)
     given = thresholds(argv, "--fail-under") or [(f"{found.key}: {found.value}", found.value) for found in configured]
-    gates, ungated = floors(given)
+    gates, ungated, unread = floors(given)
     branch = BRANCH if has_option(argv, "--branch", "-b") else None
-    return reported(LINE, branch, gated=(LINE,) if gates else (), read=configured, ungated=ungated)
+    return reported(LINE, branch, gated=(LINE,) if gates else (), read=configured, ungated=ungated, unread=unread)
 
 
 def _tarpaulin_thresholds(command: Command, facts: Facts) -> tuple[Setting, ...]:

@@ -13,6 +13,7 @@ from project_validator import policy_tables
 from project_validator.facts import NOTHING, Command, Facts, Setting, resolved
 from project_validator.facts.arguments import has_option, option_values, program, starts_with
 from project_validator.facts.exit_status import AFTER_MERGE, ON_LABEL, TESTED
+from project_validator.facts.numbers import not_numbers, number
 from project_validator.facts.pins import normal, pins
 from project_validator.facts.tools import Claim, Definition, Run, Tool, advisory_of, provided, settings_read, starts
 
@@ -142,25 +143,15 @@ def _settings_given(tool: str, command: Command, facts: Facts, gates: Mapping[st
 
 
 def _judged_gates(given: list[_Given], gates: Mapping[str, Mapping[str, float]]) -> tuple[str, str]:
-    """A gate given at a value that fails on survivors wins; an unknown value is unknown; else none gates."""
+    """A gate given at a value that fails on survivors wins; else none gates, unless a value is unknown."""
     if any(_gates(value, gates[name]) for name, value, _ in given):
         return "", ""
     # null is Stryker's own "never fail"; another value that is no number is not known (`$BREAK`).
-    unknown = (
-        f"{name} is {value}{where}" for name, value, where in given if value is not None and _number(value) is None
-    )
-    if found := next(unknown, ""):
-        return "", f"whether it fails on surviving mutants: {found}, not a number"
-    return "; ".join(f"{name} of {_shown(value)}{where} fails on none" for name, value, where in given), ""
-
-
-def _number(value: object) -> float | None:
-    if isinstance(value, bool):
-        return None
-    try:
-        return float(str(value))
-    except ValueError:
-        return None
+    unknown = [
+        f"{name} is {value}{where}" for name, value, where in given if value is not None and number(value) is None
+    ]
+    none = "; ".join(f"{name} of {_shown(value)}{where} fails on none" for name, value, where in given)
+    return none, not_numbers("it fails on surviving mutants", unknown)
 
 
 def _shown(value: object) -> str:
@@ -168,10 +159,10 @@ def _shown(value: object) -> str:
 
 
 def _gates(value: object, bound: Mapping[str, float]) -> bool:
-    number = _number(value)
-    if number is None:
+    found = number(value)
+    if found is None:
         return False
-    return number > bound["above"] if "above" in bound else number < bound["below"]
+    return found > bound["above"] if "above" in bound else found < bound["below"]
 
 
 def _checked(checks: Iterable[Mapping[str, Any]], command: Command, facts: Facts) -> bool:

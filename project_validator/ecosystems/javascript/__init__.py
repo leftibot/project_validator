@@ -871,8 +871,8 @@ def _instrumenter(name: str) -> Claim:
             return reported(*BOTH)
         if not has_option(argv, "--lines", "--branches"):
             return reported(*BOTH, gated=(Granularity.LINE,))
-        gated, ungated = gated_by(argv, {"--lines": Granularity.LINE, "--branches": Granularity.BRANCH})
-        return reported(*BOTH, gated=gated, ungated=ungated)
+        gated, ungated, unread = gated_by(argv, {"--lines": Granularity.LINE, "--branches": Granularity.BRANCH})
+        return reported(*BOTH, gated=gated, ungated=ungated, unread=unread)
 
     return measures
 

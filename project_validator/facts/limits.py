@@ -11,6 +11,7 @@ from dataclasses import dataclass, replace
 
 from project_validator import policy_tables
 from project_validator.facts import Command, Facts, Setting
+from project_validator.facts.numbers import not_numbers, number
 from project_validator.facts.tools import Claim, Definition, Run, Tool, provided
 
 FUNCTION_LENGTH = "function-length"
@@ -27,10 +28,6 @@ def _never(_command: Command) -> bool:
     return False
 
 
-def _limited(_facts: Facts) -> str:
-    return ""
-
-
 @dataclass(frozen=True, slots=True, kw_only=True)
 class Rule:
     """A linter rule that limits function length.
@@ -44,20 +41,27 @@ class Rule:
     disabled: Callable[[Facts], Sequence[Setting]] = _none
     default: bool = False
     flagged: Callable[[Command], bool] = _never
-    # Why its limits let every function through, if they do (see `unlimited`).
-    unlimited: Callable[[Facts], str] = _limited
+    # Why its limits let every function through, if they do, and which are no number (see `unlimited`).
+    unlimited: Callable[[Facts], tuple[str, str]]
 
 
 def limited(
-    *, active: bool = True, read: Sequence[Setting | str] = (), heuristic: bool = False, unlimited: str = ""
+    *,
+    active: bool = True,
+    read: Sequence[Setting | str] = (),
+    heuristic: bool = False,
+    unlimited: str = "",
+    unread: str = "",
 ) -> Run:
     """A run that limits function length, or only measures it when not `active`. A nonempty `unlimited` makes it
-    advisory: its limit lets every function through (upstream #477)."""
-    run = provided(FUNCTION_LENGTH, MEASURES, LIMITS if active else None, read=read, heuristic=heuristic)
+    advisory: its limit lets every function through (upstream #477); a nonempty `unread` names limits that are no
+    number, so whether it limits is not known (#812)."""
+    run = provided(FUNCTION_LENGTH, MEASURES, LIMITS if active and not unread else None, read=read, heuristic=heuristic)
+    run = replace(run, unsettled=not_numbers("it limits function length", filter(None, [unread])))
     return replace(run, advisory=unlimited) if active and unlimited else run
 
 
-def no_limit(limits: Iterable[tuple[str, int]]) -> str:
+def no_limit(limits: Iterable[tuple[str, float]]) -> str:
     """Why `limits` ((as given, number)) let every function through: each is at least `no_limit_from`
     (policy/thresholds.toml) or negative (off). "" otherwise or for none (upstream #477)."""
     limits = tuple(limits)
@@ -67,23 +71,34 @@ def no_limit(limits: Iterable[tuple[str, int]]) -> str:
     return f"its limit lets every function through: {', '.join(given for given, _ in limits)}"
 
 
-def unlimited(tool: str, limits: Mapping[str, int | None]) -> Callable[[Facts], str]:
-    """Why `tool`'s settings let every function through (see `no_limit`).
+def unlimited(tool: str, limits: Mapping[str, int | None]) -> Callable[[Facts], tuple[str, str]]:
+    """Why `tool`'s settings let every function through (see `no_limit`), and, unless a number limits, which limits
+    are no number (`$LIMIT`: not known, #812).
 
     `limits` maps a key (matching a setting key or its dotted suffix) to the tool's default limit (None: none).
     Nothing is judged when no limit is set.
     """
 
-    def why(facts: Facts) -> str:
-        found: dict[str, tuple[str, int]] = {}
-        for setting in facts.settings(tool):
-            key = next((key for key in limits if setting.key == key or setting.key.endswith(f".{key}")), None)
-            if key is not None and (number := _number(setting.value)) is not None:
-                found.setdefault(key, (f"{setting.key}: {number}", number))
+    def why(facts: Facts) -> tuple[str, str]:
+        found = _limits_set(facts.settings(tool), limits)
+        given = [(shown, value) for shown, value in found.values() if value is not None]
+        unread = ", ".join(shown for shown, value in found.values() if value is None)
         kept = ((f"{key}: {limit} by default", limit) for key, limit in limits.items() if key not in found and limit)
-        return no_limit((*found.values(), *kept)) if found else ""
+        unlimited = no_limit((*given, *kept)) if given else ""
+        # A limit that is no number settles nothing unless a number limits.
+        return ("", unread) if unread and (unlimited or not given) else (unlimited, "")
 
     return why
+
+
+def _limits_set(read: Iterable[Setting], limits: Mapping[str, object]) -> dict[str, tuple[str, float | None]]:
+    """The first setting of each of `limits`' keys (or a key ending in `.<key>`): (as given, its number or None)."""
+    found: dict[str, tuple[str, float | None]] = {}
+    for setting in read:
+        key = next((key for key in limits if setting.key == key or setting.key.endswith(f".{key}")), None)
+        if key is not None:
+            found.setdefault(key, (f"{setting.key}: {setting.value}", number(setting.value)))
+    return found
 
 
 def _written(value: object) -> str:
@@ -91,13 +106,6 @@ def _written(value: object) -> str:
     if isinstance(value, tuple):
         return f"[{', '.join(map(_written, value))}]"
     return str(value).lower() if isinstance(value, bool) else str(value)
-
-
-def _number(value: object) -> int | None:
-    try:
-        return int(str(value))
-    except ValueError:
-        return None
 
 
 def _definition(name: str, rule: Rule) -> Definition:
@@ -126,7 +134,8 @@ def limiter(
         on, off = rule.enabled(facts), rule.disabled(facts)
         active = rule.flagged(command) or bool(on) or (rule.default and not off)
         read: tuple[Setting | str, ...] = (*run.read, *(on or off))
-        return limited(active=active, read=read, heuristic=run.heuristic, unlimited=rule.unlimited(facts))
+        why, unread = rule.unlimited(facts)
+        return limited(active=active, read=read, heuristic=run.heuristic, unlimited=why, unread=unread)
 
     definition = _definition(name, rule)
     return Tool(
