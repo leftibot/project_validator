@@ -86,9 +86,10 @@ def _given(tool: str, command: Command) -> tuple[str, ...]:
     argv = resolved(command)
     programs = _table()["arguments"].get(tool, ())
     before = before_separator(argv)
+    named = program(argv)
     plain = (
         [word for word in before[1:] if not word.startswith("-")]
-        if "*" in programs or (program(argv) in programs)
+        if any(fnmatchcase(named, pattern) for pattern in programs)
         else []
     )
     for option in _table()["seed_options"]:

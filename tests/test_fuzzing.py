@@ -813,6 +813,14 @@ class FuzzCorpusTests(unittest.TestCase):
         passed = _judged({**files, "fuzz/corpus/parse/seed": "x"}, "Rust")
         self.assertIn("corpus: committed seed corpus fuzz/corpus", passed.details)
 
+    def test_atheris_reads_the_corpus_whichever_python_runs_it(self) -> None:
+        """Any interpreter atheris runs under gives its plain arguments as corpus directories (#941)."""
+        for python in ("python", "python3.13", "pypy3", "py", "coverage run"):
+            with self.subTest(python=python):
+                run = workflow_steps(f"{python} tests/fuzz/fuzz_x.py corpus -runs=10")
+                result = _judged({**PYTHON_PROJECT, "corpus/seed": "x", **run}, "Python")
+                self.assertIn("corpus: committed seed corpus corpus", result.details)
+
     def test_go_seeds_given_in_code_or_testdata_are_a_seed_corpus(self) -> None:
         files = {"go.mod": "module a\n", **workflow_steps("go test -fuzz=FuzzParse -fuzztime 30s ./...")}
         plain = "func FuzzParse(f *testing.F) { f.Fuzz(func(t *testing.T, b []byte) {}) }\n"
