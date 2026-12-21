@@ -10,6 +10,7 @@ from project_validator.ecosystems.python import PYTHON
 from project_validator.ecosystems.rust import RUST
 from project_validator.facts import Command
 from project_validator.facts.coverage import Granularity
+from project_validator.facts.tools import ToolRun
 from project_validator.policy import unknown
 from project_validator.policy.coverage import judge_coverage
 from project_validator.questions import Answer
@@ -419,6 +420,17 @@ class PythonCoverageTests(unittest.TestCase):
 RUST_PATH_HINT = "consider adding path coverage (e.g. cargo llvm-cov --mcdc, RUSTFLAGS=-Zcoverage-options=mcdc)"
 
 
+# A run tarpaulin's threshold enforces: line coverage, not branches.
+TARPAULIN_ENFORCED = (
+    Status.WARN,
+    "coverage is enforced, but not branch coverage",
+    (
+        "line coverage is gated with cargo-tarpaulin",
+        "consider measuring branch coverage in CI: cargo llvm-cov --branch, cargo tarpaulin --branch, grcov --branch",
+    ),
+)
+
+
 class RustCoverageTests(unittest.TestCase):
     def _run(self, files: dict[str, str]) -> Result:
         return run_as(self, coverage, files, RUST)
@@ -453,6 +465,83 @@ class RustCoverageTests(unittest.TestCase):
         # A line threshold where branches are measured enforces line coverage only.
         line_gated = self._run(github_job("ubuntu-latest", "cargo llvm-cov --branch --fail-under-lines 90"))
         self.assertEqual(line_gated.status, Status.WARN, line_gated)
+
+    def test_tarpaulin_s_threshold_enforces_line_coverage(self) -> None:
+        """`--fail-under`, or `fail-under` in the configuration it reads (#918); a threshold of 0 gates nothing."""
+        cases = {
+            "option": github_job("ubuntu-latest", "cargo tarpaulin --fail-under 80"),
+            "tarpaulin.toml": {
+                **github_job("ubuntu-latest", "cargo tarpaulin"),
+                "tarpaulin.toml": "[report]\nfail-under = 80\n",
+            },
+            ".tarpaulin.toml": {
+                **github_job("ubuntu-latest", "cargo tarpaulin"),
+                ".tarpaulin.toml": "[ci]\nfail-under = 80\n",
+            },
+            "named": {
+                **github_job("ubuntu-latest", "cargo tarpaulin --config ci/tarpaulin.toml"),
+                "ci/tarpaulin.toml": "[ci]\nfail-under = 80\n",
+                "tarpaulin.toml": "[r]\nverbose = true\n",
+            },
+        }
+        for case, files in cases.items():
+            with self.subTest(case=case):
+                found = self._run(files)
+                self.assertEqual((found.status, found.message, found.details), TARPAULIN_ENFORCED)
+
+    def test_tarpaulin_reads_the_configuration_where_it_runs(self) -> None:
+        """The file `--config` names, or the default one, where tarpaulin runs; one elsewhere, or a key outside a table,
+        is not read."""
+        named = github_job("ubuntu-latest", "cargo tarpaulin --config ci/tarpaulin.toml")
+        not_read = {**named, "ci/tarpaulin.toml": "[ci]\nverbose = true\n", "tarpaulin.toml": "[r]\nfail-under = 80\n"}
+        elsewhere = {**github_job("ubuntu-latest", "cargo tarpaulin"), "other/tarpaulin.toml": "[r]\nfail-under = 80\n"}
+        top_level = {**github_job("ubuntu-latest", "cargo tarpaulin"), "tarpaulin.toml": "fail-under = 80\n"}
+        for case, files in {"not named": not_read, "elsewhere": elsewhere, "top level": top_level}.items():
+            with self.subTest(case=case):
+                self.assertEqual(self._run(files).details[0], "line coverage is reported with cargo-tarpaulin")
+        in_crate = {
+            "default": ("cd crate && cargo tarpaulin", "crate/tarpaulin.toml"),
+            "named": ("cd crate && cargo tarpaulin --config ci.toml", "crate/ci.toml"),
+        }
+        for case, (command, path) in in_crate.items():
+            with self.subTest(case=case):
+                found = self._run({**github_job("ubuntu-latest", command), path: "[r]\nfail-under = 80\n"})
+                self.assertEqual(found.details[0], "line coverage is gated with cargo-tarpaulin")
+
+    def test_tarpaulin_reads_the_configuration_of_the_project_it_covers(self) -> None:
+        """The default file is in the project's root: beside the manifest `--manifest-path` names, or the `--root`;
+        `--ignore-config` reads none (#918)."""
+        config = "[r]\nfail-under = 80\n"
+        cases = {
+            "manifest": ("cargo tarpaulin --manifest-path crate/Cargo.toml", "crate/tarpaulin.toml", "gated"),
+            "root": ("cargo tarpaulin --root crate", "crate/.tarpaulin.toml", "gated"),
+            "ignored": ("cargo tarpaulin --ignore-config", "tarpaulin.toml", "reported"),
+            "ignored, named": ("cargo tarpaulin --ignore-config --config ci.toml", "ci.toml", "reported"),
+        }
+        for case, (command, path, rung) in cases.items():
+            with self.subTest(case=case):
+                found = self._run({**github_job("ubuntu-latest", command), path: config})
+                self.assertEqual(found.details[0], f"line coverage is {rung} with cargo-tarpaulin")
+
+    def test_a_tarpaulin_threshold_of_zero_fails_no_run(self) -> None:
+        for files in (
+            github_job("ubuntu-latest", "cargo tarpaulin -b --fail-under 0"),
+            {**github_job("ubuntu-latest", "cargo tarpaulin --branch"), "tarpaulin.toml": "[r]\nfail-under = 0\n"},
+        ):
+            with self.subTest(files=files):
+                found = self._run(files)
+                self.assertEqual(found.causes, ("cant-fail",))
+                self.assertRegex(
+                    found.details[-1],
+                    r"^cargo-tarpaulin's threshold fails no run \((--fail-under=0|r\.fail-under: 0)\)",
+                )
+
+    def test_a_tarpaulin_configuration_read_is_named(self) -> None:
+        files = {**github_job("ubuntu-latest", "cargo tarpaulin"), "tarpaulin.toml": "[r]\nfail-under = 80\n"}
+        crate = {"Cargo.toml": "[package]\nname = 'a'\n", "src/lib.rs": ""}
+        with temp_project({**files, **crate}) as root:
+            runs = make_context(root).facts.of(ToolRun)
+        self.assertEqual([run.read for run in runs if run.tool == "cargo-tarpaulin"], [("tarpaulin.toml",)])
 
     def test_line_coverage_fails(self) -> None:
         result = self._run(github_job("ubuntu-latest", "cargo llvm-cov --lcov"))

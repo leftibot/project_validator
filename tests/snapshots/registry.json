@@ -3026,7 +3026,8 @@
       "can": {
         "coverage": {
           "branch": "cargo tarpaulin --branch",
-          "line": "cargo tarpaulin"
+          "line": "cargo tarpaulin",
+          "line gated": "cargo tarpaulin --fail-under"
         }
       },
       "languages": [

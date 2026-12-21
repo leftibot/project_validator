@@ -10,10 +10,18 @@ from project_validator.ecosystems.rust import RUST_LANGUAGE, cargo_argv
 from project_validator.ecosystems.rust.lints import inherited_settings, package_reach
 from project_validator.facts import Command, Fact, Facts, Setting, resolved
 from project_validator.facts.analysis import analysed, analyzer
-from project_validator.facts.arguments import has_option, starts_with
+from project_validator.facts.arguments import has_option, option_values, starts_with
 from project_validator.facts.audit import audited, auditor
-from project_validator.facts.coverage import Granularity, coverage_tool, gated_by, measured, reported
-from project_validator.facts.expansion import Action
+from project_validator.facts.coverage import (
+    Granularity,
+    coverage_tool,
+    floors,
+    gated_by,
+    measured,
+    reported,
+    thresholds,
+)
+from project_validator.facts.expansion import Action, joined
 from project_validator.facts.formatting import Enforcement, flagged, format_tool, formatted
 from project_validator.facts.scopes import Reached
 from project_validator.facts.security import scanned, scanner
@@ -69,10 +77,48 @@ def _cargo_llvm_cov(command: Command, _: Facts) -> Run | None:
     return reported(LINE, REGION, BRANCH if branch else None, path, gated=gated, ungated=ungated)
 
 
-def _cargo_tarpaulin(command: Command, _: Facts) -> Run | None:
+def _tarpaulin_named(command: Command) -> list[str]:
+    """The configuration file a tarpaulin run names (`--config`)."""
+    argv = _cargo(command, "tarpaulin")
+    return [joined(command.directory, path) for path in option_values(argv, "--config")] if argv else []
+
+
+TARPAULIN_SETTINGS = SettingsReader(
+    name="cargo-tarpaulin",
+    files=("tarpaulin.toml", ".tarpaulin.toml"),
+    read=lambda path, text: toml_settings("cargo-tarpaulin", path, text),
+    named_by=_tarpaulin_named,
+)
+
+
+def _cargo_tarpaulin(command: Command, facts: Facts) -> Run | None:
+    """Line coverage (branch with `--branch`), gated on the one figure by `--fail-under` or a configuration's
+    `fail-under` (#918)."""
     if (argv := _cargo(command, "tarpaulin")) is None:
         return None
-    return reported(LINE, BRANCH if has_option(argv, "--branch", "-b") else None)
+    configured = _tarpaulin_thresholds(command, facts)
+    given = thresholds(argv, "--fail-under") or [(f"{found.key}: {found.value}", found.value) for found in configured]
+    gates, ungated = floors(given)
+    branch = BRANCH if has_option(argv, "--branch", "-b") else None
+    return reported(LINE, branch, gated=(LINE,) if gates else (), read=configured, ungated=ungated)
+
+
+def _tarpaulin_thresholds(command: Command, facts: Facts) -> tuple[Setting, ...]:
+    """The `fail-under` of each run configuration in the file tarpaulin reads: the one `--config` names, else
+    tarpaulin.toml or .tarpaulin.toml in the project's root (beside the manifest `--manifest-path` names, the `--root`,
+    or where it runs); none with `--ignore-config`."""
+    argv = _cargo(command, "tarpaulin") or ()
+    if has_option(argv, "--ignore-config"):
+        return ()
+    manifest = [str(PurePosixPath(path).parent) for path in option_values(argv, "--manifest-path")]
+    root = (manifest or option_values(argv, "--root") or ["."])[-1]
+    paths = _tarpaulin_named(command) or [
+        joined(command.directory, str(PurePosixPath(root, name))) for name in TARPAULIN_SETTINGS.files
+    ]
+    configuration = facts.configured(TARPAULIN_SETTINGS.name, paths)
+    found = facts.settings(TARPAULIN_SETTINGS.name, paths=filter(None, [configuration]))
+    # Each table is a run configuration; a key outside one is no setting of tarpaulin's.
+    return tuple(setting for setting in found if setting.key.partition(".")[2] == "fail-under")
 
 
 def _grcov(command: Command, _: Facts) -> Run | None:
@@ -113,6 +159,7 @@ CARGO_TARPAULIN = coverage_tool(
     languages=RUST_LANGUAGE,
     can={LINE: "cargo tarpaulin", BRANCH: "cargo tarpaulin --branch"},
     measures=_cargo_tarpaulin,
+    gates={LINE: "cargo tarpaulin --fail-under"},
 )
 
 
