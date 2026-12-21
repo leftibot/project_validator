@@ -14,8 +14,9 @@ from collections.abc import Iterator
 from dataclasses import dataclass, field
 
 from project_validator.core import Context
-from project_validator.facts import Command, Origin, Unknown
-from project_validator.facts.expansion import CommandExpander, Expansion, Script, found_at, inside, joined
+from project_validator.facts import Command, Origin, Unknown, resolved
+from project_validator.facts.arguments import program
+from project_validator.facts.expansion import CommandExpander, Expansion, Script, found_at, joined
 
 JUSTFILES = ("justfile", "Justfile", ".justfile", "JUSTFILE")
 _RECIPE = re.compile(r"^@?(?P<name>[A-Za-z_][\w-]*)(?P<parameters>(?:\s+[^:]*?)?)\s*:(?!=)(?P<dependencies>.*)$")
@@ -197,11 +198,12 @@ def _words(argv: tuple[str, ...]) -> tuple[list[str], dict[str, str], bool]:
 
 
 def _just_recipes(command: Command, context: Context) -> Iterator[Expansion] | None:
-    if not command.argv or command.argv[0] != "just":
+    argv = resolved(command)
+    if not argv or program(argv) != "just":
         return None
-    words, options, printing = _words(command.argv)
-    if printing or not inside(context, command.directory):
-        return None if not printing else iter(())
+    words, options, printing = _words(argv)
+    if printing:
+        return None
     if (path := _justfile(context, command, options)) is None:
         return iter((Unknown(origin=command.origin, subject="the justfile", reason="none is found where just runs"),))
     justfile = parse_justfile(context.project.read_text(path))

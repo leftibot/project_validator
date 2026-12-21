@@ -48,6 +48,9 @@ class JustTests(unittest.TestCase):
     def test_a_recipe_runs_after_its_dependencies(self) -> None:
         self.assertEqual(_run("just test"), ([*BUILD, ("tt", "run")], []))
 
+    def test_just_named_by_its_path_runs_the_recipe(self) -> None:
+        self.assertEqual(_run("/usr/local/bin/just test"), ([*BUILD, ("tt", "run")], []))
+
     def test_arguments_fill_the_parameters(self) -> None:
         self.assertEqual(_run("just test shapes"), ([*BUILD, ("tt", "run", "shapes")], []))
         self.assertEqual(_run("just install"), ([*BUILD, ("./scripts/package", "@local")], []))
@@ -91,7 +94,11 @@ class JustTests(unittest.TestCase):
 
     def test_without_a_justfile_what_just_runs_is_unknown(self) -> None:
         facts = project_facts(github_job("ubuntu-latest", "just test"))
-        self.assertEqual([unknown.subject for unknown in facts.of(Unknown)], ["the justfile"])
+        found = [(unknown.subject, unknown.reason) for unknown in facts.of(Unknown)]
+        self.assertEqual(found, [("the justfile", "none is found where just runs")])
+
+    def test_an_override_s_value_may_hold_an_equals_sign(self) -> None:
+        self.assertEqual(_run("just gallery_dir=a=b gallery")[0][-1], ("typst", "c", "a=b/a.typ"))
 
     def test_set_overrides_a_variable(self) -> None:
         self.assertEqual(_run("just --set gallery_dir docs gallery")[0][-1], ("typst", "c", "docs/a.typ"))
