@@ -34,6 +34,11 @@ class SchemaDeclaredResultTests(unittest.TestCase):
         )
         return judge_schema_declared(answer, allow_unknown=False)
 
+    def test_a_problem_s_path_ends_at_its_last_no(self) -> None:
+        """A file whose name holds `: no ` is named whole."""
+        found = self.judge(problems=("x: no y.json: no $schema",))
+        self.assertEqual(found.details[-2], "declare $schema in x: no y.json")
+
     def test_undeclared_schemas_fail_with_each_problem_then_the_outdated_and_the_test_data(self) -> None:
         self.assertEqual(
             self.judge(problems=("a.json: no $schema", "b.json: no $schema"), outdated=("c.json: draft-04",)),
@@ -58,6 +63,7 @@ class SchemaDeclaredResultTests(unittest.TestCase):
                 "b.json: draft-04",
                 "update b.json to a current $schema",
                 NOTED,
+                cause="core-only",
             ),
         )
         self.assertEqual(
@@ -78,7 +84,7 @@ class LicenseResultTests(unittest.TestCase):
             Result.warned(
                 "the license in LICENSE.note is not recognised (the others hold Apache-2.0, MIT)",
                 "use the license's standard text, or add an SPDX-License-Identifier line",
-                held="property",
+                cause="core-only",
             ),
         )
         alone = LicenseAnswer(language="R", answer=Answer.NO, files=(("A", frozenset()), ("B", frozenset())))
@@ -130,7 +136,9 @@ class AnalysisResultTests(unittest.TestCase):
         self.assertEqual(
             judge_analysis(_analysis(Answer.YES, runs=runs), allow_unknown=False),
             Result.warned(
-                f"tidy and check run, but {defaults.format('tidy')}; {defaults.format('check')}", _RUN_BOTH, held="rest"
+                f"tidy and check run, but {defaults.format('tidy')}; {defaults.format('check')}",
+                _RUN_BOTH,
+                cause="core-only",
             ),
         )
         idle = _analysis(Answer.NO, defined=(("tidy", ("a",)), ("check", ("b",))))

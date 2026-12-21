@@ -157,7 +157,7 @@ class RTests(unittest.TestCase):
                 "missing R lints: failing on lints (LINTR_ERROR_ON_LINT)",
                 "found lintr",
                 "enable failing on lints (LINTR_ERROR_ON_LINT)",
-                held="rest",
+                cause="core-only",
             ),
         )
         # Installing lintr is not running it.

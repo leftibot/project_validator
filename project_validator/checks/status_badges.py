@@ -65,11 +65,11 @@ def status_badges(context: Context) -> Result:
         return Result.failed(f"{readme} shows no status badges", *stale, CI_HINT, QUALITY_HINT)
     if not quality:
         return Result.warned(
-            f"{readme} shows a CI badge ({', '.join(ci)}) but no quality badge", QUALITY_HINT, held="property"
+            f"{readme} shows a CI badge ({', '.join(ci)}) but no quality badge", QUALITY_HINT, cause="core-only"
         )
     if not ci:
         message = f"{readme} shows a quality badge ({', '.join(quality)}) but no CI badge"
-        return Result.warned(message, *stale, CI_HINT, held="property")
+        return Result.warned(message, *stale, CI_HINT, cause="core-only")
     return Result.passed(f"{readme} shows CI ({', '.join(ci)}) and quality ({', '.join(quality)}) badges")
 
 

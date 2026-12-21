@@ -18,7 +18,7 @@ and units'.
 
 | Check | Passes when |
 | --- | --- |
-| `ci-present` | at least one live CI configuration is found. A defunct one (see `ci-current`) is no CI, and no check counts what it runs. Without CI, the project's local checks are read as the pipeline (`--local-checks`): this check warns and the project is judged at an entry level. Fails on placeholder CI, whose steps only `echo`, check out, set a toolchain up or ask a version (`policy/placeholders.toml`) |
+| `ci-present` | at least one live CI configuration is found. A defunct one (see `ci-current`) is no CI, and no check counts what it runs. Without CI, the project's local checks are read as the pipeline (`--local-checks`), but they run only by hand: this check fails, naming them. Fails on placeholder CI, whose steps only `echo`, check out, set a toolchain up or ask a version (`policy/placeholders.toml`) |
 | `tests-run` | each language's tests exist in each unit (a separate test project's count for all of them) and CI runs them. Warns when CI never runs them. A test that cannot fail (a CTest command `true` or `echo`) or whose body is empty is no test (`policy/tests.toml`). `ctest-runs` is its old name |
 | `fuzz-testing` | each language with a fuzzer has fuzz targets in each unit and CI runs them (ClusterFuzzLite and CIFuzz count), from a kept corpus: committed seeds the run is given, a corpus restored between runs (`actions/cache`, a downloaded artifact), or continuous fuzzing (ClusterFuzzLite batch mode or corpus storage, OSS-Fuzz shown by its README badge; CIFuzz without that badge is unknown). Warns when the corpus starts empty on each run, or only property-based tests exist; fails when CI never runs the targets. Details show each run's fuzzing time (`-max_total_time`, `-runs`, `-fuzztime`, `fuzz-seconds`). Markers: `policy/fuzzing.toml` |
 | `coverage` | A coverage tool CI runs measures branch coverage, or the finest coverage any known tool measures for the language. The result says how far CI takes it and the next rung: measured, reported (a report, or an upload to Codecov or Coveralls) or gated (a threshold, or a Codecov status target); path or MC/DC coverage is a bonus |
@@ -50,7 +50,7 @@ and units'.
 | `schema-examples` | CI checks each format's schema examples in each unit: valid ones pass and invalid ones fail, or contract tests run. Warns otherwise |
 | `schema-compatibility` | CI checks each format's schemas in each unit for breaking changes. Warns otherwise |
 | `link-check` | CI checks the links of each documentation site, and of plain Markdown docs, and fails on a broken one; a scheduled run counts. Warns otherwise |
-| `migration-safety` | CI checks database migrations in each unit for changes unsafe on a live database. Warns otherwise; skipped without migrations |
+| `migration-safety` | CI checks database migrations in each unit for changes unsafe on a live database. Fails otherwise; skipped without migrations |
 | `data-wellformed` | every data file of a format with a parser (JSON, TOML, YAML, XML, or a plugin's) parses, configuration directories included; files over 5 MiB are not parsed. Fails listing each file with line and column; test data is only reported |
 | `large-files` | no committed file is larger than 5 MiB (`--max-file-size`) unless Git LFS or DVC stores it. Warns listing the largest |
 | `file-soundness` | where the project holds images, PDFs, fonts, media, archives or glTF models, CI (or a pre-commit hook) runs a tool that checks them (ClamAV or YARA for every kind, or one that decodes the kind: `identify -regard-warnings`, pngcheck, jpeginfo, `qpdf --check`, veraPDF, fontbakery, ffprobe, gltf_validator; none decodes archives). Fails naming the kinds no tool checks; unknown when an unread command may check them |
@@ -61,6 +61,24 @@ and units'.
 | `status-badges` | the README shows a CI status badge and a quality badge (Codecov, Coveralls, SonarCloud, ...). Warns with only one kind; fails with no README or no badge |
 | `committed-artifacts` | no build output is committed (in a git checkout, only tracked files). Fails listing them |
 | `vcs-ignore` | an ignore file (`.gitignore`, `.hgignore`, ...) ignores each ecosystem's build outputs. Warns when it misses them; one with no patterns is none. Fails a Dockerfile whose build context has no `.dockerignore` |
+
+## Causes
+
+A result short of the bar names its causes, the rows of `policy/causes.toml`; the ledger ("Where points are lost")
+books its lines by them. A run lands on the causes that describe it.
+
+- Every check of what CI runs: `absent`, `unknown`, `after-merge`, `labelled-pr`, `by-hand`, `cant-fail`,
+  `turned-down` (its strongest tool below half strength), and a weaker way to run where its tools have one:
+  `alert-threshold`, `new-findings-only`, `fix-mode`, `weaker-tool`.
+- `core-only`: core but not the rest, in every check with a rest (missing flags, a tag instead of a digest, no
+  cooldown, an image built but not run, ...).
+- `coverage`: `line-coverage`, `report-only`, `cant-fail` (a threshold of 0).
+- `sanitizers`: `fuzz-only-sanitizer`.
+- `ci-current`: `unproven`, `found`; `large-files`, `repository-hygiene`: `found`.
+- `off-repo-rules`: a tool whose rules are set outside the repository (Sonar's quality profile). No recognised run
+  lands on it yet: Sonar is read only as a CI setup.
+- The ledger adds `reach` (code no run reaches beside code one does) and `turned-off` (what a tool's strength
+  leaves).
 
 ## How CI is read
 

@@ -45,7 +45,7 @@ def _declared(where: str, managers: str, locked: str = "") -> Result:
 
 
 def _not_locked(where: str, managers: str, hint: str) -> Result:
-    return Result.warned(f"dependencies are declared in {where} ({managers}) but not locked", hint)
+    return Result.warned(f"dependencies are declared in {where} ({managers}) but not locked", hint, cause="core-only")
 
 
 class DependencyManagementTests(unittest.TestCase):
@@ -82,7 +82,10 @@ class VendoringTests(unittest.TestCase):
             with self.subTest(directory):
                 result = run_in_every_layout(self, dependency_management, {f"{directory}/lib/lib.c": ""})
                 expected = Result.warned(
-                    f"third-party code is committed ({directory}/); no dependencies are declared", C_HINT, VENDOR_HINT
+                    f"third-party code is committed ({directory}/); no dependencies are declared",
+                    C_HINT,
+                    VENDOR_HINT,
+                    cause="core-only",
                 )
                 self.assertEqual(result, expected)
 
@@ -98,6 +101,7 @@ class VendoringTests(unittest.TestCase):
             "third-party code is committed (git submodules (.gitmodules)); dependencies are declared in "
             "cmake/Dependencies.cmake (FetchContent)",
             VENDOR_HINT,
+            cause="core-only",
         )
         self.assertEqual(result, expected)
 

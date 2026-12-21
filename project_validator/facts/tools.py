@@ -766,7 +766,16 @@ CODE_SCANNING = (
 ABOVE_THRESHOLD = "it fails only on findings at or above its failure threshold"
 # A test of an image that only builds it: the core of testing it, not the rest (docs/rules.md, Dockerfiles).
 BUILT_ONLY = "it only builds the image, and runs nothing in it"
-WEAKER = (UNMAINTAINED, CORRECTS, NEW_FINDINGS_ONLY, CODE_SCANNING, ABOVE_THRESHOLD, BUILT_ONLY)
+# Each weaker way to run, with the row of `policy/causes.toml` it lands on (#931).
+WEAKER_CAUSES = {
+    UNMAINTAINED: "weaker-tool",
+    CORRECTS: "fix-mode",
+    NEW_FINDINGS_ONLY: "new-findings-only",
+    CODE_SCANNING: "alert-threshold",
+    ABOVE_THRESHOLD: "alert-threshold",
+    BUILT_ONLY: "core-only",
+}
+WEAKER = tuple(WEAKER_CAUSES)
 _WRITES = re.compile(r"(?:>>?|\btee\s+(?:-a\s+)?|\btouch\s+)\s*([^\s;&|<>]+)")
 
 
@@ -1503,6 +1512,7 @@ __all__ = [
     "REGEX",
     "UNMAINTAINED",
     "WEAKER",
+    "WEAKER_CAUSES",
     "Claim",
     "Condition",
     "Definition",

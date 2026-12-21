@@ -12,9 +12,9 @@ from functools import cache
 from typing import Any
 
 from project_validator import policy_tables
-from project_validator.ci.github_actions import BY_HAND
 from project_validator.facts import ActionStep, Command, Fact, Facts, Origin, resolved
 from project_validator.facts.arguments import before_separator, program
+from project_validator.facts.exit_status import BY_HAND
 from project_validator.facts.fuzzing import FUZZ, FuzzingService, FuzzSeeds
 from project_validator.facts.repository import RepositoryFiles
 from project_validator.facts.settings import SettingsReader

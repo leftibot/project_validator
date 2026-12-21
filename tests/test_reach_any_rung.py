@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import unittest
-from dataclasses import dataclass, replace
+from dataclasses import dataclass
 
 from project_validator.core import Detail, Result, Status
 from project_validator.judging import _reached
@@ -46,13 +46,14 @@ class _UnreadLateAnswer(_LateAnswer):
 
 class ReachAnyRungTests(unittest.TestCase):
     def test_a_warning_that_misses_code_fails(self) -> None:
-        result = _reached(Result.warned("runs after merge only"), _MISSED, allow_unknown=False)
+        result = _reached(Result.warned("runs after merge only", cause="core-only"), _MISSED, allow_unknown=False)
         self.assertEqual(result.status, Status.FAIL)
 
     def test_a_failing_warning_keeps_only_a_warning_s_credit_for_what_it_reaches(self) -> None:
         """Otherwise missing code would score above covering all of it after merge (0.75 > 0.5)."""
-        result = _reached(Result.warned("runs after merge only"), _MISSED, allow_unknown=False)
+        result = _reached(Result.warned("runs after merge only", cause="core-only"), _MISSED, allow_unknown=False)
         self.assertAlmostEqual(result.floor, 0.375)
+        self.assertEqual((result.status, result.causes), (Status.FAIL, ()))
 
     def test_a_pass_that_misses_code_keeps_its_reached_share(self) -> None:
         result = _reached(Result.passed("ruff runs"), _MISSED, allow_unknown=False)
@@ -111,7 +112,8 @@ class StrongestToolTests(unittest.TestCase):
         # A pass that reaches everything before merge has nothing to lift.
         whole = _UnreadLateAnswer(reach=Reach(share=1.0, lines=100, missed=()), late_reach=None)
         self.assertEqual(
-            _reached(Result.warned("ruff check runs late"), whole, allow_unknown=False).status, Status.WARN
+            _reached(Result.warned("ruff check runs late", cause="core-only"), whole, allow_unknown=False).status,
+            Status.WARN,
         )
         self.assertIn("only runs after merge reach tools (25 lines, 25% of the Python lines)", result.details)
 
@@ -148,9 +150,16 @@ class StrongestToolTests(unittest.TestCase):
             ),
         )
 
+    def test_a_warning_whose_code_runs_only_after_merge_in_part_keeps_its_own_cause(self) -> None:
+        """Its after-merge lines are short of the bar twice: late, and its own cause (#931)."""
+        answer = _LateAnswer(reach=_MISSED.reach, late_reach=None)
+        warned = Result.warned("coverage is enforced, but not branch coverage", cause="line-coverage")
+        result = _reached(warned, answer, allow_unknown=False)
+        self.assertEqual((result.status, result.causes), (Status.WARN, ("after-merge", "line-coverage")))
+
     def test_runs_only_after_merge_on_all_the_code_warn(self) -> None:
         answer = _LateAnswer(reach=Reach(share=0.0, lines=100, missed=(("src", 100),)), late_reach=None)
-        warned = replace(Result.warned("ruff check runs only after merge"), held="after-merge")
+        warned = Result.warned("ruff check runs only after merge", cause="after-merge")
         self.assertEqual(_reached(warned, answer, allow_unknown=False).status, Status.WARN)
 
 

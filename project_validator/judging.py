@@ -14,13 +14,14 @@ from typing import TypedDict
 from project_validator import policy_tables
 from project_validator.breaches import breached
 from project_validator.components import component_cache
-from project_validator.core import FILLS, Check, Context, Placed, Result, Status, reworded
+from project_validator.core import Check, Context, Placed, Result, Status, reworded, worth
 from project_validator.ecosystems import Ecosystem, ecosystems_for, registered
 from project_validator.facts import Facts
 from project_validator.facts.auxiliary import auxiliary_label, implied
+from project_validator.facts.exit_status import BY_HAND
 from project_validator.facts.roles import AUXILIARY_UNITS
 from project_validator.facts.structure import SourceFile, Unit, host_built
-from project_validator.facts.tools import AFTER_MERGE, ON_LABEL, WEAKER, by_settings, handling
+from project_validator.facts.tools import AFTER_MERGE, ON_LABEL, WEAKER, WEAKER_CAUSES, by_settings, handling
 from project_validator.policy import UNREAD, Judge, lifted, unknown
 from project_validator.questions import AdvisedTools, InertTools, LanguageAnswers, RanTools, UnitAnswer, UnreadSettings
 from project_validator.questions.compiled import uncompiled
@@ -54,20 +55,21 @@ def _shares(labels: tuple[str, ...], weights: Mapping[str, float]) -> dict[str, 
 class _Lines(TypedDict, total=False):
     share: float
     floor: float
-    held: str
+    causes: tuple[str, ...]
 
 
 def _folded(status: Status, results: tuple[tuple[float, Result], ...]) -> _Lines:
-    """The share, floor and held of `status` whose histogram is the mean of the `results`' by their shares (see
+    """The share, floor and causes of `status` whose histogram is the mean of the `results`' by their shares (see
     `core.histogram_of`). A warning keeps its lines that pass, warn and are absent; a failure or unknown keeps what
-    they fill, as lines that pass."""
-    whole = sum(part * lines for part, result in results for causes, lines in result.histogram if causes == ("pass",))
+    they fill, as lines that pass. Its causes are the first of its worst subjects'."""
+    whole = sum(part * lines for part, result in results for causes, lines in result.histogram if not causes)
+    worst = [(part, result) for part, result in results if result.status is status]
+    causes = worst[0][1].causes
     if status is Status.WARN:
-        warned = [(part, result) for part, result in results if result.status is Status.WARN]
-        reached = whole + sum(part * (result.share - result.floor) for part, result in warned)
-        return {"share": reached, "floor": whole, "held": next((one.held for _, one in warned if one.held), "")}
+        reached = whole + sum(part * (result.share - result.floor) for part, result in worst)
+        return {"share": reached, "floor": whole, "causes": causes}
     if status in (Status.FAIL, Status.UNKNOWN):
-        return {"share": 1.0, "floor": sum(part * result.fill for part, result in results), "held": ""}
+        return {"share": 1.0, "floor": sum(part * result.fill for part, result in results), "causes": causes}
     # Passing, it reaches as far as its subjects do (skipped, it judges no line whatever its share).
     return {"share": whole}
 
@@ -221,6 +223,12 @@ def auxiliary_unit_roles(facts: Facts) -> dict[str, str]:
     return {unit.directory: unit.role for unit in units if unit.role in AUXILIARY_UNITS}
 
 
+# A result whose gate is in effect: a pass, or a warning short of the bar.
+_IN_EFFECT = (Status.PASS, Status.WARN)
+# The cause of code only runs after merge reach (`policy/causes.toml`).
+AFTER_MERGE_CAUSE = "after-merge"
+
+
 # `check` is only compared with the checks a schedule counts for: no other name changes what it does.
 def not_enforced(result: Result, answer: object, check: str = "") -> Result:  # pragma: no mutate
     """Add to a non-passing result the tools CI runs that cannot fail it, and those that check nothing.
@@ -270,26 +278,39 @@ def _failed_advised(
     # The ladder: a run that cannot fail is nothing in effect, so the result stays a failure; a run only after merge
     # is in effect but late, so it warns (rule 5), and fully counts where a schedule is accepted.
     if all(why.startswith(WEAKER) for _, why in advised):
-        # In effect, but weaker (an unmaintained tool, a run that corrects what it can): it warns.
-        tools = ", ".join(dict.fromkeys(tool for tool, _ in advised))
-        weaker = "; ".join(dict.fromkeys(why.removeprefix("it ") for _, why in advised))
-        message = f"{tools} runs, but {weaker}"
-        return replace(result, status=Status.WARN, message=message, held="weaker").with_details(*details)
+        return _weaker(result, advised, details)
     if all(why.startswith(AFTER_MERGE) for _, why in advised):
         return _after_merge(result, advised, details, check)
     if all(why.startswith((AFTER_MERGE, ON_LABEL)) for _, why in advised):
-        # A label a person adds runs it before merge, but only on the pull requests someone labels: short of the bar.
-        tool, why = next((tool, why) for tool, why in advised if why.startswith(ON_LABEL))
-        message = f"{tool} {why.removeprefix('it ')}, so it warns: a change nobody labels is not checked"
-        return replace(result, status=Status.WARN, message=message, held="label").with_details(
-            *details, *_automate(why)
-        )
-    # Detected but not automated: say what runs and why it cannot gate, not that nothing was found.
+        return _labelled(result, advised, details)
+    # Detected but not automated: say what runs and why it cannot gate, not that nothing was found. Run by hand or
+    # from local automation, it is on the by-hand rung; otherwise its exit status cannot fail CI.
     tool, why = advised[0]
+    cause = "by-hand" if why.startswith((BY_HAND, *_LOCAL_ONLY)) else "cant-fail"
     more = len(dict.fromkeys(name for name, _ in advised)) - 1
     said = why.removeprefix("it ") if why.startswith("it ") else f"cannot fail CI ({why})"
     message = f"{tool} {said}" + (f" (and {more} more run{'s' * (more > 1)} that cannot gate)" if more > 0 else "")
-    return replace(result, message=message).with_details(*details, *_automate(why))
+    return replace(result, message=message, causes=(cause,)).with_details(*details, *_automate(why))
+
+
+def _weaker(result: Result, advised: tuple[tuple[str, str], ...], details: tuple[str, ...]) -> Result:
+    """In effect, but weaker (an unmaintained tool, a run that corrects what it can): it warns, on the first's row."""
+    tools = ", ".join(dict.fromkeys(tool for tool, _ in advised))
+    weaker = "; ".join(dict.fromkeys(why.removeprefix("it ") for _, why in advised))
+    why = advised[0][1]
+    cause = next(row for weaker, row in WEAKER_CAUSES.items() if why.startswith(weaker))
+    return replace(result, status=Status.WARN, message=f"{tools} runs, but {weaker}", causes=(cause,)).with_details(
+        *details
+    )
+
+
+def _labelled(result: Result, advised: tuple[tuple[str, str], ...], details: tuple[str, ...]) -> Result:
+    """A label a person adds runs it before merge, but only on the pull requests someone labels: short of the bar."""
+    tool, why = next((tool, why) for tool, why in advised if why.startswith(ON_LABEL))
+    message = f"{tool} {why.removeprefix('it ')}, so it warns: a change nobody labels is not checked"
+    return replace(result, status=Status.WARN, message=message, causes=("labelled-pr",)).with_details(
+        *details, *_automate(why)
+    )
 
 
 def _after_merge(result: Result, advised: tuple[tuple[str, str], ...], details: tuple[str, ...], check: str) -> Result:
@@ -298,7 +319,7 @@ def _after_merge(result: Result, advised: tuple[tuple[str, str], ...], details: 
     if check in SCHEDULE_ACCEPTED:
         return Result.passed(f"{tools} runs after merge, which counts for this check", *details)
     message = f"{tools} runs only after merge"
-    return replace(result, status=Status.WARN, message=message, held="after-merge").with_details(*details)
+    return replace(result, status=Status.WARN, message=message, causes=(AFTER_MERGE_CAUSE,)).with_details(*details)
 
 
 def _advised(tool: str, why: str) -> str:
@@ -310,7 +331,9 @@ def _advised(tool: str, why: str) -> str:
     return _ADVISED.format(tool=tool, why=why)
 
 
-_LOCAL = ("it runs only from", "it runs only in a git hook", ON_LABEL)
+# Local automation: it runs only on developers' machines.
+_LOCAL_ONLY = ("it runs only from", "it runs only in a git hook")
+_LOCAL = (*_LOCAL_ONLY, ON_LABEL)
 
 
 def _automate(why: str) -> tuple[str, ...]:
@@ -334,9 +357,9 @@ def _reached(result: Result, answer: UnitAnswer, *, allow_unknown: bool) -> Resu
     """A pass or warning whose tools reach only part of the code fills by that share and names missed folders
     (upstream #333). Unknown reach is an error unless `allow_unknown`, which counts it as reached."""
     gated, late = getattr(answer, "reach", None), getattr(answer, "late_reach", None)
-    if result.held == "after-merge":
+    if AFTER_MERGE_CAUSE in result.causes:
         gated = late  # nothing gates: the runs after merge are the strongest
-    if result.status not in FILLS or not isinstance(gated, Reach):
+    if result.status not in _IN_EFFECT or not isinstance(gated, Reach):
         return result
     # The strongest tool wins, per file: code only runs after merge reach warns; code no run reaches fails.
     found = late if hasattr(answer, "late_reach") else gated  # None: the runs after merge reach the rest
@@ -372,7 +395,7 @@ def _late_lifted(
 def _unsettled(result: Result, answer: UnitAnswer, *, allow_unknown: bool) -> Result:
     """A pass or warning resting on settings not read: whether it holds is unknown, keeping what it found as its
     floor (docs/rules.md section 1, rule 3)."""
-    if result.status not in FILLS or allow_unknown or not isinstance(answer, UnreadSettings):
+    if result.status not in _IN_EFFECT or allow_unknown or not isinstance(answer, UnreadSettings):
         return result
     if not (unread := answer.unread_settings()):
         return result
@@ -397,18 +420,21 @@ def _late_only(result: Result, late_only: tuple[tuple[str, int], ...]) -> Result
         return result
     places = ", ".join(place for place, _ in late_only)
     message = f"{result.message}, but only after merge on {places}"
-    # The code gated before merge fills whole, the rest as far as a warning does (#930).
-    return replace(result, status=Status.WARN, message=message, share=1.0, floor=result.fill, held="after-merge")
+    # The code gated before merge fills as it did, the rest late too (#930), keeping its own causes (#931).
+    causes = (AFTER_MERGE_CAUSE, *result.causes)
+    return replace(result, status=Status.WARN, message=message, share=1.0, floor=result.fill, causes=causes)
 
 
 def _unreached(result: Result, missed: tuple[tuple[str, int], ...], share: float, late_share: float) -> Result:
     """The result failed for code no run reaches, keeping the credit for what the runs reach."""
-    credit = FILLS[result.status] * share + FILLS[Status.WARN] * (late_share - share)
+    # Code gated before merge keeps what its lines are worth; code only runs after merge reach, after merge's.
+    credit = worth(result.causes) * share + worth((AFTER_MERGE_CAUSE,)) * (late_share - share)
     # Code no run reaches fails, whether it is a unit of its own or a folder in one (ground-truth rule, 2026-12-08):
     # the slot keeps what the runs reach, as if the missed code were a failing unit beside it.
     where = "on none of this code" if late_share <= 0 else "not on all the code"
     reach_it = f"make its runs reach {', '.join(place for place, _ in missed)} too"
-    failed = replace(result, status=Status.FAIL, message=f"{result.message}, but {where}", floor=credit)
+    # What no run reaches is absent; what a run reaches is the floor.
+    failed = replace(result, status=Status.FAIL, message=f"{result.message}, but {where}", floor=credit, causes=())
     return failed.with_details(reach_it)
 
 
@@ -509,7 +535,7 @@ def _compiled(result: Result, judged: Status, answer: UnitAnswer, context: Conte
     if found.unread:
         return _not_known(result, f"{joined} whether a CI build compiles {files}", found.unread, said)
     message = f"{result.message}{joined} no CI build compiles {files}"
-    failed = replace(result, status=Status.FAIL, message=message, floor=result.fill * found.compiled)
+    failed = replace(result, status=Status.FAIL, message=message, floor=result.fill * found.compiled, causes=())
     return failed.with_details(*said, _COMPILE)
 
 

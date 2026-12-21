@@ -34,6 +34,17 @@ class JudgeFuzzingTests(unittest.TestCase):
         result = judge_fuzzing(_answer(Answer.NO, unknown_definitions=(UNREAD,)), allow_unknown=False)
         self.assertEqual(result, unknown("whether there are fuzz targets", (UNREAD,)))
 
+    def test_no_targets_hints_at_what_each_known_fuzzer_runs(self) -> None:
+        tools = ToolAnswer(
+            aspect=FUZZ,
+            language="Python",
+            level=RUNS,
+            answer=Answer.NO,
+            known=(KnownTool(name="atheris", can={RUNS: "an atheris target"}),),
+        )
+        result = judge_fuzzing(FuzzAnswer(tools=tools, property_files=(), other_runs=()), allow_unknown=False)
+        self.assertEqual(result.details, ("consider adding an atheris target",))
+
     def test_allowing_unknown_falls_through_to_the_no_targets_outcome(self) -> None:
         result = judge_fuzzing(_answer(Answer.NO, unknown_definitions=(UNREAD,)), allow_unknown=True)
         self.assertEqual(result.status, Status.FAIL)
@@ -97,7 +108,7 @@ class JudgeFuzzCorpusTests(unittest.TestCase):
         self.assertEqual(
             result,
             Result.warned(
-                f"{RAN}, but the corpus starts empty on each run", KEEP, f"fuzzing time of {TIME}", held="rest"
+                f"{RAN}, but the corpus starts empty on each run", KEEP, f"fuzzing time of {TIME}", cause="core-only"
             ),
         )
 
@@ -107,7 +118,15 @@ class JudgeFuzzCorpusTests(unittest.TestCase):
 
     def test_a_service_outside_the_repository_is_unknown_unless_allowed(self) -> None:
         answer = _run(Corpus(unknowns=("whether OSS-Fuzz fuzzes the project",)))
-        self.assertEqual(judge_fuzzing(answer, allow_unknown=False).status, Status.UNKNOWN)
+        self.assertEqual(
+            judge_fuzzing(answer, allow_unknown=False),
+            unknown(
+                "whether the fuzz corpus is kept",
+                ("whether OSS-Fuzz fuzzes the project",),
+                KEEP,
+                because="it is outside the repository",
+            ),
+        )
         self.assertEqual(judge_fuzzing(answer, allow_unknown=True).status, Status.WARN)
 
 

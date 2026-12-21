@@ -85,8 +85,8 @@ class HtmlLinkTests(unittest.TestCase):
         self.assertEqual(
             _check_links(dataclasses.replace(self.analysis, score=found), "coverage"),
             '<p class="check-links">Worth +25.0 · <a href="#step-coverage--cpp--root">in Next steps ↑</a> · '
-            f'<a href="#loss-warning">in Points lost ↑</a> · <a href="{checks_url("coverage")}">what this check means '
-            "↗</a></p>",
+            '<a href="#loss-core-only">in Points lost ↑</a> · '
+            f'<a href="{checks_url("coverage")}">what this check means ↗</a></p>',
         )
 
     def test_a_check_with_nothing_to_do_only_says_what_it_means(self) -> None:
@@ -101,7 +101,7 @@ class HtmlLinkTests(unittest.TestCase):
         self.assertTrue(re.search(r'<a href="#check-[a-z-]+--[a-z-]+(--[a-z-]+)?"><code>', hero))
         lost = self.document[self.document.index('id="lost"') : self.document.index('id="next"')]
         self.assertTrue(re.search(r'<ul class="slots"><li><a href="#check-', lost))
-        self.assertIn('id="loss-failing"', lost)
+        self.assertIn('id="loss-absent"', lost)
 
     def test_a_matrix_row_links_its_check(self) -> None:
         matrix = self.document[self.document.index('id="matrix"') :]

@@ -363,7 +363,7 @@ class JudgedTests(unittest.TestCase):
     def test_compiler_warnings_fails_naming_each_file_and_why(self) -> None:
         files = {**_demo(), "src/demo.cpp": "int demo()\n{\n  return 0;\n}\n"}
         result = run_check(compiler_warnings, files)
-        self.assertEqual(result.status, Status.FAIL)
+        self.assertEqual((result.status, result.causes), (Status.FAIL, ()))
         self.assertEqual(result.message, f"{self.FLAGS}, but no CI build compiles 2 files")
         self.assertEqual(result.details, (ORPHAN, BEHIND, "compile each in a CI build, or remove it"))
         # Four of the six C++ lines are compiled.

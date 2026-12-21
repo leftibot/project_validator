@@ -94,7 +94,7 @@ def judge_warnings(answer: PracticeAnswer, *, allow_unknown: bool) -> Result:
     missing = _described(answer.compiled, _missing, ", ".join)
     found = f"found {_described(answer.compiled, _found, joined)}"
     return Result.warned(
-        f"missing {words.kind}: {missing}", found, *answer.notes, f"enable {missing}", *_why(answer), held="rest"
+        f"missing {words.kind}: {missing}", found, *answer.notes, f"enable {missing}", *_why(answer), cause="core-only"
     )
 
 
@@ -123,7 +123,9 @@ def judge_settings(answer: PracticeAnswer, *, allow_unknown: bool) -> Result:
         return Result.failed(failed, hint, *_why(answer))
     missing = _described(answer.compiled, _missing, ", ".join)
     found = f"found {_described(answer.compiled, _shown, joined)}"
-    return Result.warned(f"missing {words.kind}: {missing}", found, f"enable {missing}", *_why(answer), held="rest")
+    return Result.warned(
+        f"missing {words.kind}: {missing}", found, f"enable {missing}", *_why(answer), cause="core-only"
+    )
 
 
 def judge_any_one(answer: PracticeAnswer, *, allow_unknown: bool) -> Result:
@@ -144,7 +146,7 @@ def judge_any_one(answer: PracticeAnswer, *, allow_unknown: bool) -> Result:
         found, missing = both(answer.parts_found), both(answer.parts_missing)
         verb = "is" if len(answer.parts_found) == 1 else "are"
         message = f"warnings are only partly treated as errors: {found} {verb} set, not {missing}"
-        return Result.warned(message, hint, held="rest")
+        return Result.warned(message, hint, cause="core-only")
     failed = words.failed or f"warnings are not treated as errors in {words.searched}"
     return missed(failed, *_unreached(answer), hint, *_switched_off(answer))
 

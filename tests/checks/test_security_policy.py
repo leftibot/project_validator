@@ -107,7 +107,7 @@ class SecurityPolicyTests(unittest.TestCase):
     def test_warns_when_the_policy_does_not_say_how_to_report(self) -> None:
         result = _run({"SECURITY.md": "We take security seriously.\n"})
         self.assertEqual(
-            result, Result.warned("SECURITY.md does not say how to report a vulnerability", HINT, held="property")
+            result, Result.warned("SECURITY.md does not say how to report a vulnerability", HINT, cause="core-only")
         )
         result = _run({"SECURITY.md": "Nothing here.", ".github/SECURITY.md": "security@example.com"})
         self.assertEqual(result.message, ".github/SECURITY.md says how to report a vulnerability")

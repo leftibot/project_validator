@@ -31,7 +31,7 @@ from typing import TYPE_CHECKING
 
 from project_validator import policy_tables
 from project_validator.addresses import place_id, step_id, unread_step_id
-from project_validator.core import Detail, Histogram, Result, Status, filled, histogram_of, reworded, worth
+from project_validator.core import Detail, Histogram, Placed, Result, Status, filled, histogram_of, reworded, worth
 from project_validator.facts import Facts
 from project_validator.hints import hint
 from project_validator.judging import NOT_FOR_AUXILIARY
@@ -50,11 +50,12 @@ if TYPE_CHECKING:
 # (upstream #483); 13 jscpd without a threshold only warns (upstream #477); 14 rules wrong for test code are free
 # there (#558); 15 UNKNOWN replaces ERROR and ranks below FAIL (#929); 16 lines by cause: an after-merge warning
 # keeps its pre-merge lines, strength has no cliff, folded languages keep their lines (#930); 17 auxiliary code's FAIL
-# is a FAIL, and a unit of tests or templates is auxiliary (#934).
-SCORE_VERSION = "17"
+# is a FAIL, and a unit of tests or templates is auxiliary (#934); 18 causes from one table, local checks by hand fail,
+# a gate turned down warns (#931).
+SCORE_VERSION = "18"
 # Digest of the scored policy files (`policy_tables.SCORED`): a test fails if they change without a new SCORE_VERSION
 # and prints the new digest.
-POLICY_DIGEST = "adfb28d65c934beb"
+POLICY_DIGEST = "cf77c2d3575fde45"
 
 # The policy tables, with their reasons: policy/score.toml (upstream #440).
 _TABLE = policy_tables.load("score")
@@ -103,6 +104,12 @@ def family(tool: str) -> str:
     return bundle if separator else FAMILIES.get(tool, tool)
 
 
+def _booked(causes: tuple[str, ...], *, reached: bool) -> str:
+    """The ledger's row for lines short of the bar (#931): code no run reaches beside code one does is `reach`; other
+    lines book by their first cause (when it runs, then core and rest, then the tool)."""
+    return "reach" if causes == ("absent",) and reached else causes[0]
+
+
 @dataclass(frozen=True, slots=True, kw_only=True)
 class Cell:
     """One slot: a check's result for a language in a unit (or for the whole project)."""
@@ -125,8 +132,8 @@ class Cell:
     unit_size: float = 1.0
     # Each tool's strength (see `project_validator.strength`), in `tools` order; empty when none is weakened.
     strengths: tuple[float, ...] = ()
-    # See `Result.held`.
-    held: str = ""
+    # See `Result.causes`.
+    causes: tuple[str, ...] = ()
     # For an UNKNOWN, the details of what was not read (`policy.UNREAD`), each a next step of its own.
     unread: tuple[str, ...] = ()
 
@@ -141,13 +148,13 @@ class Cell:
 
     @property
     def strength(self) -> float:
-        """The strongest tool's strength; the gate is in place only at `COVERED` or above."""
+        """The strongest tool's strength; below `COVERED` the gate warns, turned down (`turned_down`)."""
         return max(self.strengths, default=1.0)
 
     @property
     def passes(self) -> bool:
-        """Whether it passes with a strong enough tool (see `COVERED`)."""
-        return self.status is Status.PASS and self.strength >= COVERED
+        """Whether it passes (a tool below `COVERED` warns: `turned_down`)."""
+        return self.status is Status.PASS
 
     @property
     def power(self) -> float:
@@ -170,7 +177,7 @@ class Cell:
     @property
     def histogram(self) -> Histogram:
         """Its lines by cause (see `core.histogram_of`)."""
-        return histogram_of(self.status, self.share, self.floor, self.held)
+        return histogram_of(self.status, self.share, self.floor, self.causes)
 
     @property
     def reach(self) -> float:
@@ -191,24 +198,18 @@ class Cell:
         """What the slot lacks, in slots, by cause (see `project_validator.losses`); sums to weight minus filled. Each
         line lacks what its causes are short of, and what its tool's strength leaves of the rest."""
         if self.check in FINDINGS:
-            yield self.held or "found", self.weight
+            yield (self.causes or ("found",))[0], self.weight
             return
         lines = self.histogram
         reached = any(causes != ("absent",) for causes, _ in lines)
         by_cause: defaultdict[str, float] = defaultdict(float)
         for causes, part in lines:
             value, slots = worth(causes), self.weight * part
-            # Each line's own cause is no other line's (passing, warning, absent, not known).
-            by_cause[self._cause(causes, reached=reached)] = slots * (1.0 - value)
+            # Each line's own cause is no other line's (passing, short of the bar, absent, not known).
+            if causes:  # lines that pass lose nothing but what is turned off
+                by_cause[_booked(causes, reached=reached)] = slots * (1.0 - value)
             by_cause["turned-off"] += slots * value * (1.0 - self.strength)
         yield from ((cause, slots) for cause, slots in by_cause.items() if slots)
-
-    def _cause(self, causes: tuple[str, ...], *, reached: bool) -> str:
-        """The ledger's cause for lines short of the bar: code no run reaches beside code one does, else what holds
-        them (`held`), or their own label (`unknown`, a warning's)."""
-        if causes == ("absent",):
-            return "reach" if reached else self.held or "failing"
-        return causes[-1]
 
     @property
     def families(self) -> tuple[str, ...]:
@@ -532,7 +533,7 @@ def _cell(check: str, ecosystem: str, unit: str, tier: str, result: Result, tool
         hint=hint(result.details),
         share=result.share,
         floor=result.floor,
-        held=result.held if result.status is not Status.PASS else "",
+        causes=result.causes,
         unread=_unread(result),
     )
 
@@ -555,6 +556,8 @@ def _rank(step: NextStep) -> tuple[float, str, str, str, str]:
 
 
 _WEAKENED = "its tools are turned off more than half (strength {strength:.2f})"
+# The cause of a gate whose tools are turned off more than half (`policy/causes.toml`).
+TURNED_DOWN = "turned-down"
 _WEAKENED_HINT = "turn back on what their configuration and the code's suppressions turn off, and fix what they find"
 
 
@@ -568,8 +571,8 @@ def _next_steps(cells: Sequence[Cell], slots: float) -> Iterator[NextStep]:
             tier=cell.tier,
             status=cell.status,
             points=100.0 * cell.lost / slots,
-            message=cell.message if cell.status is not Status.PASS else _WEAKENED.format(strength=cell.strength),
-            hint=cell.hint if cell.status is not Status.PASS else _WEAKENED_HINT,
+            message=cell.message,
+            hint=cell.hint,
             hides=(cell.place,),
         )
         for cell in cells
@@ -627,7 +630,8 @@ def _restored(cell: Cell, off: TurnedOff) -> Cell:
 def _reenabled(cells: Sequence[Cell], slots: float, turned: Iterable[TurnedOff]) -> Iterator[NextStep]:
     """A next step for each disabled bug-finding diagnostic whose re-enabling restores points or extra credit."""
     for off in turned:
-        found = [cell for cell in cells if off.tool in cell.tools and cell.status is Status.PASS]
+        # A gate in place, or one only its tools' strength holds back (`turned_down`).
+        found = [cell for cell in cells if off.tool in cell.tools and (cell.passes or cell.causes == (TURNED_DOWN,))]
         points = 100.0 * sum(_restored(cell, off).credit - cell.credit for cell in found) / slots
         if points >= SMALLEST_STEP:
             yield NextStep(
@@ -656,7 +660,8 @@ def score(
 
     Missing sizes, unit shares and strengths count in full; given shares count at least `FLOOR`.
     """
-    found = (cell for report in reports for cell in _report_cells(report, sizes or {}, units or {}))
+    weakened_reports = turned_down(reports, strengths or {})
+    found = (cell for report in weakened_reports for cell in _report_cells(report, sizes or {}, units or {}))
     cells = _weighed(found, strengths or {})
     slots = sum(cell.weight for cell in cells)
     steps = (*_next_steps(cells, slots), *_reenabled(cells, slots, turned_off))
@@ -675,19 +680,41 @@ def _statuses(result: Result) -> list[Status]:
     return [place.result.status for place in result.places] or [result.status]
 
 
-def _not_in_place(found: Score, reports: Sequence[Report], check: str, *, tiers: frozenset[str]) -> str | None:
+def turned_down(reports: Iterable[Report], strengths: Mapping[str, float]) -> tuple[Report, ...]:
+    """The `reports` with each passing place whose strongest tool is below `COVERED` warned, turned down (#931); at
+    no strength it is absent. A report warned so takes its worst place's status and causes."""
+    return tuple(_turned_down(report, strengths) for report in reports)
+
+
+def _turned_down(report: Report, strengths: Mapping[str, float]) -> Report:
+    places = tuple(_weak_place(place, strengths) for place in report.result.places)
+    if places == report.result.places:
+        return report
+    # A place changed, so there is at least one: `max` needs no default.
+    worst = max(places, key=lambda place: place.result.status.severity).result
+    if worst.status.severity <= report.result.status.severity:
+        return replace(report, result=replace(report.result, places=places))
+    result = replace(report.result, status=worst.status, causes=worst.causes, places=places)
+    return replace(report, result=result)
+
+
+def _weak_place(place: Placed, strengths: Mapping[str, float]) -> Placed:
+    strength = max((strengths.get(tool, COVERED) for tool in place.tools), default=COVERED)
+    if place.result.status is not Status.PASS or strength >= COVERED:
+        return place
+    message = "; ".join(filter(None, (place.result.message, _WEAKENED.format(strength=strength))))
+    status, causes = (Status.WARN, (TURNED_DOWN,)) if strength else (Status.FAIL, ())
+    weak = replace(place.result, status=status, message=message, causes=causes).with_details(_WEAKENED_HINT)
+    return replace(place, result=weak)
+
+
+def _not_in_place(reports: Sequence[Report], check: str) -> str | None:
     """`tests-run: 2 of 5 slots not in place`, or None when every slot passes or does not apply.
 
-    In place goes by status (#935), so a check the score leaves out counts too. Until the cause table makes a
-    turned-down tool a WARN (#931), a passing slot whose strongest tool is below `COVERED` is not in place either."""
+    In place goes by status (#935), so a check the score leaves out counts too; a turned-down tool warns (#931)."""
     statuses = [status for report in reports if report.check.name == check for status in _statuses(report.result)]
     slots = [status for status in statuses if status is not Status.SKIP]
-    weak = sum(
-        1
-        for cell in found.cells
-        if cell.check == check and cell.tier in tiers and cell.status is Status.PASS and not cell.passes
-    )
-    if missing := sum(1 for status in slots if status is not Status.PASS) + weak:
+    if missing := sum(1 for status in slots if status is not Status.PASS):
         return f"{check}: {share(missing, len(slots), 'slot')} not in place"
     return None
 
@@ -705,9 +732,8 @@ def shortfalls(
     A required check needs every slot of its `reports` to pass or not apply; one that applies nowhere is met.
     Completeness excludes extra credit. With `product`, auxiliary code is left out (`--require-tier core`, #934).
     """
-    tiers = frozenset({CORE, PROJECT} if product else {CORE, AUXILIARY, PROJECT})
     judged = product_only(reports) if product else reports
-    short = [reason for check in require if (reason := _not_in_place(found, judged, check, tiers=tiers)) is not None]
+    short = [reason for check in require if (reason := _not_in_place(judged, check)) is not None]
     if min_completeness is not None and found.base < min_completeness:
         short.append(
             f"the score, {_number(found.base)}% without extra credit, is below --min-completeness "
@@ -740,6 +766,7 @@ __all__ = [
     "score",
     "shortfalls",
     "sizes",
+    "turned_down",
     "unit_sizes",
     "weight_of",
 ]

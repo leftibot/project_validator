@@ -40,7 +40,7 @@ def judge_schema_declared(answer: DeclarationAnswer, *, allow_unknown: bool) -> 
         superseded = f"{_files(old, answer.language)} declare{'s' * (old == 1)} a superseded {answer.what.split()[0]}"
         dated = files(problem.split(": ")[0] for problem in answer.outdated)
         update = f"update {dated} to a current {answer.what.split()[0]}"
-        return Result.warned(superseded, *answer.outdated, update, *noted)
+        return Result.warned(superseded, *answer.outdated, update, *noted, cause="core-only")
     return Result.passed(message, *noted)
 
 

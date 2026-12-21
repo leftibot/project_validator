@@ -125,6 +125,7 @@ class ActionPinningTests(unittest.TestCase):
                 f"{GITHUB_WORKFLOW}: actions/setup-python@v5 (pinned to a tag)",
                 f"{GITHUB_WORKFLOW}: x/y@abc1234 (pinned to an abbreviated commit)",
                 HINT,
+                cause="core-only",
             ),
         )
         self.assertEqual(
@@ -199,6 +200,7 @@ class BaseImagePinningTests(unittest.TestCase):
                 "1 base image is pinned to a tag rather than a digest",
                 ".devcontainer/Dockerfile: alpine:3.20 (pinned to a tag)",
                 IMAGE_HINT,
+                cause="core-only",
             ),
         )
         failed = self._run("FROM alpine\n", f"actions/checkout@{COMMIT}", "actions/cache@v4")

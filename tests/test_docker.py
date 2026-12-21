@@ -539,7 +539,7 @@ class ImageTestsTests(unittest.TestCase):
                         "image build runs, but only builds the image, and runs nothing in it",
                         f"run them in CI with {_RUNS_IT}",
                         "image build runs in CI, but only builds the image, and runs nothing in it",
-                        held="weaker",
+                        cause="core-only",
                     ),
                 )
 

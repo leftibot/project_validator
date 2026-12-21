@@ -29,7 +29,7 @@ def _check(name: str, run: CheckFunction) -> Check:
 
 
 PASSING = _check("passing", lambda context: Result.passed("ok"))
-WARNING = _check("warning", lambda context: Result.warned("hmm"))
+WARNING = _check("warning", lambda context: Result.warned("hmm", cause="core-only"))
 
 
 class SelectTests(unittest.TestCase):
@@ -96,7 +96,11 @@ class KnownFloorTests(unittest.TestCase):
 
     def _hiding(self, context: Context) -> Result:
         hidden = any(isinstance(fact, Unknown) and fact.hides == "commands" for fact in context.facts)
-        return Result(status=Status.UNKNOWN, message="not known") if hidden else Result.warned("advisory")
+        return (
+            Result(status=Status.UNKNOWN, message="not known")
+            if hidden
+            else Result.warned("advisory", cause="core-only")
+        )
 
     def test_an_unknown_result_s_floor_is_its_known_fill(self) -> None:
         with temp_project({"README.md": "x\n"}) as root:
@@ -115,13 +119,14 @@ class KnownFloorTests(unittest.TestCase):
 
     def test_each_unknown_place_s_floor_is_its_own_known_fill(self) -> None:
         def placed(unit: str, status: Status) -> Placed:
-            return Placed(ecosystem="C++", unit=unit, result=Result(status=status, message=unit))
+            causes = ("core-only",) if status is Status.WARN else ()
+            return Placed(ecosystem="C++", unit=unit, result=Result(status=status, message=unit, causes=causes))
 
         def places(context: Context) -> Result:
             hidden = any(isinstance(fact, Unknown) for fact in context.facts)
             found = (placed("a", Status.UNKNOWN), placed("b", Status.PASS), placed("c", Status.UNKNOWN))
             known = (placed("a", Status.WARN), placed("b", Status.PASS))
-            return Result(status=Status.WARN, message="mixed", places=found if hidden else known)
+            return Result(status=Status.WARN, message="mixed", places=found if hidden else known, causes=("core-only",))
 
         with temp_project({"README.md": "x\n"}) as root:
             [report] = run_checks([_check("places", places)], self._unknown_context(root))
@@ -196,7 +201,7 @@ class ExtractionFailureTests(unittest.TestCase):
 
 class SucceededTests(unittest.TestCase):
     def test_warnings_only_fail_in_strict_mode(self) -> None:
-        reports = [Report(check=WARNING, result=Result.warned("hmm"))]
+        reports = [Report(check=WARNING, result=Result.warned("hmm", cause="core-only"))]
         self.assertTrue(succeeded(reports))
         self.assertFalse(succeeded(reports, strict=True))
 
@@ -205,11 +210,16 @@ class ProductOnlyTests(unittest.TestCase):
     """`--require-tier core` (#934): the exit goes by product code alone."""
 
     def test_auxiliary_places_are_left_out_and_the_rest_decide(self) -> None:
-        product = Placed(ecosystem="C++", unit=".", result=Result.warned("hmm"))
+        product = Placed(ecosystem="C++", unit=".", result=Result.warned("hmm", cause="core-only"))
         tests = Placed(ecosystem="C++", unit="tests", result=Result.failed("no"), auxiliary=("only in test code",))
         mixed = Report(check=WARNING, result=replace(Result.failed("no"), places=(product, tests)))
         self.assertEqual(
-            product_only([mixed]), [replace(mixed, result=replace(mixed.result, status=Status.WARN, places=(product,)))]
+            product_only([mixed]),
+            [
+                replace(
+                    mixed, result=replace(mixed.result, status=Status.WARN, causes=("core-only",), places=(product,))
+                )
+            ],
         )
         self.assertFalse(succeeded([mixed]))
         self.assertTrue(succeeded(product_only([mixed])))
@@ -223,8 +233,12 @@ class ProductOnlyTests(unittest.TestCase):
     def test_the_worst_product_place_decides_each_report(self) -> None:
         """By severity, not by name; a report of product code alone before it is kept, and so is the one after."""
         places = tuple(
-            Placed(ecosystem=name, unit=".", result=Result(status=status, message=""))
-            for name, status in (("C++", Status.PASS), ("CMake", Status.FAIL), ("Shell", Status.WARN))
+            Placed(ecosystem=name, unit=".", result=Result(status=status, message="", causes=causes))
+            for name, status, causes in (
+                ("C++", Status.PASS, ()),
+                ("CMake", Status.FAIL, ()),
+                ("Shell", Status.WARN, ("core-only",)),
+            )
         )
         tests = Placed(ecosystem="C++", unit="tests", result=Result.failed("no"), auxiliary=("only in test code",))
         product = Report(check=PASSING, result=Result.passed("ok"))

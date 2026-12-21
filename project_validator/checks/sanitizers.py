@@ -25,7 +25,7 @@ def _judge(answer: PracticeAnswer, *, allow_unknown: bool) -> Result:
         fuzzed = Result.warned(
             f"sanitizers run only in the {runners}: only what they reach is checked",
             "run the tests under -fsanitize=address,undefined too",
-            held="weaker",
+            cause="fuzz-only-sanitizer",
         )
         # What is not read may run the tests under them too (docs/rules.md section 1, rule 2).
         asks = f"whether sanitizers run beyond the {runners}"

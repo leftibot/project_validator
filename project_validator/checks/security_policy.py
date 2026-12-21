@@ -77,4 +77,4 @@ def security_policy(context: Context) -> Result:
     if templates:
         path, why = next(iter(templates.items()))
         return Result.failed(f"{path} is GitHub's template, not a policy: {why}", HINT)
-    return Result.warned(f"{policies[0]} does not say how to report a vulnerability", HINT, held="property")
+    return Result.warned(f"{policies[0]} does not say how to report a vulnerability", HINT, cause="core-only")

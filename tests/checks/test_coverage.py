@@ -10,7 +10,10 @@ from project_validator.ecosystems.python import PYTHON
 from project_validator.ecosystems.rust import RUST
 from project_validator.facts import Command
 from project_validator.facts.coverage import Granularity
-from project_validator.questions.coverage import language_coverage
+from project_validator.policy import unknown
+from project_validator.policy.coverage import judge_coverage
+from project_validator.questions import Answer
+from project_validator.questions.coverage import CoverageAnswer, GranularityAnswer, language_coverage
 from tests.support import (
     CI_FILES,
     GITHUB_WORKFLOW,
@@ -80,6 +83,7 @@ class CoverageTests(unittest.TestCase):
                 measured = "coverage is measured, but not branch coverage, and no threshold fails CI"
                 unmeasured = "no branch coverage measurement found in what CI runs"
                 self.assertEqual(allowed.message, unmeasured if provider in OUTSIDE_TRIGGER else measured)
+                self.assertEqual(allowed.causes, () if provider in OUTSIDE_TRIGGER else ("report-only",))
 
     def test_branch_coverage_without_path_coverage_suggests_it(self) -> None:
         for provider in CI_FILES:
@@ -110,7 +114,9 @@ class CoverageTests(unittest.TestCase):
             with self.subTest(line=line):
                 result = self._run(github_job("ubuntu-latest", line))
                 expected = Result.failed(
-                    f"branch coverage is {reached}, but no threshold fails CI when it falls", *hints
+                    f"branch coverage is {reached}, but no threshold fails CI when it falls",
+                    *hints,
+                    cause="report-only",
                 )
                 self.assertEqual(result, expected)
         for line, tool in (
@@ -130,12 +136,20 @@ class CoverageTests(unittest.TestCase):
                 "branch coverage is reported with gcovr; line coverage is enforced, but no branch threshold",
                 "fail CI when branch coverage falls below a threshold (gcovr --fail-under-branch, a Codecov status "
                 "target)",
-                held="lines",
+                cause="line-coverage",
             ),
         )
         enforced = self._run(github_job("ubuntu-latest", "gcovr -r . --fail-under-line 90"))
         self.assertEqual(
             (enforced.status, enforced.message), (Status.WARN, "coverage is enforced, but not branch coverage")
+        )
+        self.assertEqual(
+            enforced.details,
+            (
+                "line coverage is gated with gcovr",
+                "consider measuring branch coverage in CI: gcovr --xml, lcov --rc branch_coverage=1, gcov "
+                "--branch-counts, llvm-cov report",
+            ),
         )
         capture = "lcov --rc branch_coverage=1 --capture -o c.info"
         both = github_job("ubuntu-latest", capture, "genhtml --branch-coverage c.info")
@@ -286,6 +300,7 @@ class PythonCoverageTests(unittest.TestCase):
         reported = Result.failed(
             "branch coverage is reported with coverage.py, but no threshold fails CI when it falls",
             _gate_hint("coverage.py fail_under"),
+            cause="report-only",
         )
         for report in ("coverage report", "coverage xml -o cov.xml"):
             with self.subTest(report=report):
@@ -310,6 +325,7 @@ class PythonCoverageTests(unittest.TestCase):
         expected = Result.failed(
             "branch coverage is reported with pytest-cov, but no threshold fails CI when it falls",
             _gate_hint("pytest --cov-fail-under"),
+            cause="report-only",
         )
         self.assertEqual(result, expected)
         gated = self._run(github_job("ubuntu-latest", "pytest --cov=app --cov-branch --cov-fail-under=95"))
@@ -389,6 +405,7 @@ class PythonCoverageTests(unittest.TestCase):
                 "coverage is measured, but not branch coverage, and no threshold fails CI",
                 "line coverage is measured with coverage.py",
                 "consider measuring branch coverage in CI: coverage run --branch, pytest --cov --cov-branch",
+                cause="report-only",
             ),
         )
 
@@ -447,6 +464,7 @@ class RustCoverageTests(unittest.TestCase):
                 "region coverage is reported with cargo-llvm-cov",
                 "consider measuring branch coverage in CI: cargo llvm-cov --branch, cargo tarpaulin --branch, "
                 "grcov --branch",
+                cause="report-only",
             ),
         )
 
@@ -467,7 +485,7 @@ class AfterMergeTests(unittest.TestCase):
 
     def test_a_threshold_only_after_merge_warns(self) -> None:
         result = self._run({GITHUB_WORKFLOW: _after_merge(self.GATED)})
-        self.assertEqual((result.status, result.message, result.held), (Status.WARN, LATE, "after-merge"))
+        self.assertEqual((result.status, result.message, result.causes), (Status.WARN, LATE, ("after-merge",)))
         self.assertIn("pytest-cov runs in CI but cannot fail it (it runs only after merge (on: push))", result.details)
 
     def test_a_threshold_only_after_merge_warns_beside_a_report_before_it(self) -> None:
@@ -518,3 +536,26 @@ class MixedLanguageCoverageTests(unittest.TestCase):
         python = {".github/workflows/python.yml": github_job("x", *steps)[GITHUB_WORKFLOW]}
         files = {**WELL_CONFIGURED, **python}
         self.assertEqual(run_as(self, coverage, files, CXX, PYTHON).status, Status.PASS)
+
+
+class MissingCoverageTests(unittest.TestCase):
+    """Required coverage not measured: what coarser coverage is, and how to measure it."""
+
+    def test_an_unknown_keeps_the_coarser_coverage_and_a_hint_without_tools(self) -> None:
+        answer = CoverageAnswer(
+            language="C",
+            granularities={
+                Granularity.LINE: GranularityAnswer(answer=Answer.YES, tools=("gcov",)),
+                Granularity.BRANCH: GranularityAnswer(answer=Answer.UNKNOWN),
+            },
+            unknowns=("ci.yml: not read",),
+        )
+        self.assertEqual(
+            judge_coverage(answer, allow_unknown=False),
+            unknown(
+                "whether CI measures branch coverage",
+                ("ci.yml: not read",),
+                "line coverage is measured with gcov",
+                "consider measuring branch coverage in CI",
+            ),
+        )

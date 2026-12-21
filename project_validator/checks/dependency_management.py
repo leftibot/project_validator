@@ -77,7 +77,10 @@ def _vendored_run(managed: Check, context: Context) -> Result:
         return result
     # Judgements only pass or warn here, so vendored code makes it a warning.
     return Result.warned(
-        f"third-party code is committed ({', '.join(vendored)}); {result.message}", *result.details, VENDOR_HINT
+        f"third-party code is committed ({', '.join(vendored)}); {result.message}",
+        *result.details,
+        VENDOR_HINT,
+        cause="core-only",
     )
 
 

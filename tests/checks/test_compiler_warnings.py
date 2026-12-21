@@ -151,7 +151,7 @@ class CompilerWarningsTests(unittest.TestCase):
                 "missing compiler warning flags: /W4, /permissive- for msvc",
                 f"found {self.GCC_FLAGS} for gcc",
                 "enable /W4, /permissive- for msvc",
-                held="rest",
+                cause="core-only",
             ),
         )
 
@@ -209,7 +209,7 @@ class CompilerWarningsTests(unittest.TestCase):
                 "missing compiler warning flags: -Wall, -Wextra, -Wpedantic, -Wshadow, -Wconversion for clang",
                 f"found {self.GCC_FLAGS} for gcc",
                 "enable -Wall, -Wextra, -Wpedantic, -Wshadow, -Wconversion for clang",
-                held="rest",
+                cause="core-only",
             ),
         )
 
@@ -334,7 +334,7 @@ class RustCompilerWarningsTests(unittest.TestCase):
                 "missing Rust lint settings: clippy::pedantic",
                 "found cargo clippy -D warnings",
                 "enable clippy::pedantic",
-                held="rest",
+                cause="core-only",
             ),
         )
 

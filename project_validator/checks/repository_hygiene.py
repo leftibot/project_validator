@@ -120,4 +120,6 @@ def repository_hygiene(context: Context) -> Result:
     details = [*listed[:LISTED], *((f"and {len(listed) - LISTED} more",) if len(listed) > LISTED else ()), HINT]
     if product:
         return Result.failed(f"{counted(len(product), 'defect')} in the repository's files", *details)
-    return Result.warned(f"{counted(len(tests), 'defect')}, in test code only (fixtures kept on purpose?)", *details)
+    return Result.warned(
+        f"{counted(len(tests), 'defect')}, in test code only (fixtures kept on purpose?)", *details, cause="found"
+    )

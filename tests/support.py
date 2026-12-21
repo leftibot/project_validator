@@ -9,6 +9,7 @@ import textwrap
 import unittest
 from collections.abc import Callable, Iterable, Iterator, Mapping
 from contextlib import contextmanager
+from dataclasses import dataclass
 from pathlib import Path
 from types import MappingProxyType
 from typing import Any, ClassVar
@@ -590,3 +591,17 @@ def commit_all(root: Path) -> None:
     """Commit every file at `root`."""
     git_at(root, "add", "-A")
     git_at(root, "-c", "user.name=t", "-c", "user.email=t@example.com", "commit", "-q", "--no-gpg-sign", "-m", "c")
+
+
+@dataclass(frozen=True, slots=True)
+class Advised:
+    """Tools CI runs that cannot fail a check, and tools that check nothing, each with why."""
+
+    tools: tuple[tuple[str, str], ...]
+    inert: tuple[tuple[str, str], ...] = ()
+
+    def advised(self) -> tuple[tuple[str, str], ...]:
+        return self.tools
+
+    def inert_tools(self) -> tuple[tuple[str, str], ...]:
+        return self.inert

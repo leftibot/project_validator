@@ -3,7 +3,7 @@
 #     strength = max(0, 1 - the weights of what is turned off - the density of the suppressions)
 #
 # Changing a number here changes the score: bump SCORE_VERSION in project_validator/score.py, say why in the
-# changelog, and update docs/score.md's tables.
+# changelog, and keep docs/score.md's account of strength true.
 
 # The strength a gate's strongest tool needs for the gate to be in place. Below it, the slot still fills by that
 # strength (#930), but turning back on what is off is a next step.

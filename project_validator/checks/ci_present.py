@@ -66,14 +66,14 @@ def _no_live_ci(context: Context) -> Result:
     return Result.failed(f"only defunct CI configuration found: {defunct}; see ci-current", ADD_CI)
 
 
-@repository_check(name="ci-present", description="The project has continuous integration configured", ci_only=True)
+@repository_check(name="ci-present", description="The project has continuous integration configured")
 def ci_present(context: Context) -> Result:
     if context.local_pipeline:
         commands = ", ".join(entry_command(ci_file.path) for ci_file in context.ci_files)
-        return Result.warned(
-            f"no CI configuration; the local checks ({commands}) are read as the pipeline, so the project is judged "
-            "at an entry level",
+        return Result.failed(
+            f"no CI configuration; the local checks ({commands}) run only by hand",
             "run the same checks in CI (GitHub Actions, GitLab CI, ...) on every change",
+            cause="by-hand",
         )
     live = context.live_ci_files
     if not live:

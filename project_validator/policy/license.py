@@ -2,9 +2,7 @@
 
 from __future__ import annotations
 
-from dataclasses import replace
-
-from project_validator.core import Detail, Result, Status
+from project_validator.core import Detail, Result
 from project_validator.questions.license import LicenseAnswer
 from project_validator.words import counted
 
@@ -17,6 +15,7 @@ def _unrecognised(answer: LicenseAnswer) -> Result:
     return Result.warned(
         f"the license in {', '.join(answer.unrecognised())} is not recognised{others}",
         "use the license's standard text, or add an SPDX-License-Identifier line",
+        cause="core-only",
     )
 
 
@@ -32,6 +31,7 @@ def _mismatched(answer: LicenseAnswer) -> Result:
             for found in answer.mismatches
         ),
         "make the manifest's license and the license files agree",
+        cause="core-only",
     )
 
 
@@ -45,6 +45,7 @@ def _names_only(answer: LicenseAnswer) -> Result:
         "put the license's full text in the file (https://choosealicense.com has each), or in REUSE's "
         "LICENSES/<identifier>.txt",
         *map(Detail.whole, paths),
+        cause="core-only",
     )
 
 
@@ -55,6 +56,7 @@ def _declared_alone(answer: LicenseAnswer) -> Result:
         f"no license file; {declared}, without its text",
         HINT,
         *map(Detail.whole, dict.fromkeys(path for path, _ in answer.declarations)),
+        cause="core-only",
     )
 
 
@@ -62,7 +64,10 @@ def _readme_alone(answer: LicenseAnswer) -> Result:
     """Warn on a license only the README names, with no license file to hold its text (upstream #595)."""
     said = "; ".join(f"{path} says the project is under {', '.join(sorted(found))}" for path, found in answer.readme)
     return Result.warned(
-        f"no license file; {said}, without its text", HINT, *(Detail.whole(path) for path, _ in answer.readme)
+        f"no license file; {said}, without its text",
+        HINT,
+        *(Detail.whole(path) for path, _ in answer.readme),
+        cause="core-only",
     )
 
 
@@ -85,8 +90,7 @@ def judge_license(answer: LicenseAnswer, *, allow_unknown: bool) -> Result:
     Each warning is an incomplete property (docs/rules.md section 2).
     """
     del allow_unknown
-    result = _judged(answer)
-    return replace(result, held="property") if result.status is Status.WARN else result
+    return _judged(answer)
 
 
 def _judged(answer: LicenseAnswer) -> Result:
@@ -96,9 +100,12 @@ def _judged(answer: LicenseAnswer) -> Result:
             f"no license file at the root; {counted(len(answer.packages), 'package license file')} ({names})",
             "add a LICENSE at the root too, so that the repository says how it is licensed",
             *(Detail.whole(path) for path, _ in answer.packages),
+            cause="core-only",
         )
     if not answer.files and answer.in_place:
-        return Result.warned(f"no license file; the manifest declares {', '.join(sorted(answer.in_place))}", HINT)
+        return Result.warned(
+            f"no license file; the manifest declares {', '.join(sorted(answer.in_place))}", HINT, cause="core-only"
+        )
     if not answer.files and answer.declarations:
         return _declared_alone(answer)
     if not answer.files and answer.readme:

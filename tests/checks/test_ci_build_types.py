@@ -172,7 +172,7 @@ class CiBuildTypesTests(unittest.TestCase):
             Result.warned(
                 "1 OS/compiler combination builds Debug and Release, but ASan runs only in Debug builds",
                 "run each sanitizer in a Debug and in a Release build: optimization changes which bugs it can see",
-                held="rest",
+                cause="core-only",
             ),
         )
 

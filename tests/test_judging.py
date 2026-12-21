@@ -14,14 +14,23 @@ from project_validator.ecosystems.python import PYTHON
 from project_validator.facts import Facts, Origin, Unknown
 from project_validator.facts.auxiliary import auxiliary_label
 from project_validator.facts.coverage import Granularity
+from project_validator.facts.exit_status import AFTER_MERGE, ON_LABEL
 from project_validator.facts.structure import Unit
-from project_validator.facts.tools import Tool, handling
-from project_validator.judging import answered_check, auxiliary_unit_roles, by_ecosystem, combined, judged, labelled
+from project_validator.facts.tools import CORRECTS, UNMAINTAINED, Tool, handling
+from project_validator.judging import (
+    answered_check,
+    auxiliary_unit_roles,
+    by_ecosystem,
+    combined,
+    judged,
+    labelled,
+    not_enforced,
+)
 from project_validator.policy import lifted, skipped_or_unknown, unknown
 from project_validator.questions import Answer, LanguageAnswers
 from project_validator.questions.coverage import CoverageAnswer, GranularityAnswer
 from project_validator.questions.tooling import KnownTool, Ran, ToolAnswer, aspect_answers, extended, tool_answer
-from tests.support import make_context, temp_project
+from tests.support import Advised, make_context, temp_project
 
 
 class ResultTests(unittest.TestCase):
@@ -41,16 +50,16 @@ class ResultTests(unittest.TestCase):
     def test_folding_keeps_each_language_s_lines(self) -> None:
         """Upstream #877: a FAIL that reaches part of its code keeps that part when folded beside another language."""
         partly = Result(status=Status.FAIL, message="", share=0.6, floor=0.6)
-        late = Result(status=Status.WARN, message="", held="after-merge")
+        late = Result(status=Status.WARN, message="", causes=("after-merge",))
         self.assertAlmostEqual(labelled({"C": partly, "Objective-C": late}).fill, (0.6 + 0.5) / 2)
         # Weighed by each language's lines: 300 of C, 100 of Objective-C.
         folded = labelled({"C": partly, "Objective-C": late}, {"C": 300, "Objective-C": 100})
         self.assertIs(folded.status, Status.FAIL)
         self.assertAlmostEqual(folded.fill, 0.75 * 0.6 + 0.25 * 0.5)
         # Folded warnings keep what holds them below the bar.
-        gated = Result(status=Status.WARN, message="", floor=0.5, held="after-merge")
+        gated = Result(status=Status.WARN, message="", floor=0.5, causes=("after-merge",))
         warned = labelled({"C": gated, "Objective-C": Result.passed("")}, {"C": 100, "Objective-C": 100})
-        self.assertEqual(warned.histogram, ((("pass",), 0.75), (("warn", "after-merge"), 0.25)))
+        self.assertEqual(warned.histogram, (((), 0.75), (("after-merge",), 0.25)))
 
     def test_a_fail_beside_an_unknown_folds_to_fail(self) -> None:
         folded = labelled({"C": Result(status=Status.UNKNOWN, message="not read"), "C++": Result.failed("no gate")})
@@ -98,7 +107,7 @@ class UnknownRuleTests(unittest.TestCase):
     """docs/rules.md section 1: what is not read lifts a shortfall it could make good (rule 2) and lowers a result
     resting on a setting it may undo (rule 3), each keeping what was found as its floor."""
 
-    FOUND = Result(status=Status.WARN, message="m", details=("d",), share=0.5)
+    FOUND = Result(status=Status.WARN, message="m", details=("d",), share=0.5, causes=("core-only",))
 
     def test_a_shortfall_what_is_not_read_could_make_good_is_unknown_with_its_fill_as_floor(self) -> None:
         found = lifted(self.FOUND, ("ci.yml: not read",), "whether it holds", allow_unknown=False)
@@ -125,6 +134,19 @@ class UnknownRuleTests(unittest.TestCase):
         expected = unknown("m, but whether its settings leave it in effect", ("x.cmake: not read",), "d")
         self.assertEqual((found.status, found.details), (Status.UNKNOWN, expected.details))
         self.assertEqual((found.floor, found.share), (self.FOUND.fill, 0.5))
+
+    def test_a_failure_resting_on_a_setting_not_read_stays_a_failure(self) -> None:
+        answer = replace(_answer("C", ".", "clang-format"), unsettled=("x.cmake: not read",))
+        failed = Result.failed("bad")
+        with temp_project({"a.c": ""}) as root:
+            found = judged(
+                frozenset({"C"}),
+                make_context(root),
+                lambda language, _facts: LanguageAnswers(language=language, units=(answer,)),
+                lambda _answer, *, allow_unknown=False: failed,
+                "formatting",
+            )
+        self.assertEqual((found.status, found.message), (Status.FAIL, "bad"))
 
 
 class CombinedTests(unittest.TestCase):
@@ -514,6 +536,58 @@ class AfterMergeTests(unittest.TestCase):
         with temp_project(files) as root:
             result = static_analysis.run(make_context(root))
         self.assertEqual(
-            (result.status, result.message, result.held),
-            (Status.WARN, "ruff check runs only after merge", "after-merge"),
+            (result.status, result.message, result.causes),
+            (Status.WARN, "ruff check runs only after merge", ("after-merge",)),
         )
+
+
+class NotEnforcedTests(unittest.TestCase):
+    """A failure whose tools run but cannot fail CI, as each rung says it."""
+
+    FAILED = Result.failed("no gate")
+
+    def _said(self, *tools: tuple[str, str], check: str = "static-analysis") -> Result:
+        return not_enforced(self.FAILED, Advised(tools), check)
+
+    def test_the_other_runs_that_cannot_gate_are_counted_once_each(self) -> None:
+        one_more = self._said(("ruff", "continue-on-error"), ("ruff", "allow_failure"), ("mypy", "continue-on-error"))
+        self.assertEqual(one_more.message, "ruff cannot fail CI (continue-on-error) (and 1 more run that cannot gate)")
+        two_more = self._said(("ruff", "continue-on-error"), ("mypy", "x"), ("pylint", "y"))
+        self.assertEqual(two_more.message, "ruff cannot fail CI (continue-on-error) (and 2 more runs that cannot gate)")
+        self.assertEqual(self._said(("ruff", "continue-on-error")).message, "ruff cannot fail CI (continue-on-error)")
+
+    def test_weaker_runs_are_named_together_with_each_reason_once(self) -> None:
+        found = self._said(("ruff", CORRECTS), ("black", UNMAINTAINED), ("ruff", CORRECTS))
+        self.assertEqual(
+            (found.status, found.message, found.causes),
+            (
+                Status.WARN,
+                "ruff, black runs, but corrects what it can and fails only on the rest; is unmaintained",
+                ("fix-mode",),
+            ),
+        )
+
+    def test_a_run_on_a_label_says_so_without_its_it(self) -> None:
+        found = self._said(("ruff", ON_LABEL))
+        self.assertEqual(
+            (found.status, found.message, found.causes),
+            (
+                Status.WARN,
+                "ruff runs only when a pull request is labelled, so it warns: a change nobody labels is not checked",
+                ("labelled-pr",),
+            ),
+        )
+
+    def test_runs_after_merge_are_named_together_and_pass_where_a_schedule_counts(self) -> None:
+        late = (("ruff", AFTER_MERGE), ("mypy", AFTER_MERGE))
+        warned = self._said(*late)
+        self.assertEqual((warned.status, warned.message), (Status.WARN, "ruff, mypy runs only after merge"))
+        passed = self._said(*late, check="fuzz-testing")
+        self.assertEqual(
+            (passed.status, passed.message, len(passed.details)),
+            (Status.PASS, "ruff, mypy runs after merge, which counts for this check", 2),
+        )
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -81,7 +81,7 @@ class SecurityScanningTests(unittest.TestCase):
         for tool, steps in cases:
             with self.subTest(tool=tool, steps=steps):
                 result = self._run(_steps(*steps))
-                self.assertEqual((result.status, result.held), (Status.WARN, "weaker"), result)
+                self.assertEqual((result.status, result.causes), (Status.WARN, ("alert-threshold",)), result)
                 self.assertIn(f"{tool} runs, but fails only GitHub's code-scanning check", result.message)
                 self.assertIn(C_HINT, result.details)
 

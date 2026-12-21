@@ -56,12 +56,12 @@ class StatusBadgesTests(unittest.TestCase):
         self.assertEqual(
             _run({"README.md": CI_BADGE}),
             Result.warned(
-                "README.md shows a CI badge (GitHub Actions) but no quality badge", QUALITY_HINT, held="property"
+                "README.md shows a CI badge (GitHub Actions) but no quality badge", QUALITY_HINT, cause="core-only"
             ),
         )
         self.assertEqual(
             _run({"README.md": QUALITY_BADGE}),
-            Result.warned("README.md shows a quality badge (Codecov) but no CI badge", CI_HINT, held="property"),
+            Result.warned("README.md shows a quality badge (Codecov) but no CI badge", CI_HINT, cause="core-only"),
         )
 
     def test_recognises_the_badges_of_every_ci_provider(self) -> None:

@@ -102,7 +102,7 @@ def breached(result: Result, facts: Facts, language: str, unit: str, check: str,
     said = (*found[:_SHOWN], *([f"and {more} more"] if more > 0 else ()))
     message = f"{result.message}, but {_faults(found)}"
     # It keeps what it fills (an unknown: what the known facts earn).
-    return replace(result.with_details(*said), status=Status.FAIL, message=message, floor=result.fill)
+    return replace(result.with_details(*said), status=Status.FAIL, message=message, floor=result.fill, causes=())
 
 
 def _faults(found: tuple[str, ...]) -> str:

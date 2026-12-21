@@ -258,7 +258,9 @@ class SecurityAndAnalysisTests(unittest.TestCase):
 class DependencyTests(unittest.TestCase):
     def test_package_references_are_locked_by_lock_files(self) -> None:
         expected = Result.warned(
-            "dependencies are declared in Directory.Build.props (NuGet) but not locked", NUGET_PACKAGES.lock_hint
+            "dependencies are declared in Directory.Build.props (NuGet) but not locked",
+            NUGET_PACKAGES.lock_hint,
+            cause="core-only",
         )
         self.assertEqual(run_as(self, DEPENDENCY_MANAGEMENT, PACKAGES, DOTNET), expected)
         locked = run_as(self, DEPENDENCY_MANAGEMENT, {**PACKAGES, "packages.lock.json": "{}"}, DOTNET)

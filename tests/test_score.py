@@ -34,6 +34,7 @@ from project_validator.score import (
     score,
     shortfalls,
     sizes,
+    turned_down,
     unit_sizes,
 )
 from tests.support import FIXTURES, github_job, make_context, temp_project
@@ -59,18 +60,25 @@ def place(
     return Placed(
         ecosystem=ecosystem,
         unit=unit,
-        result=Result(status=status, message=message, details=details),
+        result=Result(status=status, message=message, details=details, causes=_held(status)),
         tools=tools,
         auxiliary=auxiliary,
     )
 
 
+def _held(status: Status) -> tuple[str, ...]:
+    """A warning's cause: core but not the rest (`policy/causes.toml`)."""
+    return ("core-only",) if status is Status.WARN else ()
+
+
 def report(name: str, status: Status, *places: Placed) -> Report:
-    return Report(check=_check(name), result=Result(status=status, message=f"{name} {status}", places=places))
+    result = Result(status=status, message=f"{name} {status}", places=places, causes=_held(status))
+    return Report(check=_check(name), result=result)
 
 
 def project_wide(name: str, status: Status, message: str = "") -> Report:
-    return Report(check=_check(name), result=Result(status=status, message=message or f"{name} {status}"))
+    result = Result(status=status, message=message or f"{name} {status}", causes=_held(status))
+    return Report(check=_check(name), result=result)
 
 
 # The gates that find defects most directly, which weigh the most (`PRIORITY`).
@@ -121,10 +129,10 @@ class PercentTests(unittest.TestCase):
         reports = [report("tests-run", PASS, place(PASS)), report("type-checking", UNKNOWN, place(UNKNOWN))]
         self.assertAlmostEqual(scored(reports).percent, 100 * 2 / 3.5)
 
-    def test_a_pass_is_held_back_by_nothing(self) -> None:
-        passed = Placed(ecosystem="C++", unit=".", result=Result(status=PASS, message="", held="rest"))
+    def test_a_pass_fills_whole_whatever_it_names(self) -> None:
+        passed = Placed(ecosystem="C++", unit=".", result=Result(status=PASS, message="", causes=("core-only",)))
         (cell,) = scored(report("tests-run", PASS, passed)).cells
-        self.assertEqual(cell.held, "")
+        self.assertEqual(cell.fill, 1.0)
 
     def test_a_skip_is_not_a_slot(self) -> None:
         reports = [report("tests-run", PASS, place(PASS)), report("type-checking", SKIP, place(SKIP))]
@@ -544,8 +552,9 @@ class SummaryTests(unittest.TestCase):
         # and a language with no product lines the floor; 10: an unknown gate fills what was read (#478); 11: mutation
         # testing weighs 1.5; 12: a unit's slots weigh its share of the project's product lines (#483); 13: jscpd with
         # no threshold is a warning (#477); 14: rules wrong for test code are free there (#558); 15: UNKNOWN ranks below
-        # FAIL (#929); 16: lines by cause (#930); 17: auxiliary code's FAIL is a FAIL at half weight (#934)
-        self.assertEqual(SCORE_VERSION, "17")
+        # FAIL (#929); 16: lines by cause (#930); 17: auxiliary code's FAIL is a FAIL at half weight (#934); 18: causes
+        # from one table (#931)
+        self.assertEqual(SCORE_VERSION, "18")
         self.assertEqual(data["percent"], 100)
         self.assertFalse({"level", "level_name"} & set(data))
         self.assertEqual((data["filled"], data["slots"], data["extra"], data["held"]), (12, 12, 0, 0))
@@ -633,15 +642,21 @@ class GateTests(unittest.TestCase):
         )
 
     def test_a_passing_slot_with_only_weak_tools_is_not_in_place(self) -> None:
-        """Until #931 makes a turned-down tool a WARN; only the required check's weak slots count."""
+        """A turned-down tool warns (#931); only the required check's weak slots count."""
         analysis = report(
             "static-analysis", FAIL, place(PASS, "weak"), place(FAIL, unit="lib"), place(PASS, unit="app")
         )
         other = report("type-checking", PASS, place(PASS, "weak"), place(PASS, "weak", unit="lib"))
-        found = score([analysis, other])
-        weak = replace(found, cells=tuple(replace(cell, strengths=(0.1,) * len(cell.tools)) for cell in found.cells))
+        reports = turned_down([analysis, other], {"weak": 0.1})
         self.assertEqual(
-            shortfalls(weak, [analysis, other], require=("static-analysis",)),
+            reports[1].result.places[0].result.message, "its tools are turned off more than half (strength 0.10)"
+        )
+        said = turned_down([report("x", PASS, place(PASS, "weak", message="ok"))], {"weak": 0.1})
+        self.assertEqual(
+            said[0].result.places[0].result.message, "ok; its tools are turned off more than half (strength 0.10)"
+        )
+        self.assertEqual(
+            shortfalls(score(reports), reports, require=("static-analysis",)),
             ["static-analysis: 2 of 3 slots not in place"],
         )
 
@@ -654,11 +669,10 @@ class GateTests(unittest.TestCase):
             place(FAIL, ecosystem="Python", auxiliary=("test",)),
             place(PASS, "weak", ecosystem="Shell", auxiliary=("test",)),
         )
-        weak = score([analysis])
-        weak = replace(weak, cells=tuple(replace(cell, strengths=(0.1,) * len(cell.tools)) for cell in weak.cells))
-        required = ("static-analysis",)
-        self.assertEqual(shortfalls(weak, [analysis], require=required), ["static-analysis: 2 of 3 slots not in place"])
-        self.assertEqual(shortfalls(weak, [analysis], require=required, product=True), [])
+        reports = turned_down([analysis], {"weak": 0.1})
+        weak, required = score(reports), ("static-analysis",)
+        self.assertEqual(shortfalls(weak, reports, require=required), ["static-analysis: 2 of 3 slots not in place"])
+        self.assertEqual(shortfalls(weak, reports, require=required, product=True), [])
 
     def test_a_required_check_that_applies_nowhere_is_met(self) -> None:
         found = [*first_gates(), report("fuzz-testing", SKIP, place(SKIP))]

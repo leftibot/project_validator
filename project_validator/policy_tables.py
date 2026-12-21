@@ -26,7 +26,7 @@ def tables(folder: Traversable) -> tuple[str, ...]:
 
 TABLES = tables(_FOLDER)
 # The tables whose numbers decide the score.
-SCORED = ("diagnostics", "score", "strength", "test_idioms")
+SCORED = ("causes", "diagnostics", "score", "strength", "test_idioms")
 
 
 def _text(name: str) -> str:

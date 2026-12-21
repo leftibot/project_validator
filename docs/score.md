@@ -1,7 +1,7 @@
 # The tooling score
 
 The console and HTML reports always show the score; `--score` adds it to the other outputs. It never changes the
-statuses or the exit code by itself. This is score **version 17** (`SCORE_VERSION` in `project_validator/score.py`).
+statuses or the exit code by itself. This is score **version 18** (`SCORE_VERSION` in `project_validator/score.py`).
 
 > **87% · 41 of 47 gates in place**
 
@@ -20,7 +20,7 @@ slots filled:
 ```text
 score  = sum(weight × fill) / sum(weight)                        100% only when every slot is filled
 fill   = mean over the slot's lines of worth(line) × strength    the strongest tool's strength
-worth  = product of the values of the line's causes              pass 1, warn 0.5, absent 0, unknown 0
+worth  = product of the values of the line's causes              each cause's value in policy/causes.toml
 weight = tier × max(floor, size) × max(floor, unit size) × priority
 ```
 
@@ -35,14 +35,15 @@ weight = tier × max(floor, size) × max(floor, unit size) × priority
 - **Defects the validator finds itself** (`[unscored]` `findings`) only take points away: passing, they are no slot.
   What a README shows (`cosmetic`) is not scored.
 
-The numbers are in `project_validator/policy/score.toml` (`[causes]`, `[tiers]`, `[weights]`, `[priority]`,
-`[unscored]`), each with its reason. A change to them bumps the score version.
+The numbers are in `project_validator/policy/score.toml` (`[tiers]`, `[weights]`, `[priority]`, `[unscored]`), and
+each cause's status and value in `project_validator/policy/causes.toml`, each with its reason. A change to them bumps
+the score version.
 
 ## Strength
 
 A tool's **strength** is 1 less the weights of what its configuration turns off and of the suppression comments in the
-code. A slot is filled as far as its strongest tool is strong; a gate is in place (not a next step) only when that
-tool is at least half strong.
+code. A slot is filled as far as its strongest tool is strong; below half strength a passing gate warns, turned down,
+and is a next step.
 
 - Turning everything off (clang-tidy's `-*`, `-w`) everywhere counts the tool as not run. A diagnostic that finds bugs
   weighs most, less with a comment saying why, least for some paths only; a rule that finds no bugs (naming, line
@@ -88,10 +89,10 @@ A slot is **in place** when it passes (#935); one that does not apply is no slot
 place; `--strict` fails the run (exit 1) unless every check is in place everywhere; `--require CHECK[,CHECK...]`
 (exit 3, the reason on stderr) unless those checks are, by status, so a check the score leaves out counts too;
 `--min-completeness PERCENT` (exit 3) unless the score, without extra credit, is at least that. Exit 3 wins over a
-failing check's 1, so a CI gate on a floor tells the two apart. Until a turned-down tool is a warning (#931), a slot
-whose strongest tool is below half strength is not in place either. A required check that applies nowhere is met; one
-`--only` or `--skip` leaves out is a usage error. `--require-tier core` decides each of these by product code alone:
-auxiliary code is still shown and scored, but leaves the exit as it is (#934). `--only`, `--skip` and `--require-tier`
+failing check's 1, so a CI gate on a floor tells the two apart. A slot whose strongest tool is below half strength
+warns, turned down (#931), so it is not in place. A required check that applies nowhere is met; one `--only` or
+`--skip` leaves out is a usage error. `--require-tier core` decides each of these by product code alone: auxiliary
+code is still shown and scored, but leaves the exit as it is (#934). `--only`, `--skip` and `--require-tier`
 are recorded with the score, like the lists of [Code named apart](rules.md#3-product-auxiliary-test-data):
 `--compare` refuses runs that judged other checks or tiers.
 

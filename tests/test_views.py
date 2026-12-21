@@ -278,7 +278,7 @@ class SummaryTests(unittest.TestCase):
     def test_the_checks_are_counted_by_outcome(self) -> None:
         found = self._summary(Result.passed(""), Result.skipped(""), Result.failed(""), Result.passed(""))
         self.assertEqual(found, "4 checks: 2 passed, 1 failed, 1 skipped")
-        self.assertEqual(self._summary(Result.warned("")), "1 check: 1 warned")
+        self.assertEqual(self._summary(Result.warned("", cause="core-only")), "1 check: 1 warned")
 
     def test_no_checks_is_said(self) -> None:
         self.assertEqual(self._summary(), "no checks were run")
@@ -427,7 +427,7 @@ class TextTests(unittest.TestCase):
 
         report = Report(
             check=Check(name="c", description="", run=lambda _: Result.passed("")),
-            result=Result.warned("m", "same", "same", "other"),
+            result=Result.warned("m", "same", "same", "other", cause="core-only"),
         )
         self.assertEqual(text.report_lines([report]), ["[WARN] c: m", "    same", "    other"])
 

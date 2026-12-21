@@ -144,6 +144,8 @@ class CoverageFloorTests(unittest.TestCase):
                 self.assertFalse(_gated(files, *lines))
                 result = checked_with_steps(coverage, files, *lines)
                 self.assertIn(f"fails no run ({why}", said(result), result)
+                # A threshold that fails no run cannot fail CI (#931).
+                self.assertEqual(result.causes, ("cant-fail",))
 
     def test_a_real_floor_gates(self) -> None:
         for floors, lines, why in FLOORS:

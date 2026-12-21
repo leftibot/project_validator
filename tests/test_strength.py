@@ -7,6 +7,7 @@ from collections.abc import Mapping
 from dataclasses import replace
 from unittest import mock
 
+from project_validator.analysis import analyse
 from project_validator.core import Status
 from project_validator.facts import Facts, Origin
 from project_validator.facts.structure import SourceFile
@@ -21,12 +22,13 @@ from project_validator.facts.suppressions import (
     Suppressions,
 )
 from project_validator.facts.testing import TestFile
-from project_validator.score import score
+from project_validator.plugins import discover
+from project_validator.score import score, turned_down
 from project_validator.strength import COVERED, DENSITY, TurnedOff, strengths, turned_off
-from tests.support import make_context, temp_project
+from tests.support import github_job, make_context, temp_project
 from tests.test_score import place, report
 
-PASS = Status.PASS
+PASS, WARN = Status.PASS, Status.WARN
 
 
 def _disabled(kind: str, scope: str = GLOBAL, *, justified: bool = False, tool: str = "clang-tidy") -> Disabled:
@@ -145,8 +147,39 @@ def _scored(strength: Mapping[str, float]) -> tuple[float, float, list[str]]:
 
 
 class ScoreTests(unittest.TestCase):
+    def test_a_gate_below_half_strength_warns_turned_down(self) -> None:
+        """A passing place whose strongest tool is below `COVERED` warns, turned down (#931); at 0 it is absent."""
+        reports = [report("static-analysis", PASS, place(PASS, "clang-tidy"), place(PASS, "ruff check", unit="b"))]
+        [found] = turned_down(reports, {"clang-tidy": 0.4})
+        weak, strong = found.result.places
+        self.assertEqual((found.result.status, found.result.causes), (Status.WARN, ("turned-down",)))
+        self.assertEqual((weak.result.status, weak.result.causes), (Status.WARN, ("turned-down",)))
+        self.assertIn("its tools are turned off more than half (strength 0.40)", weak.result.message)
+        self.assertIs(strong.result.status, PASS)
+        [off] = turned_down(reports, {"clang-tidy": 0.0})
+        self.assertEqual((off.result.places[0].result.status, off.result.status), (Status.FAIL, Status.FAIL))
+        self.assertEqual(turned_down(reports, {"clang-tidy": COVERED}), tuple(reports))
+
+    def test_an_analysis_warns_where_a_tool_is_turned_off_more_than_half(self) -> None:
+        files = {
+            "a.py": "x = 1\n",
+            "pyproject.toml": "[tool.ruff.lint]\nignore = ['F', 'B', 'E', 'PL', 'S']\n",
+            **github_job("ubuntu-latest", "ruff check ."),
+        }
+        with temp_project(files) as root:
+            [found] = analyse(
+                make_context(root), [check for check in discover().checks if check.name == "static-analysis"]
+            ).reports
+        self.assertEqual((found.result.status, found.result.causes), (WARN, ("turned-down",)))
+
+    def test_a_gate_that_already_warns_keeps_its_own_cause_beside_a_turned_down_place(self) -> None:
+        reports = [report("static-analysis", WARN, place(PASS, "clang-tidy"), place(WARN, "ruff check", unit="b"))]
+        [found] = turned_down(reports, {"clang-tidy": 0.4})
+        self.assertEqual((found.result.status, found.result.causes), (WARN, ("core-only",)))
+        self.assertEqual([place.result.causes for place in found.result.places], [("turned-down",), ("core-only",)])
+
     def test_a_gate_below_half_strength_fills_by_its_strength_but_is_not_in_place(self) -> None:
-        """Strength multiplies smoothly (#930); until #931 makes it a warning, below `COVERED` it is not in place."""
+        """Strength multiplies smoothly (#930); below `COVERED` it is not in place."""
         self.assertEqual(COVERED, 0.5)
         self.assertAlmostEqual(_scored({"clang-tidy": 0.4, "cppcheck": 0.3})[0], 0.4)
         self.assertEqual(_scored({"clang-tidy": 0.4, "cppcheck": 0.3})[2], ["static-analysis"])
@@ -246,7 +279,8 @@ class ReenableTests(unittest.TestCase):
         [step] = [step for step in found.next_steps if step.message.startswith("re-enable")]
         self.assertEqual(
             (step.check, step.unit, step.tier, step.status, step.hides),
-            ("static-analysis", ".", "core", PASS, ("check-static-analysis--cpp--root",)),
+            # At 0.4 its slot warns, turned down (#931).
+            ("static-analysis", ".", "core", Status.WARN, ("check-static-analysis--cpp--root",)),
         )
 
     def test_restored_extra_credit_is_a_gain(self) -> None:

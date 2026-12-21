@@ -3,6 +3,8 @@ enforces it, so it cannot decay unnoticed; path coverage is a bonus."""
 
 from __future__ import annotations
 
+from itertools import takewhile
+
 from project_validator.core import Result
 from project_validator.facts.coverage import Granularity, Rung
 from project_validator.policy import lifted, unknown
@@ -19,8 +21,8 @@ def required_coverage(answer: CoverageAnswer) -> Granularity | None:
 def _missing(answer: CoverageAnswer, required: Granularity, *, allow_unknown: bool) -> Result:
     coarser = tuple(
         _reached(granularity, answer[granularity])
-        for granularity in answer.possible()
-        if granularity.rank < required.rank and answer[granularity].answer is Answer.YES
+        for granularity in takewhile(lambda found: found is not required, answer.possible())  # coarsest first
+        if answer[granularity].answer is Answer.YES
     )
     tools = answer[required].known
     known = f"consider measuring {required} coverage in CI" + (f": {', '.join(tools)}" if tools else "")
@@ -28,12 +30,17 @@ def _missing(answer: CoverageAnswer, required: Granularity, *, allow_unknown: bo
         return unknown(f"whether CI measures {required} coverage", answer.unknowns, *coarser, known)
     enforced = _enforced_coarser(answer, required) is not None
     if coarser and enforced:  # rule 8: enforced, but coarser than required
-        return Result.warned(f"coverage is enforced, but not {required} coverage", *coarser, known, held="lines")
+        return Result.warned(
+            f"coverage is enforced, but not {required} coverage", *coarser, known, cause="line-coverage"
+        )
     if coarser:  # report-only (docs/rules.md section 1)
         return Result.failed(
-            f"coverage is measured, but not {required} coverage, and no threshold fails CI", *coarser, known
+            f"coverage is measured, but not {required} coverage, and no threshold fails CI",
+            *coarser,
+            known,
+            cause="report-only",
         )
-    return Result.failed(f"no {required} coverage measurement found in what CI runs", *coarser, known)
+    return Result.failed(f"no {required} coverage measurement found in what CI runs", known)
 
 
 def _enforced_coarser(answer: CoverageAnswer, required: Granularity) -> Granularity | None:
@@ -82,10 +89,11 @@ def _ungated_result(answer: CoverageAnswer, required: Granularity, message: str,
     coarser = _enforced_coarser(answer, required)
     if coarser is not None:  # enforced, but on lines: weaker than the bar
         return Result.warned(
-            f"{message}; {coarser} coverage is enforced, but no {required} threshold", *hints, held="lines"
+            f"{message}; {coarser} coverage is enforced, but no {required} threshold", *hints, cause="line-coverage"
         )
-    # report-only, like any gate that cannot fail CI (docs/rules.md section 1)
-    return Result.failed(f"{message}, but no threshold fails CI when it falls", *hints)
+    # report-only, like any gate that cannot fail CI (docs/rules.md section 1); a threshold that fails no run can't fail
+    cause = "cant-fail" if answer.ungated else "report-only"
+    return Result.failed(f"{message}, but no threshold fails CI when it falls", *hints, cause=cause)
 
 
 def judge_coverage(answer: CoverageAnswer, *, allow_unknown: bool) -> Result:

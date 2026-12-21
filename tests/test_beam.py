@@ -158,7 +158,10 @@ class ElixirTests(unittest.TestCase):
     def test_coverage_is_lines_from_cover_or_excoveralls(self) -> None:
         self.assertEqual(self._run(coverage, ci("mix test")).status, Status.FAIL)
         result = self._run(coverage, ci("mix test --cover"))
-        self.assertEqual(result, Result.failed(f"line coverage is reported with mix test --cover{UNGATED}", LINE_GATE))
+        self.assertEqual(
+            result,
+            Result.failed(f"line coverage is reported with mix test --cover{UNGATED}", LINE_GATE, cause="report-only"),
+        )
         for task in ("mix coveralls", "mix coveralls.json", "mix coveralls.github"):
             with self.subTest(task=task):
                 result = self._run(coverage, {**TOOL_DEPS, **ci(task)})
@@ -278,7 +281,9 @@ class ErlangTests(unittest.TestCase):
             with self.subTest(command=command):
                 self.assertEqual(
                     self._run(coverage, ci(command)),
-                    Result.failed(f"line coverage is reported with rebar3 cover{UNGATED}", LINE_GATE),
+                    Result.failed(
+                        f"line coverage is reported with rebar3 cover{UNGATED}", LINE_GATE, cause="report-only"
+                    ),
                 )
         self.assertEqual(self._run(coverage, ci("rebar3 eunit")).status, Status.FAIL)
 

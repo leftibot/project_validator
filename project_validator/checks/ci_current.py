@@ -24,7 +24,6 @@ HISTORY_NOTE = (
 @repository_check(
     name="ci-current",
     description="Every CI configuration is in use, none left from a CI the project moved away from",
-    ci_only=True,
 )
 def ci_current(context: Context) -> Result:
     found = context.ci_currency
@@ -40,7 +39,7 @@ def ci_current(context: Context) -> Result:
         providers = f"{both(names)} {'run' if len(names) > 1 else 'runs'}"
         # Judged as live everywhere else; only this check errs, and the ledger books it on its own (rule 16).
         found_unknown = unknown(f"whether {providers}", (), *unsettled, because="nothing in the repository shows it")
-        return replace(found_unknown, held="unproven")
+        return replace(found_unknown, causes=("unproven",))
     note = (*unsettled, *note)
     if found.defunct:
         return _left_behind(found.defunct, reasons)
@@ -53,7 +52,7 @@ def _left_behind(defunct: Iterable[Defunct], reasons: tuple[str, ...]) -> Result
     names = [found.provider for found in defunct]
     one = len(names) == 1
     message = f"{both(names)} {'is' if one else 'are'} not shown to run here, so {'it' if one else 'they'} can"
-    return Result.warned(f"{message} break unnoticed", *reasons, REMOVE_HINT)
+    return Result.warned(f"{message} break unnoticed", *reasons, REMOVE_HINT, cause="found")
 
 
 def _said(certain: list[Defunct]) -> Iterator[str]:

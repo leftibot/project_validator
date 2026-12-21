@@ -55,7 +55,7 @@ def judge_analysis(answer: ToolAnswer, *, allow_unknown: bool) -> Result:
         defaults = (f"{tool} has no configuration of its checks, so it runs only its defaults" for tool in undefined)
         problems = [*_idle(answer, answer.required_idle()), *defaults]
         if problems:
-            rest = Result.warned(f"{tools_ran(answer)}, but {'; '.join(problems)}", *hints, held="rest")
+            rest = Result.warned(f"{tools_ran(answer)}, but {'; '.join(problems)}", *hints, cause="core-only")
             # What is not read may run the rest or define its checks (docs/rules.md section 1, rule 2).
             asks = f"{tools_ran(answer)}, but whether its rest is in place"
             return lifted(rest, answer.unknowns, asks, allow_unknown=allow_unknown)

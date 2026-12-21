@@ -293,8 +293,16 @@ class CoveragePolicyTests(unittest.TestCase):
 
     def test_the_message_says_the_rung_reached_and_suggests_the_next(self) -> None:
         cases = (
-            (measured(BRANCH), Result.failed(f"branch coverage is measured with cov{UNGATED}", REPORT_HINT, GATE_HINT)),
-            (reported(BRANCH), Result.failed(f"branch coverage is reported with cov{UNGATED}", GATE_HINT)),
+            (
+                measured(BRANCH),
+                Result.failed(
+                    f"branch coverage is measured with cov{UNGATED}", REPORT_HINT, GATE_HINT, cause="report-only"
+                ),
+            ),
+            (
+                reported(BRANCH),
+                Result.failed(f"branch coverage is reported with cov{UNGATED}", GATE_HINT, cause="report-only"),
+            ),
             (
                 reported(BRANCH, gated=(BRANCH,)),
                 Result.passed("branch coverage is gated with cov", "consider adding path coverage (e.g. paths --path)"),
@@ -344,6 +352,7 @@ class CoveragePolicyTests(unittest.TestCase):
                 expected = Result.failed(
                     f"branch coverage is reported with {', '.join(ran)}{UNGATED}",
                     f"fail CI when branch coverage falls below a threshold ({ways}a Codecov status target)",
+                    cause="report-only",
                 )
                 self.assertEqual(judge_coverage(coverage_answer("Lang", facts, tools), allow_unknown=False), expected)
         lines = (_tool("cov", {"Lang"}, LINE, gates={LINE: "cov --min-lines"}),)
@@ -351,7 +360,9 @@ class CoveragePolicyTests(unittest.TestCase):
             coverage_answer("Lang", Facts((_run("cov", reported(LINE)),)), lines), allow_unknown=False
         )
         hint = "fail CI when line coverage falls below a threshold (cov --min-lines, a Codecov status target)"
-        self.assertEqual(judged, Result.failed(f"line coverage is reported with cov{UNGATED}", hint))
+        self.assertEqual(
+            judged, Result.failed(f"line coverage is reported with cov{UNGATED}", hint, cause="report-only")
+        )
 
     def test_an_answer_holds_the_ways_to_gate_each_granularity(self) -> None:
         tools = (

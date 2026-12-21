@@ -1,0 +1,160 @@
+# The causes a result's lines land on (#931, docs/rules.md "Status and score"). A line's status is the worst of its
+# causes, its value the product of theirs, times its strongest tool's strength; a slot fills the mean over its lines.
+# A run lands on the causes that describe it: when and how it runs (rung), core and rest (depth), and what tool runs it
+# (tool). A line whose causes all pass names none. The ledger books what a line lacks by its cause's row name.
+#
+# Changing a status or value changes the score: bump SCORE_VERSION in project_validator/score.py and say why in the
+# changelog. A new row name changes the results schema's `cause` enum: bump its format version.
+#
+# kind: rung, depth or tool for a line's causes; answer for lines whose answer is not known; finding for a defect the
+# validator finds; ledger for what the ledger books that is no line cause. status: pass, warn, fail or unknown. title
+# and fix: the ledger's heading, and what corrects it.
+
+# When and how it runs.
+[after-merge]
+kind = "rung"
+status = "warn"
+value = 0.5
+title = "Gates that run only after merge"
+fix = "run them on pull requests too, so a change is checked before it lands"
+
+[labelled-pr]
+kind = "rung"
+status = "warn"
+value = 0.5
+title = "Gates that run only on labelled pull requests"
+fix = """run them on every pull request, or have a workflow label every pull request: a label a person must add can \
+be forgotten"""
+
+[alert-threshold]
+kind = "rung"
+status = "warn"
+value = 0.5
+title = "Gates that fail only on findings above a threshold"
+fix = "fail on every finding: lower the code-scanning alert threshold, or the linter's failure threshold"
+
+[unproven]
+kind = "rung"
+status = "warn"
+value = 0.5
+title = "CI configurations with no proof they run"
+fix = "show that the CI runs (its status badge in the README), or remove its configuration if it no longer runs"
+
+[report-only]
+kind = "rung"
+status = "fail"
+value = 0.0
+title = "Measurements no threshold enforces"
+fix = "fail CI when the measurement falls below a threshold"
+
+[by-hand]
+kind = "rung"
+status = "fail"
+value = 0.0
+title = "Gates run only by hand"
+fix = "run them in CI on every change: a manual trigger, a local script or a manual hook stage can be skipped"
+
+[cant-fail]
+kind = "rung"
+status = "fail"
+value = 0.0
+title = "Runs that cannot fail CI"
+fix = "let the run's failure fail the job: drop `|| true`, `continue-on-error` and `--exit-zero`, give an exit code"
+
+[absent]
+kind = "rung"
+status = "fail"
+value = 0.0
+title = "Gates that fail"
+fix = "put the gate in place in CI (each is a next step)"
+
+# Core and rest.
+[core-only]
+kind = "depth"
+status = "warn"
+value = 0.5
+title = "Gates with the core but not the rest"
+fix = """add what each check names as missing (more warning flags, a second sanitizer, a kept fuzz corpus, a licence \
+text, a cooldown, ...)"""
+
+# The strongest tool below `covered` strength (strength.toml): its strength already scales the line.
+[turned-down]
+kind = "depth"
+status = "warn"
+value = 1.0
+title = "Gates whose tools are turned off more than half"
+fix = "turn back on what their configuration and the code's suppressions turn off"
+
+# What runs it.
+[line-coverage]
+kind = "tool"
+status = "warn"
+value = 0.5
+title = "Coverage enforced on lines where branches can be"
+fix = "measure branch coverage and fail CI when it falls below a threshold"
+
+# Its rules are set outside the repository (Sonar's quality profile), so a change to them is no reviewed change. No
+# recognised run lands on it yet: Sonar is read only as a CI setup.
+[off-repo-rules]
+kind = "tool"
+status = "warn"
+value = 0.5
+title = "Rules set outside the repository"
+fix = "keep the tool's rules in a file in the repository"
+
+[weaker-tool]
+kind = "tool"
+status = "warn"
+value = 0.5
+title = "Unmaintained tools"
+fix = "replace the unmaintained tool with a maintained one"
+
+[fix-mode]
+kind = "tool"
+status = "warn"
+value = 0.5
+title = "Fixers that fail only on what they cannot fix"
+fix = "fail the job on what the fixer changes (`git diff --exit-code`), or run it in check mode"
+
+[new-findings-only]
+kind = "tool"
+status = "warn"
+value = 0.5
+title = "Runs that fail only on the findings a change adds"
+fix = "fail on all findings, not only new ones"
+
+[fuzz-only-sanitizer]
+kind = "tool"
+status = "warn"
+value = 0.5
+title = "Sanitizers that run only under fuzzing"
+fix = "run the tests under -fsanitize=address,undefined too"
+
+# A line whose answer is not known.
+[unknown]
+kind = "answer"
+status = "unknown"
+value = 0.0
+title = "Gates whose answer is not known"
+fix = """each unread item is a next step: pass --fetch for another repository's workflow or action, or run the tool \
+in a step the validator reads"""
+
+# What the ledger books that is no line cause.
+[reach]
+kind = "ledger"
+title = "Tools that reach only part of the code"
+fix = "point the tools at all of the product's code"
+
+[turned-off]
+kind = "ledger"
+title = "Tools weakened by what is turned off"
+fix = """turn the rules that find bugs back on, in the configuration and in comments, and fix what they find; code \
+that needs a rule off belongs in one small, well-tested place"""
+
+# A defect the validator finds itself (`[unscored] findings` in score.toml): it fills nothing.
+[found]
+kind = "finding"
+status = "warn"
+value = 0.0
+title = "Defects the validator found"
+fix = "fix what the check reports"

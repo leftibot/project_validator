@@ -5,8 +5,9 @@ from collections.abc import Mapping
 
 from project_validator.checks.license import license_
 from project_validator.core import Result, Status
-from project_validator.policy.license import HINT
+from project_validator.policy.license import HINT, judge_license
 from project_validator.questions import Answer
+from project_validator.questions.license import LicenseAnswer, Mismatch
 from project_validator.questions.license import licenses as license_answers
 from tests.support import FIXTURES, fixture_files, make_context, temp_project
 
@@ -102,7 +103,7 @@ class LicenseTests(unittest.TestCase):
         result = _run({"LICENSE": "All rights reserved.\n", "COPYING": MIT})
         self.assertEqual(result.status, Status.WARN)
         self.assertEqual(result.message, "the license in LICENSE is not recognised (the others hold MIT)")
-        self.assertEqual(result.held, "property")  # the ledger books it as an incomplete property
+        self.assertEqual(result.causes, ("core-only",))  # the ledger books it as core but not the rest
 
     def test_a_note_about_the_license_files_beside_them_is_no_license(self) -> None:
         """A note pointing at the license files beside it (CRAN's `MIT + file LICENSE` stub, a COPYING saying which
@@ -191,7 +192,7 @@ class ReadmeAndPrefaceTests(unittest.TestCase):
                         f"no license file; README.md says the project is under {licenses}, without its text",
                         HINT,
                         "README.md",
-                        held="property",
+                        cause="core-only",
                     ),
                 )
 
@@ -264,7 +265,7 @@ class DeclaredLicenseTests(unittest.TestCase):
                 "the manifest declares another license than the license files",
                 "pyproject.toml declares Apache-2.0, but the license files are MIT",
                 "make the manifest's license and the license files agree",
-                held="property",
+                cause="core-only",
             ),
         )
 
@@ -345,3 +346,55 @@ class MonorepoLicenseTests(unittest.TestCase):
             with self.subTest(names=names), temp_project(licensed) as root:
                 message = license_.run(make_context(root)).message
                 self.assertEqual(message, f"no license file at the root; 2 package license files ({names})")
+
+
+class LicenseWordingTests(unittest.TestCase):
+    """Each warning names every file and license it found, joined as said."""
+
+    MIT, APACHE = frozenset({"MIT"}), frozenset({"Apache-2.0", "BSD-3-Clause"})
+
+    def _judged(self, **fields: object) -> Result:
+        answer = LicenseAnswer(language="Python", answer=Answer.NO, **fields)  # type: ignore[arg-type]
+        return judge_license(answer, allow_unknown=False)
+
+    def test_files_that_only_name_their_licenses(self) -> None:
+        both = (("LICENSE", self.MIT), ("COPYING", self.APACHE))
+        found = self._judged(files=both, names_only=both)
+        self.assertEqual(
+            (found.message, found.details),
+            (
+                "LICENSE, COPYING only name the license (Apache-2.0, BSD-3-Clause, MIT); the license text is missing",
+                (
+                    "put the license's full text in the file (https://choosealicense.com has each), or in REUSE's "
+                    "LICENSES/<identifier>.txt",
+                    "LICENSE",
+                    "COPYING",
+                ),
+            ),
+        )
+        one = self._judged(files=both[:1], names_only=both[:1])
+        self.assertEqual(one.message, "LICENSE only names the license (MIT); the license text is missing")
+
+    def test_a_manifest_declaring_another_license_names_each_file_license(self) -> None:
+        found = self._judged(
+            files=(("LICENSE", self.APACHE),),
+            mismatches=(Mismatch(manifest="Cargo.toml", declared="MIT", licenses=self.APACHE),),
+        )
+        self.assertEqual(
+            found.details[0], "Cargo.toml declares MIT, but the license files are Apache-2.0, BSD-3-Clause"
+        )
+
+    def test_manifests_alone_are_each_named(self) -> None:
+        found = self._judged(declarations=(("package.json", "MIT"), ("Cargo.toml", "Apache-2.0")))
+        self.assertEqual(
+            found.message,
+            "no license file; package.json declares MIT; Cargo.toml declares Apache-2.0, without its text",
+        )
+
+    def test_readmes_alone_are_each_named_with_their_licenses(self) -> None:
+        found = self._judged(readme=(("README.md", self.APACHE), ("docs/README.md", self.MIT)))
+        self.assertEqual(
+            found.message,
+            "no license file; README.md says the project is under Apache-2.0, BSD-3-Clause; docs/README.md says the "
+            "project is under MIT, without its text",
+        )
