@@ -348,6 +348,76 @@ class PythonCoverageTests(unittest.TestCase):
         named = {"ci/coverage.ini": "[run]\nbranch = on\n", **github_job("x", "coverage run --rcfile=ci/coverage.ini")}
         self.assertTrue(self._run(named).message.startswith("branch coverage is "))
 
+    def test_covdefaults_turns_on_branches_and_fails_under_100(self) -> None:
+        """covdefaults (#882) sets `branch = True` and, unless the configuration sets one, `fail_under = 100`."""
+        gated = {
+            "coverage.py": "branch coverage is gated with coverage.py",
+            "pytest-cov": "branch coverage is gated with pytest-cov",
+        }
+        plugins = {
+            ".coveragerc": "[run]\nplugins = covdefaults\n",
+            "setup.cfg": "[coverage:run]\nplugins =\n    covdefaults\n",
+            "pyproject.toml": '[tool.coverage.run]\nplugins = ["covdefaults"]\n',
+        }
+        for name, configuration in plugins.items():
+            for tool, lines in (
+                ("coverage.py", ("coverage run -m pytest", "coverage report")),
+                ("pytest-cov", ("pytest --cov",)),
+            ):
+                with self.subTest(name, tool=tool):
+                    result = self._run({name: configuration, **github_job("ubuntu-latest", *lines)})
+                    self.assertEqual((result.status, result.message), (Status.PASS, gated[tool]))
+        # Its own fail_under wins: at 0 it gates nothing.
+        own = {".coveragerc": "[run]\nplugins = covdefaults\n[report]\nfail_under = 0\n"}
+        result = self._run({**own, **github_job("ubuntu-latest", "coverage run -m pytest", "coverage report")})
+        note = "coverage.py's threshold fails no run (report.fail_under: 0): in place but not enforced"
+        self.assertEqual((result.status, result.details[-1]), (Status.FAIL, note))
+        # Measured by `coverage run` alone, on branches; another plugin is not covdefaults.
+        measured = self._run({".coveragerc": "[run]\nplugins = covdefaults\n", **github_job("x", "coverage run -m x")})
+        self.assertEqual(measured.message.split(",")[0], "branch coverage is measured with coverage.py")
+        other = self._run({".coveragerc": "[run]\nplugins = covdefaults_x\n", **github_job("x", "pytest --cov")})
+        self.assertEqual(other.message, "coverage is measured, but not branch coverage, and no threshold fails CI")
+
+    def test_coverage_py_reads_the_settings_it_uses(self) -> None:
+        """A run reads the branch setting and covdefaults; a report also `fail_under`."""
+        commands = {
+            "coverage.py": "coverage run -m x",
+            "coverage report": "coverage report",
+            "pytest-cov": "pytest --cov",
+        }
+        cases = {
+            "branch": ("[run]\nbranch = true\n", {"coverage.py", "coverage report", "pytest-cov"}),
+            "covdefaults": ("[run]\nplugins = covdefaults\n", {"coverage.py", "coverage report", "pytest-cov"}),
+            "fail_under": ("[report]\nfail_under = 90\n", {"coverage report", "pytest-cov"}),
+        }
+        for case, (configuration, readers) in cases.items():
+            for name, command in commands.items():
+                with self.subTest(case, command=command):
+                    files = {"app.py": "", ".coveragerc": configuration, **github_job("x", command)}
+                    with temp_project(files) as root:
+                        [run] = [
+                            run
+                            for run in make_context(root).facts.of(ToolRun)
+                            if run.tool in ("coverage.py", "pytest-cov")
+                        ]
+                    self.assertEqual(run.read, (".coveragerc",) if name in readers else ())
+
+    def test_covdefaults_counts_in_the_file_named(self) -> None:
+        named = {"ci/cov.ini": "[run]\nplugins = covdefaults\n", ".coveragerc": "[run]\nsource = app\n"}
+        for lines in (
+            ("coverage run --rcfile=ci/cov.ini -m x", "coverage report --rcfile=ci/cov.ini"),
+            ("pytest --cov --cov-config=ci/cov.ini",),
+            ("cd ci && pytest --cov --cov-config=cov.ini",),
+        ):
+            with self.subTest(lines=lines):
+                self.assertEqual(self._run({**named, **github_job("ubuntu-latest", *lines)}).status, Status.PASS)
+        threshold = {
+            "ci/cov.ini": "[run]\nbranch = true\n[report]\nfail_under = 90\n",
+            ".coveragerc": "[run]\nbranch = true\n",
+        }
+        lines = ("coverage run --rcfile=ci/cov.ini -m x", "coverage report --rcfile=ci/cov.ini")
+        self.assertEqual(self._run({**threshold, **github_job("ubuntu-latest", *lines)}).status, Status.PASS)
+
     def test_a_setting_counts_only_when_ci_runs_what_reads_it(self) -> None:
         setting = {"pyproject.toml": "[tool.coverage.run]\nbranch = true\n"}
         self.assertEqual(self._run(setting).status, Status.FAIL)

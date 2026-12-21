@@ -202,22 +202,38 @@ def _branches(setting: Setting | None) -> bool:
     return setting is not None and (setting.value is True or str(setting.value).strip().lower() in _TRUE)
 
 
-def _lines_and(branch: bool, *read: Setting | None, reports: bool, gate: tuple[bool, str] = (False, "")) -> Run:
-    """Line (and, with `branch`, branch) coverage, reported when `reports`, gated per `gate` (on coverage.py's one
-    blended figure), with why the threshold gates nothing when it doesn't."""
+_COVDEFAULTS = re.compile(r"\bcovdefaults\b")
+_COVDEFAULTS_FAIL_UNDER = ("covdefaults' fail_under: 100", 100)
+
+
+def _covdefaults(command: Command, facts: Facts, named: str | None) -> Setting | None:
+    """The `run.plugins` setting loading covdefaults (#882), which turns on branch coverage and sets `fail_under` to
+    100 unless the configuration sets it."""
+    plugins = _coverage_settings(command, facts, named, "run.plugins")
+    return plugins if plugins is not None and _COVDEFAULTS.search(str(plugins.value)) else None
+
+
+def _lines_and(branch: bool, *read: Setting | None, gate: tuple[bool, str] | None = None) -> Run:
+    """Line (and, with `branch`, branch) coverage: measured, or with a `gate` reported and gated per it (on
+    coverage.py's one blended figure), with why the threshold gates nothing when it doesn't."""
     found = (Granularity.LINE, Granularity.BRANCH if branch else None)
     settings = [setting for setting in read if setting is not None]
-    if reports:
-        gates, ungated = gate
-        return reported(*found, gated=found if gates else (), read=settings, ungated=ungated)
-    return measured(*found, read=settings)
+    if gate is None:
+        return measured(*found, read=settings)
+    gates, ungated = gate
+    return reported(*found, gated=found if gates else (), read=settings, ungated=ungated)
 
 
-def _gate(words: tuple[str, ...], option: str, threshold: Setting | None) -> tuple[bool, str]:
-    """Whether coverage.py's threshold gates (see `floors`), and why not: the option wins over `fail_under`."""
+def _gate(
+    words: tuple[str, ...], option: str, threshold: Setting | None, covdefaults: Setting | None
+) -> tuple[bool, str]:
+    """Whether coverage.py's threshold gates (see `floors`), and why not: the option wins over `fail_under`, which
+    wins over covdefaults' 100."""
     given = thresholds(words, option)
     if not given and threshold is not None:
         given = [(f"{threshold.key}: {threshold.value}", threshold.value)]
+    if not given and covdefaults is not None:
+        given = [_COVDEFAULTS_FAIL_UNDER]
     return floors(given)
 
 
@@ -225,23 +241,20 @@ def _coverage_py(command: Command, facts: Facts) -> Run | None:
     """`coverage run` measures; `coverage report` (or `xml`, `json`, ...) reports, gating on `--fail-under` or
     `fail_under`."""
     argv = resolved(command)
+    named = next(iter(_named_rcfile(command)), None)
+    setting, covdefaults = _coverage_settings(command, facts, named), _covdefaults(command, facts, named)
+    configured = _branches(setting) or covdefaults is not None
     if starts_with(argv, ("coverage", "run")):
-        branch = has_option(argv, "--branch") or _branches(_coverage_setting(command, facts, "run.branch"))
-        return _lines_and(branch, _coverage_setting(command, facts, "run.branch"), reports=False)
+        return _lines_and(has_option(argv, "--branch") or configured, setting, covdefaults)
     if not starts_with(argv, *(("coverage", report) for report in ("report", "xml", "json", "html", "lcov"))):
         return None
-    branch = _branches(_coverage_setting(command, facts, "run.branch")) or any(
+    branch = configured or any(
         starts_with(resolved(run), ("coverage", "run")) and has_option(resolved(run), "--branch")
         for run in facts.where(Command, job=command.job)
     )
-    threshold = _coverage_setting(command, facts, "report.fail_under")
-    gate = _gate(argv, "--fail-under", threshold)
-    return _lines_and(branch, _coverage_setting(command, facts, "run.branch"), threshold, reports=True, gate=gate)
-
-
-def _coverage_setting(command: Command, facts: Facts, key: str) -> Setting | None:
-    named = _named_rcfile(command)
-    return _coverage_settings(command, facts, named[0] if named else None, key)
+    threshold = _coverage_settings(command, facts, named, "report.fail_under")
+    gate = _gate(argv, "--fail-under", threshold, covdefaults)
+    return _lines_and(branch, setting, threshold, covdefaults, gate=gate)
 
 
 def _pytest_cov(command: Command, facts: Facts) -> Run | None:
@@ -255,12 +268,12 @@ def _pytest_cov(command: Command, facts: Facts) -> Run | None:
     words = (*argv, *(added if isinstance(added, tuple) else split_words(str(added))))
     if not has_option(words, "--cov"):
         return None
-    named = [joined(command.directory, path) for path in option_values(tuple(words), "--cov-config")]
-    setting = _coverage_settings(command, facts, named[0] if named else None)
-    threshold = _coverage_settings(command, facts, named[0] if named else None, "report.fail_under")
-    gate = _gate(tuple(words), "--cov-fail-under", threshold)
-    branch = has_option(words, "--cov-branch") or _branches(setting)
-    return _lines_and(branch, setting, addopts, threshold, reports=True, gate=gate)
+    named = next((joined(command.directory, path) for path in option_values(tuple(words), "--cov-config")), None)
+    setting, covdefaults = _coverage_settings(command, facts, named), _covdefaults(command, facts, named)
+    threshold = _coverage_settings(command, facts, named, "report.fail_under")
+    gate = _gate(tuple(words), "--cov-fail-under", threshold, covdefaults)
+    branch = has_option(words, "--cov-branch") or _branches(setting) or covdefaults is not None
+    return _lines_and(branch, setting, addopts, threshold, covdefaults, gate=gate)
 
 
 COVERAGE_PY = coverage_tool(
