@@ -132,7 +132,7 @@ class DataWellformedTests(unittest.TestCase):
     def test_the_slot_fills_the_share_of_files_that_parse(self) -> None:
         """#933: a.json does not parse; b.json and c.json do."""
         [found] = _run({"a.json": "{", "b.json": "{}", "c.json": "{}"}).places
-        self.assertEqual(found.result.floor, 2 / 3)
+        self.assertEqual(found.result.fill, 2 / 3)
 
     def test_a_toml_error_without_a_position_is_reported_as_it_is(self) -> None:
         # tomllib always gives a position; an error without one is still reported.
@@ -272,14 +272,21 @@ class WordingTests(unittest.TestCase):
         said = "1 TOML file parses today, but nothing in CI checks it (2 more are read by cargo, pytest)"
         self.assertEqual((result.status, result.message), (Status.FAIL, said))
         self.assertEqual(result.details, ("b.toml", f"check it {self.HINT}"))
-        self.assertAlmostEqual(result.floor, 2 / 3)
+        self.assertAlmostEqual(result.fill, 2 / 3)
 
     def test_several_files_nothing_checks_beside_one_that_is_read(self) -> None:
         result = _judged("a.toml", "b.toml", "c.toml", read_by={"a.toml": "pytest"})
         said = "2 TOML files parse today, but nothing in CI checks them (1 more is read by pytest)"
         self.assertEqual(result.message, said)
         self.assertEqual(result.details, ("b.toml", "c.toml", f"check them {self.HINT}"))
-        self.assertAlmostEqual(result.floor, 1 / 3)
+        self.assertAlmostEqual(result.fill, 1 / 3)
+
+    def test_each_file_is_one_item(self) -> None:
+        """An unchecked file and a broken one are absent, each beside a file that fills (#939)."""
+        unchecked = _judged("a.toml", "b.toml", read_by={"b.toml": "cargo"})
+        self.assertEqual(dict(unchecked.histogram), {("absent",): 0.5, (): 0.5})
+        broken = WellformedAnswer(language="TOML", parsed=("b.toml",), problems=("a.toml:1:1: no value",), unread={})
+        self.assertEqual(dict(judge_wellformed(broken, allow_unknown=False).histogram), {("absent",): 0.5, (): 0.5})
 
     def test_each_file_nothing_checks_is_a_detail_about_it(self) -> None:
         details = _judged("a.toml", "b.toml").details
@@ -308,7 +315,7 @@ class WordingTests(unittest.TestCase):
         self.assertEqual(result.message, "7 TOML files parse today, but nothing in CI checks them")
         self.assertEqual(result.details, (*names[:5], "and 2 more", f"check them {self.HINT}"))
         self.assertEqual(_judged(*names[:5]).details, (*names[:5], f"check them {self.HINT}"))
-        self.assertEqual(result.floor, 0.0)
+        self.assertEqual(result.fill, 0.0)
 
 
 _DATA = {"lib/data.json": "{}", "etc/config.json": "{}"}

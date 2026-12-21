@@ -38,9 +38,14 @@ class PublishedSchemaTests(unittest.TestCase):
         files = {**DEPENDABOT, **FORM, ".readthedocs.yaml": "version: 2\n"}
         found = _place({**files, **github_job("ubuntu-latest", VALIDATE_DEPENDABOT)}).result
         self.assertEqual(
-            (found.status, found.message, found.floor),
+            (found.status, found.message, found.fill),
             (Status.FAIL, "2 of 3 files with a published schema are not validated in CI", 1 / 3),
         )
+
+    def test_each_file_is_one_item(self) -> None:
+        """Whatever its size: the validated dependabot.yml has two lines, the unvalidated .readthedocs.yaml one."""
+        files = {**DEPENDABOT, ".readthedocs.yaml": "version: 2\n", **github_job("ubuntu-latest", VALIDATE_DEPENDABOT)}
+        self.assertEqual(dict(_place(files).result.histogram), {("absent",): 0.5, (): 0.5})
 
     def test_vendored_and_test_files_are_not_the_project_s(self) -> None:
         copies = {"third_party/lib/.readthedocs.yaml": "version: 2\n", "tests/data/.readthedocs.yaml": "version: 2\n"}

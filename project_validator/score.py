@@ -54,8 +54,9 @@ if TYPE_CHECKING:
 # a gate turned down warns (#931); 19 a breaching suppression zeroes its file's lines and costs no strength (#932);
 # 20 every check full or penalty, a penalty fills its items without a defect, badges unscored (#933);
 # 21 the tool-reach checks give each file the causes of the strongest tool reaching it (#937); 22 a setting on some
-# targets counts for their files, the others' lines are absent (#938).
-SCORE_VERSION = "22"
+# targets counts for their files, the others' lines are absent (#938); 23 the content checks give each script, file or
+# manifest its own cause, so a core-only script beside a failing one is no longer whole (#939).
+SCORE_VERSION = "23"
 # Digest of the scored policy files (`policy_tables.SCORED`): a test fails if they change without a new SCORE_VERSION
 # and prints the new digest.
 POLICY_DIGEST = "a65f2d5e183dc011"

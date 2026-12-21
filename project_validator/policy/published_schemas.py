@@ -5,7 +5,7 @@ from __future__ import annotations
 
 from dataclasses import replace
 
-from project_validator.core import Context, Placed, Result
+from project_validator.core import Context, Placed, Result, itemized
 from project_validator.facts.roles import role
 from project_validator.facts.structure import CONFIGURATION_DIRECTORIES
 from project_validator.policy import lifted
@@ -36,7 +36,7 @@ def published(context: Context) -> Placed | None:
         )
     # A command not read may validate them (docs/rules.md section 1, rule 2).
     result = lifted(
-        _unvalidated(missing, count),
+        _unvalidated(missing, [path for path, _ in files]),
         unread_commands(context.facts),
         "whether CI validates the files with a published schema",
         allow_unknown=context.options.allow_unknown,
@@ -44,17 +44,19 @@ def published(context: Context) -> Placed | None:
     return Placed(ecosystem="Published schemas", unit=".", result=result)
 
 
-def _unvalidated(missing: list[tuple[str, Entry]], count: int) -> Result:
-    """The failure for files with a published schema CI does not validate, keeping the validated share."""
-    # A file left unvalidated fails, as code no run reaches does; the slot keeps the validated share (ground-truth
-    # rule, 2026-12-08).
+def _unvalidated(missing: list[tuple[str, Entry]], paths: list[str]) -> Result:
+    """The failure for files with a published schema CI does not validate, keeping the validated files."""
+    # A file left unvalidated fails, as code no run reaches does; each file is its own item (ground-truth rule,
+    # 2026-12-08; #939).
     result = Result.failed(
-        f"{share(len(missing), count, 'file')} with a published schema {'is' if len(missing) == 1 else 'are'} not "
-        "validated in CI",
+        f"{share(len(missing), len(paths), 'file')} with a published schema {'is' if len(missing) == 1 else 'are'} "
+        "not validated in CI",
         *(_validate(path, entry) for path, entry in missing),
         "validate them in CI, e.g. with check-jsonschema (or its pre-commit hooks)",
     )
-    return replace(result, floor=(count - len(missing)) / count)
+    unvalidated = {path for path, _ in missing}
+    histogram = itemized(("absent",) if path in unvalidated else () for path in paths)
+    return replace(result, lines=histogram)
 
 
 def _validate(path: str, entry: Entry) -> str:

@@ -17,7 +17,7 @@ class OneBadFileTests(unittest.TestCase):
     def test_one_script_without_strict_mode_fails(self) -> None:
         scripts = (("a.sh", ""), ("b.sh", ""), ("c.sh", ""), ("d.sh", "set -u"))
         result = judge_strict_mode(StrictModeAnswer(language="Bash", unit=".", scripts=scripts), allow_unknown=False)
-        self.assertEqual((result.status, result.floor), (Status.FAIL, 0.75))
+        self.assertEqual((result.status, result.fill), (Status.FAIL, 0.75))
 
     def test_past_twenty_scripts_without_strict_mode_the_rest_are_counted(self) -> None:
         scripts = tuple((f"{index:02}.sh", "-e") for index in range(22))
@@ -28,7 +28,7 @@ class OneBadFileTests(unittest.TestCase):
     def test_one_data_file_nothing_checks_fails(self) -> None:
         answer = WellformedAnswer(language="JSON", parsed=("a.json", "b.json"), unread={}, read_by={"a.json": "jq"})
         result = judge_wellformed(answer, allow_unknown=False)
-        self.assertEqual((result.status, result.floor), (Status.FAIL, 0.5))
+        self.assertEqual((result.status, result.fill), (Status.FAIL, 0.5))
 
     def test_one_manifest_no_updater_covers_fails(self) -> None:
         result = run({**PYTHON, **NPM, **dependabot(("pip", "/"))})
