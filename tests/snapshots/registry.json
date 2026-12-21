@@ -3457,7 +3457,9 @@
       "can": {
         "coverage": {
           "branch": "dotnet test --collect \"XPlat Code Coverage\"",
-          "line": "dotnet test --collect \"XPlat Code Coverage\""
+          "branch gated": "coverlet.msbuild's Threshold with ThresholdType branch (the default types include it)",
+          "line": "dotnet test --collect \"XPlat Code Coverage\"",
+          "line gated": "coverlet.msbuild's Threshold (/p:Threshold=80), or coverlet --threshold"
         }
       },
       "languages": [

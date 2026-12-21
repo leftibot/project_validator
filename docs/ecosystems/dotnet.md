@@ -23,6 +23,10 @@ corpus; without one, WARN.
 coverlet (`dotnet test --collect "XPlat Code Coverage"`, `CollectCoverage=true`, a `.runsettings` collector, or the
 `coverlet` tool), `dotnet-coverage collect` or `dotnet test --coverage`.
 
+Thresholds: coverlet.msbuild's `Threshold` (`/p:Threshold=80`, or a project property) and the `coverlet` tool's
+`--threshold`. They gate the `ThresholdType` given (`--threshold-type`), or by default line, branch and method coverage;
+a method's coverage gates no finer than lines. The collector takes no threshold.
+
 ## `platform-matrix`
 
 The toolchains are .NET SDK versions.

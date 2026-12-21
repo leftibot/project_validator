@@ -370,6 +370,34 @@ class CoverletRunTests(unittest.TestCase):
         self.assertIsNone(_coverlet(command("dotnet test"), Facts([unrelated])))
         self.assertIsNone(_coverlet(command("dotnet build"), facts))
 
+    def test_only_msbuild_s_run_settings_path_names_a_runsettings_file(self) -> None:
+        both = (Granularity.LINE, Granularity.BRANCH)
+        project = Origin(path="tests/Directory.Build.props")
+        collector = Setting(
+            origin=Origin(path="tests/ci/a.runsettings"),
+            tool="VSTest",
+            key="DataCollector",
+            value="XPlat Code Coverage",
+        )
+        named = Setting(origin=project, tool="MSBuild", key="RunSettingsFilePath", value=".\\ci\\a.runsettings")
+        others = (
+            Setting(origin=project, tool="Other", key="RunSettingsFilePath", value=".\\ci\\a.runsettings"),
+            Setting(origin=project, tool="MSBuild", key="OutputPath", value=".\\ci\\a.runsettings"),
+        )
+        self.assertEqual(
+            _coverlet(command("dotnet test"), Facts([named, collector])), measured(*both, read=[collector])
+        )
+        for other in others:
+            with self.subTest(other=other.key):
+                self.assertIsNone(_coverlet(command("dotnet test"), Facts([other, collector])))
+        # The console tool with no threshold gates nothing.
+        self.assertEqual(_coverlet(command("coverlet bin/x.dll"), Facts()), reported(*both))
+        # Only `CollectCoverage` turns coverlet.msbuild on; a quoted collector name counts.
+        on = Setting(origin=project, tool="MSBuild", key="TreatWarningsAsErrors", value="true")
+        self.assertIsNone(_coverlet(command("dotnet test"), Facts([on])))
+        quoted = command("dotnet test --collect '\"XPlat Code Coverage\"'")
+        self.assertEqual(_coverlet(quoted, Facts()), measured(*both))
+
 
 class XmlAndProfileReaderTests(unittest.TestCase):
     def test_a_runsettings_file_s_data_collectors_by_friendly_name(self) -> None:

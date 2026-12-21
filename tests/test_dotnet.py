@@ -6,6 +6,7 @@ import unittest
 
 from project_validator.core import Result, Status
 from project_validator.ecosystems.dotnet import BUILD_OUTPUT, DOTNET, NUGET_PACKAGES
+from project_validator.facts.tools import ToolRun
 from tests.support import (
     GITHUB_WORKFLOW,
     checks_named,
@@ -148,6 +149,38 @@ class BuildSettingTests(unittest.TestCase):
         self.assertIn("only to rewrite files", rewritten.message)
 
 
+_COVERLET_RUN = "dotnet test /p:CollectCoverage=true"
+_CONSOLE = "coverlet tests/bin/App.Tests.dll --target dotnet"
+# coverlet runs with thresholds (#921): files, and the coverage check's status.
+COVERLET_THRESHOLDS = {
+    "all types by default": (ci(f"{_COVERLET_RUN} /p:Threshold=80"), Status.PASS),
+    "line only": (ci("dotnet test -p:CollectCoverage=true -p:Threshold=80 -p:ThresholdType=line"), Status.WARN),
+    "one per type": (
+        ci(f'{_COVERLET_RUN} /p:Threshold=\\"80%2c0\\" /p:ThresholdType=\\"line%2cbranch\\"'),
+        Status.WARN,
+    ),
+    "in one -p": (ci("dotnet test '/p:CollectCoverage=true;Threshold=80;ThresholdType=branch'"), Status.PASS),
+    "in the project": (
+        {**_props("CollectCoverage=true", "Threshold=80", "ThresholdType=method"), **ci("dotnet test")},
+        Status.WARN,
+    ),
+    "the command over the project": (
+        {**_props("CollectCoverage=true", "ThresholdType=line"), **ci("dotnet test -p:Threshold=80")},
+        Status.WARN,
+    ),
+    # Two values for the three default types: lines and branches.
+    "fewer values than types": (ci(f'{_COVERLET_RUN} /p:Threshold=\\"80%2c70\\"'), Status.PASS),
+    # A setting of another tool's is not MSBuild's.
+    "not MSBuild's": (
+        {**_props("CollectCoverage=true"), ".ocamlformat": "Threshold = 80\n", **ci("dotnet test")},
+        Status.FAIL,
+    ),
+    "console": (ci(f"{_CONSOLE} --threshold 80 --threshold-type branch"), Status.PASS),
+    "console, at 0": (ci(f"{_CONSOLE} --threshold 0"), Status.FAIL),
+    "collector": (ci('dotnet test --collect "XPlat Code Coverage" /p:Threshold=80'), Status.FAIL),
+}
+
+
 class TestAndCoverageTests(unittest.TestCase):
     def test_tests_need_a_test_project(self) -> None:
         files = {**TEST_PROJECT, **ci("dotnet test")}
@@ -211,6 +244,47 @@ class TestAndCoverageTests(unittest.TestCase):
             with self.subTest(files=files):
                 result = run_as(self, COVERAGE, files, DOTNET)
                 self.assertEqual(result.message, "no branch coverage measurement found in what CI runs")
+
+    def test_coverlet_s_threshold_gates_its_types(self) -> None:
+        """coverlet.msbuild's Threshold and the console tool's --threshold (#921) gate line, branch and method coverage
+        by default, or the ThresholdType given; the collector takes no threshold."""
+        for case, (files, status) in COVERLET_THRESHOLDS.items():
+            with self.subTest(case=case):
+                self.assertEqual(run_as(self, COVERAGE, files, DOTNET).status, status)
+        both = ci("coverlet App.Tests.dll --threshold 0 --threshold-type line --threshold-type branch")
+        note = "coverlet's threshold fails no run (line: 0, branch: 0): in place but not enforced"
+        self.assertEqual(run_as(self, COVERAGE, both, DOTNET).details[-1], note)
+
+    def test_coverlet_s_threshold_in_every_msbuild_spelling_gates(self) -> None:
+        """`--property:` sets a property as `-p:` does, and MSBuild's escapes (`%2C`) ignore case (#921)."""
+        for line in (
+            "dotnet test --property:CollectCoverage=true --property:Threshold=80",
+            'dotnet test /p:CollectCoverage=true /p:Threshold=\\"80%2C70\\" /p:ThresholdType=\\"line%2Cbranch\\"',
+        ):
+            with self.subTest(line=line):
+                self.assertEqual(run_as(self, COVERAGE, ci(line), DOTNET).status, Status.PASS)
+
+    def test_coverlet_reads_the_project_s_threshold(self) -> None:
+        """Each coverlet run measures lines and branches, and reads the project's threshold properties it uses."""
+        cases = {
+            "console": (ci(f"{_CONSOLE} --threshold 0"), (), "line: 0, method: 0, branch: 0"),
+            "command line": (
+                {**_props("ThresholdType=line"), **ci(f"{_COVERLET_RUN} -p:Threshold=0")},
+                ("Directory.Build.props",),
+                "line: 0",
+            ),
+            "project": (
+                {**_props("CollectCoverage=true", "Threshold=0"), **ci("dotnet test -p:ThresholdType=branch")},
+                ("Directory.Build.props",),
+                "branch: 0",
+            ),
+        }
+        for case, (files, read, ungated) in cases.items():
+            with self.subTest(case=case), temp_project({**TEST_PROJECT, **files}) as root:
+                [run] = [run for run in make_context(root).facts.of(ToolRun) if run.tool == "coverlet"]
+                self.assertEqual(
+                    (run.read, {"line", "branch"} <= run.provides["coverage"], run.ungated), (read, True, ungated)
+                )
 
 
 class SecurityAndAnalysisTests(unittest.TestCase):

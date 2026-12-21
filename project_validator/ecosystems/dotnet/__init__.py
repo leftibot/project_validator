@@ -60,9 +60,13 @@ MSBUILD = BuildSystem(
 RUNS_BUILD = re.compile(r"\bdotnet\s+(?:build|test|publish|pack|run|restore)\b")
 
 
+# The option that sets MSBuild properties: `-p:`, `/p:`, `-property:`, `--property:`.
+MSBUILD_PROPERTY_OPTION = r"(?:--|[-/])p(?:roperty)?:"
+
+
 def msbuild_property(name: str, values: str) -> str:
     """An MSBuild property set to one of `values`, in a project file or on the command line."""
-    return rf"<{name}>\s*(?:{values})\s*</{name}>|[-/]p(?:roperty)?:{name}=(?:{values})\b"
+    return rf"<{name}>\s*(?:{values})\s*</{name}>|{MSBUILD_PROPERTY_OPTION}{name}=(?:{values})\b"
 
 
 # The commands that build a project, and so run the analyzers its packages add.

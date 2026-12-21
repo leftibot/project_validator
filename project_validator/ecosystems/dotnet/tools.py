@@ -12,6 +12,7 @@ from project_validator.ecosystems.dotnet import (
     CSHARP,
     DOTNET_LANGUAGES,
     FSHARP,
+    MSBUILD_PROPERTY_OPTION,
     SETTINGS_FILES,
     analyzers_off,
     builds_project,
@@ -22,7 +23,7 @@ from project_validator.facts import Command, Facts, Setting, Unknown, resolved
 from project_validator.facts.analysis import analysed, analyzer
 from project_validator.facts.arguments import option_values, starts_with
 from project_validator.facts.audit import audited, auditor
-from project_validator.facts.coverage import Granularity, coverage_tool, measured, reported
+from project_validator.facts.coverage import Granularity, coverage_tool, gated_on, measured, reported
 from project_validator.facts.expansion import joined
 from project_validator.facts.formatting import Enforcement, flagged, format_tool
 from project_validator.facts.security import scanned, scanner
@@ -179,23 +180,64 @@ def _relative(setting: Setting) -> str:
     return joined(directory, str(setting.value).replace("\\", "/").removeprefix("./"))
 
 
+# coverlet's threshold types (#921), each on the granularity it gates: a method's coverage is no finer than lines.
+_THRESHOLD_TYPES = {"line": Granularity.LINE, "branch": Granularity.BRANCH, "method": Granularity.LINE}
+_PROPERTY = re.compile(rf"{MSBUILD_PROPERTY_OPTION}(.+)", re.IGNORECASE)
+# MSBuild's escape of a comma, in either case.
+_COMMA = re.compile("%2c", re.IGNORECASE)
+_PAIR = re.compile(r"""\s*(\w+)=["']?(.+?)["']?""")
+
+
+def _command_properties(argv: tuple[str, ...]) -> dict[str, str]:
+    """The MSBuild properties a command line sets (`-p:Name=Value;Other=Value`), by lower-case name (`%2C`: comma)."""
+    pairs = (pair for word in argv if (found := _PROPERTY.fullmatch(word)) for pair in found[1].split(";"))
+    return {found[1].lower(): _COMMA.sub(",", found[2]) for found in map(_PAIR.fullmatch, pairs) if found}
+
+
+def _coverlet_gates(threshold: str, types: str | None) -> tuple[tuple[Granularity, ...], str]:
+    """What coverlet's `threshold` (one value, or one per type) gates for its threshold `types` (all by default)."""
+    kinds = [kind.strip().lower() for kind in (types or ",".join(_THRESHOLD_TYPES)).split(",")]
+    values = [value.strip() for value in threshold.split(",") if threshold]
+    values = [values[0]] * len(kinds) if len(values) == 1 else values
+    paired = ((kind, values[index]) for index, kind in enumerate(kinds) if index < len(values))
+    return gated_on(
+        (_THRESHOLD_TYPES[kind], f"{kind}: {value}", value) for kind, value in paired if kind in _THRESHOLD_TYPES
+    )
+
+
+def _msbuild_gates(argv: tuple[str, ...], facts: Facts) -> tuple[tuple[Granularity, ...], str, list[Setting]]:
+    """coverlet.msbuild's `Threshold` and `ThresholdType`: on the command line, or else the project's (read)."""
+    given = _command_properties(argv)
+    names = ("threshold", "thresholdtype")
+    project = {setting.key.lower(): setting for setting in reversed(facts.where(Setting, tool="MSBuild"))}
+    read = [project[name] for name in names if name in project and name not in given]
+    values = {setting.key.lower(): str(setting.value) for setting in read} | given
+    return (*_coverlet_gates(values.get("threshold", ""), values.get("thresholdtype")), read)
+
+
 def _coverlet(command: Command, facts: Facts) -> Run | None:
     """coverlet: its data collector (`--collect` or .runsettings), MSBuild `CollectCoverage=true`, or its console
-    tool."""
-    if starts_with(resolved(command), ("coverlet",)):
-        return reported(Granularity.LINE, Granularity.BRANCH)
+    tool; the latter two fail below a threshold, the collector takes none."""
+    words = resolved(command)
+    if starts_with(words, ("coverlet",)):
+        threshold = (option_values(words, "--threshold") or [""])[-1]
+        gated, ungated = _coverlet_gates(threshold, ",".join(option_values(words, "--threshold-type")))
+        return reported(Granularity.LINE, Granularity.BRANCH, gated=gated, ungated=ungated)
     if (argv := _dotnet_test(command)) is None:
         return None
     collectors = [*option_values(argv, "--collect"), *(word[10:] for word in argv if word.startswith("--collect:"))]
     if any(collector.strip("\"'").lower() == "xplat code coverage" for collector in collectors):
         return measured(Granularity.LINE, Granularity.BRANCH)
+    gated, ungated, thresholds = _msbuild_gates(argv, facts)
     if _COLLECT_COVERAGE.search(" ".join(argv)):
-        return reported(Granularity.LINE, Granularity.BRANCH)
+        return reported(Granularity.LINE, Granularity.BRANCH, gated=gated, read=thresholds, ungated=ungated)
     read = [
         setting
         for setting in facts.where(Setting, tool="MSBuild", key="CollectCoverage")
         if str(setting.value).lower() == "true"
     ]
+    if read:  # coverlet.msbuild, set in the project
+        return measured(Granularity.LINE, Granularity.BRANCH, gated=gated, read=[*read, *thresholds], ungated=ungated)
     named = [_relative(setting) for setting in facts.where(Setting, tool="MSBuild", key="RunSettingsFilePath")]
     read += [
         setting
@@ -223,6 +265,10 @@ COVERLET = coverage_tool(
     },
     measures=_coverlet,
     reads=("MSBuild", "VSTest"),
+    gates={
+        Granularity.LINE: "coverlet.msbuild's Threshold (/p:Threshold=80), or coverlet --threshold",
+        Granularity.BRANCH: "coverlet.msbuild's Threshold with ThresholdType branch (the default types include it)",
+    },
 )
 
 
