@@ -356,7 +356,9 @@
               "gated": [
                 "SimpleCov"
               ],
-              "gates": {},
+              "gates": {
+                "SimpleCov": "SimpleCov minimum_coverage branch: 80, with enable_coverage :branch"
+              },
               "known": [
                 "SimpleCov enable_coverage :branch"
               ],
@@ -374,7 +376,9 @@
               "gated": [
                 "SimpleCov"
               ],
-              "gates": {},
+              "gates": {
+                "SimpleCov": "SimpleCov minimum_coverage 90"
+              },
               "known": [
                 "SimpleCov"
               ],

@@ -9,7 +9,7 @@ import unittest
 from project_validator.core import Result, Status
 from project_validator.ecosystems.ruby import BUNDLE, BUNDLER_PACKAGES, RUBY
 from project_validator.ecosystems.ruby.guards import guarded, holds
-from project_validator.ecosystems.ruby.tools import CUCUMBER, RUBY_TESTS
+from project_validator.ecosystems.ruby.tools import CUCUMBER, RUBY_TESTS, _read_simplecov_settings
 from project_validator.facts import Facts, Unknown
 from project_validator.facts.expansion import UNSETTLED
 from project_validator.facts.tools import ToolRun
@@ -126,6 +126,50 @@ class SettingTests(unittest.TestCase):
             with self.subTest(files=files):
                 self.assertEqual(run_as(self, COVERAGE, files, RUBY).status, Status.FAIL)
 
+    def test_simplecov_s_minimum_coverage_gates_it(self) -> None:
+        """`minimum_coverage` (#884), per criterion or for lines, overall or by file; a branch minimum gates only the
+        branches SimpleCov counts, and one behind a guard only where CI meets it."""
+        start = "SimpleCov.start do\n  enable_coverage :branch\n  %s\nend\n"
+        cases = {
+            "lines": (start % "minimum_coverage 90", "", Status.WARN),
+            "branches": (start % "minimum_coverage line: 90, branch: 80", "", Status.PASS),
+            "by file, as a hash": (start % "minimum_coverage_by_file({ :branch => 70 })", "", Status.PASS),
+            "lines, branches not counted": ("SimpleCov.start do\n  minimum_coverage 90\nend\n", "", Status.WARN),
+            "branches not counted": ("SimpleCov.start do\n  minimum_coverage branch: 80\nend\n", "", Status.FAIL),
+            "at 0": (start % "minimum_coverage branch: 0", "", Status.FAIL),
+            "guarded, met": (start % "minimum_coverage branch: 80 if ENV['STRICT']", "STRICT=1 ", Status.PASS),
+            "lines, guarded": (start % "minimum_coverage 90 unless ENV['LAX']", "", Status.WARN),
+            "guarded, not met": (start % "minimum_coverage branch: 80 if ENV['STRICT']", "", Status.FAIL),
+            "a comment": (start % "# minimum_coverage branch: 80", "", Status.FAIL),
+        }
+        for case, (helper, environment, status) in cases.items():
+            with self.subTest(case=case):
+                files = {"spec/spec_helper.rb": helper, "spec/app_spec.rb": "", **ci(f"{environment}bundle exec rspec")}
+                self.assertEqual(run_as(self, COVERAGE, files, RUBY).status, status)
+        low = {"spec/spec_helper.rb": start % "minimum_coverage branch: 0", "spec/app_spec.rb": "", **ci("rspec")}
+        note = "SimpleCov's threshold fails no run (minimum_coverage.branch: 0): in place but not enforced"
+        self.assertEqual(run_as(self, COVERAGE, low, RUBY).details[-1], note)
+
+    def test_simplecov_runs_with_the_tests_where_they_find_its_helper(self) -> None:
+        """`rails test` (with or without paths) runs the tests, `rails server` does not; the helper is the one where
+        the tests run."""
+        helper = "require 'simplecov'\nSimpleCov.start\n"
+        for line, files, measured in (
+            ("bin/rails test", {"test/test_helper.rb": helper}, ("line",)),
+            ("bin/rails test test/models", {"test/test_helper.rb": helper}, ("line",)),
+            ("rails server", {"test/test_helper.rb": helper}, ()),
+            ("rspec", {"sub/spec/spec_helper.rb": helper}, ()),
+            ("cd sub && rspec", {"sub/spec/spec_helper.rb": helper}, ("line",)),
+        ):
+            with self.subTest(line=line):
+                self.assertEqual(_simplecov_measures({**files, **ci(line)}), measured)
+
+    def test_simplecov_s_reader_reads_only_the_require_in_rspec_options(self) -> None:
+        text = "--require simplecov\nSimpleCov.start do\n  enable_coverage :branch\nend\n"
+        keyed = {path: {s.key: s.value for s in _read_simplecov_settings(path, text)} for path in (".rspec", "x.rb")}
+        self.assertEqual(keyed[".rspec"], {"require": True})
+        self.assertEqual(keyed["x.rb"], {"require": True, "start": True, "enable_coverage": "branch"})
+
     def test_simplecov_behind_an_environment_guard_starts_only_where_ci_sets_it(self) -> None:
         """sinatra starts SimpleCov only `if ENV['COVERAGE']`, which no CI job sets: no coverage is measured (#589)."""
         sinatra = (
@@ -192,6 +236,20 @@ class SettingTests(unittest.TestCase):
                     unknown.reason, "SimpleCov starts only if ENV['COVERAGE'], which its environment does not settle"
                 )
                 self.assertEqual(run_as(self, COVERAGE, {**helper, **workflow}, RUBY).status, Status.UNKNOWN)
+
+    def test_a_minimum_behind_a_guard_the_environment_does_not_settle_is_unknown(self) -> None:
+        guarded = "  minimum_coverage 90 if ENV['STRICT']\n  enable_coverage :branch if ENV['BRANCHES']\n"
+        helper = {"test/test_helper.rb": f"SimpleCov.start do\n{guarded}end\n", "test/app_test.rb": ""}
+        files = {**helper, **ci_running("GitLab CI", "bundle exec rake test")}
+        [unknown] = (found for found in project_facts(files).of(Unknown) if found.tools == ("SimpleCov",))
+        why = (
+            "SimpleCov's minimum coverage applies only if ENV['STRICT'], which its environment does not settle; "
+            "SimpleCov counts branches only if ENV['BRANCHES'], which its environment does not settle"
+        )
+        self.assertEqual(unknown.reason, why)
+        runs = project_facts({**helper, **ci("STRICT=1 BRANCHES=1 bundle exec rake test")}).of(ToolRun)
+        [run] = [run for run in runs if run.tool == "SimpleCov"]
+        self.assertEqual((run.read, "line gated" in run.provides["coverage"]), (("test/test_helper.rb",), True))
 
     def test_a_variable_the_provider_documents_settles_a_guard(self) -> None:
         """GitLab sets CI and GITLAB_CI to `true` in every job; other variables stay unknown there (#589)."""

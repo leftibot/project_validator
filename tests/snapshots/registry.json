@@ -1992,7 +1992,9 @@
       "can": {
         "coverage": {
           "branch": "SimpleCov enable_coverage :branch",
-          "line": "SimpleCov"
+          "branch gated": "SimpleCov minimum_coverage branch: 80, with enable_coverage :branch",
+          "line": "SimpleCov",
+          "line gated": "SimpleCov minimum_coverage 90"
         }
       },
       "languages": [

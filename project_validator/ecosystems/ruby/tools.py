@@ -10,12 +10,12 @@ from pathlib import PurePosixPath
 
 from project_validator.core import Context
 from project_validator.ecosystems.ruby import RUBY_LANGUAGE, RUBY_ONLY, TEST_HELPERS
-from project_validator.ecosystems.ruby.guards import all_of, any_of, guarded, holds
+from project_validator.ecosystems.ruby.guards import Lookup, all_of, any_of, guarded, holds
 from project_validator.facts import Command, Fact, Facts, Origin, Setting, resolved
 from project_validator.facts.analysis import Strictness, analysed, analyzer, type_checked, type_checker
 from project_validator.facts.arguments import has_option, positional, program, starts_with
 from project_validator.facts.audit import audited, auditor
-from project_validator.facts.coverage import Granularity, coverage_tool, reported
+from project_validator.facts.coverage import Granularity, coverage_tool, gated_settings, reported
 from project_validator.facts.expansion import CommandExpander, Expansion, Launched, joined, launcher, variable
 from project_validator.facts.formatting import Enforcement, flagged, format_tool, formatted
 from project_validator.facts.limits import Rule, limiter, unlimited
@@ -271,6 +271,21 @@ SIMPLECOV_REQUIRED = re.compile(
     r"""\brequire\s*\(?\s*["']simplecov["']|^\s*(?:--require|-r)[\s=]*simplecov\s*$""", re.M
 )
 _SIMPLECOV_CONFIG = ".simplecov"
+# SimpleCov's minimums (#884): `minimum_coverage 90` (lines), or per criterion (`line: 90, branch: 80`); also by file.
+_MINIMUM_NAME = re.compile(r"\bminimum_coverage(?:_by_file)?\b")
+# Its arguments, up to a modifier (`if`, `unless`) guarding it.
+_MINIMUM = re.compile(r"\b(minimum_coverage(?:_by_file)?)\b[ \t(]*((?:(?!\b(?:if|unless)\b)[^\n#)])*)")
+_CRITERION = re.compile(r":?\b(line|branch)\b\s*(?::|=>)\s*([\d.]+)")
+_CRITERIA = {"line": Granularity.LINE, "branch": Granularity.BRANCH}
+
+
+def _minimums(text: str) -> Iterator[tuple[str, object]]:
+    """Each minimum SimpleCov fails below, as (`minimum_coverage.<criterion>`, value)."""
+    for name, arguments in _MINIMUM.findall(text):
+        found = _CRITERION.findall(arguments) or [
+            ("line", number) for number in re.findall(r"^[\d.]+$", arguments.strip())
+        ]
+        yield from ((f"{name}.{criterion}", value) for criterion, value in found)
 
 
 def _read_simplecov_settings(path: str, text: str) -> Iterator[Setting]:
@@ -286,6 +301,8 @@ def _read_simplecov_settings(path: str, text: str) -> Iterator[Setting]:
         if key == "start" and guard is None and PurePosixPath(path).name == _SIMPLECOV_CONFIG:
             guard = ""  # .simplecov is SimpleCov's own configuration, loaded when it is required
         found += [(key, value), *([(f"{key}.when", guard)] if guard else [])] if guard is not None else []
+    if (minimums := list(_minimums(text))) and (guard := guarded(text, _MINIMUM_NAME)) is not None:
+        found += [("minimum_coverage.when", guard), *minimums]
     yield from settings("SimpleCov", path, found, heuristic=True)
 
 
@@ -332,9 +349,27 @@ def _simplecov(command: Command, facts: Facts) -> Run | None:
     enabling = _condition(read, "enable_coverage")
     branches = any_of(enabling.values())
     branch = holds(branches, lookup) if enabling else False
-    run = reported(Granularity.LINE, Granularity.BRANCH if branch else None, read=read)
-    unsettled = f"SimpleCov counts branches only if {branches}, which its environment does not settle"
-    return replace(run, unsettled=unsettled) if branch is None else run
+    gated, ungated, unsettled = _simplecov_gates(read, lookup, counts_branches=branch is True)
+    run = reported(Granularity.LINE, Granularity.BRANCH if branch else None, gated=gated, read=read, ungated=ungated)
+    if branch is None:
+        unsettled.append(f"SimpleCov counts branches only if {branches}, which its environment does not settle")
+    return replace(run, unsettled="; ".join(unsettled))
+
+
+def _simplecov_gates(
+    read: tuple[Setting, ...], lookup: Lookup, *, counts_branches: bool
+) -> tuple[tuple[Granularity, ...], str, list[str]]:
+    """What SimpleCov's minimums gate where its environment meets their guard, why low ones gate nothing, and what
+    the environment leaves unsettled. A branch minimum gates only the branches counted."""
+    criteria = {"line", "branch"} if counts_branches else {"line"}
+    given = [(_CRITERIA[name], setting) for setting in read if (name := setting.key.split(".")[-1]) in criteria]
+    # Each file with a minimum says what guards it ("" for nothing).
+    guards = {setting.path: str(setting.value) for setting in read if setting.key == "minimum_coverage.when"}
+    guard = any_of(dict.fromkeys(guards[setting.path] for _, setting in given))
+    applies = holds(guard, lookup)
+    gated, ungated = gated_settings(found for found in given if applies)
+    why = f"SimpleCov's minimum coverage applies only if {guard}, which its environment does not settle"
+    return gated, ungated, [why] if applies is None else []
 
 
 SIMPLECOV = coverage_tool(
@@ -343,6 +378,10 @@ SIMPLECOV = coverage_tool(
     can={Granularity.LINE: "SimpleCov", Granularity.BRANCH: "SimpleCov enable_coverage :branch"},
     measures=_simplecov,
     reads=("SimpleCov",),
+    gates={
+        Granularity.LINE: "SimpleCov minimum_coverage 90",
+        Granularity.BRANCH: "SimpleCov minimum_coverage branch: 80, with enable_coverage :branch",
+    },
 )
 
 
