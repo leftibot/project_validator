@@ -15,6 +15,7 @@ from project_validator.facts.practices import (
     advised,
     decided_in_ci,
     met,
+    met_reaching,
     notes,
     practices_of,
     switched_off,
@@ -42,6 +43,8 @@ class Compiled:
     missing: tuple[str, ...]
     # Requirement -> what was found, when the evidence says more than its name.
     shown: tuple[tuple[str, str], ...] = ()
+    # The files of the unit a target compiles without a requirement found (`met_reaching`, #938).
+    unset: frozenset[str] = frozenset()
 
     def as_dict(self) -> dict[str, object]:
         return {"compiler": self.compiler, "found": dict(self.found), "missing": list(self.missing)}
@@ -76,6 +79,14 @@ class PracticeAnswer:
     switched_off: tuple[tuple[str, str, tuple[str, ...]], ...] = ()
     # When met: unread settings that may undo it (`UnreadSettings`).
     unsettled: tuple[str, ...] = ()
+
+    @property
+    def unset(self) -> frozenset[str]:
+        """The files of the unit a target compiles without a requirement the practice found (#938); none for a
+        practice that forbids a setting."""
+        if self.practice.forbids:
+            return frozenset()
+        return frozenset().union(*(compiled.unset for compiled in self.compiled))
 
     def unread_settings(self) -> tuple[str, ...]:
         return self.unsettled
@@ -114,16 +125,20 @@ def _compiled(practice: Practice, facts: Facts, compiler: str | None, language: 
     found: list[tuple[str, tuple[str, ...]]] = []
     missing: list[str] = []
     shown: list[tuple[str, str]] = []
+    unset: set[str] = set()
     for requirement in practice.requirements(facts, compiler):
-        found_for = met(practice, requirement, facts, compiler, at=at)
+        found_for, unset_for = met_reaching(practice, requirement, facts, compiler, at=at)
         if evidence := tuple(where for where in found_for if not where.languages or language in where.languages):
             found.append((requirement.name, tuple(str(where) for where in evidence)))
+            unset.update(unset_for)
             # Shown as found only when all of it says the same kind of thing (valgrind alone, not beside an ASan flag).
             if all(found_.shown for found_ in evidence) and (what := evidence[0].shown):
                 shown.append((requirement.name, what))
         elif requirement.asked(facts, at):
             missing.append(requirement.name)
-    return Compiled(compiler=compiler, found=tuple(found), missing=tuple(missing), shown=tuple(shown))
+    return Compiled(
+        compiler=compiler, found=tuple(found), missing=tuple(missing), shown=tuple(shown), unset=frozenset(unset)
+    )
 
 
 def _met(practice: Practice, compiled: tuple[Compiled, ...]) -> bool:

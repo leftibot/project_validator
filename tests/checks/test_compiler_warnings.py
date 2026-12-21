@@ -94,8 +94,13 @@ class CompilerWarningsTests(unittest.TestCase):
             ),
         }
         result = run_in_layout(self, "CMake C++", compiler_warnings, unlinked)
+        # The lines of the target built without them are absent; the rest keep theirs (#938).
         self.assertEqual(result.status, Status.FAIL)
-        self.assertIn("-Wall is found but reaches none of the C++ files here", result.details)
+        self.assertTrue(result.message.endswith(", but a target compiles 1 file without the setting"), result)
+        self.assertEqual(
+            result.details, ("src/main.cpp", "apply the setting to every target compiling them (docs/reading.md)")
+        )
+        self.assertEqual(result.places[0].result.histogram, (((), 0.5), (("absent",), 0.5)))
 
     def test_w_silences_every_warning_project_wide(self) -> None:
         options = f"add_compile_options({self.GCC_FLAGS})\n"
@@ -227,6 +232,22 @@ class CompilerWarningsTests(unittest.TestCase):
         layouts = c_family_layouts_built_with(compiler_warnings, "Meson")
         result = run_in_every_layout(self, compiler_warnings, {"meson.build": build}, layouts)
         self.assertEqual(result, Result.passed(f"strict compiler warning flags are enabled: {self.GCC_FLAGS}"))
+
+
+class JavaScriptLinterReachTests(unittest.TestCase):
+    def test_a_linter_counts_in_the_units_its_run_reaches(self) -> None:
+        """Its command and its run reach web/ only, so api/ has no linter (ground-truth rule, 2026-12-07)."""
+        package = json.dumps({"name": "p", "devDependencies": {"eslint": "9"}})
+        units = {"web/package.json": package, "web/a.js": "let a = 1;\n", "api/package.json": package, "api/b.js": ""}
+        files = {
+            **units,
+            "eslint.config.js": "export default [];\n",
+            **github_job("ubuntu-latest", "cd web && npx eslint ."),
+        }
+        with temp_project(files) as root:
+            result = compiler_warnings.run(make_context(root))
+        statuses = {place.unit: place.result.status for place in result.places}
+        self.assertEqual((statuses["web"], statuses["api"]), (Status.PASS, Status.FAIL))
 
 
 class PythonCompilerWarningsTests(unittest.TestCase):

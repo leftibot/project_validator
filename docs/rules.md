@@ -85,7 +85,8 @@ its gates reach; a WARN for code gated only after merge keeps its pre-merge line
 the score depend on layout. Folding the languages of one place keeps each language's lines. The tool-reach checks
 (formatting, analysis, type checking, warnings, coverage) give each file's lines the causes of the strongest tool
 reaching it: code gated before merge keeps its own, code only runs after merge reach adds after-merge to them, code no
-run reaches is absent. A breach or code no build compiles makes its files' lines absent; the rest keep their causes.
+run reaches is absent. A breach, code no build compiles, or a file a target compiles without a setting makes its files'
+lines absent; the rest keep their causes.
 
 **Evidence beats configuration.** A file in the repository that breaks a check a CI gate seems to run shows the gate
 is not in effect for it (an ignore, a path filter, a mode that can't fail): FAIL, naming the file and the gate.
@@ -241,7 +242,8 @@ Bars that are not flags:
   build compiles is read from its build files ([reading.md](reading.md#what-a-build-compiles)).
 - **A setting counts where the build applies it:** a practice setting (warnings, pedantic, warnings as errors,
   hardening, sanitizers and like compiler or lint settings) counts for the code it reaches through the build's own
-  scoping; a unit is covered when every target compiling its code there gets it. Each build system's scoping is in
+  scoping: the lines of a file a target compiles without it are absent, the rest keep its causes (#938); a
+  build-run analyzer set on some targets reaches only their files. Each build system's scoping is in
   [reading.md](reading.md#where-a-build-applies-a-setting).
 - **Declarations** (`.d.ts`, `.pyi`) hold nothing that executes: `coverage` and `sanitizers` SKIP them, naming
   their files and lines. Type tests (tsd, `lab -Y`, Vitest typecheck, `*.test-d.ts`, mypy `stubtest`) count as
@@ -729,3 +731,5 @@ None.
 - 2026-12-20: The tool-reach checks emit their real line histogram (#937): each file takes the causes of the
   strongest tool reaching it, so code a core-only run reaches only after merge is worth 0.25, not 0.5, and the
   losses book after-merge and absent lines apart.
+- 2026-12-21: A setting the build applies to some targets counts for their files; the lines of a file a target
+  compiles without it are absent (#938), where before the unit failed whole.

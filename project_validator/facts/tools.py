@@ -12,7 +12,7 @@ import itertools
 import posixpath
 import re
 from collections.abc import Callable, Iterable, Iterator, Mapping
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
 from fnmatch import fnmatchcase
 from pathlib import PurePosixPath
 from typing import TYPE_CHECKING, Any
@@ -20,7 +20,18 @@ from typing import TYPE_CHECKING, Any
 from project_validator import policy_tables
 from project_validator.components import component_cache, known
 from project_validator.core import Detail
-from project_validator.facts import NOTHING, Command, ConfigurationFile, Fact, Facts, Origin, Setting, Unknown, resolved
+from project_validator.facts import (
+    DERIVED,
+    NOTHING,
+    Command,
+    ConfigurationFile,
+    Fact,
+    Facts,
+    Origin,
+    Setting,
+    Unknown,
+    resolved,
+)
 from project_validator.facts.arguments import (
     COMPILERS,
     before_separator,
@@ -243,9 +254,14 @@ class ToolRun(Fact):
     unlanded: str = ""
     # See `Run.names_rules`.
     names_rules: bool = False
+    # The files of the unit asked about that no target running it compiles (`scopes.missed`):
+    # set per question by `runs_of`, so not recorded or compared, as a derived field.
+    unset: frozenset[str] = field(default=frozenset(), repr=False, compare=False, metadata=DERIVED)
 
     def reaches(self, path: str) -> bool:
         """Whether the run reaches project file `path`, given the paths its command names and its settings."""
+        if path in self.unset:
+            return False
         named = not self.paths or any(within(path, found) or globbed(path, found) for found in self.paths)
         if not named or any(within(path, stop) for stop in self.stops):
             return False

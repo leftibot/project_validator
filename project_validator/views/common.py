@@ -395,12 +395,14 @@ def reach_lines(analysis: Analysis) -> list[tuple[str, str]]:
 
 def _language_reach(language: str, unit: str, facts: Facts) -> str:
     """The product folders of `language` in `unit` with the tools that reach each; "" when no tool does."""
-    chosen = {id(run) for aspect in PATHED for run in runs_of(aspect, language, unit, facts)}
-    runs = [run for run in facts.of(ToolRun) if id(run) in chosen]
+    # The copies `runs_of` gives, which carry the files no target running the tool compiles, as the checks see them.
+    # In the facts' order, so the view is the same on every run; by equality: a run holds a dict, so it is no key.
+    chosen = [run for aspect in PATHED for run in runs_of(aspect, language, unit, facts)]
+    runs = [next(copy for copy in chosen if copy == run) for run in facts.of(ToolRun) if run in chosen]
     found = folders(language, unit, facts, runs) if runs else ()
     shown, rest = found[:PLACES_SHOWN], found[PLACES_SHOWN:]
     more = f"; and {counted(len(rest), 'more folder')}" if rest else ""
-    return "; ".join(_folder_reach(each) for each in shown) + more if shown else ""
+    return "; ".join(_folder_reach(each) for each in shown) + more
 
 
 def unrecognised(analysis: Analysis) -> str:

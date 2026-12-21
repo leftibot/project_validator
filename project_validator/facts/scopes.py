@@ -1,5 +1,6 @@
-"""Where a build applies a practice setting: it counts for the code it reaches through the build's own scoping, and a
-unit is covered when every target compiling the language's files there gets it (docs/rules.md sections 1 and 4).
+"""Where a build applies a practice setting: it counts for the code it reaches through the build's own scoping. In a
+unit it counts when it reaches a target compiling the language's files there; the files a target compiles without it
+are `unset`, and their lines are absent (docs/rules.md section 4, #938).
 
 Targets are `BuildTarget` facts: CMake and Meson targets, and packages a manifest stands for (`package_reader`: Cargo,
 MSBuild). Code no known target compiles keeps every setting of the build, as before.
@@ -30,20 +31,46 @@ class Reached:
 
 
 def covering(reached: Iterable[Reached], at: Place, facts: Facts) -> frozenset[Reached]:
-    """Those of `reached` that count at `at`: a build's, when together they reach every target of it compiling the
-    language's files in the unit, and of those only the ones reaching such a target; all of a build's when no
-    target of it is known to compile them."""
-    by_build: dict[str, list[Reached]] = {}
-    for each in reached:
-        by_build.setdefault(each.build, []).append(each)
+    """Those of `reached` that count at `at`: each reaching a target of its build compiling the language's files in
+    the unit, and all of a build's when no target of it is known to compile them."""
     counted: set[Reached] = set()
-    for build, found in by_build.items():
-        wanted = _compiling(build, facts).get(at, frozenset())
-        if not wanted:
-            counted.update(found)
-        elif wanted <= frozenset().union(*(each.targets for each in found)):
-            counted.update(each for each in found if each.targets & wanted)
+    for each in reached:
+        wanted = frozenset().union(*_files(each.build, facts).get(at, {}).values())
+        if not wanted or each.targets & wanted:
+            counted.add(each)
     return frozenset(counted)
+
+
+def _by_build(reached: Iterable[Reached]) -> dict[str, frozenset[str]]:
+    by_build: dict[str, set[str]] = {}
+    for each in reached:
+        by_build.setdefault(each.build, set()).update(each.targets)
+    return {build: frozenset(targets) for build, targets in by_build.items()}
+
+
+def unset(reached: Iterable[Reached], at: Place, facts: Facts) -> frozenset[str]:
+    """The language's files in the unit that a target of a build compiles without the settings `reached` of that
+    build: what it builds of them lacks the setting, so their lines do (#938)."""
+    return frozenset(
+        path
+        for build, targets in _by_build(reached).items()
+        for path, names in _files(build, facts).get(at, {}).items()
+        if not names <= targets
+    )
+
+
+def missed(reached: Iterable[Reached], at: Place, facts: Facts) -> frozenset[str]:
+    """The language's files in the unit that no build runs a tool on (`reached`: the targets of each build it runs
+    on): those a build compiles that no target running it compiles, in any build. A file one target of one build runs
+    it on is analysed; a build that compiles no file there misses none."""
+    compiled: set[str] = set()
+    analysed: set[str] = set()
+    for build, targets in _by_build(reached).items():
+        for path, names in _files(build, facts).get(at, {}).items():
+            compiled.add(path)
+            if names & targets:
+                analysed.add(path)
+    return frozenset(compiled - analysed)
 
 
 def applied[T](found: Iterable[T], reached: Callable[[T], Reached | None], at: Place, facts: Facts) -> tuple[T, ...]:
@@ -52,6 +79,21 @@ def applied[T](found: Iterable[T], reached: Callable[[T], Reached | None], at: P
     scoped = [(each, reached(each)) for each in found]
     counted = covering((where for _each, where in scoped if where is not None), at, facts)
     return tuple(each for each, where in scoped if where is None or where in counted)
+
+
+def unset_by[T](
+    found: Iterable[T],
+    reached: Callable[[T], Reached | None],
+    at: Place,
+    facts: Facts,
+    files: Callable[[Iterable[Reached], Place, Facts], frozenset[str]] = unset,
+) -> frozenset[str]:
+    """The files at `at` that `found` (as `applied` keeps them) leaves without the setting: none when the build does
+    not scope one of them (it reaches all the code), else those `files` names (`unset`, or `missed` for a tool)."""
+    scoped = [reached(each) for each in found]
+    if not scoped or None in scoped:
+        return frozenset()
+    return files((each for each in scoped if each is not None), at, facts)
 
 
 def joined(found: Iterable[Reached | None]) -> Reached | None:
@@ -63,27 +105,29 @@ def joined(found: Iterable[Reached | None]) -> Reached | None:
     return Reached(reached[0].build, frozenset().union(*(each.targets for each in reached)))
 
 
-def _compiling(build: str, facts: Facts) -> Mapping[Place, frozenset[str]]:
-    def compute() -> Mapping[Place, frozenset[str]]:
+def _files(build: str, facts: Facts) -> Mapping[Place, Mapping[str, frozenset[str]]]:
+    def compute() -> Mapping[Place, Mapping[str, frozenset[str]]]:
         return _places([target for target in facts.of(BuildTarget) if target.build_system == build], facts)
 
     return facts.shared(f"targets of {build}", compute)
 
 
-def _places(targets: list[BuildTarget], facts: Facts) -> dict[Place, frozenset[str]]:
-    """The targets compiling each language's own files (not vendored or generated by another tool) in each unit."""
+def _places(targets: list[BuildTarget], facts: Facts) -> dict[Place, dict[str, frozenset[str]]]:
+    """Each language's own files (not vendored or generated by another tool) in each unit, with the targets compiling
+    each."""
     from project_validator.facts.structure import SourceFile, Unit  # structure imports the ecosystems
 
-    units = tuple(unit.directory for unit in facts.of(Unit)) or (".",)
+    units = tuple(unit.directory for unit in facts.of(Unit))  # none: `owner` gives the root
     own = {
         source.path: source.language
         for source in facts.of(SourceFile)
         if source.role != "vendored" and not source.generator and source.language
     }
-    found: dict[Place, set[str]] = {}
+    found: dict[Place, dict[str, set[str]]] = {}
     for name, path in _compiled(targets, own):
-        found.setdefault((own[path], owner(str(PurePosixPath(path).parent), units)), set()).add(name)
-    return {place: frozenset(names) for place, names in found.items()}
+        place = (own[path], owner(str(PurePosixPath(path).parent), units))
+        found.setdefault(place, {}).setdefault(path, set()).add(name)
+    return {place: {path: frozenset(names) for path, names in files.items()} for place, files in found.items()}
 
 
 def _compiled(targets: list[BuildTarget], own: Mapping[str, object]) -> Iterator[tuple[str, str]]:
@@ -145,4 +189,16 @@ class Links:
         return frozenset(consumer for held in holders for consumer, uses, _passes in self.edges.get(held, ()) if uses)
 
 
-__all__ = ["Links", "Place", "Reached", "applied", "covering", "joined", "package_reader", "reached_below"]
+__all__ = [
+    "Links",
+    "Place",
+    "Reached",
+    "applied",
+    "covering",
+    "joined",
+    "missed",
+    "package_reader",
+    "reached_below",
+    "unset",
+    "unset_by",
+]

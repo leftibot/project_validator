@@ -527,8 +527,46 @@ def _results[A: UnitAnswer](found: _Found[A], context: Context, judge: Judge[A],
         result = _unsettled(result, answer, allow_unknown=allow_unknown)
         judged = result.status
         result = breached(result, context.facts, answer.language, answer.unit, check, _tools_ran(answer))
-        results[(answer.language, answer.unit)] = _compiled(result, judged, answer, context, check)
+        # The files a suppression breaches: their lines are lost already, and no later step counts them again.
+        lost_ = breaching_files(
+            context.facts,
+            answer.language,
+            answer.unit,
+            check,
+            # For the practices and compiled checks it serves, the tools run wherever the code is built: what ran is
+            # passed, never needed.
+            _tools_ran(answer),  # pragma: no mutate
+        )
+        result, unset = _set_on_part(result, judged, answer, context.facts, lost_)
+        results[(answer.language, answer.unit)] = _compiled(result, judged, answer, context, check, lost_ | unset)
     return results
+
+
+_UNSET = "apply the setting to every target compiling them (docs/reading.md)"
+
+
+def _set_on_part(
+    result: Result, judged: Status, answer: UnitAnswer, facts: Facts, lost_: frozenset[str]
+) -> tuple[Result, frozenset[str]]:
+    """A pass or warning that fails for the files a target compiles without the setting it found (#938): their lines
+    are absent, the rest keep theirs; with those files, which no later step counts again. Files `lost_` already are
+    not counted."""
+    # Only practices scope their settings by target (`PracticeAnswer.unset`); tool runs miss those files by reach.
+    files = frozenset(getattr(answer, "unset", ()))
+    if judged not in (Status.PASS, Status.WARN) or not files:
+        return result, frozenset()
+    sources = [source for source in product_files(answer.language, answer.unit, facts) if source.path not in lost_]
+    missing = [source for source in sources if source.path in files]
+    if not (without := sum(source.lines for source in missing)):
+        return result, frozenset()
+    kept = 1 - without / sum(source.lines for source in sources)
+    joined = " and" if result.status is Status.FAIL else ", but"
+    paths = sorted(source.path for source in missing)
+    more = len(paths) - _FILES_SHOWN
+    said = (*paths[:_FILES_SHOWN], *([f"and {more} more"] if more > 0 else ()))
+    message = f"{result.message}{joined} a target compiles {counted(len(paths), 'file')} without the setting"
+    failed = relined(result, lost(result.histogram, kept), status=Status.FAIL, message=message, causes=())
+    return failed.with_details(*said, _UNSET), frozenset(paths)
 
 
 _FILES_SHOWN = 5
@@ -536,22 +574,16 @@ _COMPILE = "compile each in a CI build, or remove it"
 _LIST = "list each target's sources by name, or compile each file in a CI build"
 
 
-def _compiled(result: Result, judged: Status, answer: UnitAnswer, context: Context, check: str) -> Result:
+def _compiled(
+    result: Result, judged: Status, answer: UnitAnswer, context: Context, check: str, lost_: frozenset[str]
+) -> Result:
     """A check of what the build compiles (`policy/compiled_sources.toml`) that was `judged` a pass, warning or unknown,
     failed for the product files no CI build compiles (#717), beside any suppression that failed it already; the
     slot keeps the share of the lines a build may compile. Where a target's sources were not all read, whether they
-    are compiled is unknown: an error, unless unknowns are allowed."""
+    are compiled is unknown: an error, unless unknowns are allowed. Files `lost_` already are not counted."""
     if judged in (Status.FAIL, Status.SKIP) or check not in policy_tables.load("compiled_sources")["checks"]:
         return result
-    breaching = breaching_files(
-        context.facts,
-        answer.language,
-        answer.unit,
-        check,
-        # The compiled checks' tools run wherever the code is built (`[always]`): what ran is passed, never needed.
-        _tools_ran(answer),  # pragma: no mutate
-    )
-    found = uncompiled(answer.language, answer.unit, context.facts, lost=breaching)
+    found = uncompiled(answer.language, answer.unit, context.facts, lost=lost_)
     if found is None or (found.unread and (context.options.allow_unknown or judged is Status.UNKNOWN)):
         return result
     more = len(found.files) - _FILES_SHOWN

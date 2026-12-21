@@ -3,7 +3,7 @@
 A `Practice`, defined by the language's profile, asks for all of its `Requirement`s or any one. A requirement is met
 by a CI command (`runs`, matched with its environment), by settings files (`requirement_reader`, heuristic), or by
 facts its `found` picks out (for C and C++, the `CompilerOption`s of the compiler being judged). A setting the build
-scopes counts in a unit only where it covers every target (see `scopes`).
+scopes counts in a unit where it reaches a target; the files other targets compile lack it (see `scopes`).
 """
 
 from __future__ import annotations
@@ -20,7 +20,7 @@ from project_validator.components import known
 from project_validator.facts import ActionStep, Command, Fact, Facts, Origin, Setting, resolved
 from project_validator.facts.conditions import NOT
 from project_validator.facts.expansion import action_repository
-from project_validator.facts.scopes import Reached, applied
+from project_validator.facts.scopes import Reached, applied, unset_by
 from project_validator.facts.settings import SettingsReader
 from project_validator.facts.tools import (
     NEW_FINDINGS_ONLY,
@@ -349,19 +349,20 @@ def advisory_texts(facts: Facts) -> Texts:
     )
 
 
-def met(
-    practice: Practice,
-    requirement: Requirement,
-    facts: Facts,
-    compiler: str | None,
-    texts: Texts | None = None,
-    at: Place | None = None,
-) -> tuple[Evidence, ...]:
-    """Where a requirement is met: matching CI commands and steps (`texts`, default all), tool runs, settings files,
-    and the facts `found` picks out. `at`: only commands and runs that reach that language's files in that unit
-    (ground-truth rule, 2026-12-07: practice checks per unit, by reach), and settings the build applies to every
-    target there (2026-12-11)."""
-    commands = _ci_commands(requirement, facts, ci_texts(facts) if texts is None else texts, at)
+def met(practice: Practice, requirement: Requirement, facts: Facts, compiler: str | None) -> tuple[Evidence, ...]:
+    """Where a requirement is met anywhere: matching CI commands and steps, tool runs, settings files, and the facts
+    `found` picks out (see `met_reaching`)."""
+    return met_reaching(practice, requirement, facts, compiler)[0]
+
+
+def met_reaching(
+    practice: Practice, requirement: Requirement, facts: Facts, compiler: str | None, at: Place | None = None
+) -> tuple[tuple[Evidence, ...], frozenset[str]]:
+    """Where a requirement is met, and the files at `at` that a target compiles without it (`scopes.unset`): none where
+    CI meets it. `at`: only commands and runs that reach that language's files in that unit (ground-truth rule,
+    2026-12-07: practice checks per unit, by reach), and settings the build applies to a target there (2026-12-11,
+    #938)."""
+    commands = _ci_commands(requirement, facts, ci_texts(facts), at)
     runs = _ci_runs(requirement, facts, at)
     settings = (
         Evidence(setting.path, reached=practice.scope(setting.path, facts))
@@ -370,9 +371,12 @@ def met(
     )
     found = (evidence for evidence in requirement.found(facts, compiler) if _switched_on(evidence, facts))
     scoped = (*settings, *found)
+    unset: frozenset[str] = frozenset()
     if at is not None:
         scoped = applied(scoped, lambda evidence: evidence.reached, at, facts)
-    return tuple(dict.fromkeys((*commands, *runs, *(replace(evidence, reached=None) for evidence in scoped))))
+        unset = frozenset() if commands or runs else unset_by(scoped, lambda evidence: evidence.reached, at, facts)
+    evidence = tuple(dict.fromkeys((*commands, *runs, *(replace(each, reached=None) for each in scoped))))
+    return evidence, unset
 
 
 def _ci_commands(requirement: Requirement, facts: Facts, texts: Texts, at: Place | None) -> tuple[Evidence, ...]:
@@ -587,6 +591,7 @@ __all__ = [
     "handled",
     "known_practices",
     "met",
+    "met_reaching",
     "new_findings_only",
     "notes",
     "practices_of",
