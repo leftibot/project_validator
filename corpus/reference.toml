@@ -29,7 +29,7 @@ commit = "8f3702fb70bfee80ef28e48472dc62bdb4713b1f"
 ecosystems = ["C++", "CMake"]
 
 [[project]]
-name = "cpp-best-practices/project_validator"
+name = "found-empty/emptyproof"
 commit = "f6a32bd6569b0edb7df9e240d15ed88cd5d181ec"
 ecosystems = ["Python", "JavaScript"]
 

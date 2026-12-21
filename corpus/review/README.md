@@ -14,7 +14,7 @@ top next step) and a `results-YYYY-MM.md` (its summary and the issues filed). Th
 3. **Dispatch one agent per project** with PROMPT.md and: `PROJECT` (`owner/repo`), `CHECKOUT` (its cached checkout,
    read-only), `VALIDATOR` (this repository at the commit under review, read-only, and how to run it), `OUT`
    (`OUT/<owner>--<repo>`) and `EXPERIMENT` (`yes` or `no`). Limit each run's memory (`ulimit -v 8000000`,
-   [#469](https://github.com/cpp-best-practices/project_validator/issues/469)).
+   [#469](https://github.com/found-empty/emptyproof/issues/469)).
 4. **Count**: `python -m corpus review OUT` prints the findings by kind, severity and check, the gaming moves, the
    experiments and the verdicts.
 5. **Summarise** by cause, checking each against the reports' evidence; a cause seen in several projects outweighs one.

@@ -32,7 +32,7 @@ import re
 
 ROOT = "root"  # the root unit's key
 # The documentation site that reports link to; the site itself makes these links relative (`tests/build_site.py`).
-SITE = "https://cpp-best-practices.github.io/project_validator/"
+SITE = "https://found-empty.github.io/emptyproof/"
 CHECKS_PAGE = f"{SITE}docs/checks.html"
 PROJECT = "project"  # the key of the whole project's own gates, which no ecosystem's are
 AUXILIARY = "auxiliary"  # the last part of an auxiliary place's id

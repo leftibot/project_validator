@@ -1,7 +1,7 @@
 # project_validator
 
-[![ci](https://github.com/cpp-best-practices/project_validator/actions/workflows/ci.yml/badge.svg)](https://github.com/cpp-best-practices/project_validator/actions/workflows/ci.yml)
-[![codecov](https://codecov.io/gh/cpp-best-practices/project_validator/graph/badge.svg)](https://codecov.io/gh/cpp-best-practices/project_validator)
+[![ci](https://github.com/found-empty/emptyproof/actions/workflows/ci.yml/badge.svg)](https://github.com/found-empty/emptyproof/actions/workflows/ci.yml)
+[![codecov](https://codecov.io/gh/found-empty/emptyproof/graph/badge.svg)](https://codecov.io/gh/found-empty/emptyproof)
 
 project_validator scores how well a project's engineering practices are actually enforced — tests, analysis,
 formatting, coverage, dependency checks — by reading its build, CI and tool configuration. It is strict and hard to
@@ -27,7 +27,7 @@ pipx install "project_validator[all]"   # with the console report (rich) and the
 
 A checkout runs as `python3 -m project_validator` with Python 3.12+, PyYAML and pathspec
 ([Requirements](docs/usage.md#requirements)). Or [run it in your
-browser](https://cpp-best-practices.github.io/project_validator/app/).
+browser](https://found-empty.github.io/emptyproof/app/).
 
 ## Running
 
@@ -45,7 +45,7 @@ a score floor was missed (whether or not a check also failed).
 
 ## Documentation
 
-Also at [cpp-best-practices.github.io/project_validator](https://cpp-best-practices.github.io/project_validator/).
+Also at [found-empty.github.io/emptyproof](https://found-empty.github.io/emptyproof/).
 
 - Using it: [Usage](docs/usage.md), [Fixing findings](docs/fixing.md), [Checks](docs/checks.md),
   [the rules](docs/rules.md), [what the reader settles](docs/reading.md), [the score](docs/score.md),

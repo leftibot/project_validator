@@ -1,6 +1,6 @@
 # Checks
 
-When each check passes. The [site](https://cpp-best-practices.github.io/project_validator/docs/checks.html) adds why
+When each check passes. The [site](https://found-empty.github.io/emptyproof/docs/checks.html) adds why
 each matters, how it is scored and each ecosystem's tools, with the anchor (`#check-coverage`) reports link to. To act
 on findings: [Fixing findings](fixing.md). Where this page and [the rules](rules.md) differ, the rules decide.
 

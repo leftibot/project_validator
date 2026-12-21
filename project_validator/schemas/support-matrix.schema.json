@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://raw.githubusercontent.com/cpp-best-practices/project_validator/main/project_validator/schemas/support-matrix.schema.json",
+  "$id": "https://raw.githubusercontent.com/found-empty/emptyproof/main/project_validator/schemas/support-matrix.schema.json",
   "title": "project_validator --support-matrix --format json",
   "description": "Every check against every ecosystem, with the tools each recognises.",
   "type": "object",

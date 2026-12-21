@@ -1,4 +1,4 @@
-- **Test idioms are free in tests** ([#558](https://github.com/cpp-best-practices/project_validator/issues/558)):
+- **Test idioms are free in tests** ([#558](https://github.com/found-empty/emptyproof/issues/558)):
   rules `policy/test_idioms.toml` lists as wrong for test code (ruff and flake8 `S101`, `S105`, `S106`, `S311`, ruff
   `PLR2004`, pylint `protected-access`, `redefined-outer-name`, ESLint `no-unused-expressions`,
   `max-nested-callbacks`, clippy `unwrap_used`, `expect_used`, `panic`) cost no strength when a per-file entry turns

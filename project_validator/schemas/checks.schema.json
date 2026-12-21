@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://raw.githubusercontent.com/cpp-best-practices/project_validator/main/project_validator/schemas/checks.schema.json",
+  "$id": "https://raw.githubusercontent.com/found-empty/emptyproof/main/project_validator/schemas/checks.schema.json",
   "title": "project_validator --list --format json",
   "description": "Each check and the ecosystems it judges; an empty applies_to means every project.",
   "type": "object",

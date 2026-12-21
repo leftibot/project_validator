@@ -1,7 +1,7 @@
 - **Dependency updates count for what they update**
-  ([#581](https://github.com/cpp-best-practices/project_validator/issues/581),
-  [#618](https://github.com/cpp-best-practices/project_validator/issues/618),
-  [#623](https://github.com/cpp-best-practices/project_validator/issues/623)): `dependency-updates` judges each unit's
+  ([#581](https://github.com/found-empty/emptyproof/issues/581),
+  [#618](https://github.com/found-empty/emptyproof/issues/618),
+  [#623](https://github.com/found-empty/emptyproof/issues/623)): `dependency-updates` judges each unit's
   dependencies by the package managers that declare them, and the versioned references CI and pre-commit reuse (GitHub
   actions, composite actions, CircleCI orbs, GitLab components and includes, Azure repository resources and tasks,
   pre-commit hooks, and container images in CI, Dockerfiles and Compose files), each by the updaters that handle it

@@ -12,6 +12,6 @@ conflict. A release moves them into its section ([Releasing](../CONTRIBUTING.md#
 Example, `unread-ci-steps.md`:
 
 ```markdown
-- **Unread CI steps** ([#478](https://github.com/cpp-best-practices/project_validator/issues/478)): `lukka/run-cmake`
+- **Unread CI steps** ([#478](https://github.com/found-empty/emptyproof/issues/478)): `lukka/run-cmake`
   and `actions-rs/cargo` are read as the commands they run.
 ```

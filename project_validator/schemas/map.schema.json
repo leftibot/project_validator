@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://raw.githubusercontent.com/cpp-best-practices/project_validator/main/project_validator/schemas/map.schema.json",
+  "$id": "https://raw.githubusercontent.com/found-empty/emptyproof/main/project_validator/schemas/map.schema.json",
   "title": "project_validator --map",
   "description": "The project as the validator sees it: its languages, formats, build systems, units, CI, and where each language's files are.",
   "type": "object",

@@ -1,6 +1,6 @@
 - **Runs that check nothing, and jscpd that cannot fail**
-  ([#476](https://github.com/cpp-best-practices/project_validator/issues/476),
-  [#477](https://github.com/cpp-best-practices/project_validator/issues/477)): a test or coverage run given only paths
+  ([#476](https://github.com/found-empty/emptyproof/issues/476),
+  [#477](https://github.com/found-empty/emptyproof/issues/477)): a test or coverage run given only paths
   that are neither in the repository nor made by an earlier step of its job (`dotnet test missing.csproj`, `pytest
   build/tests` with nothing making `build/`, `kcov out/ build/run_tests`) checks nothing, and one given a path whose
   existence can't be known (a variable, a glob no file matches) is unknown. SwiftLint whose `disabled_rules` names

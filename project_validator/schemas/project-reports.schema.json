@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://raw.githubusercontent.com/cpp-best-practices/project_validator/main/project_validator/schemas/project-reports.schema.json",
+  "$id": "https://raw.githubusercontent.com/found-empty/emptyproof/main/project_validator/schemas/project-reports.schema.json",
   "title": "The project reports' data/latest.json",
   "description": "Every reported project's numbers from its last night, by name; the score's fields are null for a project not scored.",
   "type": "object",

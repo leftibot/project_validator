@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://raw.githubusercontent.com/cpp-best-practices/project_validator/main/project_validator/schemas/facts.schema.json",
+  "$id": "https://raw.githubusercontent.com/found-empty/emptyproof/main/project_validator/schemas/facts.schema.json",
   "title": "project_validator --facts",
   "description": "Every fact read from the project: its kind, where it was read (origin), then the fact type's own fields.",
   "type": "object",

@@ -280,7 +280,7 @@ def _git(*arguments: str) -> str:
 def main(argv: list[str]) -> int:
     parser = argparse.ArgumentParser(description="Build the documentation site.")
     parser.add_argument("output", type=Path, help="the directory to write the site to")
-    parser.add_argument("--repository", default="cpp-best-practices/project_validator", help="the GitHub repository")
+    parser.add_argument("--repository", default="found-empty/emptyproof", help="the GitHub repository")
     parser.add_argument("--ref", default=None, help="the branch the pages reflect (default: the current one)")
     parser.add_argument("--revision", default=None, help="the commit the pages reflect (default: HEAD)")
     parser.add_argument("--project-reports", type=Path, default=None, help="the project reports' nightly results")
