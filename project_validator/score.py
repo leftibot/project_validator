@@ -52,8 +52,9 @@ if TYPE_CHECKING:
 # keeps its pre-merge lines, strength has no cliff, folded languages keep their lines (#930); 17 auxiliary code's FAIL
 # is a FAIL, and a unit of tests or templates is auxiliary (#934); 18 causes from one table, local checks by hand fail,
 # a gate turned down warns (#931); 19 a breaching suppression zeroes its file's lines and costs no strength (#932);
-# 20 every check full or penalty, a penalty fills its items without a defect, badges unscored (#933).
-SCORE_VERSION = "20"
+# 20 every check full or penalty, a penalty fills its items without a defect, badges unscored (#933);
+# 21 the tool-reach checks give each file the causes of the strongest tool reaching it (#937).
+SCORE_VERSION = "21"
 # Digest of the scored policy files (`policy_tables.SCORED`): a test fails if they change without a new SCORE_VERSION
 # and prints the new digest.
 POLICY_DIGEST = "a65f2d5e183dc011"
@@ -131,6 +132,8 @@ class Cell:
     strengths: tuple[float, ...] = ()
     # See `Result.causes`.
     causes: tuple[str, ...] = ()
+    # See `Result.lines`.
+    lines: Histogram = ()
     # For an UNKNOWN, the details of what was not read (`policy.UNREAD`), each a next step of its own.
     unread: tuple[str, ...] = ()
 
@@ -174,7 +177,7 @@ class Cell:
     @property
     def histogram(self) -> Histogram:
         """Its lines by cause (see `core.histogram_of`)."""
-        return histogram_of(self.status, self.share, self.floor, self.causes)
+        return self.lines or histogram_of(self.status, self.share, self.floor, self.causes)
 
     @property
     def reach(self) -> float:
@@ -531,6 +534,7 @@ def _cell(check: str, ecosystem: str, unit: str, tier: str, result: Result, tool
         share=result.share,
         floor=result.floor,
         causes=result.causes,
+        lines=result.lines,
         unread=_unread(result),
     )
 

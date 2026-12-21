@@ -8,7 +8,7 @@ import os
 import shutil
 import subprocess
 from collections.abc import Callable, Collection, Iterator, Mapping
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from functools import cached_property
 from pathlib import Path, PurePosixPath
 from typing import TYPE_CHECKING, Literal, cast
@@ -105,6 +105,36 @@ def histogram_of(status: Status, share: float, floor: float, causes: tuple[str, 
     return tuple((found, lines) for found, lines in parts if lines > 0)
 
 
+def scaled(histogram: Histogram, part: float) -> Histogram:
+    """`histogram` as `part` of a larger one's lines (#937)."""
+    return tuple((causes, lines * part) for causes, lines in histogram if lines * part > 0)
+
+
+def merged(*histograms: Histogram) -> Histogram:
+    """The lines of `histograms` together, each cause tuple once, in the order first seen."""
+    lines: dict[tuple[str, ...], float] = {}
+    for histogram in histograms:
+        for causes, part in histogram:
+            lines[causes] = lines.get(causes, 0.0) + part
+    return tuple(lines.items())
+
+
+def lost(histogram: Histogram, kept: float) -> Histogram:
+    """`histogram` keeping `kept` of its lines, each with its causes; the rest absent (a breach, uncompiled code)."""
+    return merged(scaled(histogram, kept), scaled(((("absent",), 1.0),), 1.0 - kept))
+
+
+def adding(histogram: Histogram, cause: str) -> Histogram:
+    """`histogram` with `cause` first among each line's causes (losses book a line under its first), but those
+    absent (no tool reaches them to hold them)."""
+    return merged(
+        *(
+            (((causes if "absent" in causes else tuple(dict.fromkeys((cause, *causes)))), lines),)
+            for causes, lines in histogram
+        )
+    )
+
+
 def filled(histogram: Histogram) -> float:
     """How much of its slot a histogram fills, before tool strength: the mean worth of its lines."""
     return sum(lines * worth(causes) for causes, lines in histogram)
@@ -180,22 +210,45 @@ class Result:
     # The rows of `CAUSES` its lines short of passing land on (#931): a WARN names at least one and its status is
     # theirs; a FAIL that names none is absent. An UNKNOWN keeps the causes of what it lifts or lowers.
     causes: tuple[str, ...] = ()
+    # Its lines by cause, when the check knows them file by file (#937): they replace `share` and `floor`.
+    lines: Histogram = field(default=(), compare=False)
 
     def __post_init__(self) -> None:
+        if self.lines:
+            self._check_lines()
         if self.status is Status.WARN and not self.causes:
             raise ValueError(f"a WARN names its causes (policy/causes.toml): {self.message!r}")
         if self.status in (Status.WARN, Status.FAIL) and self.causes and status_of(self.causes) is not self.status:
             raise ValueError(f"{self.status} for causes {self.causes} ({status_of(self.causes)}): {self.message!r}")
 
+    def _check_lines(self) -> None:
+        """Lines replace the share and floor, add up to all of them, and give the status."""
+        if (self.share, self.floor) != (1.0, 0.0):
+            raise ValueError(f"lines replace the share and floor: {self.message!r}")
+        if not math.isclose(total := sum(part for _, part in self.lines), 1.0):
+            raise ValueError(f"lines add up to {total:g}: {self.message!r}")
+        # A FAIL needs a failing line, absent ones included; any other status is the worst of the lines a run reaches
+        # (a WARN that reaches part of its code keeps its absent lines, as `histogram_of` gives them).
+        reached = [status_of(causes) for causes, _ in self.lines if "absent" not in causes]
+        worst = max((*reached, *((Status.FAIL,) if len(reached) < len(self.lines) else ())), key=_SEVERITY.index)
+        given = worst if self.status is Status.FAIL else max(reached, key=_SEVERITY.index, default=Status.PASS)
+        if given is not self.status:
+            raise ValueError(f"{self.status} for lines of {given}: {self.message!r}")
+
     @property
     def histogram(self) -> Histogram:
-        """Its lines by cause (see `histogram_of`)."""
-        return histogram_of(self.status, self.share, self.floor, self.causes)
+        """Its lines by cause: `lines`, or as its status, share and floor give them (see `histogram_of`)."""
+        return self.lines or histogram_of(self.status, self.share, self.floor, self.causes)
 
     @property
     def fill(self) -> float:
         """How much of its slot it fills, before tool strength."""
         return filled(self.histogram)
+
+    @property
+    def reached(self) -> float:
+        """The share of its lines a gate's runs reach: those not absent."""
+        return sum(part for causes, part in self.histogram if "absent" not in causes)
 
     @classmethod
     def passed(cls, message: str, *details: str) -> Result:
@@ -225,7 +278,13 @@ class Result:
             share=self.share,
             floor=self.floor,
             causes=self.causes,
+            lines=self.lines,
         )
+
+
+def relined(result: Result, lines: Histogram, *, status: Status, message: str, causes: tuple[str, ...]) -> Result:
+    """`result` judged by `lines` (#937), which replace its share and floor."""
+    return replace(result, status=status, message=message, causes=causes, lines=lines, share=1.0, floor=0.0)
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)

@@ -395,6 +395,12 @@ class JudgedTests(unittest.TestCase):
             result.message, "missing compiler warning flags: -Wconversion, but no CI build compiles 1 file"
         )
         self.assertAlmostEqual(result.fill, 0.5 * 2 / 3)
+        # The compiled lines keep what holds them below the bar; the rest are absent (#937).
+        [place] = result.places
+        self.assertEqual(
+            [(causes, round(part, 4)) for causes, part in place.result.histogram],
+            [(("core-only",), round(2 / 3, 4)), (("absent",), round(1 / 3, 4))],
+        )
 
     def test_a_check_a_suppression_fails_names_the_files_too(self) -> None:
         """Both faults are said at once: fixing the one must not uncover the other."""

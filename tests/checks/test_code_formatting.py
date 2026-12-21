@@ -358,9 +358,9 @@ class UnitCodeFormattingTests(unittest.TestCase):
                     "a: CI enforces the rustfmt style; b: CI never runs rustfmt; its formatting is not enforced",
                     "b: consider a CI job that runs cargo fmt --check",
                 ),
-                floor=0.5,  # unit a still fills (#930)
             ),
         )
+        self.assertEqual(result.histogram, (((), 0.5), (("absent",), 0.5)))  # unit a still fills (#930)
 
     def test_a_run_from_the_root_formats_every_unit(self) -> None:
         result = self._run({**self.WORKSPACE, **github_job("ubuntu-latest", "cargo fmt --all --check")})
@@ -385,9 +385,9 @@ class MixedLanguageCodeFormattingTests(unittest.TestCase):
                     "Python: consider a CI job that runs ruff format --check (or black --check, autopep8 --diff "
                     "--exit-code or yapf --diff)",
                 ),
-                floor=0.5,  # C++'s lines still fill (#930)
             ),
         )
+        self.assertEqual(result.histogram, (((), 0.5), (("absent",), 0.5)))  # C++'s lines still fill (#930)
 
     def test_passes_when_every_language_is_formatted(self) -> None:
         workflow = WELL_CONFIGURED[GITHUB_WORKFLOW] + "      - run: ruff format --check\n"

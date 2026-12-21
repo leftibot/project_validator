@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import unittest
-from dataclasses import replace
 from pathlib import Path, PurePosixPath
 
 from project_validator.checks.vcs_ignore import vcs_ignore
@@ -273,7 +272,8 @@ class MixedLanguageVcsIgnoreTests(unittest.TestCase):
             "Python: consider ignoring __pycache__/ and *.py[cod]",
             cause="core-only",
         )
-        self.assertEqual(result, replace(expected, floor=0.5))  # C++'s lines fill whole (#930)
+        self.assertEqual(result, expected)
+        self.assertEqual(result.histogram, (((), 0.5), (("core-only",), 0.5)))  # C++'s lines fill whole (#930)
 
     def test_passes_when_every_language_is_ignored(self) -> None:
         result = run_as(self, vcs_ignore, {".gitignore": "build/\n__pycache__/\n"}, CXX, PYTHON)

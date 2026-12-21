@@ -92,16 +92,16 @@ class NearestProjectTests(unittest.TestCase):
             "examples/starter/tsconfig.json": '{"include": ["./src/**/*"]}',
             "examples/starter/src/main.ts": "export const b = 1;\n" * 10,
         }
-        self.assertEqual(_checked(files, "npx tsc --noEmit", parts={}).share, 0.75)
+        self.assertEqual(_checked(files, "npx tsc --noEmit", parts={}).reached, 0.75)
         both = _checked(files, "npx tsc --noEmit && npx tsc -p examples/starter --noEmit", parts={})
-        self.assertEqual(both.share, 1.0, both)
+        self.assertEqual(both.reached, 1.0, both)
 
     def test_its_include_exclude_and_files_decide_what_a_run_reaches(self) -> None:
         files = {**self.SOURCES, "legacy/old.ts": "export const b = 1;\n" * 10}
         for tsconfig in ('{"include": ["src"]}', '{"exclude": ["legacy"]}', '{"files": ["src/index.ts"]}'):
             with self.subTest(tsconfig=tsconfig):
                 result = _checked({**files, "tsconfig.json": tsconfig}, "npx tsc --noEmit", parts={})
-                self.assertEqual(result.share, 0.75, result)
+                self.assertEqual(result.reached, 0.75, result)
 
 
 class ExtendedTests(unittest.TestCase):

@@ -8,7 +8,7 @@ from dataclasses import replace
 from typing import Any, ClassVar
 
 from project_validator.analysis import Analysis, analyse
-from project_validator.core import Placed, Result, Status, status_of
+from project_validator.core import Placed, Result, Status, adding, lost, merged, scaled, status_of
 from project_validator.losses import CAUSES, in_points, losses
 from project_validator.plugins import discover
 from project_validator.score import CORE, Cell, Score, score
@@ -66,6 +66,60 @@ class HistogramTests(unittest.TestCase):
         self.assertEqual(Result(status=UNKNOWN, message="", floor=0.25, causes=("core-only",)).fill, 0.25)
 
 
+class LinesTests(unittest.TestCase):
+    """A result that knows its lines by cause carries them instead of a share and a floor (#937)."""
+
+    LINES = (((), 0.5), (("after-merge",), 0.25), (("absent",), 0.25))
+
+    def test_details_added_keep_the_share_and_the_floor(self) -> None:
+        found = Result(status=FAIL, message="", share=0.75, floor=0.5).with_details("x")
+        self.assertEqual((found.share, found.floor, found.details), (0.75, 0.5, ("x",)))
+
+    def test_its_lines_are_its_histogram(self) -> None:
+        found = Result(status=FAIL, message="", lines=self.LINES)
+        self.assertEqual(found.histogram, self.LINES)
+        self.assertEqual(found.fill, 0.625)
+        self.assertEqual(found.with_details("x").histogram, self.LINES)
+
+    def test_lines_refuse_a_share_a_floor_and_a_status_they_do_not_give(self) -> None:
+        for changed, said in (
+            ({"floor": 0.5}, "lines replace the share and floor"),
+            ({"share": 0.5}, "lines replace the share and floor"),
+            ({"status": PASS}, r"PASS for lines of WARN"),
+        ):
+            with self.subTest(changed=changed), self.assertRaisesRegex(ValueError, said):
+                replace(Result(status=FAIL, message="", lines=self.LINES), **changed)
+        with self.assertRaisesRegex(ValueError, "FAIL for lines of WARN"):
+            Result(status=FAIL, message="", lines=(((), 0.5), (("after-merge",), 0.5)))
+        # A warning that reaches part of its code keeps its absent lines.
+        self.assertIs(
+            replace(Result(status=FAIL, message="", lines=self.LINES), status=WARN, causes=("after-merge",)).status,
+            WARN,
+        )
+        # An unknown's status is the worst by severity, not by name; a pass may reach none of its lines.
+        self.assertIs(
+            Result(status=UNKNOWN, message="", lines=((("after-merge",), 0.5), (("unknown",), 0.5))).status, UNKNOWN
+        )
+        self.assertIs(Result(status=PASS, message="", lines=((("absent",), 1.0),)).status, PASS)
+        with self.assertRaisesRegex(ValueError, "lines add up to 0.75"):
+            Result(status=FAIL, message="", lines=(*self.LINES[1:], ((), 0.25)))
+        with self.assertRaisesRegex(ValueError, "lines add up to 1.5"):
+            Result(status=FAIL, message="", lines=(*self.LINES, ((), 0.5)))
+
+    def test_histograms_scale_merge_lose_and_gain_a_cause(self) -> None:
+        self.assertEqual(scaled(self.LINES, 0.5), (((), 0.25), (("after-merge",), 0.125), (("absent",), 0.125)))
+        self.assertEqual(merged((((), 0.5),), (((), 0.25), (("absent",), 0.25))), (((), 0.75), (("absent",), 0.25)))
+        self.assertEqual(lost(self.LINES, 0.5), (((), 0.25), (("after-merge",), 0.125), (("absent",), 0.625)))
+        self.assertEqual(lost(self.LINES, 1.0), self.LINES)
+        self.assertEqual(lost((((), 1.0),), 1.0), (((), 1.0),))  # nothing lost: no absent line
+        self.assertEqual(
+            adding(self.LINES, "core-only"),
+            ((("core-only",), 0.5), (("core-only", "after-merge"), 0.25), (("absent",), 0.25)),  # the new cause first
+        )
+        self.assertEqual(adding(((("core-only",), 1.0),), "core-only"), ((("core-only",), 1.0),))
+        self.assertEqual(scaled(self.LINES, 0.0), ())
+
+
 class CauseRuleTests(unittest.TestCase):
     """A result's causes agree with its status (#931)."""
 
@@ -121,6 +175,16 @@ class LossesTests(unittest.TestCase):
         )
         self.assertAlmostEqual(scored.base, 75.0)
         self.assertEqual(_by_cause(scored), {"reach": 25.0})
+
+    def test_lines_known_by_cause_are_booked_each_under_its_own(self) -> None:
+        """Half gated before merge, a quarter only after merge, a quarter reached by no run (#937)."""
+        lines = (((), 0.5), (("after-merge",), 0.25), (("absent",), 0.25))
+        found = Result(status=FAIL, message="", lines=lines)
+        scored = score([report("static-analysis", FAIL, replace(place(FAIL, "ruff"), result=found))])
+        [cell] = scored.cells
+        self.assertEqual(cell.histogram, lines)
+        self.assertAlmostEqual(scored.base, 62.5)
+        self.assertEqual(_by_cause(scored), {"after-merge": 12.5, "reach": 25.0})
 
     def test_a_tool_turned_off_below_half_loses_what_is_turned_off(self) -> None:
         """No cliff (#930): a tool at 0.4 loses 0.6 of its slot to what is turned off."""

@@ -61,6 +61,19 @@ class ResultTests(unittest.TestCase):
         warned = labelled({"C": gated, "Objective-C": Result.passed("")}, {"C": 100, "Objective-C": 100})
         self.assertEqual(warned.histogram, (((), 0.75), (("after-merge",), 0.25)))
 
+    def test_folding_keeps_each_language_s_lines_by_cause(self) -> None:
+        """#937: the folded lines are each language's, weighed by its lines, under their own causes."""
+        lines = (((), 0.5), (("after-merge",), 0.25), (("absent",), 0.25))
+        partly = Result(status=Status.FAIL, message="", lines=lines)
+        late = Result(status=Status.WARN, message="", causes=("core-only",))
+        folded = labelled({"C": partly, "Objective-C": late}, {"C": 300, "Objective-C": 100})
+        self.assertIs(folded.status, Status.FAIL)
+        self.assertEqual(
+            folded.histogram, (((), 0.375), (("after-merge",), 0.1875), (("absent",), 0.1875), (("core-only",), 0.25))
+        )
+        warned = labelled({"C": late, "Objective-C": Result.passed("")})
+        self.assertEqual(warned.histogram, ((("core-only",), 0.5), ((), 0.5)))
+
     def test_a_fail_beside_an_unknown_folds_to_fail(self) -> None:
         folded = labelled({"C": Result(status=Status.UNKNOWN, message="not read"), "C++": Result.failed("no gate")})
         self.assertIs(folded.status, Status.FAIL)
@@ -115,6 +128,18 @@ class UnknownRuleTests(unittest.TestCase):
         self.assertEqual((found.message, found.details), (expected.message, expected.details))
         self.assertEqual((found.floor, found.share), (self.FOUND.fill, 0.5))
 
+    def _unsettled(self, given: Result) -> Result:
+        """`given`, judged where a setting of clang-format's is in a file not read."""
+        answer = replace(_answer("C", ".", "clang-format"), unsettled=("x.cmake: not read",))
+        with temp_project({"a.c": ""}) as root:
+            return judged(
+                frozenset({"C"}),
+                make_context(root),
+                lambda language, _facts: LanguageAnswers(language=language, units=(answer,)),
+                lambda _answer, *, allow_unknown=False: given,
+                "formatting",
+            )
+
     def test_nothing_unread_a_pass_or_unknowns_allowed_leave_it_as_it_is(self) -> None:
         passed = replace(self.FOUND, status=Status.PASS)
         for result, unread, allowed in ((self.FOUND, (), False), (passed, ("u",), False), (self.FOUND, ("u",), True)):
@@ -122,30 +147,13 @@ class UnknownRuleTests(unittest.TestCase):
                 self.assertIs(lifted(result, unread, "a", allow_unknown=allowed), result)
 
     def test_a_result_resting_on_a_setting_not_read_is_unknown_keeping_its_details_and_share(self) -> None:
-        answer = replace(_answer("C", ".", "clang-format"), unsettled=("x.cmake: not read",))
-        with temp_project({"a.c": ""}) as root:
-            found = judged(
-                frozenset({"C"}),
-                make_context(root),
-                lambda language, _facts: LanguageAnswers(language=language, units=(answer,)),
-                lambda _answer, *, allow_unknown=False: self.FOUND,
-                "formatting",
-            )
+        found = self._unsettled(self.FOUND)
         expected = unknown("m, but whether its settings leave it in effect", ("x.cmake: not read",), "d")
         self.assertEqual((found.status, found.details), (Status.UNKNOWN, expected.details))
         self.assertEqual((found.floor, found.share), (self.FOUND.fill, 0.5))
 
     def test_a_failure_resting_on_a_setting_not_read_stays_a_failure(self) -> None:
-        answer = replace(_answer("C", ".", "clang-format"), unsettled=("x.cmake: not read",))
-        failed = Result.failed("bad")
-        with temp_project({"a.c": ""}) as root:
-            found = judged(
-                frozenset({"C"}),
-                make_context(root),
-                lambda language, _facts: LanguageAnswers(language=language, units=(answer,)),
-                lambda _answer, *, allow_unknown=False: failed,
-                "formatting",
-            )
+        found = self._unsettled(Result.failed("bad"))
         self.assertEqual((found.status, found.message), (Status.FAIL, "bad"))
 
 
@@ -163,10 +171,17 @@ class CombinedTests(unittest.TestCase):
         self.assertEqual(self._combined({"c": self.SKIPPED, "d": self.SKIPPED}), self.SKIPPED)
 
     def test_results_that_differ_are_labelled_and_the_worst_wins(self) -> None:
-        self.assertEqual(
-            self._combined({"c": self.PASSED, "d": self.FAILED}),
-            Result(status=Status.FAIL, message="C: fine; D: bad", floor=0.5),  # C's lines still fill
-        )
+        found = self._combined({"c": self.PASSED, "d": self.FAILED})
+        self.assertEqual(found, Result(status=Status.FAIL, message="C: fine; D: bad"))
+        self.assertEqual(found.histogram, (((), 0.5), (("absent",), 0.5)))  # C's lines still fill
+
+    def test_results_that_differ_only_in_their_lines_keep_each_subjects_lines(self) -> None:
+        """Equal by message and status, but C fills nothing and D half: the lines are the mean of both (review of
+        PR 94)."""
+        none = Result(status=Status.FAIL, message="bad", lines=((("absent",), 1.0),))
+        half = Result(status=Status.FAIL, message="bad", lines=(((), 0.5), (("absent",), 0.5)))
+        found = self._combined({"c": none, "d": half})
+        self.assertEqual(sorted(found.histogram), [((), 0.25), (("absent",), 0.75)])
 
     def test_labels_see_the_keys_that_are_kept(self) -> None:
         """A label may depend on what else is named: `judged` names a language only when several are."""
@@ -363,14 +378,15 @@ class PlacesTests(unittest.TestCase):
             {("C", "."): _answer("C", ".", "clang-format"), ("C++", "."): _answer("C++", ".", "clang-format", "other")},
             {("C", "."): Result.passed("fine"), ("C++", "."): Result.failed("bad")},
         )
-        self.assertEqual(result, Result(status=Status.FAIL, message="C: fine; C++: bad", floor=0.5))
+        self.assertEqual(result, Result(status=Status.FAIL, message="C: fine; C++: bad"))
+        self.assertEqual(result.histogram, (((), 0.5), (("absent",), 0.5)))
         self.assertEqual(
             result.places,
             (
                 Placed(
                     ecosystem="",
                     unit=".",
-                    result=Result(status=Status.FAIL, message="C: fine; C++: bad", floor=0.5),
+                    result=Result(status=Status.FAIL, message="C: fine; C++: bad"),
                     tools=("clang-format", "other"),
                 ),
             ),
