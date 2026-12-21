@@ -5,7 +5,9 @@ from __future__ import annotations
 import unittest
 
 from project_validator.core import Check, Options, Result, Status
-from project_validator.ecosystems.jvm import GRADLE_PACKAGES, JVM, MAVEN_PACKAGES
+from project_validator.ecosystems.jvm import GRADLE_PACKAGES, JVM, MAVEN_PACKAGES, coverage_limits
+from project_validator.facts import Facts, Setting, Unknown
+from project_validator.facts.settings import settings, xml_root
 from project_validator.facts.tools import ToolRun
 from tests.support import (
     GITHUB_WORKFLOW,
@@ -14,6 +16,7 @@ from tests.support import (
     make_context,
     run_as,
     run_in_layout,
+    said,
     temp_project,
 )
 
@@ -63,6 +66,14 @@ def _plugin(artifact: str, *goals: str) -> str:
     return f"<plugin><artifactId>{artifact}</artifactId>{executions}</plugin>"
 
 
+def _jacoco_check(limits: str, configured: str = "") -> dict[str, str]:
+    """A POM binding JaCoCo's agent and check with `limits` (and `configured`), verified in CI."""
+    rules = f"<configuration>{configured}<rules><rule><limits>{limits}</limits></rule></rules></configuration>"
+    goals = "<goal>prepare-agent</goal><goal>check</goal>"
+    plugin = f"<plugin><artifactId>jacoco-maven-plugin</artifactId><executions><execution><goals>{goals}</goals>{rules}"
+    return {**_pom(f"{plugin}</execution></executions></plugin>"), **ci(MAVEN_VERIFY)}
+
+
 def _gradle(build: str) -> dict[str, str]:
     return {"build.gradle.kts": build}
 
@@ -80,6 +91,75 @@ def _gradle_kotlin(test: unittest.TestCase, selected: Check, files: dict[str, st
     return run_in_layout(test, "Gradle Kotlin", selected, files)
 
 
+_GATED, _LINES_ONLY, _NOT_GATED = (
+    (Status.PASS, "branch coverage is gated with {}"),
+    (Status.WARN, "branch coverage is reported with {}; line coverage is enforced, but no branch threshold"),
+    (Status.FAIL, "branch coverage is reported with {}, but no threshold fails CI when it falls"),
+)
+_JACOCO_LIMIT = "<limit><counter>{}</counter><minimum>0.80</minimum></limit>"
+_KOVER = 'plugins { id("org.jetbrains.kotlinx.kover") version "0.9.0" }\nkover { reports { verify { rule { %s } } } }'
+_VERIFICATION = "tasks.jacocoTestCoverageVerification { violationRules { rule { limit { %s } } } }"
+# JaCoCo and Kover checks: files, the tool, and the coverage check's status and message (#919).
+COVERAGE_CHECKS = {
+    "Maven check, branches": (_jacoco_check(_JACOCO_LIMIT.format("BRANCH")), "JaCoCo", _GATED),
+    "Maven check, lines": (_jacoco_check(_JACOCO_LIMIT.format("LINE")), "JaCoCo", _LINES_ONLY),
+    "Maven check, instructions by default": (
+        _jacoco_check("<limit><minimum>0.8</minimum></limit>"),
+        "JaCoCo",
+        _LINES_ONLY,
+    ),
+    "Maven check, missed at most": (
+        _jacoco_check("<limit><counter>BRANCH</counter><value>MISSEDCOUNT</value><maximum>0</maximum></limit>"),
+        "JaCoCo",
+        _GATED,
+    ),
+    "Maven check, no limit": (_jacoco_check(""), "JaCoCo", _NOT_GATED),
+    "Gradle verification": (
+        {
+            **_gradle(_VERIFICATION % 'counter = "BRANCH"; minimum = "0.8".toBigDecimal()'),
+            **ci("./gradlew test jacocoTestCoverageVerification"),
+        },
+        "JaCoCo",
+        _GATED,
+    ),
+    "Kover, branches": (
+        {**_gradle(_KOVER % "minBound(80, CoverageUnit.BRANCH)"), **ci(GRADLE_CHECK)},
+        "Kover",
+        _GATED,
+    ),
+    "Kover, a bound on lines": (
+        {**_gradle(_KOVER % "bound { minValue = 80 }"), **ci("./gradlew koverVerify")},
+        "Kover",
+        _LINES_ONLY,
+    ),
+    "Kover, a bound on branches": (
+        {**_gradle(_KOVER % "bound { minValue = 80; coverageUnits = CoverageUnit.BRANCH }"), **ci(GRADLE_CHECK)},
+        "Kover",
+        _GATED,
+    ),
+    # JaCoCo's limits are not Kover's.
+    "Kover, with JaCoCo's limit": (
+        {**_gradle(_KOVER % "" + _VERIFICATION % 'counter = "BRANCH"; minimum = 0.8'), **ci("./gradlew koverVerify")},
+        "Kover",
+        _NOT_GATED,
+    ),
+    "Kover at 0": ({**_gradle(_KOVER % "minBound(0)"), **ci(GRADLE_CHECK)}, "Kover", _NOT_GATED),
+    "Kover's Maven plugin": (
+        {
+            **_pom(
+                "<plugin><artifactId>kover-maven-plugin</artifactId><executions><execution><goals>"
+                "<goal>instrumentation</goal><goal>verify</goal></goals></execution></executions><configuration>"
+                "<rules><rule><bounds><bound><coverageUnits>BRANCH</coverageUnits><minValue>80</minValue>"
+                "</bound></bounds></rule></rules></configuration></plugin>"
+            ),
+            **ci(MAVEN_VERIFY),
+        },
+        "Kover",
+        _GATED,
+    ),
+}
+
+
 class RecognitionTests(unittest.TestCase):
     def _structure(self, files: dict[str, str]) -> tuple[frozenset[str], tuple[tuple[str, int], ...]]:
         with temp_project(files) as root:
@@ -93,6 +173,52 @@ class RecognitionTests(unittest.TestCase):
     def test_build_output_beside_a_build_file_is_not_inspected(self) -> None:
         files = {"pom.xml": "", "target/generated/App.kt": "", "lib/build.gradle": "", "lib/build/Gen.kt": ""}
         self.assertEqual(self._structure(files)[0], frozenset())
+
+
+_OFF_BRANCH = _JACOCO_LIMIT.format("BRANCH")
+_OFF_LIMIT = 'limit { counter = "BRANCH"; minimum = 0.8 }'
+_OFF_VERIFICATION = "tasks.jacocoTestCoverageVerification { violationRules { %s } }"
+_OFF_VERIFY = ci("./gradlew test jacocoTestCoverageVerification")
+_SWITCHED_OFF = {
+    "haltOnFailure": (_jacoco_check(_OFF_BRANCH, "<haltOnFailure>false</haltOnFailure>"), "haltOnFailure: false"),
+    "skip": (_jacoco_check(_OFF_BRANCH, "<skip>true</skip>"), "skip: true"),
+    "-Djacoco.skip": (
+        {**_jacoco_check(_OFF_BRANCH), **ci(f"{MAVEN_VERIFY} -Djacoco.skip=true")},
+        "-Djacoco.skip=true",
+    ),
+    "-Djacoco.haltOnFailure": (
+        {**_jacoco_check(_OFF_BRANCH), **ci(f"{MAVEN_VERIFY} -Djacoco.haltOnFailure=false")},
+        "-Djacoco.haltOnFailure=false",
+    ),
+    "isFailOnViolation": (
+        {**_gradle(_OFF_VERIFICATION % f"isFailOnViolation = false\nrule {{ {_OFF_LIMIT} }}"), **_OFF_VERIFY},
+        "isFailOnViolation = false",
+    ),
+    "failOnViolation": (
+        {**_gradle(_OFF_VERIFICATION % f"failOnViolation = false\nrule {{ {_OFF_LIMIT} }}"), **_OFF_VERIFY},
+        "failOnViolation = false",
+    ),
+    "rule isEnabled": (
+        {**_gradle(_OFF_VERIFICATION % f"rule {{ isEnabled = false; {_OFF_LIMIT} }}"), **_OFF_VERIFY},
+        "",
+    ),
+    "rule enabled": ({**_gradle(_OFF_VERIFICATION % f"rule {{ enabled = false\n{_OFF_LIMIT} }}"), **_OFF_VERIFY}, ""),
+    "Kover rule disabled": (
+        {**_gradle(_KOVER % "disabled = true; minBound(80, CoverageUnit.BRANCH)"), **ci(GRADLE_CHECK)},
+        "",
+    ),
+    "Kover warning": (
+        {
+            **_gradle(
+                'plugins { id("org.jetbrains.kotlinx.kover") version "0.9.0" }\n'
+                "kover { reports { _OFF_VERIFY { warningInsteadOfFailure = true\n"
+                "rule { minBound(80, CoverageUnit.BRANCH) } } } }"
+            ),
+            **ci(GRADLE_CHECK),
+        },
+        "warningInsteadOfFailure = true",
+    ),
+}
 
 
 class BuildLifecycleTests(unittest.TestCase):
@@ -183,6 +309,74 @@ class BuildLifecycleTests(unittest.TestCase):
                 self.assertRegex(result.message, "coverage is (measured|reported) with .*, but no threshold fails CI")
         prepared_only = {**_pom(_plugin("jacoco-maven-plugin", "prepare-agent")), **ci(MAVEN_VERIFY)}
         self.assertEqual(self._run(COVERAGE, prepared_only).status, Status.FAIL)
+
+    def test_a_coverage_check_with_a_limit_enforces_it(self) -> None:
+        """JaCoCo's check and Kover's verify fail CI below the build's limits (#919): one on branches gates branch
+        coverage, one on anything else lines; with none, or at 0, they fail nothing."""
+        for case, (files, tool, (status, message)) in COVERAGE_CHECKS.items():
+            with self.subTest(case=case):
+                result = self._run(COVERAGE, files)
+                self.assertEqual((result.status, result.message), (status, message.format(tool)))
+
+    def test_a_coverage_run_measures_lines_and_branches_and_reads_its_limits(self) -> None:
+        """A run reads the build's limits; regex-matched in a Gradle script, so heuristic."""
+        report = {**_pom(_plugin("jacoco-maven-plugin", "prepare-agent", "report")), **ci(MAVEN_VERIFY)}
+        measured = {"line", "line reported", "branch", "branch reported"}
+        cases = {
+            "report": (report, measured, ("pom.xml",), False),
+            "Kover": (COVERAGE_CHECKS["Kover, branches"][0], {*measured, "branch gated"}, ("build.gradle.kts",), True),
+            "Kover bound": (
+                COVERAGE_CHECKS["Kover, a bound on lines"][0],
+                {*measured, "line gated"},
+                ("build.gradle.kts",),
+                True,
+            ),
+            "Gradle JaCoCo": (
+                COVERAGE_CHECKS["Gradle verification"][0],
+                {*measured, "branch gated"},
+                ("build.gradle.kts",),
+                True,
+            ),
+            "Maven JaCoCo": (
+                COVERAGE_CHECKS["Maven check, branches"][0],
+                {*measured, "branch gated"},
+                ("pom.xml",),
+                False,
+            ),
+        }
+        for case, (files, provides, read, heuristic) in cases.items():
+            with self.subTest(case=case), temp_project({"src/main/kotlin/A.kt": "class A\n", **files}) as root:
+                [run] = [run for run in make_context(root).facts.of(ToolRun) if run.tool in ("Kover", "JaCoCo")]
+                self.assertEqual((set(run.provides["coverage"]), run.read, run.heuristic), (provides, read, heuristic))
+
+    def test_a_check_switched_off_gates_nothing(self) -> None:
+        """A check that does not fail the build, or a rule turned off, gates nothing, as scoverage needs
+        `coverageFailOnMinimum` (#920); the switch is named."""
+        for case, (files, switch) in _SWITCHED_OFF.items():
+            with self.subTest(case=case):
+                result = run_as(self, COVERAGE, {"src/main/kotlin/A.kt": "class A\n", **files}, JVM)
+                self.assertEqual(result.status, Status.FAIL, result)
+                self.assertIn(switch, said(result))
+        # A rule turned off leaves the others.
+        both = _OFF_VERIFICATION % f"rule {{ enabled = false; {_OFF_LIMIT} }}\nrule {{ {_OFF_LIMIT} }}"
+        self.assertEqual(run_as(self, COVERAGE, {**_gradle(both), **_OFF_VERIFY}, JVM).status, Status.PASS)
+
+    def test_a_coverage_limit_of_zero_is_named(self) -> None:
+        cases = {
+            "Kover's minBound": (_KOVER % "minBound(0)", "Kover", "limit.LINE: 0"),
+            "Kover's bound": (_KOVER % "bound { minValue = 0 }", "Kover", "limit.LINE: 0"),
+            "both": (
+                _KOVER % "minBound(0); minBound(0, CoverageUnit.BRANCH)",
+                "Kover",
+                "limit.LINE: 0, limit.BRANCH: 0",
+            ),
+            "JaCoCo": (_VERIFICATION % "minimum = 0.0", "JaCoCo", "limit.INSTRUCTION: 0.0"),
+        }
+        command = {"Kover": GRADLE_CHECK, "JaCoCo": "./gradlew jacocoTestCoverageVerification"}
+        for case, (build, tool, low) in cases.items():
+            with self.subTest(case=case):
+                details = self._run(COVERAGE, {**_gradle(build), **ci(command[tool])}).details
+                self.assertEqual(details[-1], f"{tool}'s threshold fails no run ({low}): in place but not enforced")
 
 
 class WarningTests(unittest.TestCase):
@@ -468,3 +662,108 @@ class ClassFileTests(unittest.TestCase):
     def test_classes_compiled_without_a_build_tool_must_be_ignored(self) -> None:
         result = self._vcs_ignore({".gitignore": "out/\n"})
         self.assertIn("consider ignoring *.class", result.details)
+
+
+class CheckSwitchedOffTests(unittest.TestCase):
+    """The switches that turn JaCoCo's and Kover's checks off, read where they are (#919)."""
+
+    def test_a_pom_s_switches_are_settings_of_its_file(self) -> None:
+        plugin = xml_root(
+            "Maven",
+            "pom.xml",
+            "<plugin><configuration><haltOnFailure> false </haltOnFailure><skip/><skip>true</skip>"
+            "<haltOnFailure>true</haltOnFailure></configuration></plugin>",
+        )
+        assert not isinstance(plugin, Unknown)  # noqa: S101 - the POM parses
+        found = coverage_limits.pom_limits("pom.xml", "jacoco-maven-plugin", plugin)
+        self.assertEqual(
+            list(found), list(settings("JaCoCo", "pom.xml", [("off", "haltOnFailure: false"), ("off", "skip: true")]))
+        )
+
+    def test_a_gradle_script_s_switches_are_heuristic_settings_of_its_file(self) -> None:
+        text = (
+            "violationRules {\n  isFailOnViolation  =\n false\n}\n"
+            "kover { verify { warningInsteadOfFailure .set( true ) } }"
+        )
+        expected = [("off", "isFailOnViolation = false")], [("off", "warningInsteadOfFailure .set( true )")]
+        found = list(coverage_limits.gradle_limits("b.gradle.kts", text))
+        self.assertEqual(
+            found,
+            [
+                *settings("JaCoCo", "b.gradle.kts", expected[0], heuristic=True),
+                *settings("Kover", "b.gradle.kts", expected[1], heuristic=True),
+            ],
+        )
+
+    def test_only_the_rule_turned_off_loses_its_limits(self) -> None:
+        """A rule ends at its own closing brace, past the blocks in it, and the switch may follow them."""
+        kept = 'rule { limit { counter = "BRANCH"; minimum = 0.8 } }'
+        dropped = (
+            'rule { limit { counter = "LINE"; minimum = 0.9 }\n'
+            '  limit { counter = "METHOD"; minimum = 0.5 }\n  isEnabled = false }'
+        )
+        for text in (f"{kept}\n{dropped}", f"{dropped}\n{kept}"):
+            with self.subTest(text=text):
+                found = [setting.key for setting in coverage_limits.gradle_limits("b.gradle", text)]
+                self.assertEqual(found, ["limit.BRANCH"])
+
+    def test_every_switch_is_named_and_reads_the_limits_it_drops(self) -> None:
+        off = [*settings("JaCoCo", "pom.xml", [("off", "haltOnFailure: false"), ("off", "skip: true")])]
+        limit = [*settings("JaCoCo", "pom.xml", [("limit.BRANCH", "minimum 0.8")])]
+        gated, ungated, read = coverage_limits.limited("JaCoCo", Facts([*limit, *off]), ("mvn", "-Djacoco.skip"))
+        self.assertEqual((gated, ungated), ((), "haltOnFailure: false, skip: true, -Djacoco.skip"))
+        self.assertEqual(read, (*limit, *off))
+
+    def test_only_a_property_that_switches_the_tool_s_check_off_is_named(self) -> None:
+        cases = {
+            ("-Djacoco.skip",): ["-Djacoco.skip"],
+            ("-Djacoco.skip=TRUE", "-Djacoco.haltOnFailure=False"): [
+                "-Djacoco.skip=TRUE",
+                "-Djacoco.haltOnFailure=False",
+            ],
+            ("-Djacoco.skip=false", "-Djacoco.haltOnFailure", "-Dkover.skip=true", "-Dother=true"): [],
+            ("jacoco.skip=true", "-Djacoco.skip=true=x", "x-Djacoco.skip"): [],
+        }
+        for argv, expected in cases.items():
+            with self.subTest(argv=argv):
+                self.assertEqual(list(coverage_limits._properties_off("JaCoCo", argv)), expected)
+        self.assertEqual(list(coverage_limits._properties_off("Kover", ("-Dkover.skip",))), ["-Dkover.skip"])
+
+
+class MavenPluginTests(unittest.TestCase):
+    """The plugins a POM declares, read as Maven settings, with its artifact and its parent's."""
+
+    _POM = (
+        "<project><parent><artifactId>base</artifactId></parent><artifactId> app </artifactId><build><plugins>"
+        "<plugin><artifactId>jacoco-maven-plugin</artifactId><executions><execution><goals><goal>check</goal><goal/>"
+        "</goals></execution></executions></plugin><plugin><artifactId>pitest-maven</artifactId><configuration>"
+        "<mutationThreshold>80</mutationThreshold></configuration></plugin><plugin><version>1</version></plugin>"
+        "</plugins></build>"
+    )
+
+    def _read(self, pom: str) -> list[tuple[str, str, str, object, bool]]:
+        with temp_project({"sub/pom.xml": pom}) as root:
+            found = make_context(root).facts.of(Setting)
+        wanted = (setting for setting in found if setting.tool in ("Maven", "PIT"))
+        return [(setting.path, setting.tool, setting.key, setting.value, setting.heuristic) for setting in wanted]
+
+    def test_each_named_plugin_is_read_with_its_goals(self) -> None:
+        expected = [
+            ("Maven", "plugin.jacoco-maven-plugin", ("check", "")),
+            ("Maven", "plugin.pitest-maven", ()),
+            ("PIT", "mutationThreshold", "80"),
+            ("Maven", "artifact", "app"),
+            ("Maven", "parent", "base"),
+        ]
+        found = self._read(f"{self._POM}</project>")
+        self.assertEqual(found, [("sub/pom.xml", tool, key, value, False) for tool, key, value in expected])
+
+    def test_a_pom_s_namespace_is_dropped(self) -> None:
+        namespaced = self._POM.replace("<project>", '<project xmlns="http://maven.apache.org/POM/4.0.0">')
+        self.assertEqual(self._read(f"{namespaced}</project>"), self._read(f"{self._POM}</project>"))
+        self.assertNotEqual(self._read(f"{namespaced}</project>"), [])
+
+    def test_a_pom_that_does_not_parse_is_matched(self) -> None:
+        expected = [("plugin.jacoco-maven-plugin", ("check",)), ("plugin.pitest-maven", ())]
+        found = self._read(self._POM)
+        self.assertEqual(found, [("sub/pom.xml", "Maven", key, value, True) for key, value in expected])

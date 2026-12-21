@@ -236,9 +236,14 @@ def key_value_settings(tool: str, path: str, text: str) -> Iterator[Setting]:
 def xml_root(tool: str, path: str, text: str) -> ElementTree.Element | Unknown:
     """The root element of an XML file, without namespaces; unknown when it does not parse."""
     try:
-        root = ElementTree.fromstring(text)  # noqa: S314 - the project's own files, parsed without fetching anything
+        return xml_element(text)
     except ElementTree.ParseError as error:
         return unreadable(tool, path, error)
+
+
+def xml_element(text: str) -> ElementTree.Element:
+    """The root element of an XML document, without namespaces; raises `ParseError` when it does not parse."""
+    root = ElementTree.fromstring(text)  # noqa: S314 - the project's own files, parsed without fetching anything
     for element in root.iter():
         element.tag = element.tag.rpartition("}")[2]
     return root
@@ -267,6 +272,7 @@ __all__ = [
     "settings_facts",
     "toml_settings",
     "unreadable",
+    "xml_element",
     "xml_root",
     "yaml_settings",
 ]

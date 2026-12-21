@@ -132,15 +132,28 @@ def thresholds(argv: tuple[str, ...], option: str) -> list[tuple[str, object]]:
     return [(f"{option}={value}", value) for value in values] or ([(option, "")] if has_option(argv, option) else [])
 
 
-def gated_by(argv: tuple[str, ...], gates: Mapping[str, Granularity]) -> tuple[tuple[Granularity, ...], str]:
-    """The granularities gated by the threshold options in `argv` (see `floors`), and why low floors do not gate."""
+def gated_on(given: Iterable[tuple[Granularity, str, object]]) -> tuple[tuple[Granularity, ...], str]:
+    """The granularities thresholds ((granularity, as given, value)) gate (see `floors`), and why low floors do not."""
+    found = tuple(given)
     gated: list[Granularity] = []
     low: list[str] = []
-    for option, granularity in gates.items():
-        gates_on, why = floors(thresholds(argv, option))
+    for granularity in dict.fromkeys(granularity for granularity, _, _ in found):
+        gates_on, why = floors((shown, value) for kind, shown, value in found if kind is granularity)
         gated += [granularity] if gates_on else []
         low += [why] if why else []
     return tuple(gated), ", ".join(low)
+
+
+def gated_by(argv: tuple[str, ...], gates: Mapping[str, Granularity]) -> tuple[tuple[Granularity, ...], str]:
+    """The granularities gated by the threshold options in `argv` (see `gated_on`)."""
+    return gated_on(
+        (granularity, *found) for option, granularity in gates.items() for found in thresholds(argv, option)
+    )
+
+
+def gated_settings(given: Iterable[tuple[Granularity, Setting]]) -> tuple[tuple[Granularity, ...], str]:
+    """The granularities thresholds in settings gate (see `gated_on`), each shown as `key: value`."""
+    return gated_on((granularity, f"{setting.key}: {setting.value}", setting.value) for granularity, setting in given)
 
 
 __all__ = [
@@ -150,6 +163,8 @@ __all__ = [
     "coverage_tool",
     "floors",
     "gated_by",
+    "gated_on",
+    "gated_settings",
     "level",
     "measured",
     "reported",

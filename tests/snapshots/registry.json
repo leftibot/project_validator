@@ -1141,7 +1141,9 @@
       "can": {
         "coverage": {
           "branch": "jacoco:report or jacocoTestReport",
-          "line": "jacoco:report or jacocoTestReport"
+          "branch gated": "jacoco:check or jacocoTestCoverageVerification with a BRANCH limit",
+          "line": "jacoco:report or jacocoTestReport",
+          "line gated": "jacoco:check or jacocoTestCoverageVerification with a limit"
         }
       },
       "languages": [
@@ -1299,7 +1301,9 @@
       "can": {
         "coverage": {
           "branch": "koverXmlReport",
-          "line": "koverXmlReport"
+          "branch gated": "koverVerify with a BRANCH bound",
+          "line": "koverXmlReport",
+          "line gated": "koverVerify with a bound"
         }
       },
       "languages": [
