@@ -149,6 +149,19 @@
       "group": "You could also use",
       "subject": "commit message lint",
       "text": "gitlint (or commitlint): commit messages follow one convention, which changelog and release tools rely on"
+    },
+    {
+      "data": {
+        "ci": [
+          "GitHub Actions"
+        ],
+        "quality": [
+          "Codecov"
+        ]
+      },
+      "group": "Badges",
+      "subject": "README.md",
+      "text": "CI: GitHub Actions; quality: Codecov"
     }
   ],
   "answers": {
@@ -232,7 +245,9 @@
           {
             "answer": "yes",
             "committed": [],
+            "inside": 0,
             "language": "C#",
+            "tracked": 23,
             "unit": "."
           }
         ]
@@ -1492,11 +1507,6 @@
     "static-analysis": {
       "details": [],
       "message": "Roslynator (Directory.Build.props) runs",
-      "status": "PASS"
-    },
-    "status-badges": {
-      "details": [],
-      "message": "README.md shows CI (GitHub Actions) and quality (Codecov) badges",
       "status": "PASS"
     },
     "tests-run": {

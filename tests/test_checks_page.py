@@ -73,7 +73,6 @@ class ChecksPageTests(unittest.TestCase):
             why="",
             category="Tests",
             priority=1.0,
-            scored=True,
             applies_to=("Crystal", "C++"),
             tools={"C++": ("gcovr",)},
         )

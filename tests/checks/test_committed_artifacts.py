@@ -3,6 +3,7 @@ from __future__ import annotations
 import shutil
 import unittest
 from collections.abc import Mapping
+from dataclasses import replace
 from pathlib import PurePosixPath
 
 from project_validator.c_family.build import BUILD_DIRECTORY
@@ -13,6 +14,8 @@ from project_validator.ecosystems.go import BUILD_OUTPUTS
 from project_validator.ecosystems.python import BYTECODE
 from project_validator.ecosystems.rust import TARGET_DIRECTORY
 from project_validator.policy.outputs import COMMITTED_HINT as HINT
+from project_validator.policy.outputs import judge_committed
+from project_validator.questions.outputs import committed_outputs
 from tests.support import FIXTURES, make_context, temp_project
 from tests.test_project import git
 
@@ -78,11 +81,12 @@ class CommittedArtifactsTests(unittest.TestCase):
     def test_fails_listing_each_output_once(self) -> None:
         files = {"CMakeLists.txt": "", "main.cpp": "", "build/a.o": "", "build/b.o": "", "src/x.obj": ""}
         expected = Result.failed("2 build outputs are committed", "build/", "src/x.obj", HINT)
-        self.assertEqual(_run(files), expected)
+        self.assertEqual(_run(files), replace(expected, floor=2 / 5))  # 3 of the 5 files are outputs (#933)
 
     def test_one_output(self) -> None:
         self.assertEqual(
-            _run({"go.mod": "", "app.test": ""}), Result.failed("1 build output is committed", "app.test", HINT)
+            _run({"go.mod": "", "app.test": ""}),
+            replace(Result.failed("1 build output is committed", "app.test", HINT), floor=0.5),
         )
 
     def test_lists_at_most_five(self) -> None:
@@ -90,6 +94,35 @@ class CommittedArtifactsTests(unittest.TestCase):
         result = _run(files)
         self.assertEqual(result.message, "7 build outputs are committed")
         self.assertEqual(result.details, (*(f"o{index}.o" for index in range(5)), "and 2 more", HINT))
+
+    def test_lists_five_with_nothing_more(self) -> None:
+        files = {"CMakeLists.txt": "", **{f"o{index}.o": "" for index in range(5)}}
+        self.assertEqual(_run(files).details, (*(f"o{index}.o" for index in range(5)), HINT))
+
+    def test_a_file_named_like_an_output_directory_is_not_in_it(self) -> None:
+        """target/ holds target/a but not targets.txt; app.test is an output, app.test.go is not (#933)."""
+        files = {"Cargo.toml": "", "src/main.rs": "", "target/a": "", "targets.txt": ""}
+        self.assertEqual(_run(files, tracked=tuple(files)).floor, 3 / 4)
+        self.assertEqual(_run({"go.mod": "", "app.test": "", "app.test.go": ""}).floor, 2 / 3)
+
+    def test_the_answer_counts_the_tracked_files_and_those_in_outputs(self) -> None:
+        with temp_project({"go.mod": "", "main.go": "", "app.test": ""}) as root:
+            facts = make_context(root).facts
+        [found] = committed_outputs("Go", facts).units
+        self.assertEqual(
+            found.as_dict(),
+            {"language": "Go", "unit": ".", "answer": "no", "committed": ["app.test"], "tracked": 3, "inside": 1},
+        )
+        self.assertEqual(committed_outputs("Go", facts).language, "Go")
+        [none] = committed_outputs("Data", facts).units
+        self.assertEqual(judge_committed(none, allow_unknown=False), Result.skipped("no known build output of Data"))
+        self.assertEqual(
+            none.as_dict(),
+            {"language": "Data", "unit": ".", "answer": "impossible", "committed": [], "tracked": 0, "inside": 0},
+        )
+        with temp_project({"go.mod": "", "main.go": ""}) as root:
+            [clean] = committed_outputs("Go", make_context(root).facts).units
+        self.assertEqual(clean.as_dict()["answer"], "yes")
 
     def test_labels_each_ecosystem(self) -> None:
         result = _run({"pyproject.toml": "", "dist/x.whl": "", "Cargo.toml": "", "src/main.rs": ""})
@@ -103,8 +136,8 @@ class CommittedArtifactsTests(unittest.TestCase):
     def test_only_tracked_files_are_judged_in_a_git_checkout(self) -> None:
         files = {"Cargo.toml": "", "src/main.rs": "", "target/debug/app": "", "local.o": ""}
         self.assertEqual(_run(files, tracked=("Cargo.toml", "src")), PASSED)
-        expected = Result.failed("1 build output is committed", "target/", HINT)
-        self.assertEqual(_run(files, tracked=("Cargo.toml", "src", "target")), expected)
+        expected = replace(Result.failed("1 build output is committed", "target/", HINT), floor=2 / 3)
+        self.assertEqual(_run(files, tracked=("Cargo.toml", "src", "target")), expected)  # local.o is untracked
 
 
 class BinaryOutputTests(unittest.TestCase):

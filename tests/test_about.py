@@ -20,7 +20,7 @@ WORKFLOW = ".github/workflows/ci.yml"
 
 def _about(files: Mapping[str, str]) -> tuple[Detail, ...]:
     with temp_project(files) as root:
-        return about(make_context(root).facts)
+        return about(make_context(root))
 
 
 def _versions(files: Mapping[str, str]) -> dict[str, Detail]:
@@ -383,7 +383,7 @@ def _history(files: Mapping[str, str], tags: Mapping[str, int] = {}) -> dict[str
             for tag, at in tags.items():
                 if at == index:
                     _git(root, "tag", "-a", tag, "-m", tag, date=date)
-        found = about(make_context(root).facts)
+        found = about(make_context(root))
     return {detail.group: detail for detail in found if detail.group in ("History", "Releases")}
 
 
@@ -409,7 +409,7 @@ class HistoryTest(unittest.TestCase):
             with temp_project({}) as parent:
                 clone = parent / "clone"
                 _git(parent, "clone", "-q", "--depth", "1", f"file://{root}", str(clone))
-                found = {detail.group: detail for detail in about(make_context(clone).facts)}
+                found = {detail.group: detail for detail in about(make_context(clone))}
         self.assertEqual(
             "a shallow clone, holding 1 of its commits, the last on 2026-11-01: its history is not read",
             found["History"].text,
@@ -432,7 +432,7 @@ class HistoryTest(unittest.TestCase):
             commit = _output(root, "hash-object", "-t", "commit", "-w", "raw")
             (root / "raw").unlink()
             _git(root, "update-ref", "refs/heads/main", commit)
-            found = {detail.group: detail for detail in about(make_context(root).facts)}["History"]
+            found = {detail.group: detail for detail in about(make_context(root))}["History"]
         self.assertTrue(found.text.endswith("; 50% of them signed"), found.text)
 
     def test_a_project_outside_a_checkout_has_no_history(self) -> None:

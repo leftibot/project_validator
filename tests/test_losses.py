@@ -156,6 +156,8 @@ class LossesTests(unittest.TestCase):
     def test_a_defect_the_validator_found_is_its_own_cause(self) -> None:
         scored = score([report("large-files", FAIL, place(FAIL, ecosystem=""))])
         self.assertEqual(_by_cause(scored), {"found": 100.0})
+        part = Placed(ecosystem="", unit=".", result=Result(status=FAIL, message="", floor=0.75))
+        self.assertEqual(_by_cause(score([report("large-files", FAIL, part)])), {"found": 25.0})  # its items (#933)
 
     def test_causes_and_their_slots_come_heaviest_first(self) -> None:
         scored = score(

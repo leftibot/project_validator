@@ -36,7 +36,7 @@ def snapshots_of(fixture: Path) -> dict[str, dict[str, object]]:
             }
             for report in reports
         },
-        "about": [detail.as_dict() for detail in about(context.facts)],
+        "about": [detail.as_dict() for detail in about(context)],
     }
     facts: dict[str, object] = {"facts": context.facts.as_dicts(), "map": context.structure.as_dict()}
     return {".json": behaviour, ".facts.json": facts}

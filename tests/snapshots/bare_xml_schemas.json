@@ -515,14 +515,6 @@
       "message": "not applicable to a project of no recognised language",
       "status": "SKIP"
     },
-    "status-badges": {
-      "details": [
-        "add a CI status badge, e.g. ![ci](https://github.com/<owner>/<repo>/actions/workflows/ci.yml/badge.svg)",
-        "add a quality badge: coverage (Codecov, Coveralls) or analysis (SonarCloud, Codacy, OpenSSF Scorecard)"
-      ],
-      "message": "no README",
-      "status": "FAIL"
-    },
     "tests-run": {
       "details": [
         "add tests (XSpec suites (*.xspec)), and run them in CI with xspec.sh -t tests/*.xspec (or the XSpec Maven or Ant targets)"

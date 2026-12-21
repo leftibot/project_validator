@@ -1,5 +1,4 @@
-# The tooling score (upstream #295, docs/score.md): what a slot weighs, the extra credit, and the checks that never earn
-# points.
+# The tooling score (upstream #295, docs/score.md): what a slot weighs, the extra credit, and how each check is scored.
 #
 # Changing anything here changes the score: bump SCORE_VERSION in project_validator/score.py, say why in the
 # changelog, and keep docs/score.md true to it.
@@ -69,14 +68,56 @@ steps = [0.25, 0.10]
 flake8 = "ruff"
 "ruff check" = "ruff"
 
-[unscored]
-# Reported, never scored: what a README shows is not a quality gate.
-cosmetic = ["status-badges"]
-# Defects the validator finds itself, in the files: a check of them passes because none was found, not because the
-# project put a process in place, so it can take points away but never add them. Passing, it is no slot; warning or
-# failing, it is a slot that nothing fills (and a next step). The processes that keep the defects out are scored on
-# their own: file-soundness, vcs-ignore, ci-lint, ...
-findings = ["data-wellformed", "repository-hygiene", "committed-artifacts", "large-files", "ci-current"]
+# How each check is scored (#933); every check is listed once.
+# - full: a process the project puts in place; it earns points.
+# - penalty: a defect the validator finds itself, in the files. A check of them passes because none was found, not
+#   because the project put a process in place, so it can take points away but never add them: passing, it is no
+#   slot; finding defects, its slot fills the share of its own items (files, configurations) without one, and the
+#   rest is a next step. The processes that keep the defects out are scored on their own: file-soundness, vcs-ignore,
+#   ci-lint, ...
+[scored]
+"action-pinning" = "full"
+"ci-build-types" = "full"
+"ci-current" = "penalty"
+"ci-lint" = "full"
+"ci-present" = "full"
+"code-formatting" = "full"
+"committed-artifacts" = "penalty"
+"compile-commands" = "full"
+"compiler-extensions" = "full"
+"compiler-warnings" = "full"
+"copy-paste-detection" = "full"
+"coverage" = "full"
+"data-wellformed" = "penalty"
+"dependency-audit" = "full"
+"dependency-management" = "full"
+"dependency-updates" = "full"
+"file-soundness" = "full"
+"function-limits" = "full"
+"fuzz-testing" = "full"
+"hardening" = "full"
+"large-files" = "penalty"
+"license" = "full"
+"link-check" = "full"
+"migration-safety" = "full"
+"mutation-testing" = "full"
+"out-of-source-build" = "full"
+"platform-matrix" = "full"
+"repository-hygiene" = "penalty"
+"sanitizers" = "full"
+"schema-compatibility" = "full"
+"schema-declared" = "full"
+"schema-examples" = "full"
+"schema-validation" = "full"
+"secret-scanning" = "full"
+"security-policy" = "full"
+"security-scanning" = "full"
+"static-analysis" = "full"
+"tests-run" = "full"
+"top-level-guard" = "full"
+"type-checking" = "full"
+"vcs-ignore" = "full"
+"warnings-as-errors" = "full"
 
 [next_steps]
 # The fewest points a re-enabling step must be worth to be shown: the least that rounds to a tenth, which is the least

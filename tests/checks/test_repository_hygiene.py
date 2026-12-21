@@ -80,9 +80,16 @@ class RepositoryHygieneTests(unittest.TestCase):
         files = {".gitattributes": "*.png filter=lfs diff=lfs merge=lfs -text\n", "assets/logo.png": POINTER}
         self.assertEqual(_run(files).status, Status.PASS)
 
+    def test_the_slot_fills_the_share_of_files_without_a_defect(self) -> None:
+        """#933: one of four files holds two defects; a broken link counts as one more item."""
+        files = {"src/a.py": f"s = 'abc\u202edef'\n{CONFLICT}", "src/b.py": "", "src/c.py": "", "src/d.py": ""}
+        self.assertEqual(_run(files).floor, 3 / 4)
+        self.assertEqual(_run(files, {"link": "missing.txt"}).floor, 3 / 5)
+
     def test_a_tests_data_holding_one_on_purpose_is_reported_not_failed(self) -> None:
         result = _run({"tests/fixtures/conflicted.py": CONFLICT, "src/a.py": "x = 1\n"})
         self.assertEqual(result.status, Status.WARN)
+        self.assertEqual(result.floor, 1 / 2)
         self.assertIn("tests/fixtures/conflicted.py:2: a merge-conflict marker (test code)", result.details)
 
     def test_binary_and_larger_files_are_not_read_as_text(self) -> None:

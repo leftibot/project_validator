@@ -99,7 +99,9 @@
             "committed": [
               ".Rhistory"
             ],
+            "inside": 1,
             "language": "R",
+            "tracked": 4,
             "unit": "."
           }
         ]
@@ -949,14 +951,6 @@
         "consider running lintr::lint_package() in CI"
       ],
       "message": "no static analyzer runs",
-      "status": "FAIL"
-    },
-    "status-badges": {
-      "details": [
-        "add a CI status badge, e.g. ![ci](https://github.com/<owner>/<repo>/actions/workflows/ci.yml/badge.svg)",
-        "add a quality badge: coverage (Codecov, Coveralls) or analysis (SonarCloud, Codacy, OpenSSF Scorecard)"
-      ],
-      "message": "no README",
       "status": "FAIL"
     },
     "tests-run": {

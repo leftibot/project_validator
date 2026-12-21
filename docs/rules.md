@@ -73,7 +73,7 @@ request, core only, ...). The checks page lists the causes each check can land o
 - **Measurement** (`coverage`): measured in CI and enforced by a threshold that fails CI; measured only is
   report-only.
 - **Setting or service** (`dependency-updates`, shell strict mode): present and not switched off.
-- **Property** of the repository or build (`security-policy`, `license`, `compile-commands`, `status-badges`,
+- **Property** of the repository or build (`security-policy`, `license`, `compile-commands`,
   `out-of-source-build`, `top-level-guard`): present.
 
 **Status and score.** Each result splits its lines by cause (a histogram): passing, warning (and why), absent or
@@ -135,7 +135,6 @@ and reviewed by the maintainer. Cores agreed so far:
     root with the recognised full text, matching the manifest.
   - `security-policy`: core, a SECURITY.md of the project's own (not GitHub's unedited template); rest, it says how
     to report privately (an email, a link, or private vulnerability reporting).
-  - `status-badges`: core, any status badge; rest, both a CI badge and a quality badge.
   - `out-of-source-build`, `compile-commands`, `top-level-guard`: one setting each (any one guard form for
     `top-level-guard`), no rest: present PASS, absent FAIL.
 
@@ -722,3 +721,5 @@ None.
   strength; allowed ones weaken the tool as before. A FAIL keeps the lines where every requirement holds at once.
 - 2026-12-20: Causes come from one table (`policy/causes.toml`). Without CI, the local checks run by hand: their
   gates FAIL on the by-hand rung; the entry level, where failures warned (upstream #384), is dropped (#931).
+- 2026-12-20: Every check is scored `full` or `penalty` (`[scored]`, #933). A penalty check that finds defects fills
+  the share of its items without one, not 0. Badges are no gate: shown in "About the project", not a check.

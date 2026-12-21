@@ -151,7 +151,7 @@ title = "Tools weakened by what is turned off"
 fix = """turn the rules that find bugs back on, in the configuration and in comments, and fix what they find; code \
 that needs a rule off belongs in one small, well-tested place"""
 
-# A defect the validator finds itself (`[unscored] findings` in score.toml): it fills nothing.
+# A defect a penalty check finds itself (`[scored]` in score.toml): its items fill nothing.
 [found]
 kind = "finding"
 status = "warn"

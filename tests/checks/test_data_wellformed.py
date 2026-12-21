@@ -129,6 +129,11 @@ class DataWellformedTests(unittest.TestCase):
         )
         self.assertEqual(_run({"a.json": "{", "b.json": "{}"}).message, "1 JSON file does not parse")
 
+    def test_the_slot_fills_the_share_of_files_that_parse(self) -> None:
+        """#933: a.json does not parse; b.json and c.json do."""
+        [found] = _run({"a.json": "{", "b.json": "{}", "c.json": "{}"}).places
+        self.assertEqual(found.result.floor, 2 / 3)
+
     def test_a_toml_error_without_a_position_is_reported_as_it_is(self) -> None:
         # tomllib always gives a position; an error without one is still reported.
         error = tomllib.TOMLDecodeError.__new__(tomllib.TOMLDecodeError)
@@ -417,6 +422,16 @@ class FormatterReachTests(unittest.TestCase):
         gate = "CI seems to check them with prettier, yet this got through: it is not in effect"
         self.assertIn(gate, _json({**_DATA, "lib/bad.json": "{"}, "prettier --check .").details)
         self.assertNotIn(gate, _json({**_DATA, "lib/bad.json": "{"}, "prettier etc --check").details)
+
+    def test_each_formatter_a_broken_file_got_past_is_named(self) -> None:
+        details = _json({**_DATA, "lib/bad.json": "{"}, "prettier --check .", "npx biome ci").details
+        self.assertIn("CI seems to check them with prettier, biome, yet this got through: it is not in effect", details)
+
+    def test_several_broken_files_are_said_in_the_plural(self) -> None:
+        found = _json({**_DATA, "lib/a.json": "{", "lib/b.json": "{"})
+        self.assertEqual(found.message, "2 JSON files do not parse")
+        self.assertIn("fix lib/a.json, lib/b.json so that they parse", found.details)
+        self.assertIn("fix lib/a.json so that it parses", _json({**_DATA, "lib/a.json": "{"}).details)
 
 
 class ParserReachTests(unittest.TestCase):

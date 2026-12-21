@@ -9,8 +9,8 @@ a language in a unit; whole-project gates (a licence, CI) are one slot each.
 - **Weight.** A check's priority (`PRIORITY`, upstream #492) multiplies its slots. A language's core slots weigh its
   share of its unit's product lines (`sizes`, upstream #331), and each unit's slots its share of the project's
   (`unit_sizes`, upstream #483), both at least `FLOOR`. Auxiliary code (`--auxiliary`) weighs half, never more than
-  core, and skips product-only gates (`NOT_FOR_AUXILIARY`). `COSMETIC` checks are not scored; `FINDINGS` (defects the
-  validator finds itself) only take points away.
+  core, and skips product-only gates (`NOT_FOR_AUXILIARY`). `PENALTY` checks (defects the validator finds itself)
+  only take points away.
 - **Pooled.** `percent = 100 * filled / slots`.
 - **Extra credit**, only where more tools find more (`EXTRA_CREDIT`): a second distinct tool family earns a quarter
   slot, a third a tenth. It is **held** until every slot is filled, so 100% always means every gate is in place.
@@ -43,7 +43,7 @@ from project_validator.words import every, share
 if TYPE_CHECKING:
     from project_validator.losses import Losses
 
-# Versions: 2 language share of unit (upstream #331); 3 `FINDINGS` earn nothing; 4 tool strength; 5 formatting-rule
+# Versions: 2 language share of unit (upstream #331); 3 findings earn nothing; 4 tool strength; 5 formatting-rule
 # disables are free; 6 ruff and flake8 one family (upstream #440); 7 disabling non-bug lint rules is free, slots fill
 # by strongest tool (upstream #295); 8 priorities replace levels (upstream #492); 9 defect-finding gates outweigh
 # formatting; 10 unknowns fill their floor (upstream #478); 11 mutation testing reweighed; 12 unit share of project
@@ -51,11 +51,12 @@ if TYPE_CHECKING:
 # there (#558); 15 UNKNOWN replaces ERROR and ranks below FAIL (#929); 16 lines by cause: an after-merge warning
 # keeps its pre-merge lines, strength has no cliff, folded languages keep their lines (#930); 17 auxiliary code's FAIL
 # is a FAIL, and a unit of tests or templates is auxiliary (#934); 18 causes from one table, local checks by hand fail,
-# a gate turned down warns (#931); 19 a breaching suppression zeroes its file's lines and costs no strength (#932).
-SCORE_VERSION = "19"
+# a gate turned down warns (#931); 19 a breaching suppression zeroes its file's lines and costs no strength (#932);
+# 20 every check full or penalty, a penalty fills its items without a defect, badges unscored (#933).
+SCORE_VERSION = "20"
 # Digest of the scored policy files (`policy_tables.SCORED`): a test fails if they change without a new SCORE_VERSION
 # and prints the new digest.
-POLICY_DIGEST = "03127e7713d5c4ac"
+POLICY_DIGEST = "a65f2d5e183dc011"
 
 # The policy tables, with their reasons: policy/score.toml (upstream #440).
 _TABLE = policy_tables.load("score")
@@ -65,12 +66,8 @@ PRIORITY: Mapping[str, float] = {
 }
 DEFAULT_PRIORITY: float = _TABLE["priority"]["default"]
 
-# Reported, never scored.
-COSMETIC = frozenset(_TABLE["unscored"]["cosmetic"])
-# Defects the validator finds itself: they can take points away but never add them.
-FINDINGS = frozenset(_TABLE["unscored"]["findings"])
-# Checks that never earn points.
-UNSCORED = COSMETIC | FINDINGS
+# Defects the validator finds itself (`scored = "penalty"`): they can take points away but never add them.
+PENALTY = frozenset(check for check, scored in _TABLE["scored"].items() if scored == "penalty")
 # Gates where more tools find more, and the credit for the 2nd, 3rd, ... distinct tool family in a slot.
 EXTRA_CREDIT = frozenset(_TABLE["extra_credit"]["checks"])
 EXTRA: tuple[float, ...] = tuple(_TABLE["extra_credit"]["steps"])
@@ -181,9 +178,9 @@ class Cell:
 
     @property
     def reach(self) -> float:
-        """How far the gate is in place, before tool strength (no cliff: strength multiplies it, #930); 0 for
-        `FINDINGS`."""
-        return 0.0 if self.check in FINDINGS else filled(self.histogram)
+        """How far the gate is in place, before tool strength (no cliff: strength multiplies it, #930); for `PENALTY`,
+        the share of its items without a defect (#933)."""
+        return filled(self.histogram)
 
     @property
     def fill(self) -> float:
@@ -197,8 +194,8 @@ class Cell:
     def lacks(self) -> Iterator[tuple[str, float]]:
         """What the slot lacks, in slots, by cause (see `project_validator.losses`); sums to weight minus filled. Each
         line lacks what its causes are short of, and what its tool's strength leaves of the rest."""
-        if self.check in FINDINGS:
-            yield (self.causes or ("found",))[0], self.weight
+        if self.check in PENALTY:
+            yield (self.causes or ("found",))[0], self.weight - self.filled
             return
         lines = self.histogram
         reached = any(causes != ("absent",) for causes, _ in lines)
@@ -503,7 +500,7 @@ def _report_cells(report: Report, sizes_: Sizes, units: UnitSizes) -> Iterator[C
     """The report's slots: one per non-skipped place, or one for a whole-project check; excludes unscored checks and
     auxiliary places of product-only gates."""
     name = report.check.name
-    if name in COSMETIC or (name in FINDINGS and report.result.status is Status.PASS):
+    if name in PENALTY and report.result.status is Status.PASS:
         return
     result = report.result
     if not result.places:
@@ -514,7 +511,7 @@ def _report_cells(report: Report, sizes_: Sizes, units: UnitSizes) -> Iterator[C
         tier = AUXILIARY if place.auxiliary else CORE
         if place.result.status is Status.SKIP or (tier == AUXILIARY and name in NOT_FOR_AUXILIARY):
             continue
-        if name in FINDINGS and place.result.status is Status.PASS:
+        if name in PENALTY and place.result.status is Status.PASS:
             continue  # no defect found here: nothing to take away
         cell = _cell(name, place.ecosystem, place.unit, tier, place.result, place.tools)
         size = sizes_.get((place.ecosystem, place.unit), 1.0) * place.part
@@ -743,20 +740,18 @@ def shortfalls(
 
 
 __all__ = [
-    "COSMETIC",
     "DEFAULT_PRIORITY",
     "EXTRA",
     "EXTRA_CREDIT",
     "FAMILIES",
-    "FINDINGS",
     "FLOOR",
     "NOT_FOR_AUXILIARY",
+    "PENALTY",
     "POLICY_DIGEST",
     "PRIORITY",
     "SCORE_VERSION",
     "SMALLEST_STEP",
     "UNREAD_GATE",
-    "UNSCORED",
     "Cell",
     "NextStep",
     "Score",

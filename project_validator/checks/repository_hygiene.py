@@ -6,6 +6,7 @@ from __future__ import annotations
 import os
 import re
 from collections.abc import Iterator
+from dataclasses import replace
 from pathlib import PurePosixPath
 
 from project_validator.checks.large_files import lfs_patterns
@@ -114,12 +115,17 @@ def repository_hygiene(context: Context) -> Result:
     found = list(_defects(context))
     if not found:
         return Result.passed("no conflict markers, control characters, unportable paths or broken links")
+    # The share of the files (and broken links) without a defect fills (#933).
+    defective = {path for path, _ in found}
+    items = len({*context.tracked_files, *defective})
+    floor = (items - len(defective)) / items
     product = [defect for path, defect in found if role(path) != "test"]
     tests = [reworded(f"{defect} (test code)", defect) for path, defect in found if role(path) == "test"]
     listed = [*product, *tests]
     details = [*listed[:LISTED], *((f"and {len(listed) - LISTED} more",) if len(listed) > LISTED else ()), HINT]
     if product:
-        return Result.failed(f"{counted(len(product), 'defect')} in the repository's files", *details)
-    return Result.warned(
-        f"{counted(len(tests), 'defect')}, in test code only (fixtures kept on purpose?)", *details, cause="found"
-    )
+        return replace(
+            Result.failed(f"{counted(len(product), 'defect')} in the repository's files", *details), floor=floor
+        )
+    in_tests = f"{counted(len(tests), 'defect')}, in test code only (fixtures kept on purpose?)"
+    return replace(Result.warned(in_tests, *details, cause="found"), floor=floor)

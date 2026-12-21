@@ -75,7 +75,9 @@
             "committed": [
               "main.o"
             ],
+            "inside": 1,
             "language": "C++",
+            "tracked": 3,
             "unit": "."
           }
         ]
@@ -1376,14 +1378,6 @@
         "C++: consider running clang-tidy (CMAKE_CXX_CLANG_TIDY, checks chosen in a .clang-tidy), cppcheck (CMAKE_CXX_CPPCHECK) or scan-build --status-bugs (the Clang Static Analyzer) in CI"
       ],
       "message": "CMake: no static analyzer runs; C++: no static analyzer runs",
-      "status": "FAIL"
-    },
-    "status-badges": {
-      "details": [
-        "add a CI status badge, e.g. ![ci](https://github.com/<owner>/<repo>/actions/workflows/ci.yml/badge.svg)",
-        "add a quality badge: coverage (Codecov, Coveralls) or analysis (SonarCloud, Codacy, OpenSSF Scorecard)"
-      ],
-      "message": "no README",
       "status": "FAIL"
     },
     "tests-run": {

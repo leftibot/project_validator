@@ -21,12 +21,11 @@ from project_validator.losses import named_entries
 from project_validator.policy import unread_action
 from project_validator.runner import Report
 from project_validator.score import (
-    FINDINGS,
     FLOOR,
     NOT_FOR_AUXILIARY,
+    PENALTY,
     PRIORITY,
     SCORE_VERSION,
-    UNSCORED,
     Score,
     _rank,
     family,
@@ -158,31 +157,34 @@ class PercentTests(unittest.TestCase):
                 reports = [report(check, FAIL, place(PASS), place(FAIL, ecosystem="Python", auxiliary=("test",)))]
                 self.assertEqual(scored(reports).percent, 100)
 
-    def test_unscored_checks_are_reported_not_scored(self) -> None:
-        self.assertIn("status-badges", UNSCORED)
-        reports = [report("tests-run", PASS, place(PASS)), project_wide("status-badges", WARN)]
-        self.assertEqual(scored(reports).percent, 100)
-
     def test_what_the_validator_finds_itself_can_take_points_away_but_never_add_them(self) -> None:
         """Only processes the project puts in place earn points. A check that passes because the validator itself
         found no defect is no slot; one that finds a defect is an unfilled slot, costing its share as a next step."""
         self.assertEqual(
-            FINDINGS,
+            PENALTY,
             {"data-wellformed", "repository-hygiene", "committed-artifacts", "large-files", "ci-current"},
         )
-        for name in FINDINGS:
+        for name in PENALTY:
             with self.subTest(check=name):
                 passing = scored(report("tests-run", FAIL, place(FAIL)), report(name, PASS, place(PASS)))
                 self.assertEqual((passing.filled, passing.slots), (0, 2))  # tests-run's slot weighs 2
-                for status in (WARN, FAIL):
-                    found = scored(report("tests-run", PASS, place(PASS)), report(name, status, place(status)))
+                for result in (Result.warned("found", cause="found"), Result.failed("found")):
+                    finding = replace(report(name, result.status, place(result.status)), result=result)
+                    found = scored(report("tests-run", PASS, place(PASS)), finding)
                     self.assertEqual((found.filled, found.slots), (2, 3))
                     self.assertEqual([step.check for step in found.next_steps], [name])
-                low = scored(report("tests-run", FAIL, place(FAIL)), report(name, WARN, place(WARN)))
-                self.assertEqual(low.filled, 0)  # a warning never adds, even to a low score
+                warned = replace(report(name, WARN), result=Result.warned("found", cause="found"))
+                self.assertEqual(scored(report("tests-run", FAIL, place(FAIL)), warned).filled, 0)  # never adds
         project = scored(report("tests-run", PASS, place(PASS)), project_wide("ci-current", FAIL))
         self.assertEqual((project.filled, project.slots), (2, 3))
         self.assertEqual(scored(report("tests-run", PASS, place(PASS)), project_wide("ci-current", PASS)).slots, 2)
+
+    def test_a_finding_fills_the_share_of_its_own_items_without_a_defect(self) -> None:
+        """3 of 4 files well formed: the slot fills 0.75 (#933)."""
+        found = Placed(ecosystem="JSON", unit=".", result=Result(status=FAIL, message="1 of 4 files", floor=0.75))
+        result = scored(report("tests-run", PASS, place(PASS)), report("data-wellformed", FAIL, found))
+        self.assertEqual((result.filled, result.slots), (2.75, 3))
+        self.assertEqual([step.check for step in result.next_steps], ["data-wellformed"])
 
     def test_project_wide_checks_are_one_slot_each(self) -> None:
         reports = [report("function-limits", PASS, place(PASS)), project_wide("security-policy", FAIL)]
@@ -553,8 +555,8 @@ class SummaryTests(unittest.TestCase):
         # testing weighs 1.5; 12: a unit's slots weigh its share of the project's product lines (#483); 13: jscpd with
         # no threshold is a warning (#477); 14: rules wrong for test code are free there (#558); 15: UNKNOWN ranks below
         # FAIL (#929); 16: lines by cause (#930); 17: auxiliary code's FAIL is a FAIL at half weight (#934); 18: causes
-        # from one table (#931); 19: a suppression counts once (#932)
-        self.assertEqual(SCORE_VERSION, "19")
+        # from one table (#931); 19: a suppression counts once (#932); 20: every check full or penalty (#933)
+        self.assertEqual(SCORE_VERSION, "20")
         self.assertEqual(data["percent"], 100)
         self.assertFalse({"level", "level_name"} & set(data))
         self.assertEqual((data["filled"], data["slots"], data["extra"], data["held"]), (12, 12, 0, 0))
@@ -917,7 +919,7 @@ class AuxiliaryPlaceIdTests(unittest.TestCase):
 
 class ReportCellsTests(unittest.TestCase):
     def test_a_place_left_out_leaves_the_places_after_it(self) -> None:
-        """A skipped place, or a finding's passing one, is no slot; the places after it still are."""
+        """A skipped place, or a penalty check's passing one, is no slot; the places after it still are."""
         skipped = report("static-analysis", FAIL, place(SKIP, unit="a"), place(FAIL, unit="b"))
         found = report("data-wellformed", FAIL, place(PASS, unit="a"), place(FAIL, unit="b"))
         self.assertEqual([cell.unit for cell in score([skipped, found]).cells], ["b", "b"])
@@ -1092,6 +1094,7 @@ jobs:
       - uses: actions/checkout@v4
       - run: ruff check .
         continue-on-error: true
+      - run: taplo check
 """
 _LABELLER = """on:
   pull_request_target:

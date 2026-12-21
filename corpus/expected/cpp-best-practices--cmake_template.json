@@ -1451,13 +1451,6 @@
       "status": "FAIL"
     },
     {
-      "check": "status-badges",
-      "details": [],
-      "id": "check-status-badges",
-      "message": "README.md shows CI (GitHub Actions) and quality (Codecov) badges",
-      "status": "PASS"
-    },
-    {
       "check": "tests-run",
       "details": [
         {
@@ -1550,7 +1543,6 @@
       "security-policy": "FAIL",
       "security-scanning": "FAIL",
       "static-analysis": "FAIL",
-      "status-badges": "PASS",
       "tests-run": "FAIL",
       "top-level-guard": "PASS",
       "type-checking": "SKIP",

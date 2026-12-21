@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
+
 from project_validator.core import Result
 from project_validator.policy.docker_ignore import docker_ignore_result
 from project_validator.questions import Answer
@@ -46,12 +48,14 @@ def judge_committed(answer: CommittedAnswer, *, allow_unknown: bool) -> Result:
         return _skipped(answer.language)
     if not (count := len(answer.committed)):
         return Result.passed("no build outputs are committed")
-    return Result.failed(
+    found = Result.failed(
         f"{count} build output{'s are' if count != 1 else ' is'} committed",
         *answer.committed[:LISTED],
         *((f"and {count - LISTED} more",) if count > LISTED else ()),
         COMMITTED_HINT,
     )
+    # The share of the tracked files that are no output fills (#933).
+    return replace(found, floor=(answer.tracked - answer.inside) / answer.tracked)
 
 
 __all__ = ["COMMITTED_HINT", "judge_committed", "judge_ignored"]

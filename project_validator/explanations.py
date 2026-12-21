@@ -11,17 +11,17 @@ from dataclasses import dataclass
 
 from project_validator.core import Check
 from project_validator.ecosystems import applies_to
-from project_validator.score import COSMETIC, FINDINGS, priority_of
+from project_validator.score import PENALTY, priority_of
 from project_validator.support_matrix import support_matrix
 
 # The categories the reports group the checks by, in order.
 CATEGORIES = ("Build", "Tests", "Analysis", "Security", "CI", "Dependencies", "Repository", "Data and schemas")
 
 
-# How a finding (`score.FINDINGS`) is scored, and why.
+# How a finding (`score.PENALTY`) is scored, and why.
 FINDING_NOTE = (
-    "a defect it finds takes points away, but finding none earns nothing: the validator finds these itself, and only "
-    "the processes a project puts in place earn points"
+    "the share of its items with a defect takes points away, but finding none earns nothing: the validator finds "
+    "these itself, and only the processes a project puts in place earn points"
 )
 
 
@@ -217,10 +217,6 @@ WHY: Mapping[str, Why] = {
         "Static analysers find whole classes of bugs without running the code: null dereferences, leaks, misuse of "
         "APIs. Each one finds different things.",
     ),
-    "status-badges": Why(
-        "Repository",
-        "Badges show visitors at a glance that CI runs and passes. Reported, but not scored: they are not a gate.",
-    ),
     "tests-run": Why(
         "Tests",
         "Tests only protect the project when they run on every change. This is the foundation every other testing "
@@ -266,16 +262,13 @@ class Explanation:
     why: str
     category: str
     priority: float  # what its slots are multiplied by (see `project_validator.score.PRIORITY`)
-    scored: bool
     applies_to: tuple[str, ...]
     tools: Mapping[str, tuple[str, ...]]  # ecosystem -> the tools recognised for it
 
     @property
     def scoring(self) -> str:
         """Its category and how the score counts it: `Category: Tests. Priority: each slot weighs 1.5.`"""
-        scored = f". Priority: each slot weighs {self.priority:g}" if self.scored else "; reported but not scored"
-        if self.name in FINDINGS:
-            scored = f"; {FINDING_NOTE}"
+        scored = f"; {FINDING_NOTE}" if self.name in PENALTY else f". Priority: each slot weighs {self.priority:g}"
         return f"Category: {self.category}{scored}."
 
     def lines(self) -> list[str]:
@@ -298,18 +291,17 @@ def explain(found: Check, every_check: tuple[Check, ...]) -> Explanation:
     reason = WHY.get(found.name)
     matrix = support_matrix(every_check)
     row = next((row for row in matrix.rows if row.check == found.name), None)
-    tools = (
-        {label: cell for label, cell in zip(matrix.ecosystems, row.cells, strict=True) if cell}
-        if row is not None
-        else {}
-    )
+    tools: dict[str, tuple[str, ...]] = {}
+    if row is not None:
+        # strict only asserts that a row has one cell per ecosystem, as the matrix builds it.
+        pairs = zip(matrix.ecosystems, row.cells, strict=True)  # pragma: no mutate
+        tools = {label: cell for label, cell in pairs if cell}
     return Explanation(
         name=found.name,
         description=found.description,
         why=reason.why if reason else "",
         category=reason.category if reason else "Other",
         priority=priority_of(found.name),
-        scored=found.name not in COSMETIC,
         applies_to=applies_to(found),
         tools=tools,
     )

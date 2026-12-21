@@ -126,7 +126,9 @@
               "_build/",
               "erl_crash.dump"
             ],
+            "inside": 2,
             "language": "Elixir",
+            "tracked": 5,
             "unit": "."
           }
         ]
@@ -141,7 +143,9 @@
               "_build/",
               "erl_crash.dump"
             ],
+            "inside": 2,
             "language": "Erlang",
+            "tracked": 5,
             "unit": "."
           }
         ]
@@ -1644,14 +1648,6 @@
         "Erlang: consider running rebar3 lint (elvis) or rebar3 xref in CI"
       ],
       "message": "Elixir: no static analyzer runs; Erlang: no static analyzer runs",
-      "status": "FAIL"
-    },
-    "status-badges": {
-      "details": [
-        "add a CI status badge, e.g. ![ci](https://github.com/<owner>/<repo>/actions/workflows/ci.yml/badge.svg)",
-        "add a quality badge: coverage (Codecov, Coveralls) or analysis (SonarCloud, Codacy, OpenSSF Scorecard)"
-      ],
-      "message": "no README",
       "status": "FAIL"
     },
     "tests-run": {

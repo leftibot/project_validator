@@ -75,7 +75,9 @@
             "committed": [
               "main.o"
             ],
+            "inside": 1,
             "language": "C",
+            "tracked": 4,
             "unit": "."
           }
         ]
@@ -1375,14 +1377,6 @@
         "CMake: consider running cmake-lint CMakeLists.txt or cmakelint CMakeLists.txt in CI"
       ],
       "message": "C: no static analyzer runs; CMake: no static analyzer runs",
-      "status": "FAIL"
-    },
-    "status-badges": {
-      "details": [
-        "add a CI status badge, e.g. ![ci](https://github.com/<owner>/<repo>/actions/workflows/ci.yml/badge.svg)",
-        "add a quality badge: coverage (Codecov, Coveralls) or analysis (SonarCloud, Codacy, OpenSSF Scorecard)"
-      ],
-      "message": "no README",
       "status": "FAIL"
     },
     "tests-run": {

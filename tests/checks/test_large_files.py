@@ -49,6 +49,7 @@ class LargeFilesTests(unittest.TestCase):
             (*(f"data/{index}.bin (0 KiB)" for index in range(7, 2, -1)), "and 2 more", HINT),
         )
         self.assertEqual(_run({"a.bin": LARGE}).message, "1 committed file is larger than 0 KiB")
+        self.assertEqual(result.floor, 1 / 8)  # its slot fills the share of files not too large (#933)
 
     def test_sizes_are_shown_in_mib_from_one_mib(self) -> None:
         with temp_project({"model.onnx": "x" * (3 * 1024 * 1024 // 2)}) as root:

@@ -73,7 +73,9 @@ def _broken(answer: WellformedAnswer, noted: tuple[str, ...]) -> Result:
         if answer.checked_by
         else ()
     )
-    return Result.failed(f"{_files(count, answer.language)} {verb} not parse", *answer.problems, *gate, *noted, fix)
+    failed = Result.failed(f"{_files(count, answer.language)} {verb} not parse", *answer.problems, *gate, *noted, fix)
+    judged = len(answer.parsed) + len(broken)
+    return replace(failed, floor=len(answer.parsed) / judged)  # the share of files that parse fills (#933)
 
 
 def _nothing_parsed(answer: WellformedAnswer, noted: tuple[str, ...]) -> Result:

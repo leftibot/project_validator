@@ -22,12 +22,11 @@ from project_validator.facts.suppressions import BLANKET, FILE, GLOBAL, KEY, STY
 from project_validator.facts.tools import known_tools
 from project_validator.plugins import discover
 from project_validator.score import (
-    COSMETIC,
     EXTRA,
     EXTRA_CREDIT,
     FAMILIES,
-    FINDINGS,
     FLOOR,
+    PENALTY,
     POLICY_DIGEST,
     PRIORITY,
     SCORE_VERSION,
@@ -160,8 +159,16 @@ class ScoreTableTests(unittest.TestCase):
         self.assertEqual(sorted(set(listed) - checks), [])
         self.assertEqual(len(listed), len(set(listed)))
         self.assertEqual(sorted(set(listed) - set(PRIORITY)), [])
-        unscored = sorted((COSMETIC | FINDINGS | EXTRA_CREDIT) - checks)
-        self.assertEqual(unscored, [])
+        self.assertEqual(sorted(EXTRA_CREDIT - checks), [])
+
+    def test_every_check_says_how_it_is_scored(self) -> None:
+        """`full` earns points; `penalty`, a defect the validator finds itself, only takes them away (#933)."""
+        scored = policy_tables.load("score")["scored"]
+        self.assertEqual(sorted(scored), sorted(check.name for check in discover().checks))
+        self.assertEqual(set(scored.values()), {"full", "penalty"})
+        self.assertEqual(
+            PENALTY, {"data-wellformed", "repository-hygiene", "committed-artifacts", "large-files", "ci-current"}
+        )
 
     def test_a_group_weighs_its_checks_and_every_other_check_the_default(self) -> None:
         """To rescale a group of gates, change its one weight; to move a gate, move its name (upstream #492)."""

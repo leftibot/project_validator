@@ -1,11 +1,14 @@
+"""The README's badges, shown in "About the project" without a status (#933): no longer a check, they stay evidence
+that CI runs (docs/rules.md section 6)."""
+
 from __future__ import annotations
 
 import shutil
 import unittest
 from collections.abc import Mapping
+from pathlib import Path
 
-from project_validator.checks.status_badges import CI_HINT, QUALITY_HINT, status_badges
-from project_validator.core import Result, Status
+from project_validator.about.badges import badges
 from tests.support import FIXTURES, make_context, temp_project
 from tests.test_project import git
 
@@ -27,42 +30,37 @@ CONFIGURATIONS = {
 }
 
 
-def _run(files: Mapping[str, str], *, ci: Mapping[str, str] = WORKFLOW) -> Result:
+def _shown(root: Path) -> tuple[str, str] | None:
+    """The README and what its Badges row says; None without one."""
+    found = [(detail.subject, detail.text) for detail in badges(make_context(root))]
+    return found[0] if found else None
+
+
+def _run(files: Mapping[str, str], *, ci: Mapping[str, str] = WORKFLOW) -> tuple[str, str] | None:
     with temp_project({**ci, **files}) as root:
-        return status_badges.run(make_context(root))
+        return _shown(root)
 
 
-class StatusBadgesTests(unittest.TestCase):
-    def test_applies_to_every_language(self) -> None:
-        self.assertEqual(status_badges.languages, frozenset())
-
-    def test_passes_with_the_well_configured_fixture(self) -> None:
-        result = status_badges.run(make_context(FIXTURES / "well_configured_cpp"))
-        self.assertEqual(result, Result.passed("README.md shows CI (GitHub Actions) and quality (Codecov) badges"))
-
-    def test_fails_without_a_readme_or_badges(self) -> None:
-        self.assertEqual(_run({"docs/guide.md": CI_BADGE}), Result.failed("no README", CI_HINT, QUALITY_HINT))
+class BadgesTests(unittest.TestCase):
+    def test_the_well_configured_fixture_shows_both_kinds(self) -> None:
+        found = _shown(FIXTURES / "well_configured_cpp")
+        self.assertEqual(found, ("README.md", "CI: GitHub Actions; quality: Codecov"))
         self.assertEqual(
-            _run({"README.md": "# app\n"}), Result.failed("README.md shows no status badges", CI_HINT, QUALITY_HINT)
+            [detail.group for detail in badges(make_context(FIXTURES / "well_configured_cpp"))], ["Badges"]
         )
+
+    def test_without_a_readme_or_a_badge_in_it_nothing_is_shown(self) -> None:
+        self.assertIsNone(_run({"docs/guide.md": CI_BADGE}))
+        self.assertIsNone(_run({"README.md": "# app\n"}))
 
     def test_a_readme_in_any_documentation_markup_is_the_readme(self) -> None:
-        """A README in any documentation markup is the README, so its missing badges are reported."""
         for name in ("README.asciidoc", "README.textile", "README.pod", "README.rdoc", "README"):
             with self.subTest(name=name):
-                self.assertEqual(_run({name: "= cowboy\n"}).message, f"{name} shows no status badges")
+                self.assertEqual(_run({name: f"= cowboy\n{CI_BADGE}"}), (name, "CI: GitHub Actions"))
 
-    def test_warns_when_only_one_kind_of_badge_is_shown(self) -> None:
-        self.assertEqual(
-            _run({"README.md": CI_BADGE}),
-            Result.warned(
-                "README.md shows a CI badge (GitHub Actions) but no quality badge", QUALITY_HINT, cause="core-only"
-            ),
-        )
-        self.assertEqual(
-            _run({"README.md": QUALITY_BADGE}),
-            Result.warned("README.md shows a quality badge (Codecov) but no CI badge", CI_HINT, cause="core-only"),
-        )
+    def test_each_kind_is_shown_alone(self) -> None:
+        self.assertEqual(_run({"README.md": CI_BADGE}), ("README.md", "CI: GitHub Actions"))
+        self.assertEqual(_run({"README.md": QUALITY_BADGE}), ("README.md", "quality: Codecov"))
 
     def test_recognises_the_badges_of_every_ci_provider(self) -> None:
         badges = {
@@ -81,17 +79,16 @@ class StatusBadgesTests(unittest.TestCase):
         for provider, url in badges.items():
             with self.subTest(provider):
                 configuration = {CONFIGURATIONS[provider]: "{}\n"} if provider in CONFIGURATIONS else WORKFLOW
-                result = _run({"README.md": f"![build]({url}) {QUALITY_BADGE}"}, ci=configuration)
-                self.assertEqual(result.message, f"README.md shows CI ({provider}) and quality (Codecov) badges")
+                found = _run({"README.md": f"![build]({url}) {QUALITY_BADGE}"}, ci=configuration)
+                self.assertEqual(found, ("README.md", f"CI: {provider}; quality: Codecov"))
 
     def test_a_badge_of_a_ci_the_project_does_not_configure_is_stale(self) -> None:
-        """A CircleCI badge with no .circleci/ shows no status of the CI that runs: it is no CI badge, and the result
-        says why."""
+        """A CircleCI badge with no .circleci/ shows no status of the CI that runs: it is no CI badge, and the row says
+        why."""
         circleci = "![build](https://circleci.com/gh/o/r.svg?style=shield)"
-        result = _run({"README.md": f"{circleci} {QUALITY_BADGE}"})
-        self.assertEqual(result.status, Status.WARN)
-        self.assertEqual(result.message, "README.md shows a quality badge (Codecov) but no CI badge")
-        self.assertIn("README.md's CircleCI badge is of a CI the project does not configure", result.details)
+        found = _run({"README.md": f"{circleci} {QUALITY_BADGE}"})
+        expected = "quality: Codecov; the CircleCI badge is of a CI the project does not configure"
+        self.assertEqual(found, ("README.md", expected))
 
     def test_a_badge_of_a_ci_configured_outside_the_repository_counts(self) -> None:
         """Badges of CIs that need no file in the repository (AppVeyor, Jenkins, Buildkite, Azure Pipelines, OCaml-CI,
@@ -105,8 +102,8 @@ class StatusBadgesTests(unittest.TestCase):
             ("Read the Docs", "https://img.shields.io/readthedocs/pip"),
         ):
             with self.subTest(provider):
-                result = _run({"README.md": f'<img src="{url}" alt="build"> {QUALITY_BADGE}'}, ci={})
-                self.assertEqual(result.message, f"README.md shows CI ({provider}) and quality (Codecov) badges")
+                found = _run({"README.md": f'<img src="{url}" alt="build"> {QUALITY_BADGE}'}, ci={})
+                self.assertEqual(found, ("README.md", f"CI: {provider}; quality: Codecov"))
 
     def test_recognises_quality_badges(self) -> None:
         badges = {
@@ -122,8 +119,8 @@ class StatusBadgesTests(unittest.TestCase):
         }
         for service, url in badges.items():
             with self.subTest(service):
-                result = _run({"README.md": f"{CI_BADGE} ![quality]({url})"})
-                self.assertEqual(result.message, f"README.md shows CI (GitHub Actions) and quality ({service}) badges")
+                found = _run({"README.md": f"{CI_BADGE} ![quality]({url})"})
+                self.assertEqual(found, ("README.md", f"CI: GitHub Actions; quality: {service}"))
 
     def test_recognises_scrutinizer_badges(self) -> None:
         """Scrutinizer's quality score and coverage badges, and shields.io's (upstream #486)."""
@@ -133,13 +130,15 @@ class StatusBadgesTests(unittest.TestCase):
             "https://img.shields.io/scrutinizer/quality/g/filp/whoops",
         ):
             with self.subTest(url):
-                result = _run({"README.md": f"{CI_BADGE} ![quality]({url})"})
-                self.assertEqual(result.message, "README.md shows CI (GitHub Actions) and quality (Scrutinizer) badges")
+                found = _run({"README.md": f"{CI_BADGE} ![quality]({url})"})
+                self.assertEqual(found, ("README.md", "CI: GitHub Actions; quality: Scrutinizer"))
 
     def test_the_readme_is_found_where_forges_look_for_it(self) -> None:
         for path in ("README.rst", "readme.md", "README", ".github/README.md", "docs/README.md"):
             with self.subTest(path):
-                self.assertEqual(_run({path: f"{CI_BADGE}\n{QUALITY_BADGE}\n"}).status, Status.PASS)
+                self.assertEqual(
+                    _run({path: f"{CI_BADGE}\n{QUALITY_BADGE}\n"}), (path, "CI: GitHub Actions; quality: Codecov")
+                )
 
     @unittest.skipUnless(shutil.which("git"), "git is not installed")
     def test_a_badge_of_another_repository_is_not_the_projects(self) -> None:
@@ -157,12 +156,12 @@ class StatusBadgesTests(unittest.TestCase):
             "![ci](https://img.shields.io/github/actions/workflow/status/sindresorhus/got/ci.yml)\n"
         )
         cases = {
-            readme: "readme.md shows a CI badge (GitHub Actions) but no quality badge",
-            readme + own: "readme.md shows CI (GitHub Actions) and quality (Codecov) badges",
-            own: "readme.md shows CI (GitHub Actions) and quality (Codecov) badges",
+            readme: "CI: GitHub Actions",
+            readme + own: "CI: GitHub Actions; quality: Codecov",
+            own: "CI: GitHub Actions; quality: Codecov",
             # junit5's badge names the repository's new name, junit-framework: outside a comparison it is its own.
             "![ci](https://github.com/sindresorhus/got-next/actions/workflows/ci.yml/badge.svg)\n": (
-                "readme.md shows a CI badge (GitHub Actions) but no quality badge"
+                "CI: GitHub Actions"
             ),
         }
         for text, expected in cases.items():
@@ -170,4 +169,32 @@ class StatusBadgesTests(unittest.TestCase):
                 git(root, "init", "-q")
                 git(root, "remote", "add", "origin", "git@github.com:sindresorhus/got.git")
                 git(root, "add", ".")
-                self.assertEqual(status_badges.run(make_context(root)).message, expected)
+                self.assertEqual(_shown(root), ("readme.md", expected))
+
+    def test_in_a_comparison_row_the_projects_own_badge_is_kept_whatever_its_case(self) -> None:
+        """A row naming two repositories drops the URLs without the project's name; a row naming one keeps them."""
+        own = "https://img.shields.io/codecov/c/github/Sindresorhus/GOT.git"
+        other = "https://img.shields.io/codecov/c/github/sindresorhus/ky"
+        for row, expected in (
+            (f"| ![]({own}) | ![]({other}) |", "quality: Codecov"),
+            (f"| ![]({other}) |", "quality: Codecov"),  # one repository: no comparison
+            # Two repositories of one name are still two: both badges are another project's.
+            (f"| ![]({other}) | ![](https://img.shields.io/codecov/c/github/someone/ky) |", None),
+        ):
+            with self.subTest(row=row), temp_project({**WORKFLOW, "README.md": f"# got\n\n{row}\n"}) as root:
+                git(root, "init", "-q")
+                git(root, "remote", "add", "origin", "git@github.com:sindresorhus/got.git")
+                shown = _shown(root)
+                self.assertEqual(shown and shown[1], expected)
+
+    def test_several_of_a_kind_are_listed_and_kept_as_data(self) -> None:
+        travis = "![travis](https://app.travis-ci.com/o/r.svg?branch=main)"
+        coveralls = "![coveralls](https://coveralls.io/repos/github/o/r/badge.svg)"
+        files = {
+            ".travis.yml": "language: c\n",
+            "README.md": f"# app\n{CI_BADGE}{travis}\n{QUALITY_BADGE}{coveralls}\n",
+        }
+        with temp_project({**WORKFLOW, **files}) as root:
+            [detail] = badges(make_context(root))
+        self.assertEqual(detail.text, "CI: GitHub Actions, Travis CI; quality: Codecov, Coveralls")
+        self.assertEqual(detail.data, {"ci": ["GitHub Actions", "Travis CI"], "quality": ["Codecov", "Coveralls"]})
