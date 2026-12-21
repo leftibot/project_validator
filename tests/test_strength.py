@@ -88,45 +88,81 @@ class StrengthTests(unittest.TestCase):
         self.assertEqual(_strength(*(_disabled(KEY) for _ in range(5))), 0.0)
 
     def test_comments_that_turn_off_rules_that_find_bugs_weigh_by_how_dense_they_are(self) -> None:
-        self.assertAlmostEqual(_cost(*_spread(5)), 0.1)
         self.assertAlmostEqual(_cost(*_spread(10, justified=True)), 0.05)
         python = SourceFile(origin=Origin(path="tool.py"), language="Python", lines=9000)
-        self.assertAlmostEqual(1.0 - _strength(_source(1000), python, *_spread(5)), 0.1)  # only its languages' lines
+        only_its_languages = 1.0 - _strength(_source(1000), python, *_spread(10, justified=True))
+        self.assertAlmostEqual(only_its_languages, 0.05)
+
+    def test_the_density_is_per_thousand_lines_and_per_comment(self) -> None:
+        self.assertAlmostEqual(1.0 - _strength(_source(2000), *_spread(10, justified=True)), 0.025)
+        self.assertAlmostEqual(
+            _cost(_inline("src/a.cpp", _finds_bugs(justified=True), _finds_bugs(justified=True))), 0.01
+        )
+
+    def test_comments_naming_no_rule_where_none_can_be_named_are_held_below_turning_everything_off(self) -> None:
+        """`@ts-expect-error` names no rule (docs/rules.md section 7): it is held below a blanket, not a key rule."""
+        source = _source(1000, "TypeScript")
+
+        def comments(path: str) -> Suppressions:
+            return Suppressions(origin=Origin(path=path), tool="tsc", found=(Suppression(justified=True),) * 200)
+
+        self.assertAlmostEqual(1.0 - _strength(source, comments("a.ts"), tool="tsc"), 0.4)  # a file's blanket
+        files = (comments(f"{name}.ts") for name in "abc")
+        self.assertAlmostEqual(1.0 - _strength(source, *files, tool="tsc"), 0.5)  # all of them weigh at most half
+
+    def test_a_tool_of_no_language_of_its_own_is_held_below_turning_the_rule_off(self) -> None:
+        """The compiler has no product lines of its own to spread its comments over."""
+        warning = Suppression(rules=("conversion",), justified=True)
+        found = Suppressions(origin=Origin(path="src/a.cpp"), tool="compiler", found=(warning,))
+        self.assertAlmostEqual(_strength(_source(1000), found, tool="compiler"), 1.0 - 0.8 * 0.02)
+
+    def test_a_file_turned_off_whole_adds_to_the_comments(self) -> None:
+        both = (_inline("src/a.cpp", _finds_bugs(justified=True)), _inline("src/b.cpp", blanket=True))
+        self.assertAlmostEqual(_cost(*both), 0.505)
+
+    def test_an_unsafe_block_clippy_makes_give_a_reason_weakens_the_compiler(self) -> None:
+        files = {
+            "Cargo.toml": "[package]\nname = 'app'\nversion = '0.1.0'\n",
+            **github_job("ubuntu-latest", "cargo clippy -- -D warnings"),
+            "src/lib.rs": "#![deny(clippy::undocumented_unsafe_blocks)]\n"
+            "fn f(p: *const u8) -> u8 {\n    unsafe { *p }\n}\n",
+        }
+        with temp_project(files) as root:
+            self.assertEqual(strengths(make_context(root).facts), {"rustc": 0.984})
+
+    def test_a_comment_that_breaches_its_check_costs_no_strength(self) -> None:
+        """It loses its file's lines instead (#932): one giving no reason, or naming no rule its syntax could name."""
+        self.assertEqual(_cost(*_spread(5)), 0.0)
+        self.assertEqual(_cost(_inline("src/a.cpp", Suppression(kind=KEY, justified=True))), 0.0)
 
     def test_comments_that_turn_off_lint_rules_that_find_no_bugs_are_free(self) -> None:
         self.assertEqual(_cost(_inline("src/a.cpp", *(_lint() for _ in range(50)))), 0.0)
         self.assertEqual(_cost(*(_inline(f"src/{number}.cpp", _lint()) for number in range(50))), 0.0)
 
-    def test_a_comment_naming_no_rule_turns_off_those_that_find_bugs(self) -> None:
-        self.assertAlmostEqual(_cost(_inline("src/a.cpp", Suppression(kind=KEY))), 0.02)
-
     def test_one_comment_costs_less_than_many_and_many_less_than_turning_the_rule_off(self) -> None:
-        for justified in (False, True):
-            with self.subTest(justified=justified):
-                one, many = _cost(*_spread(1, justified=justified)), _cost(*_spread(200, justified=justified))
-                everywhere = _cost(_disabled(KEY, justified=justified))
-                self.assertLess(0.0, one)
-                self.assertLess(one, many)
-                self.assertLess(many, everywhere)
-        self.assertLess(_cost(*_spread(1, justified=True)), _cost(*_spread(1)))  # a reason costs less, never nothing
+        one, many = _cost(*_spread(1, justified=True)), _cost(*_spread(200, justified=True))
+        everywhere = _cost(_disabled(KEY, justified=True))
+        self.assertLess(0.0, one)  # a reason costs less, never nothing
+        self.assertLess(one, many)
+        self.assertLess(many, everywhere)
 
     def test_comments_in_one_file_cost_less_than_turning_the_rule_off_for_that_file(self) -> None:
-        for justified in (False, True):
-            with self.subTest(justified=justified):
-                comments = (_finds_bugs(justified=justified) for _ in range(40))
-                self.assertLess(
-                    _cost(_inline("src/a.cpp", *comments)), _cost(_disabled(KEY, FILE, justified=justified))
-                )
+        comments = (_finds_bugs(justified=True) for _ in range(40))
+        self.assertLess(_cost(_inline("src/a.cpp", *comments)), _cost(_disabled(KEY, FILE, justified=True)))
 
     def test_each_rule_is_held_below_turning_it_off_on_its_own(self) -> None:
-        one_rule = _cost(*_spread(200))
-        self.assertAlmostEqual(_cost(*_spread(200), *_spread(200, rule="bugprone-y")), 2 * one_rule)
-        many_rules = [comment for rule in range(10) for comment in _spread(200, rule=f"bugprone-{rule}")]
+        one_rule = _cost(*_spread(200, justified=True))
+        self.assertAlmostEqual(
+            _cost(*_spread(200, justified=True), *_spread(200, rule="bugprone-y", justified=True)), 2 * one_rule
+        )
+        many_rules = [
+            comment for rule in range(10) for comment in _spread(200, rule=f"bugprone-{rule}", justified=True)
+        ]
         self.assertAlmostEqual(_cost(*many_rules), 0.5)  # the comments weigh at most half together
 
     def test_a_comment_naming_several_rules_counts_for_each_that_finds_bugs(self) -> None:
-        both = Suppression(rules=("bugprone-x", "bugprone-y", "readability-z"), kind=KEY)
-        self.assertAlmostEqual(_cost(_inline("src/a.cpp", both)), 0.04)
+        both = Suppression(rules=("bugprone-x", "bugprone-y", "readability-z"), kind=KEY, justified=True)
+        self.assertAlmostEqual(_cost(_inline("src/a.cpp", both)), 0.01)
 
     def test_a_file_turned_off_whole_weighs_as_everything_off_for_one_file(self) -> None:
         self.assertAlmostEqual(_cost(_inline("src/a.cpp", blanket=True)), 0.5)
@@ -367,7 +403,9 @@ class TestIdiomTests(unittest.TestCase):
 
     @staticmethod
     def _inline(path: str, *rules: tuple[str, ...]) -> tuple[object, ...]:
-        found = tuple(Suppression(rules=named, kind=KEY, line=line) for line, named in enumerate(rules, 1))
+        found = tuple(
+            Suppression(rules=named, kind=KEY, line=line, justified=True) for line, named in enumerate(rules, 1)
+        )
         return (
             SourceFile(origin=Origin(path="app/__init__.py"), language="Python", lines=990),
             SourceFile(origin=Origin(path="test_root.py"), language="Python", lines=10),

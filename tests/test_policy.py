@@ -35,7 +35,7 @@ from project_validator.score import (
     priority_of,
     weight_of,
 )
-from project_validator.strength import BELOW, COVERED, DENSITY, JUSTIFIED_DENSITY, MOST_DENSITY, WEIGHTS
+from project_validator.strength import BELOW, COVERED, DENSITY, MOST_DENSITY, WEIGHTS
 from project_validator.test_idioms import listed
 from project_validator.tools import licenses, scanners
 from tests.support import temp_project
@@ -101,7 +101,7 @@ class StrengthTableTests(unittest.TestCase):
                 self.assertLessEqual(WEIGHTS[kind, FILE, False], WEIGHTS[kind, GLOBAL, False])
 
     def test_the_numbers_are_the_documented_ones(self) -> None:
-        self.assertEqual((COVERED, DENSITY, JUSTIFIED_DENSITY, MOST_DENSITY, BELOW), (0.5, 0.02, 0.005, 0.5, 0.8))
+        self.assertEqual((COVERED, DENSITY, MOST_DENSITY, BELOW), (0.5, 0.005, 0.5, 0.8))
         self.assertEqual(WEIGHTS[BLANKET, GLOBAL, False], 1.0)
         self.assertEqual((WEIGHTS[KEY, GLOBAL, False], WEIGHTS[KEY, FILE, True]), (0.25, 0.02))
 

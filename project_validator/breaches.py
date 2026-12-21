@@ -69,11 +69,28 @@ def _enforced(facts: Facts, suppressions: Suppressions) -> bool:
     )
 
 
+def allowed(suppressions: Suppressions, facts: Facts) -> Iterator[Suppression]:
+    """The allowed exceptions among `suppressions`: they weaken their tool's strength, where one that breaches loses
+    its file's lines instead (#932)."""
+    enforced = _enforced(facts, suppressions)
+    return (found for found in suppressions.found if enforced or not _breach(found, found.tool or suppressions.tool))
+
+
 def breaches(facts: Facts, language: str, unit: str, check: str, ran: tuple[str, ...]) -> Iterator[str]:
     """Each suppression in `unit`'s `language` product files that breaches `check`, as `path:line: tool ... why`."""
+    return (said for _, said in _breaching(facts, language, unit, check, ran))
+
+
+def breaching_files(facts: Facts, language: str, unit: str, check: str, ran: tuple[str, ...]) -> frozenset[str]:
+    """The files of `breaches`."""
+    return frozenset(path for path, _ in _breaching(facts, language, unit, check, ran))
+
+
+def _breaching(facts: Facts, language: str, unit: str, check: str, ran: tuple[str, ...]) -> Iterator[tuple[str, str]]:
+    """Each breach of `check` in `unit`'s `language` product files, as its path and what `breaches` says of it."""
     paths = {source.path for source in product_files(language, unit, facts)}
     seen: set[tuple[str, int]] = set()
-    tests: TestCode | None = None
+    tests: TestCode | None = None  # pragma: no mutate (built when first needed: any falsy start is the same)
     for suppressions in facts.of(Suppressions):
         path = suppressions.origin.path
         if path not in paths or _enforced(facts, suppressions):
@@ -87,7 +104,7 @@ def breaches(facts: Facts, language: str, unit: str, check: str, ran: tuple[str,
                 if found.rules and not tests.counted(tool, path, found.rules):
                     continue  # rules wrong for test code, in a test file: no suppression (#558)
                 seen.add((path, found.line))
-                yield f"{path}:{found.line}: {found.what or f'a {tool} suppression'} {why}"
+                yield path, f"{path}:{found.line}: {found.what or f'a {tool} suppression'} {why}"
 
 
 def breached(result: Result, facts: Facts, language: str, unit: str, check: str, ran: tuple[str, ...]) -> Result:
@@ -95,14 +112,18 @@ def breached(result: Result, facts: Facts, language: str, unit: str, check: str,
     defect the repository shows fails whatever is unknown (docs/rules.md section 1, rule 1)."""
     if result.status in (Status.FAIL, Status.SKIP) or not check:
         return result
-    found = tuple(breaches(facts, language, unit, check, ran))
-    if not found:
+    breaching = tuple(_breaching(facts, language, unit, check, ran))
+    if not breaching:
         return result
+    found = tuple(said for _, said in breaching)
     more = len(found) - _SHOWN
     said = (*found[:_SHOWN], *([f"and {more} more"] if more > 0 else ()))
     message = f"{result.message}, but {_faults(found)}"
-    # It keeps what it fills (an unknown: what the known facts earn).
-    return replace(result.with_details(*said), status=Status.FAIL, message=message, floor=result.fill, causes=())
+    # A breaching file's lines fill nothing; the rest keep what they fill (an unknown: what the known facts earn, #932).
+    lines = {source.path: source.lines for source in product_files(language, unit, facts)}
+    lost = sum(lines[path] for path in {path for path, _ in breaching})
+    floor = result.fill * (1 - lost / sum(lines.values()))  # a breaching file holds a line at least
+    return replace(result.with_details(*said), status=Status.FAIL, message=message, floor=floor, causes=())
 
 
 def _faults(found: tuple[str, ...]) -> str:
@@ -124,4 +145,4 @@ def _plural(why: str) -> str:
     return f"{verb.removesuffix('s')} {rest}"
 
 
-__all__ = ["breached", "breaches"]
+__all__ = ["allowed", "breached", "breaches", "breaching_files"]

@@ -553,8 +553,8 @@ class SummaryTests(unittest.TestCase):
         # testing weighs 1.5; 12: a unit's slots weigh its share of the project's product lines (#483); 13: jscpd with
         # no threshold is a warning (#477); 14: rules wrong for test code are free there (#558); 15: UNKNOWN ranks below
         # FAIL (#929); 16: lines by cause (#930); 17: auxiliary code's FAIL is a FAIL at half weight (#934); 18: causes
-        # from one table (#931)
-        self.assertEqual(SCORE_VERSION, "18")
+        # from one table (#931); 19: a suppression counts once (#932)
+        self.assertEqual(SCORE_VERSION, "19")
         self.assertEqual(data["percent"], 100)
         self.assertFalse({"level", "level_name"} & set(data))
         self.assertEqual((data["filled"], data["slots"], data["extra"], data["held"]), (12, 12, 0, 0))

@@ -51,13 +51,13 @@ GLOB = "file(GLOB MORE tools/*.cpp)\nadd_library(tools ${MORE})\n"
 
 
 def _found(files: Mapping[str, str], language: str = "C++") -> tuple[str, ...]:
-    found = uncompiled(language, ".", project_facts(files))
+    found = uncompiled(language, ".", project_facts(files), lost=frozenset())
     return () if found is None else found.files
 
 
 def _unread(files: Mapping[str, str]) -> tuple[str, ...] | None:
     """The targets whose sources were not all read, when a file is named; None when none is."""
-    found = uncompiled("C++", ".", project_facts(files))
+    found = uncompiled("C++", ".", project_facts(files), lost=frozenset())
     return None if found is None else found.unread
 
 
@@ -229,14 +229,21 @@ class UncompiledTests(unittest.TestCase):
         self.assertEqual(_found(_demo("OFF", more)), (ORPHAN, behind))
 
     def test_the_share_of_the_lines_a_build_may_compile(self) -> None:
-        found = uncompiled(
-            "C++", ".", project_facts({**_demo("ON"), "src/demo.cpp": "int demo()\n{\n  return 0;\n}\n"})
-        )
+        files = project_facts({**_demo("ON"), "src/demo.cpp": "int demo()\n{\n  return 0;\n}\n"})
+        found = uncompiled("C++", ".", files, lost=frozenset())
         self.assertIsNotNone(found)
         self.assertAlmostEqual(found.compiled if found else 0, 5 / 6)
+        # Of the lines not lost already (#932): src/demo.cpp's 4 are; examples/used.cpp's 1 of 2 compiles.
+        kept = uncompiled("C++", ".", files, lost=frozenset({"src/demo.cpp"}))
+        self.assertEqual((kept.files, kept.compiled) if kept else None, ((ORPHAN,), 0.5))
+        lost = frozenset({"src/demo.cpp", "examples/used.cpp", "examples/orphan.cpp"})
+        everything = uncompiled("C++", ".", files, lost=lost)
+        self.assertEqual(everything.compiled if everything else None, 1.0)  # nothing kept is left out
 
     def test_a_file_with_no_lines_holds_nothing_to_compile(self) -> None:
-        self.assertIsNone(uncompiled("C++", ".", project_facts({**_demo("ON"), "examples/orphan.cpp": ""})))
+        self.assertIsNone(
+            uncompiled("C++", ".", project_facts({**_demo("ON"), "examples/orphan.cpp": ""}), lost=frozenset())
+        )
 
 
 class CertainTests(unittest.TestCase):
@@ -405,8 +412,9 @@ class JudgedTests(unittest.TestCase):
                 "compile each in a CI build, or remove it",
             ),
         )
-        # Three of the four C++ lines are compiled.
-        self.assertAlmostEqual(result.fill, 3 / 4)
+        # Every requirement at once (#932): of the four C++ lines, src/demo.cpp's 2 breach and the orphan's 1 is not
+        # compiled.
+        self.assertAlmostEqual(result.fill, 1 / 4)
 
     def test_a_source_list_not_read_leaves_the_check_unknown(self) -> None:
         result = run_check(compiler_warnings, _demo("OFF", GLOB))

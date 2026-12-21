@@ -395,9 +395,11 @@ A suppression is an allowed exception only when it:
 Anything else is a breach of the silenced tool's check (clippy, `noqa`, `NOLINT`, `eslint-disable`:
 `static-analysis`; a rustc lint, `#pragma warning`: `compiler-warnings`; `@ts-ignore`, `type: ignore`:
 `type-checking`; a formatter marker: `code-formatting`). The check FAILs for that unit, naming file and line (for
-configuration: the entry, for the files it covers). The score keeps the share of files without one. Allowed
-suppressions still weaken the tool's strength. The report lists every suppression with its reason and groups identical
-reasons, so filler is visible; it does not judge a reason's quality.
+configuration: the entry, for the files it covers). Its file's lines fill nothing; the rest keep what they fill. A
+FAIL keeps the share of lines where every requirement holds at once: reached, compiled, no breaching suppression in
+the file. Allowed suppressions weaken the tool's strength; a breaching one does not, so each counts once. The report
+lists every suppression with its reason and groups identical reasons, so filler is visible; it does not judge a
+reason's quality.
 
 A rule `policy/test_idioms.toml` lists as wrong for test code (`assert` in pytest, fixture passwords, chai's
 expressions, `unwrap` in Rust tests) switched off only for test paths is no suppression: no reason needed, no strength
@@ -716,5 +718,7 @@ None.
     the paths it names, anything not read falls to the unknown rule;
   - a result names each item once, with every language it concerns, and names its language whenever the project has
     more than one.
+- 2026-12-19: A suppression counts once (#932, #875): one that breaches zeroes its file's lines and costs no
+  strength; allowed ones weaken the tool as before. A FAIL keeps the lines where every requirement holds at once.
 - 2026-12-20: Causes come from one table (`policy/causes.toml`). Without CI, the local checks run by hand: their
   gates FAIL on the by-hand rung; the entry level, where failures warned (upstream #384), is dropped (#931).

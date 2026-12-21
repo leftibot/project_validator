@@ -12,7 +12,7 @@ from pathlib import PurePosixPath
 from typing import TypedDict
 
 from project_validator import policy_tables
-from project_validator.breaches import breached
+from project_validator.breaches import breached, breaching_files
 from project_validator.components import component_cache
 from project_validator.core import Check, Context, Placed, Result, Status, reworded, worth
 from project_validator.ecosystems import Ecosystem, ecosystems_for, registered
@@ -525,7 +525,15 @@ def _compiled(result: Result, judged: Status, answer: UnitAnswer, context: Conte
     are compiled is unknown: an error, unless unknowns are allowed."""
     if judged in (Status.FAIL, Status.SKIP) or check not in policy_tables.load("compiled_sources")["checks"]:
         return result
-    found = uncompiled(answer.language, answer.unit, context.facts)
+    breaching = breaching_files(
+        context.facts,
+        answer.language,
+        answer.unit,
+        check,
+        # The compiled checks' tools run wherever the code is built (`[always]`): what ran is passed, never needed.
+        _tools_ran(answer),  # pragma: no mutate
+    )
+    found = uncompiled(answer.language, answer.unit, context.facts, lost=breaching)
     if found is None or (found.unread and (context.options.allow_unknown or judged is Status.UNKNOWN)):
         return result
     more = len(found.files) - _FILES_SHOWN

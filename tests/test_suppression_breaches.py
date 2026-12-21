@@ -5,11 +5,13 @@ from __future__ import annotations
 
 import unittest
 
-from project_validator.breaches import breached, breaches
+from project_validator.breaches import allowed, breached, breaches, breaching_files
 from project_validator.checks.compiler_warnings import compiler_warnings
 from project_validator.checks.mutation_testing import mutation_testing
 from project_validator.checks.static_analysis import static_analysis
 from project_validator.core import Result, Status
+from project_validator.facts import Facts, Origin
+from project_validator.facts.suppressions import Suppression, Suppressions
 from tests.support import github_job, make_context, run_check, temp_project
 
 PYTHON = {"pyproject.toml": "[project]\nname = 'app'\n"}
@@ -42,6 +44,30 @@ class PythonTests(unittest.TestCase):
         result = run_check(static_analysis, {**PYTHON, **RUFF, **files})
         self.assertIn("test_app.py:2: a ruff check suppression gives no reason", result.details)
         self.assertIn("app.py:1: a ruff check suppression gives no reason", result.details)
+
+    def test_a_test_file_s_comment_needing_no_reason_leaves_the_next_judged(self) -> None:
+        test = "def test_x():\n    assert 1  # noqa: S101\n    x = 1  # noqa: E501\n"
+        result = run_check(static_analysis, {**PYTHON, **RUFF, "app.py": "x = 1\n", "test_app.py": test})
+        self.assertIn("test_app.py:3: a ruff check suppression gives no reason", result.details)
+
+    def test_another_language_s_suppressions_leave_the_next_file_judged(self) -> None:
+        files = {**PYTHON, **RUFF, "a.js": "// eslint-disable-next-line\nx = 1;\n", "app.py": "x = 1  # noqa\n"}
+        self.assertIn(
+            "Python: app.py:1: a ruff check suppression names no rule", run_check(static_analysis, files).details
+        )
+
+    def test_a_line_two_tools_obey_is_one_breach(self) -> None:
+        both = github_job("ubuntu-latest", "ruff check .", "flake8 .")
+        with temp_project({**PYTHON, **both, "app.py": "x = 1  # noqa\n"}) as root:
+            found = list(breaches(make_context(root).facts, "Python", ".", "static-analysis", ("ruff check", "flake8")))
+        self.assertEqual(len(found), 1, found)
+
+    def test_the_tools_ran_decide_what_counts(self) -> None:
+        with temp_project({**PYTHON, "app.py": "x = 1  # noqa\n"}) as root:
+            facts = make_context(root).facts
+        self.assertEqual(breaching_files(facts, "Python", ".", "static-analysis", ("ruff check",)), {"app.py"})
+        self.assertEqual(breaching_files(facts, "Python", ".", "static-analysis", ()), frozenset())
+        self.assertEqual(len(list(breaches(facts, "Python", ".", "static-analysis", ("ruff check",)))), 1)
 
     def test_the_summary_counts_each_fault_on_its_own(self) -> None:
         """A suppression naming no rule and one giving no reason are different faults (#683)."""
@@ -188,6 +214,14 @@ class UnsafeRustTests(unittest.TestCase):
             with self.subTest(name=name):
                 self.assertEqual(_unsafe_breaches({"src/lib.rs": UNSAFE, **files}), [])
 
+    def test_clippy_denying_undocumented_unsafe_blocks_allows_each_unsafe(self) -> None:
+        """It weakens the compiler's strength then, instead of breaching (#932)."""
+        files = {**RUST, **STRICT_CLIPPY, "src/lib.rs": "#![deny(clippy::undocumented_unsafe_blocks)]\n" + UNSAFE}
+        with temp_project(files) as root:
+            facts = make_context(root).facts
+        found = [each.what for suppressions in facts.of(Suppressions) for each in allowed(suppressions, facts)]
+        self.assertIn("an unsafe block", found)
+
     def test_the_lint_allowed_or_denied_without_a_clippy_run_meets_nothing(self) -> None:
         manifest = RUST["Cargo.toml"] + '[lints.clippy]\nundocumented_unsafe_blocks = "{}"\n'
         for level, command in (("allow", "cargo clippy -- -D warnings"), ("deny", "cargo build")):
@@ -225,12 +259,15 @@ class BreachedTests(unittest.TestCase):
     """`breached`: a pass, warning or unknown with breaches fails, keeping its share; anything else is left as it is."""
 
     def _breached(self, result: Result, lines: int, check: str = "static-analysis") -> Result:
+        """`app.py` holds `lines` breaching suppressions; `lib.py` 3 clean lines, `tools/x.py` 4."""
         source = "".join(f"x{index} = 1  # noqa\n" for index in range(lines))
-        with temp_project({**PYTHON, "app.py": source}) as root:
+        files = {**PYTHON, "app.py": source, "lib.py": "y = 1\n" * 3, "tools/x.py": "z = 1\n" * 4}
+        with temp_project(files) as root:
             facts = make_context(root).facts
         return breached(result, facts, "Python", ".", check, ("ruff check",))
 
-    def test_a_pass_or_warning_with_breaches_fails_keeping_its_share(self) -> None:
+    def test_a_pass_or_warning_with_breaches_fails_keeping_the_lines_of_the_files_without_one(self) -> None:
+        """app.py's 1 line of 8 breaches: the rest keep what they fill (#932)."""
         late = Result(status=Status.WARN, message="ruff runs late", floor=0.5, causes=("after-merge",))
         partial = Result(status=Status.PASS, message="ruff runs", share=0.6)
         cases = (
@@ -239,24 +276,25 @@ class BreachedTests(unittest.TestCase):
             (late, 0.75),  # what it fills: half gated before merge, half after (#930)
             (partial, 0.6),
         )
-        for given, floor in cases:
+        for given, fill in cases:
             with self.subTest(given=given):
                 found = self._breached(given, 1)
                 self.assertEqual(
-                    (found.status, found.message, found.floor, found.details, found.causes),
+                    (found.status, found.message, found.details, found.causes),
                     (
                         Status.FAIL,
                         f"{given.message}, but 1 suppression names no rule",
-                        floor,
                         ("app.py:1: a ruff check suppression names no rule",),
                         (),
                     ),
                 )
+                self.assertAlmostEqual(found.floor, fill * 7 / 8)
 
-    def test_an_unknown_with_breaches_fails_keeping_its_known_floor(self) -> None:
+    def test_an_unknown_with_breaches_fails_keeping_its_known_floor_where_none_breaches(self) -> None:
         given = Result(status=Status.UNKNOWN, message="whether ruff runs is unknown", floor=0.25)
-        found = self._breached(given, 1)
-        self.assertEqual((found.status, found.floor), (Status.FAIL, 0.25))
+        found = self._breached(given, 2)
+        self.assertEqual(found.status, Status.FAIL)
+        self.assertAlmostEqual(found.floor, 0.25 * 7 / 9)
 
     def test_five_are_named_and_the_rest_counted(self) -> None:
         self.assertEqual(len(self._breached(Result.passed("ok"), 5).details), 5)
@@ -272,3 +310,14 @@ class BreachedTests(unittest.TestCase):
             with self.subTest(given=given, check=check):
                 self.assertEqual(self._breached(given, 1, check), given)
         self.assertEqual(self._breached(Result.passed("ok"), 0), Result.passed("ok"))
+
+
+class AllowedTests(unittest.TestCase):
+    """`allowed`: the suppressions that breach no check, which weaken their tool's strength instead (#932)."""
+
+    def test_a_marker_that_cannot_name_a_rule_is_allowed_with_a_reason_alone(self) -> None:
+        # Rust's `#[mutants::skip]` read with clippy's attributes: the marker's own tool decides.
+        skip = Suppression(tool="cargo-mutants", justified=True)
+        unreasoned = Suppression(rules=("clippy::unwrap_used",))
+        found = Suppressions(origin=Origin(path="src/lib.rs"), tool="clippy", found=(skip, unreasoned))
+        self.assertEqual(list(allowed(found, Facts((found,)))), [skip])

@@ -30,17 +30,17 @@ file = { unjustified = 0.05, justified = 0.02 }
 global = { unjustified = 0.0, justified = 0.0 }
 file = { unjustified = 0.0, justified = 0.0 }
 
-# The suppressions written in the product's code (`NOLINT`, `# noqa`, `eslint-disable`, ...) that turn off rules that
-# find bugs, or name none: each weighs this much per thousand lines of the tool's languages, and together they weigh at
-# most `most`. A comment that turns off only lint rules that find no bugs weighs nothing (the About section counts
-# them). A file turned off whole weighs as a blanket in one file.
+# The allowed suppressions written in the product's code (`NOLINT`, `# noqa`, `eslint-disable`, ...: naming their rule
+# and giving a reason, docs/rules.md section 7) that turn off rules that find bugs: each weighs `per_thousand` per
+# thousand lines of the tool's languages, and together they weigh at most `most`. One that breaches costs no strength:
+# its file's lines fill nothing instead (#932). A comment that turns off only lint rules that find no bugs weighs
+# nothing (the About section counts them). A file turned off whole weighs as a blanket in one file.
 #
 # For each rule, the comments are held below `below` times what turning the rule off weighs: those in one file below
-# turning it off for that file, and all of them below turning it off everywhere (a comment naming no rule, below
-# turning everything off). So one comment costs less than many, many cost less than turning the rule off, and moving
-# the code that needs the rule off into one well-tested place costs least of all.
+# turning it off for that file, and all of them below turning it off everywhere, with a reason (a comment naming no rule
+# where its syntax can't, below turning everything off). So one comment costs less than many, many cost less than
+# turning the rule off, and moving the code that needs the rule off into one well-tested place costs least of all.
 [density]
-unjustified = 0.02
-justified = 0.005
+per_thousand = 0.005
 most = 0.5
 below = 0.8
