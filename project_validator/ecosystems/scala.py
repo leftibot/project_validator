@@ -17,7 +17,7 @@ from project_validator.facts.analysis import analysed, analyzer
 from project_validator.facts.arguments import program
 from project_validator.facts.audit import audited, auditor
 from project_validator.facts.axes import ToolchainAxis, toolchain_versions
-from project_validator.facts.coverage import Granularity, coverage_tool, reported
+from project_validator.facts.coverage import Granularity, coverage_tool, gated_settings, reported
 from project_validator.facts.expansion import CommandExpander, Expansion, Script, joined
 from project_validator.facts.formatting import Enforcement, flagged, format_tool, formatted
 from project_validator.facts.jobs import Job
@@ -236,6 +236,47 @@ SCALA_CLI_TEST = test_runner(
     tests=tests_of(SCALA_TEST_FILES.name),
 )
 
+# sbt-scoverage's minimums (#920): its report fails below one only with `coverageFailOnMinimum := true`. The legacy
+# `coverageMinimum` is on statements.
+_SCOVERAGE_MINIMUMS = {
+    f"coverageMinimum{counter}{scope}": Granularity.BRANCH if counter == "Branch" else Granularity.STATEMENT
+    for counter in ("Stmt", "Branch")
+    for scope in ("Total", "PerPackage", "PerFile")
+} | {"coverageMinimum": Granularity.STATEMENT}
+_FAIL_ON_MINIMUM = "coverageFailOnMinimum"
+SCOVERAGE_SETTINGS = SettingsReader(
+    name="scoverage",
+    files=SBT_FILES,
+    read=lambda path, text: matched_settings(
+        "scoverage",
+        path,
+        _options_code(path, text),
+        {key: (re.compile(rf"\b{key}\s*:=\s*([\d.]+)"), None) for key in _SCOVERAGE_MINIMUMS}
+        | {_FAIL_ON_MINIMUM: (re.compile(rf"\b{_FAIL_ON_MINIMUM}\s*:=\s*true\b"), True)},
+    ),
+)
+
+
+_MILL_SCOVERAGE = mill("xmlReport", "htmlReport", "consoleReport", "xmlCoberturaReport", within="scoverage")
+_SBT_SCOVERAGE = sbt("coverageReport", "coverageAggregate")
+
+
+def _scoverage_report(command: Command, facts: Facts) -> Run | None:
+    """sbt's report gates what the build's minimums do, if it fails on them; Mill's measures only."""
+    if _MILL_SCOVERAGE(command):
+        return reported(Granularity.STATEMENT, Granularity.BRANCH)
+    if not _SBT_SCOVERAGE(command):
+        return None
+    minimums = tuple(setting for setting in facts.settings("scoverage") if setting.key in _SCOVERAGE_MINIMUMS)
+    fails = facts.setting("scoverage", _FAIL_ON_MINIMUM)
+    gated, ungated = gated_settings((_SCOVERAGE_MINIMUMS[minimum.key], minimum) for minimum in minimums)
+    if fails is None and minimums:  # each minimum is in place, but fails nothing
+        gated, ungated = (), ", ".join(f"{minimum.key}: {minimum.value}" for minimum in minimums)
+        ungated += f" without {_FAIL_ON_MINIMUM} := true"
+    read = (*minimums, *filter(None, [fails]))
+    return reported(Granularity.STATEMENT, Granularity.BRANCH, gated=gated, read=read, ungated=ungated)
+
+
 # scoverage instruments statements and branches; JaCoCo (sbt-jacoco) counts lines and branches.
 SCOVERAGE = coverage_tool(
     name="scoverage",
@@ -244,13 +285,12 @@ SCOVERAGE = coverage_tool(
         Granularity.STATEMENT: "sbt coverage test coverageReport (or mill __.scoverage.xmlReport)",
         Granularity.BRANCH: "sbt coverage test coverageReport (or mill __.scoverage.xmlReport)",
     },
-    measures=when(
-        any_of(
-            sbt("coverageReport", "coverageAggregate"),
-            mill("xmlReport", "htmlReport", "consoleReport", "xmlCoberturaReport", within="scoverage"),
-        ),
-        lambda: reported(Granularity.STATEMENT, Granularity.BRANCH),
-    ),
+    measures=_scoverage_report,
+    reads=("scoverage",),
+    gates={
+        Granularity.STATEMENT: "coverageMinimumStmtTotal with coverageFailOnMinimum := true",
+        Granularity.BRANCH: "coverageMinimumBranchTotal with coverageFailOnMinimum := true",
+    },
 )
 SBT_JACOCO = coverage_tool(
     name="sbt-jacoco",
@@ -338,11 +378,12 @@ _PLUGIN = re.compile(r"^\s*addSbtPlugin\b.*$", re.MULTILINE)
 
 
 def _options_code(path: str, text: str) -> str:
-    """Build code setting the product's scalac options, without text blocks; for the meta-build (`project/*.sbt`),
-    only the plugins it adds."""
+    """Build code setting the product's settings (scalac options, scoverage's minimums), without text blocks; for the
+    meta-build (`project/*.sbt`), only the plugins it adds."""
     file = PurePosixPath(path)
     if file.suffix == ".sbt" and file.parent.name == "project":
-        return "\n".join(_PLUGIN.findall(text))
+        # Only the separator: every pattern searched in these lines matches within one line.
+        return "\n".join(_PLUGIN.findall(text))  # pragma: no mutate
     return _TEXT_BLOCK.sub("", text)
 
 

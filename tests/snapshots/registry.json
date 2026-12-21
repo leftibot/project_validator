@@ -7121,14 +7121,18 @@
       "can": {
         "coverage": {
           "branch": "sbt coverage test coverageReport (or mill __.scoverage.xmlReport)",
-          "statement": "sbt coverage test coverageReport (or mill __.scoverage.xmlReport)"
+          "branch gated": "coverageMinimumBranchTotal with coverageFailOnMinimum := true",
+          "statement": "sbt coverage test coverageReport (or mill __.scoverage.xmlReport)",
+          "statement gated": "coverageMinimumStmtTotal with coverageFailOnMinimum := true"
         }
       },
       "languages": [
         "Scala"
       ],
       "name": "scoverage",
-      "reads": [],
+      "reads": [
+        "scoverage"
+      ],
       "required": []
     },
     {

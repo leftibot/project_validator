@@ -69,6 +69,11 @@
     {
       "kind": "ConfigurationFile",
       "origin": "build.sbt",
+      "reader": "scoverage"
+    },
+    {
+      "kind": "ConfigurationFile",
+      "origin": "build.sbt",
       "reader": "Scala compiler options"
     },
     {

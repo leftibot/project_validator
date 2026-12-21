@@ -19,6 +19,7 @@ from project_validator.core import Check, Result, Status
 from project_validator.ecosystems.scala import SCALA_ECOSYSTEM, SCALA_VERSIONS, mill_tasks, sbt_tasks, scala_cli_command
 from project_validator.facts import Origin
 from project_validator.facts.jobs import Job
+from project_validator.facts.tools import ToolRun
 from tests.support import (
     GITHUB_WORKFLOW,
     ci,
@@ -37,7 +38,10 @@ SCALATEST = {
     "src/test/scala/ShopSpec.scala": "import org.scalatest.flatspec.AnyFlatSpec\n\nclass ShopSpec extends AnyFlatSpec\n"
 }
 UNGATED = ", but no threshold fails CI when it falls"
-GATE_HINT = "fail CI when branch coverage falls below a threshold (a Codecov status target)"
+GATE_HINT = (
+    "fail CI when branch coverage falls below a threshold "
+    "(coverageMinimumBranchTotal with coverageFailOnMinimum := true, a Codecov status target)"
+)
 STRICT_BUILD = {"build.sbt": 'scalacOptions ++= Seq("-deprecation", "-feature", "-Xlint", "-Werror")\n'}
 JDK_SCALA_MATRIX = """\
     jobs:
@@ -151,6 +155,9 @@ class ScalaTests(unittest.TestCase):
             "sbt coverage test coverageReport",
             "sbt coverage test coverageAggregate",
             "mill __.scoverage.xmlReport",
+            "mill __.scoverage.htmlReport",
+            "mill __.scoverage.consoleReport",
+            "mill __.scoverage.xmlCoberturaReport",
         ):
             with self.subTest(command=command):
                 self.assertEqual(
@@ -163,6 +170,53 @@ class ScalaTests(unittest.TestCase):
         self.assertEqual(
             self._run(coverage, ci("sbt jacoco")),
             Result.failed(f"branch coverage is reported with sbt-jacoco{UNGATED}", GATE_HINT, cause="report-only"),
+        )
+
+    def test_scoverage_s_minimums_gate_when_it_fails_on_them(self) -> None:
+        """sbt-scoverage's minimums (#920) fail the report only with `coverageFailOnMinimum := true`."""
+        report = ci("sbt coverage test coverageReport")
+        fails = "coverageFailOnMinimum := true\n"
+        cases = {
+            "branches": (f"{fails}ThisBuild / coverageMinimumBranchTotal := 80\n", Status.PASS, ""),
+            "statements": (f"coverageMinimumStmtTotal := 90\n{fails}", Status.WARN, ""),
+            "legacy, per file": (
+                f"{fails}coverageMinimum := 70\ncoverageMinimumBranchPerFile := 60\n",
+                Status.PASS,
+                "",
+            ),
+            "not failing": (
+                "coverageMinimumBranchTotal := 80\ncoverageMinimumStmtTotal := 90\ncoverageFailOnMinimum := false\n",
+                Status.FAIL,
+                "coverageMinimumStmtTotal: 90, coverageMinimumBranchTotal: 80 without coverageFailOnMinimum := true",
+            ),
+            "at 0": (f"{fails}coverageMinimumBranchTotal := 0\n", Status.FAIL, "coverageMinimumBranchTotal: 0"),
+            "in a text block": (f'{fails}val s = """coverageMinimumBranchTotal := 80"""\n', Status.FAIL, ""),
+        }
+        for case, (build, status, ungated) in cases.items():
+            with self.subTest(case=case):
+                result = self._run(coverage, {**report, "build.sbt": build})
+                note = f"scoverage's threshold fails no run ({ungated}): in place but not enforced"
+                self.assertEqual((result.status, ungated and result.details[-1]), (status, ungated and note))
+
+    def test_scoverage_s_minimums_are_read_from_the_product_s_build(self) -> None:
+        report = ci("sbt coverage test coverageReport")
+        fails = "coverageFailOnMinimum := true\n"
+        with temp_project(
+            {**ci("mill __.scoverage.xmlReport"), "build.mill": "object app extends ScalaModule\n"}
+        ) as root:
+            [mill] = [run for run in make_context(root).facts.of(ToolRun) if run.tool == "scoverage"]
+        self.assertEqual(
+            set(mill.provides["coverage"]), {"statement", "statement reported", "branch", "branch reported"}
+        )
+        # The meta-build's settings are not the product's.
+        meta = {**report, "project/plugins.sbt": f"{fails}coverageMinimumBranchTotal := 80\n"}
+        self.assertEqual(self._run(coverage, meta).status, Status.FAIL)
+        with temp_project({**report, "build.sbt": f"{fails}coverageMinimumBranchTotal := 80\n"}) as root:
+            [run] = [run for run in make_context(root).facts.of(ToolRun) if run.tool == "scoverage"]
+        measured = {"statement", "statement reported", "branch", "branch reported"}
+        self.assertEqual(
+            (run.read, run.heuristic, set(run.provides["coverage"])),
+            (("build.sbt",), True, {*measured, "branch gated"}),
         )
 
     def test_scalafmt_needs_its_configuration_and_a_checking_run(self) -> None:

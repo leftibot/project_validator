@@ -17,7 +17,11 @@ test` (`testOnly`, `testQuick`), `mill __.test` or `scala-cli test`.
 ## `coverage`
 
 scoverage (statements and branches): `sbt coverage test coverageReport` (or `coverageAggregate`), or Mill's
-`__.scoverage.xmlReport` (`htmlReport`, `consoleReport`). sbt-jacoco (`sbt jacoco`) counts.
+`__.scoverage.xmlReport` (`htmlReport`, `consoleReport`). sbt-jacoco (`sbt jacoco`) counts lines and branches.
+
+Thresholds: sbt-scoverage's minimums (`coverageMinimumStmtTotal`, `coverageMinimumBranchTotal`, their `PerPackage` and
+`PerFile` forms, the legacy `coverageMinimum`) in an `.sbt` file, with `coverageFailOnMinimum := true`: without it, the
+report fails nothing.
 
 ## `platform-matrix`
 
