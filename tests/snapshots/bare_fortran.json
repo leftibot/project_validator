@@ -361,8 +361,7 @@
             "known": {
               "fprettify": {
                 "can": {
-                  "apply": "fprettify --recursive .",
-                  "check": "fprettify --diff --recursive ."
+                  "apply": "fprettify --recursive ., with the job failing on git diff --exit-code"
                 },
                 "needs_definition": false,
                 "required": false
@@ -868,7 +867,7 @@
     },
     "code-formatting": {
       "details": [
-        "consider a CI job that runs fprettify --diff --recursive ."
+        "consider a CI job that runs fprettify --recursive ., with the job failing on git diff --exit-code"
       ],
       "message": "CI never runs fprettify; its formatting is not enforced",
       "status": "FAIL"

@@ -7,7 +7,8 @@ C++](cpp.md); here only the CMake code's hygiene is judged.
 
 ## `code-formatting`
 
-gersemi (`--check` or `--diff`; `.gersemirc`) or cmake-format (`--check`; `.cmake-format.yaml`, `.json` or `.py`).
+gersemi (`--check`, not `--diff` alone, which exits 0; `.gersemirc`) or cmake-format (`--check`;
+`.cmake-format.yaml`, `.json` or `.py`).
 
 ## `static-analysis`
 

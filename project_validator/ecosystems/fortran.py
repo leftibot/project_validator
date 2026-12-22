@@ -328,8 +328,8 @@ HARDENING = Practice(
 FPRETTIFY = format_tool(
     name="fprettify",
     languages=FORTRAN_LANGUAGE,
-    can={Enforcement.CHECK: "fprettify --diff --recursive .", Enforcement.APPLY: "fprettify --recursive ."},
-    formats=flagged(("fprettify",), checks=("--diff", "-d", "--stdout", "-s")),
+    can={Enforcement.APPLY: "fprettify --recursive ., with the job failing on git diff --exit-code"},
+    formats=flagged(("fprettify",), checks=(), reports=("--diff", "-d", "--stdout", "-s")),
     style=defined_by(named=(".fprettify.rc",)),
 )
 

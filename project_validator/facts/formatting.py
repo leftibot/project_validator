@@ -208,15 +208,20 @@ def _given(argv: tuple[str, ...], words: frozenset[str]) -> bool:
 
 
 def flagged(
-    *prefixes: tuple[str, ...], checks: Iterable[str] | None = None, applies: Iterable[str] | None = None
+    *prefixes: tuple[str, ...],
+    checks: Iterable[str] | None = None,
+    applies: Iterable[str] | None = None,
+    reports: Iterable[str] = (),
 ) -> Claim:
     """Claim formatter runs by commands starting with one of `prefixes` (`("ruff", "format")`).
 
     It checks when a `checks` word is given and applies when an `applies` word is; None for either means "when not
-    the other". Words starting with `-` are options; others may appear anywhere after the prefix.
+    the other". A `reports` word (`black --diff`) only prints the changes: without a `checks` word, the run neither
+    checks nor applies. Words starting with `-` are options; others may appear anywhere after the prefix.
     """
     checking = None if checks is None else frozenset(checks)
     applying = None if applies is None else frozenset(applies)
+    reporting = frozenset(reports)
 
     def claims(command: Command, facts: Facts) -> Run | None:
         argv = resolved(command)
@@ -224,7 +229,8 @@ def flagged(
             return None
         applied = applying is not None and _given(argv, applying)
         checked = not applied if checking is None else _given(argv, checking)
-        return formatted(command, facts, checks=checked, applies=applied if applying is not None else not checked)
+        unless = checked or _given(argv, reporting)
+        return formatted(command, facts, checks=checked, applies=applied if applying is not None else not unless)
 
     return claims
 

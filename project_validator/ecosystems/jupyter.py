@@ -94,7 +94,7 @@ NBQA_BLACK = format_tool(
     name="nbqa black",
     languages=JUPYTER_ONLY,
     can={Enforcement.CHECK: "nbqa black --check notebooks", Enforcement.APPLY: "nbqa black notebooks"},
-    formats=flagged(("nbqa", "black"), checks=("--check", "--diff")),
+    formats=flagged(("nbqa", "black"), checks=("--check",), reports=("--diff",)),
     style=defined_by(settings=("black",)),
 )
 

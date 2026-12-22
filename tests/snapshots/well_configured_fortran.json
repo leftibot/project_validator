@@ -538,8 +538,7 @@
             "known": {
               "fprettify": {
                 "can": {
-                  "apply": "fprettify --recursive .",
-                  "check": "fprettify --diff --recursive ."
+                  "apply": "fprettify --recursive ., with the job failing on git diff --exit-code"
                 },
                 "needs_definition": false,
                 "required": false

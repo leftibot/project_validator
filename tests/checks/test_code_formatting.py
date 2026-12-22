@@ -12,8 +12,8 @@ from project_validator.ecosystems import C_FAMILY
 from project_validator.ecosystems.cpp import CXX
 from project_validator.ecosystems.python import PYTHON
 from project_validator.ecosystems.rust import RUST
-from project_validator.facts import Facts
-from project_validator.facts.formatting import FORMAT, Enforcement
+from project_validator.facts import Command, Facts
+from project_validator.facts.formatting import FORMAT, Enforcement, flagged
 from project_validator.facts.tools import ToolRun
 from project_validator.policy.formatting import judge_formatting
 from project_validator.questions import Answer
@@ -218,6 +218,31 @@ class PythonCodeFormattingTests(unittest.TestCase):
                 with self.subTest(ci=provider, tool=tool):
                     result = self._run(ci_running(provider, command))
                     assert_in_ci(self, provider, result, Result.passed(f"CI enforces the {tool} style"))
+
+    def test_black_s_diff_alone_fails_nothing(self) -> None:
+        """black exits 0 with `--diff` unless `--check` is given, and writes nothing (#905)."""
+        for line in ("black --diff .", "python -m black --diff src", "black --diff . && git diff --exit-code"):
+            with self.subTest(line=line):
+                self.assertEqual(self._run(github_job("x", line)).status, Status.FAIL)
+        self.assertEqual(
+            self._run(github_job("x", "black --diff --check .")), Result.passed("CI enforces the black style")
+        )
+
+    def test_a_claim_built_in_the_test_reads_what_only_reports(self) -> None:
+        """`flagged` called in the test, so each of its mutants is in force (#905): a `reports` word, without a
+        `checks` word, makes a run that neither checks nor applies."""
+        claim = flagged(("black",), checks=("--check",), reports=("--diff",))
+        cases = {
+            "black --diff .": None,
+            "black --diff --check .": True,
+            "black .": True,  # applied, and the job fails on the diff
+        }
+        for line, checks in cases.items():
+            with self.subTest(line=line), temp_project(github_job("x", line, "git diff --exit-code")) as root:
+                facts = make_context(root).facts
+                [command] = [found for found in facts.of(Command) if found.line.startswith("black")]
+                run = claim(command, facts)
+                self.assertEqual(None if run is None else Enforcement.CHECK in run.provides[FORMAT], checks)
 
     def test_formatter_actions_pass(self) -> None:
         for step, tool in (
