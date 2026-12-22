@@ -32,7 +32,7 @@ class CMakeFormattingTests(unittest.TestCase):
         return run_in_layout(self, MODULES, selected, files)
 
     def test_gersemi_and_cmake_format_check_the_formatting(self) -> None:
-        for line in ("gersemi --check .", "gersemi --diff CMakeLists.txt cmake"):
+        for line in ("gersemi --check .", "gersemi --check --diff CMakeLists.txt cmake"):
             with self.subTest(line=line):
                 self.assertEqual(self._run(code_formatting, ci(line)), Result.passed("CI enforces the gersemi style"))
         unmaintained = ci("cmake-format --check CMakeLists.txt cmake/Shop.cmake")
@@ -41,9 +41,13 @@ class CMakeFormattingTests(unittest.TestCase):
         styled = {".gersemirc": "line_length: 100\n", **ci("gersemi --check .")}
         self.assertEqual(self._run(code_formatting, styled).message, ".gersemirc is defined and CI runs gersemi")
         # Rewriting the files without failing on what changed enforces nothing.
-        for line in ("gersemi -i .", "cmake-format -i CMakeLists.txt"):
+        # gersemi exits 0 with `--diff` alone (#905).
+        for line in ("gersemi -i .", "cmake-format -i CMakeLists.txt", "gersemi --diff ."):
             with self.subTest(line=line):
                 self.assertEqual(self._run(code_formatting, ci(line)).status, Status.FAIL)
+        # Without `-i`, gersemi prints the code and changes no file, so a diff after it shows nothing.
+        self.assertEqual(self._run(code_formatting, ci("gersemi .", "git diff --exit-code")).status, Status.FAIL)
+        self.assertEqual(self._run(code_formatting, ci("gersemi -i .", "git diff --exit-code")).status, Status.PASS)
 
     def test_the_pre_commit_hooks_format_where_ci_runs_them(self) -> None:
         for hook, status in (

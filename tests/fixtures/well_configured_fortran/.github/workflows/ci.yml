@@ -13,7 +13,8 @@ jobs:
           compiler: gcc
           version: 14
       - uses: fortran-lang/setup-fpm@d0b3d3d6d5d5a9a1e6b8c5d2f6a7b8c9d0e1f2a3 # v7
-      - run: pipx run fprettify --diff --recursive .
+      - run: pipx run fprettify --recursive .
+      - run: git diff --exit-code
       - run: pip install fortitude-lint
       - run: fortitude check
       - run: pipx install gersemi cmakelint

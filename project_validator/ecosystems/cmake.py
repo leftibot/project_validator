@@ -31,13 +31,13 @@ CMAKE_ECOSYSTEM = Ecosystem(
 
 # --- formatting -----------------------------------------------------------------------------------------------------
 
-# gersemi: `--check` or `--diff` checks, `-i` rewrites; `.gersemirc` holds its settings.
+# gersemi: `--check` checks (`--diff` alone exits 0, #905), `-i` rewrites; `.gersemirc` holds its settings.
 GERSEMI_SETTINGS = file_reader("gersemi", (".gersemirc",))
 GERSEMI = format_tool(
     name="gersemi",
     languages=CMAKE_ONLY,
     can={Enforcement.CHECK: "gersemi --check .", Enforcement.APPLY: "gersemi -i ."},
-    formats=flagged(("gersemi",), checks=("--check", "--diff"), applies=("-i", "--in-place")),
+    formats=flagged(("gersemi",), checks=("--check",), applies=("-i", "--in-place")),
     style=defined_by(files=(GERSEMI_SETTINGS.name,)),
 )
 # cmakelang (cmake-format, cmake-lint) was last released in 2020: a run warns, naming the replacement.

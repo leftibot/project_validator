@@ -89,7 +89,7 @@ BLACK = format_tool(
     name="black",
     languages=PYTHON_ONLY,
     can={Enforcement.CHECK: "black --check", Enforcement.APPLY: "black"},
-    formats=flagged(("black",), checks=("--check", "--diff")),
+    formats=flagged(("black",), checks=("--check",), reports=("--diff",)),
     style=defined_by(settings=("black",)),
     reads=("black",),
 )

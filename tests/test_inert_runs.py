@@ -252,7 +252,7 @@ class PathsThatHoldNothingTests(unittest.TestCase):
         for line, tool, named in (
             ("shfmt -d /dev/null", "shfmt", "/dev/null"),
             ("shellcheck -x /dev/null", "shellcheck", "/dev/null"),
-            ("fprettify --diff empty/", "fprettify", "empty/"),
+            ("fprettify -r empty/", "fprettify", "empty/"),
             ("ruff check --fix nothing/", "ruff check", "nothing/"),
             ("mypy --strict nothing/", "mypy", "nothing/"),
             ("ruff check --select E nothing/", "ruff check", "nothing/"),

@@ -158,8 +158,17 @@ class FortranTests(unittest.TestCase):
         self.assertIn("2 compilers (gcc, intel)", result.message)
 
     def test_tools(self) -> None:
-        self.assertEqual(self._run(code_formatting, ci("fprettify --diff -r src app")).status, Status.PASS)
-        self.assertEqual(self._run(code_formatting, ci("fprettify -r src")).status, Status.FAIL)
+        # fprettify has no check mode: `--diff` and `--stdout` exit 0 and write nothing (#905).
+        rewrite = github_job("ubuntu-latest", "fprettify -r src app", "git diff --exit-code")
+        self.assertEqual(self._run(code_formatting, rewrite).status, Status.PASS)
+        for files in (
+            ci("fprettify --diff -r src app"),
+            ci("fprettify --stdout src/a.f90"),
+            ci("fprettify -r src"),
+            github_job("ubuntu-latest", "fprettify --diff -r src app", "git diff --exit-code"),
+        ):
+            with self.subTest(files=files):
+                self.assertEqual(self._run(code_formatting, files).status, Status.FAIL)
         self.assertEqual(self._run(static_analysis, ci("fortitude check")).status, Status.PASS)
 
     def test_the_fortitude_pre_commit_hook_lints_where_ci_runs_it(self) -> None:

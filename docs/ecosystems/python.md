@@ -55,8 +55,8 @@ job; mutatest needs `--exception` (`-x`).
 
 ## `code-formatting`
 
-`ruff format --check` (or `--diff`; `[tool.ruff]`, ruff.toml or .ruff.toml), `black --check` (or `--diff`;
-`[tool.black]`), `autopep8 --exit-code` or `yapf --diff`; the `psf/black` or `astral-sh/ruff-action` actions; the
+`ruff format --check` (or `--diff`; `[tool.ruff]`, ruff.toml or .ruff.toml), `black --check` (`[tool.black]`; `--diff`
+alone exits 0), `autopep8 --exit-code` or `yapf --diff`; the `psf/black` or `astral-sh/ruff-action` actions; the
 `ruff-format` or `black` hooks.
 
 ## `function-limits`

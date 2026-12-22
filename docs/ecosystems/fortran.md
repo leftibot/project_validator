@@ -45,7 +45,8 @@ first two. A project with no `program` outside its tests is a library, and skipp
 
 ## `code-formatting`
 
-fprettify `--diff` or `--stdout`; `.fprettify.rc`.
+fprettify, with the job failing on `git diff --exit-code`: it has no check mode, and `--diff` and `--stdout` exit 0;
+`.fprettify.rc`.
 
 ## `static-analysis`
 

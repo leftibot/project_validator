@@ -69,7 +69,7 @@ class JupyterTests(LayoutTestCase, layout=LAYOUT):
         for line in ("ruff format --check notebooks", "nbqa black --check notebooks", "nbqa ruff format --check ."):
             with self.subTest(line=line):
                 self.assertEqual(self._run(code_formatting, ci(line)).status, Status.PASS)
-        for line in ("ruff format notebooks", "nbqa black notebooks"):
+        for line in ("ruff format notebooks", "nbqa black notebooks", "nbqa black --diff notebooks"):
             with self.subTest(line=line):
                 self.assertEqual(self._run(code_formatting, ci(line)).status, Status.FAIL)
         for line in ("ruff check notebooks", "nbqa ruff notebooks", "nbqa flake8 notebooks", "nbqa pylint notebooks"):
