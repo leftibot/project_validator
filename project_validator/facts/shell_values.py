@@ -86,8 +86,8 @@ def _joined_values(first: Values, second: Values) -> Values:
 class _Analysis:
     """One walk of a script's tree, recording variable values at each simple command reached."""
 
-    def __init__(self, given: Mapping[str, str]) -> None:
-        self.given = given
+    def __init__(self, given: Mapping[str, str], unset: Callable[[str], bool]) -> None:
+        self.given, self.unset = given, unset
         self.functions: dict[str, Simple | Compounded] = {}
         self.calling: list[str] = []
         # Each function body's result per input state, and how many inputs it has been followed with.
@@ -104,6 +104,12 @@ class _Analysis:
         if state.opened or name not in self.given:
             return None
         return frozenset({self.given[name]})
+
+    def tested(self, state: _State, name: str) -> Values:
+        """`name`'s values as a test reads them: "" where neither the job nor the script sets it (#823)."""
+        if name not in state.variables and name not in self.given and not state.opened and self.unset(name):
+            return frozenset({""})
+        return self.initial(state, name)
 
     def join(self, first: _State | None, second: _State | None) -> _State | None:
         return second if first is None else self.extended(first, second)
@@ -227,7 +233,7 @@ class _Analysis:
         if state is None or (found := guard_of(condition)) is None:
             return None
         words, holds, _span = found
-        result = test_holds(words, lambda name: self.initial(state, name))
+        result = test_holds(words, lambda name: self.tested(state, name))
         return None if result is None else result == holds
 
     def loop(self, command: Loop | For, state: _State, text: str) -> _State | None:
@@ -657,14 +663,17 @@ def values_at(
     *,
     opaque: re.Pattern[str] | None = None,
     arguments: tuple[str, ...] | None = None,
+    unset: Callable[[str], bool] = lambda _name: False,
 ) -> dict[Span, dict[str, Values]]:
     """For each reachable simple command (by span), the values of the variables set on the paths to it, those `given`,
-    and the `arguments` (`ARGUMENTS`) when known. Unreached commands (in a function never called) are left out."""
-    analysis = _Analysis(given)
+    and the `arguments` (`ARGUMENTS`) when known. Unreached commands (in a function never called) are left out. A
+    test of a variable `unset` names that the script has not set reads "" (#823)."""
+    analysis = _Analysis(given, unset)
     start = _State()
     if arguments is not None:
         start.variables[ARGUMENTS] = frozenset({ARGUMENT_SEPARATOR.join(arguments)})
-    analysis.script(parse(script, opaque=opaque), start, script)
+    # Not mutated (opaque): the values read opaque text (`${{`) as unknown with or without it.
+    analysis.script(parse(script, opaque=opaque), start, script)  # pragma: no mutate
     return {
         span: {name: analysis.initial(state, name) for name in sorted({*state.variables, *given})}
         | ({OPENED: None} if state.opened else {})

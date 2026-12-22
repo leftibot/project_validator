@@ -266,12 +266,12 @@ def script_facts(
     """The commands of a shell script a job runs (see `split_script`, `Script.whole`, `masked`); `contained` when the
     job runs in a container, whose image may set any variable; `runner` is what its runner sets (`runner_values`)."""
     seen = _seen_assigned(script, whole or not via, dialect=dialect)
-    values = _values(script, {**runner, **env}, dialect, opaque, arguments)  # pragma: no mutate (opaque: see `_values`)
-    command = partial(Command, job=job, condition=condition, via=via)
     job_env = _JobEnv(job, env, contained or CONTAINER in env, assigned(script))
+    values = _values(script, runner, job_env, dialect, opaque, arguments)  # pragma: no mutate (opaque: `_values`)
+    command = partial(Command, job=job, condition=condition, via=via)
     yield from _unread(split := list(_split_once(script, opaque, dialect)), origin)
     for found, advisory, here in _with_directories(_judged(split, shell, followed), directory, values, job_env):
-        reached = values.get(found.span) if found.span else None
+        reached = values.get(found.span) if found.span else None  # pragma: no mutate (values has no None key)
         where = replace(origin, span=found.span) if whole else origin
         made = replace(_split(command, found, where, reached), directory=here, advisory=advisory)
         yield from _variants(made, env, found, _set_here(reached, runner.keys() - job_env.written), seen)
@@ -279,16 +279,20 @@ def script_facts(
 
 def _values(
     script: str,
-    given: Mapping[str, str],
+    runner: Mapping[str, str],
+    job_env: _JobEnv,
     dialect: Dialect,
     opaque: re.Pattern[str] | None,
     arguments: tuple[str, ...] | None,
 ) -> Mapping[Span, Mapping[str, Values]]:
-    """What the variables of a POSIX shell script hold at each command (`values_at`); nothing for other dialects. The
-    values read opaque text (`${{`) as unknown with or without `opaque`."""
+    """What the variables of a POSIX shell script hold at each command (`values_at`), with what the runner and the job
+    set (a test reads what the job leaves unset as ""); nothing for other dialects. The values read opaque text (`${{`)
+    as unknown with or without `opaque`."""
     if dialect is not POSIX:
         return {}
-    return values_at(script, given, opaque=opaque, arguments=arguments)  # pragma: no mutate (opaque: see above)
+    given = {**runner, **job_env.env}
+    # Not mutated (opaque): see above.
+    return values_at(script, given, opaque=opaque, arguments=arguments, unset=job_env.outside)  # pragma: no mutate
 
 
 def _set_here(reached: Mapping[str, Values] | None, hidden: Iterable[str]) -> Mapping[str, Values] | None:

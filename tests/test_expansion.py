@@ -1283,6 +1283,19 @@ class KnownUnsetTests(unittest.TestCase):
         self.assertIs(variable(alone, "CI", facts), UNSETTLED)
 
 
+class RuledOutAssignmentTests(unittest.TestCase):
+    def test_a_branch_a_variable_known_unset_rules_out_sets_nothing(self) -> None:
+        """Its commands are dropped, and its assignments too (#823); in a container the variable may be set."""
+        script = 'T=all\nif [ -n "$X" ]; then T=check; fi\nmake $T'
+        for container, made in ((None, [("make", "all")]), ("gcc:14", [("make", "all"), ("make", "check")])):
+            job = {"runs-on": "ubuntu-latest", "steps": [{"run": script}]}
+            workflow = {"jobs": {"build": job if container is None else {**job, "container": container}}}
+            with self.subTest(container=container):
+                facts = project_facts({GITHUB_WORKFLOW: json.dumps(workflow)})
+                makes = sorted(resolved(found) for found in facts.of(Command) if found.argv[0] == "make")
+                self.assertEqual(makes, made)
+
+
 class ArrayCommandTests(unittest.TestCase):
     """A command held in an array stands for its words, as one in a scalar does (upstream #768)."""
 

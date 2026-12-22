@@ -284,6 +284,10 @@ class DeclarationTests(unittest.TestCase):
         # Single quotes keep `$` as text: not the variable's value.
         self.assertIsNone(_at("declare X='$HOME'\necho", "X", given={"HOME": "/h"}))
 
+    def test_a_test_reads_what_the_script_set(self) -> None:
+        """`if [ "$T" = 1 ]` with T set to 1 takes only its branch (#823)."""
+        self.assertEqual(_at('T=1\nif [ "$T" = 1 ]; then X=a; else X=b; fi\necho', "X"), frozenset({"a"}))
+
 
 class AssignedTests(unittest.TestCase):
     def test_what_a_script_may_set_is_read_from_its_commands(self) -> None:
