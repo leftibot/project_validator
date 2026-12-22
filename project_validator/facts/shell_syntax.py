@@ -132,12 +132,11 @@ class Word:
 
 @dataclass(frozen=True, slots=True)
 class Redirection:
-    """`>file`, `2>&1`, `<<EOF` (with the here-document's body)."""
+    """`>file`, `2>&1`, `<<EOF`: its operator and target (a here-document's end word); the descriptor before it and
+    a here-document's body are skipped, as nothing reads them (#856)."""
 
     operator: str
     target: Word | None
-    descriptor: str | None = None
-    body: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -157,6 +156,16 @@ class Simple:
     start: int
     end: int
     span: Span
+
+
+def words_in(command: Simple) -> Iterator[Word]:
+    """Every word of a simple command: each assignment's value (and array elements), its words, its redirections'
+    targets (#856)."""
+    for assignment in command.assignments:
+        yield assignment.value
+        yield from assignment.elements or ()
+    yield from command.words
+    yield from (redirection.target for redirection in command.redirections if redirection.target is not None)
 
 
 @dataclass(frozen=True, slots=True)
@@ -271,6 +280,18 @@ class Compounded:
 
     command: Compound
     redirections: tuple[Redirection, ...]
+
+    @property
+    def start(self) -> int:
+        return self.command.start
+
+    @property
+    def end(self) -> int:
+        return self.command.end
+
+    @property
+    def span(self) -> Span:
+        return self.command.span
 
 
 @dataclass(frozen=True, slots=True)
@@ -455,8 +476,7 @@ class _Lexer:
         self.dialect = source.dialect
         self.blocks_open = 0
         self.tokens: list[_Token] = []
-        self.heredocs: list[tuple[str, bool, _Token]] = []  # delimiters waiting for the next newline, `<<-` or not
-        self.bodies: dict[int, str] = {}  # here-document bodies by delimiter word offset
+        self.heredocs: list[tuple[str, bool]] = []  # delimiters waiting for the next newline, `<<-` or not
         self.errors: list[ShellSyntaxError] = []
         # Unclosed quoted parts by (start, end read to, enclosing quote), so none is read twice (see `bounded`).
         self.unclosed: dict[tuple[int, int, str], _Unclosed] = {}
@@ -536,18 +556,16 @@ class _Lexer:
         if self.tokens and _is(self.tokens[-1], "<<", "<<-"):
             if not reader.quoted_delimiter_ok(word):
                 return token
-            self.heredocs.append((word.value, _is(self.tokens[-1], "<<-"), token))
+            self.heredocs.append((word.value, _is(self.tokens[-1], "<<-")))
         if word.value.isdigit() and not word.quoted and self.text.startswith(("<", ">"), self.position):
             return replace(token, kind="number")
         return token
 
     def read_heredocs(self) -> None:
-        """Read the bodies of the here-documents opened on the line just ended."""
+        """Skip the bodies of the here-documents opened on the line just ended."""
         while self.heredocs:
-            delimiter, tabs, token = self.heredocs.pop(0)
-            body_start = self.position
-            body_end, self.position = _here_document(self.text, body_start, self.end, delimiter, tabs)
-            self.bodies[token.start] = self.text[body_start:body_end]
+            delimiter, tabs = self.heredocs.pop(0)
+            _, self.position = _here_document(self.text, self.position, self.end, delimiter, tabs)
 
 
 class _WordReader:
@@ -807,17 +825,13 @@ class _WordReader:
 # --- parsing the tokens
 
 
-_RESERVED = frozenset(
-    {"if", "then", "elif", "else", "fi", "do", "done", "case", "esac", "while", "until", "for", "select", "in"}
-    | {"function", "{", "}", "!", "[[", "]]"}
-)
 _CLOSERS = frozenset({"then", "elif", "else", "fi", "do", "done", "esac", "}"})
 _LIST_TERMINATORS = frozenset({";", "&", ";;", ";&", ";;&"})
 
 
 class _Parser:
-    def __init__(self, source: _Source, tokens: list[_Token], bodies: dict[int, str]) -> None:
-        self.source, self.tokens, self.bodies = source, tokens, bodies
+    def __init__(self, source: _Source, tokens: list[_Token]) -> None:
+        self.source, self.tokens = source, tokens
         self.compounds_read = source.dialect.compounds
         self.index = 0
         self.stops: list[frozenset[str]] = []
@@ -827,7 +841,7 @@ class _Parser:
         self.unfinished: set[tuple[int, frozenset[str], int]] = set()
         # Compound nesting depth; past `SHELL_COMPOUNDS` the rest is read `flat`, without structure.
         self.compounds = 0
-        self.flat = False
+        self.flat = False  # pragma: no mutate (None is false too)
 
     def problem(self, message: str, offset: int) -> None:
         """Report an error at `offset`, unless the dialect has no compound commands or the script is read flat."""
@@ -1067,14 +1081,13 @@ class _Parser:
         )
 
     def redirection(self) -> Redirection:
-        descriptor = self.take().text if self.next_is("number") else None
-        operator = self.take().text if self.next_is("operator") else ""
-        target = None
-        if (token := self.peek()) is not None and token.kind in ("word", "number"):
-            self.index += 1
-            target = token.word
-        body = self.bodies.get(token.start) if token is not None and target is not None else None
-        return Redirection(operator, target, descriptor, body)
+        """The lexer makes a number a descriptor only before `<` or `>`: an operator always follows it."""
+        if self.next_is("number"):  # the descriptor (`2>`)
+            self.take()
+        operator = self.take()
+        token = self.peek()
+        target = self.take().word if token is not None and token.kind in ("word", "number") else None
+        return Redirection(operator.text, target)
 
     def redirections(self) -> tuple[Redirection, ...]:
         found = []
@@ -1317,10 +1330,18 @@ def _parse(source: _Source, start: int, end: int, depth: int) -> Script:
     """The tree and errors of `text[start:end]` at substitution `depth`."""
     lexer = _Lexer(source, start, end, depth)
     lexer.run()
-    parser = _Parser(source, lexer.tokens, lexer.bodies)
-    script = parser.script(start)
+    parser = _Parser(source, lexer.tokens)
+    script = parser.script(start)  # pragma: no mutate (only its `start`, which nothing reads)
     errors = sorted([*lexer.errors, *parser.errors], key=lambda error: error.offset)
-    return Script(script.items, tuple(_lines(lexer.tokens, end)), start, end, tuple(errors))
+    # The root's `end` is its text's: slicing to None is the same. Nothing reads a script's `start` or `end`.
+    lines = tuple(_lines(lexer.tokens, end))  # pragma: no mutate
+    return Script(
+        script.items,
+        lines,
+        start,  # pragma: no mutate (nothing reads a script's start)
+        end,  # pragma: no mutate (nothing reads a script's end)
+        tuple(errors),
+    )
 
 
 def parse(script: str, *, opaque: re.Pattern[str] | None = None, dialect: Dialect = POSIX) -> Script:

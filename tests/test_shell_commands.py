@@ -5,7 +5,19 @@ from __future__ import annotations
 import re
 import unittest
 
-from project_validator.facts.shell import CMD, POWERSHELL, ShellCommand, Unsplittable, split_script
+from project_validator.facts.failing import fails
+from project_validator.facts.shell import (
+    CMD,
+    POWERSHELL,
+    ShellCommand,
+    Unsplittable,
+    file_operands,
+    guard_of,
+    set_words,
+    split_script,
+    written_paths,
+)
+from project_validator.facts.shell_syntax import parse
 from project_validator.limits import SHELL_NESTING
 from project_validator.parsing import Span
 
@@ -23,6 +35,68 @@ def _argvs(script: str) -> list[tuple[str, ...]]:
 def _powershell_argvs(script: str) -> list[tuple[str, ...]]:
     """The words of each command a PowerShell script runs."""
     return [command.argv for command in split_script(script, dialect=POWERSHELL) if isinstance(command, ShellCommand)]
+
+
+class SharedReadingTests(unittest.TestCase):
+    """What exit_status, shell_values and tools read from the same commands (#856)."""
+
+    def test_what_can_only_fail(self) -> None:
+        for words, alone, after in (
+            (("false",), True, True),
+            (("exit", "1"), True, True),
+            (("exit", "0"), False, False),
+            (("exit",), False, True),
+            (("exit", "$code"), False, True),
+            (("return", "2"), False, True),
+            (("return",), False, True),
+            (("false", "x"), True, True),
+            (("make",), False, False),
+        ):
+            with self.subTest(words=words):
+                self.assertEqual((fails(words), fails(words, after_failure=True)), (alone, after))
+
+    def test_a_bracket_test_needs_both_brackets(self) -> None:
+        guard = guard_of(parse("[ -f x ]"))
+        self.assertEqual(guard and guard[:2], (("-f", "x"), True))
+        self.assertIsNone(guard_of(parse("[ -f x")))
+
+    def test_set_s_options_and_whether_it_replaces_the_arguments(self) -> None:
+        on = [(True, "errexit"), (True, "nounset"), (True, "pipefail")]
+        self.assertEqual(set_words(["-euo", "pipefail"]), (on, False))
+        self.assertEqual(set_words(["-oe", "pipefail"]), ([(True, "pipefail"), (True, "errexit")], False))
+        self.assertEqual(set_words(["+e", "--posix"]), ([(False, "errexit")], False))
+        self.assertEqual(set_words(["--"]), ([], True))
+        self.assertEqual(set_words(["-x", "a"]), ([(True, "xtrace")], True))
+        self.assertEqual(set_words(["-"]), ([], False))
+        self.assertEqual(set_words(["-", "a"]), ([], True))
+        self.assertEqual(set_words(["+"]), ([], False))
+        # Not an option: ends them; unknown long options are skipped; `-o` at the end names nothing; unknown letters
+        # stand for themselves.
+        for words, found in (
+            (["ab"], ([], True)),
+            (["Xe"], ([], True)),
+            (["--frob", "-e"], ([(True, "errexit")], False)),
+            (["-o"], ([(True, "")], False)),
+            (["-q"], ([(True, "q")], False)),
+        ):
+            with self.subTest(words=words):
+                self.assertEqual(set_words(words), found)
+
+    def test_the_files_a_line_writes(self) -> None:
+        self.assertEqual(written_paths("make > build.log 2>&1 && cmd | tee -a out.txt"), ("build.log", "out.txt"))
+        self.assertEqual(written_paths("touch x y; cat < in; echo 'a > b' &>> log"), ("x", "y", "log"))
+        self.assertEqual(written_paths("make"), ())
+        # A compound command's redirection is written by each command in it.
+        self.assertEqual(written_paths("{ echo a; echo b; } > g; (cd x && make) >> h"), ("g", "g", "h", "h"))
+        self.assertEqual(written_paths("if a; then b; fi > i 2> e"), ("i", "e", "i", "e"))
+        self.assertEqual(written_paths("while read x; do echo; done < in > out"), ("out", "out"))
+        self.assertEqual(written_paths("{ { echo a; } > i; } > o"), ("i", "o"))
+
+    def test_the_files_a_writer_s_operands_name(self) -> None:
+        self.assertEqual(file_operands(("tee", "-a", "out", "more")), ("out", "more"))
+        self.assertEqual(file_operands(("touch", "x")), ("x",))
+        self.assertEqual(file_operands(("sudo", "tee", "x")), ())
+        self.assertEqual(file_operands(()), ())
 
 
 class StructureTests(unittest.TestCase):

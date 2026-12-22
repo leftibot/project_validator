@@ -27,6 +27,7 @@ from project_validator.facts.shell_syntax import (
     _Parser,
     _WordReader,
     parse,
+    words_in,
 )
 from project_validator.limits import SHELL_COMPOUNDS, SHELL_NESTING, SHELL_QUOTING
 from project_validator.parsing import Span
@@ -150,6 +151,15 @@ class CompoundTests(unittest.TestCase):
         if not isinstance(command, Compounded):
             self.fail(command)
         self.assertEqual([redirection.operator for redirection in command.redirections], ["<"])
+        [item, _] = _items(parse("while a; do b; done 2>err\nls"))
+        command = item.list.pipelines[0].commands[0]
+        if not isinstance(command, Compounded):
+            self.fail(command)
+        found = [
+            (redirection.operator, redirection.target and redirection.target.value)
+            for redirection in command.redirections
+        ]
+        self.assertEqual(found, [(">", "err")])
 
 
 class LenientTests(unittest.TestCase):
@@ -191,11 +201,18 @@ class WordTests(unittest.TestCase):
         self.assertEqual(_argv(_command(line)), ("echo", "a b", "c d", "$"))
         self.assertEqual(_errors(line), [])
 
-    def test_a_number_before_a_redirection_is_its_descriptor(self) -> None:
+    def test_a_number_before_a_redirection_is_its_descriptor_not_a_word(self) -> None:
         command = _simple(_items(parse("cat 0<in.txt 2>err"))[0])
-        self.assertEqual(
-            (_argv(command), [redirection.descriptor for redirection in command.redirections]), (("cat",), ["0", "2"])
-        )
+        targets = [redirection.target.value for redirection in command.redirections if redirection.target]
+        self.assertEqual((_argv(command), targets), (("cat",), ["in.txt", "err"]))
+
+    def test_a_redirection_takes_a_number_as_its_target_and_may_have_none(self) -> None:
+        """`>2>err` writes the file `2`; a `>` at the end has no target."""
+        for line, found in (("make >2>err", [(">", "2"), (">", "err")]), ("make >", [(">", None)])):
+            with self.subTest(line=line):
+                command = _simple(_items(parse(line))[0])
+                redirections = [(found.operator, found.target and found.target.value) for found in command.redirections]
+                self.assertEqual((_argv(command), redirections), (("make",), found))
 
     def test_ansi_c_quoting_escapes_its_quote(self) -> None:
         self.assertEqual(_argv(_command("grep -- $'a\\'b' f")), ("grep", "--", "a'b", "f"))
@@ -212,11 +229,11 @@ class WordTests(unittest.TestCase):
         """Its body is data, even with a quote or a parenthesis the substitution would otherwise end at (#680,
         cmake_template's template-janitor.yml)."""
         cases = {
-            "an unbalanced quote": ("$(cat <<'EOF'\nit's \"unbalanced (\nEOF\n)", "it's \"unbalanced (\n"),
-            "a parenthesis in the delimiter": ("$(cat <<'a(b'\nbody\na(b\n)", "body\n"),
-            "indented with <<-": ("$(cat <<-EOF\n\tx)\n\tEOF\n)", "\tx)\n"),
+            "an unbalanced quote": "$(cat <<'EOF'\nit's \"unbalanced (\nEOF\n)",
+            "a parenthesis in the delimiter": "$(cat <<'a(b'\nbody\na(b\n)",
+            "indented with <<-": "$(cat <<-EOF\n\tx)\n\tEOF\n)",
         }
-        for name, (substitution, body) in cases.items():
+        for name, substitution in cases.items():
             with self.subTest(case=name):
                 script = parse(f'X="{substitution}"\necho done')
                 self.assertEqual(script.errors, ())
@@ -225,35 +242,30 @@ class WordTests(unittest.TestCase):
                 [part] = assignment.value.substitutions()
                 self.assertEqual(part.written, substitution)
                 [inner] = _items(part.script)
-                [redirection] = _simple(inner).redirections
-                self.assertEqual(redirection.body, body)
+                self.assertEqual(_argv(_simple(inner)), ("cat",))
                 self.assertEqual(_argv(_simple(second)), ("echo", "done"))
 
     def test_only_the_end_word_alone_ends_a_here_document_and_only_tabs_after_a_dash(self) -> None:
         """`<<-` strips leading tabs; an end word with blanks around it is a line of the body (#826)."""
-        scripts = {
-            "cat <<EOF\n  EOF\nmake test\nEOF\necho done": "  EOF\nmake test\n",
-            "cat <<EOF\nEOF \nmake test\nEOF\necho done": "EOF \nmake test\n",
-            "cat <<-EOF\n\tmake test\n\t\tEOF\necho done": "\tmake test\n",
-            "cat <<-EOF\n  EOF\nmake test\nEOF\necho done": "  EOF\nmake test\n",
-            "cat <<EOF\n\tEOF\nmake test\nEOF\necho done": "\tEOF\nmake test\n",
-        }
-        for script, body in scripts.items():
+        scripts = (
+            "cat <<EOF\n  EOF\nmake test\nEOF\necho done",
+            "cat <<EOF\nEOF \nmake test\nEOF\necho done",
+            "cat <<-EOF\n\tmake test\n\t\tEOF\necho done",
+            "cat <<-EOF\n  EOF\nmake test\nEOF\necho done",
+            "cat <<EOF\n\tEOF\nmake test\nEOF\necho done",
+        )
+        for script in scripts:
             with self.subTest(script=script):
-                first, second = _items(parse(script))
-                [redirection] = _simple(first).redirections
-                self.assertEqual((redirection.body, _argv(_simple(second))), (body, ("echo", "done")))
+                self.assertEqual(_all_argvs(script), [("cat",), ("echo", "done")])
 
     def test_a_substitution_ends_after_the_end_word_alone(self) -> None:
         script = "echo $(cat <<EOF\n  EOF\n)\nEOF\n) done"
         self.assertEqual(_all_argvs(script), [("cat",), ("echo", "$(cat <<EOF\n  EOF\n)\nEOF\n)", "done")])
 
     def test_a_here_document_never_closed_runs_to_the_end(self) -> None:
-        for script, body in (("cat <<EOF\nbody\n", "body\n"), ("cat <<EOF\nbody", "body")):
+        for script in ("cat <<EOF\nmake\n", "cat <<EOF\nmake"):
             with self.subTest(script=script):
-                [item] = _items(parse(script))
-                [redirection] = _simple(item).redirections
-                self.assertEqual(redirection.body, body)
+                self.assertEqual(_all_argvs(script), [("cat",)])
 
     def test_a_here_string_or_a_shift_opens_no_here_document(self) -> None:
         """`<<<` and `<<` in arithmetic take no body: the lines after them are still read."""
@@ -292,8 +304,18 @@ class WordTests(unittest.TestCase):
         self.assertEqual([assignment.name for assignment in command.assignments], ["CC", "A", "arr"])
         self.assertEqual(_argv(command), ("make",))
         self.assertEqual([redirection.operator for redirection in command.redirections], [">&", ">", "<<"])
-        self.assertEqual(command.redirections[0].descriptor, "2")
-        self.assertEqual(command.redirections[2].body, "body\n")
+        self.assertEqual(
+            [redirection.target and redirection.target.value for redirection in command.redirections],
+            ["1", "log", "EOF"],
+        )
+
+    def test_every_word_of_a_command_in_order(self) -> None:
+        """Assignments' values and elements, words, redirection targets (#856)."""
+        command = _command("A=$x arr=(a b) make all >log <<EOF\nbody\nEOF")
+        if not isinstance(command, Simple):
+            self.fail(command)
+        values = [word.value for word in words_in(command)]
+        self.assertEqual(values, ["A=$x", "arr=", "a", "b", "make", "all", "log", "EOF"])
 
     def test_a_quoted_operator_is_a_word(self) -> None:
         self.assertEqual(_argv(_command("cat a '>' b \\; c")), ("cat", "a", ">", "b", ";", "c"))

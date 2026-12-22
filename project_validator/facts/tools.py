@@ -47,7 +47,7 @@ from project_validator.facts.arguments import (
 from project_validator.facts.exit_status import AFTER_MERGE, ON_LABEL
 from project_validator.facts.file_lists import Listed, listed, substituted
 from project_validator.facts.paths import directory_of, joined
-from project_validator.facts.shell import ShellSyntaxError
+from project_validator.facts.shell import ShellSyntaxError, file_operands, written_paths
 
 if TYPE_CHECKING:
     from project_validator.facts.scopes import Reached  # scopes reads `owner` and `within` from here
@@ -805,7 +805,6 @@ WEAKER_CAUSES = {
     BUILT_ONLY: "core-only",
 }
 WEAKER = tuple(WEAKER_CAUSES)
-_WRITES = re.compile(r"(?:>>?|\btee\s+(?:-a\s+)?|\btouch\s+)\s*([^\s;&|<>]+)")
 
 
 # A launcher's input that is not known (xargs reading from a file, or from no command on its line).
@@ -1034,10 +1033,10 @@ def _configures_the_checkout(argv: tuple[str, ...]) -> bool:
 def _named_paths(command: Command) -> Iterator[str]:
     """The paths a command may make: its words, option values (`-Bbuild`) and redirections; never a variable."""
     directory = command.directory or "."
-    for word in (*resolved(command)[1:], *_WRITES.findall(command.line)):
+    for word in (*resolved(command)[1:], *written_paths(command.line)):
         _, equals, value = word.partition("=")
         found = value if equals else word[2:] if word.startswith("-") and not word.startswith("--") else word
-        if found and not found.startswith("-") and not _variable(found):
+        if found and not _variable(found):  # an option (`--verbose`) names no project path
             yield joined(directory, found)
 
 
@@ -1059,7 +1058,9 @@ class _Sources:
         self.written: dict[str, set[str]] = {}
         self.jobs: dict[str, list[Command]] = {}
         for command in facts.of(Command):
-            self.written.setdefault(command.job, set()).update(_WRITES.findall(command.line), build_trees(command))
+            # A launched command's own words name what a wrapper runs (`sudo tee`).
+            made = (*written_paths(command.line), *file_operands(resolved(command)), *build_trees(command))
+            self.written.setdefault(command.job, set()).update(made)
             self.jobs.setdefault(command.job, []).append(command)
         self.tracked = _Tracked(facts)
         from project_validator.facts.structure import Unit

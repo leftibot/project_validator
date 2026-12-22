@@ -318,6 +318,18 @@ class PathsThatHoldNothingTests(unittest.TestCase):
         self.assertEqual(self._runs("mkdir -p build/tests", "pytest build/tests")[0], ("pytest",))
         self.assertEqual(self._runs("pytest build/tests")[0], ())
 
+    def test_a_step_makes_the_paths_its_words_and_option_values_name_where_it_runs(self) -> None:
+        """Not an option itself, a lone option letter, or a value that is not one path (#856)."""
+        for lines, ran in (
+            (("cd sub && mkdir -p gen/t && pytest gen/t",), True),
+            (("cd sub && tool -B && pytest gone/t",), False),
+            (("tool --into=gen/t", "pytest gen/t"), True),
+            (("tool --define=out=gen/t", "pytest gen/t"), False),
+            (("tool --gen/t", "pytest gen/t"), False),
+        ):
+            with self.subTest(lines=lines):
+                self.assertEqual(self._runs(*lines)[0] == ("pytest",), ran)
+
 
 _MADE = "no path it names is in the repository or made by an earlier step of its job"
 
@@ -426,10 +438,22 @@ class TestPathsNothingMakesTests(unittest.TestCase):
         self.assertEqual(self._runs("pytest tests nothing/"), ("pytest",))
 
     def test_a_path_an_earlier_step_makes_is_a_run(self) -> None:
-        for made in ("mkdir -p build", "mkdir -pbuild", "touch build/tests", "echo x > build", "cp -r tests build"):
+        compound = ("{ echo x; } > build", "if true; then echo x; fi > build", "while false; do :; done >> build")
+        wrapped = ("echo x | sudo tee build", "ls | xargs touch build")
+        made_by = ("mkdir -p build", "mkdir -pbuild", "touch build/tests", "echo x > build", "cp -r tests build")
+        for made in (*made_by, *compound, *wrapped):
             with self.subTest(made=made):
                 self.assertEqual(self._runs(made, "pytest build/tests"), ("pytest",))
         self.assertEqual(self._runs("mkdir -p build/tests/unit", "pytest build/tests"), ("pytest",))
+
+    def test_a_file_a_wrapped_writer_makes_is_the_job_s_not_the_project_s(self) -> None:
+        """`sudo tee` and `xargs touch` write as `tee` and `touch` do: a run on what they wrote covers none of the
+        project (#856)."""
+        for made in ("echo x | tee gen.py", "echo x | sudo tee gen.py", "ls | xargs touch gen.py", "echo x > gen.py"):
+            with self.subTest(made=made):
+                with temp_project({**PYTHON, **_workflow(made, "ruff check gen.py")}) as root:
+                    runs = make_context(root).facts.of(ToolRun)
+                self.assertEqual([(run.tool, run.scope) for run in runs], [("ruff check", ())])
 
     def test_a_build_tree_a_configure_names_is_made(self) -> None:
         """A build makes folders, not source files, but anything may be in the tree a configure makes."""
