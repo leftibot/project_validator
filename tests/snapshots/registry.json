@@ -1141,7 +1141,9 @@
       "can": {
         "coverage": {
           "branch": "jacoco:report or jacocoTestReport",
-          "line": "jacoco:report or jacocoTestReport"
+          "branch gated": "jacoco:check or jacocoTestCoverageVerification with a BRANCH limit",
+          "line": "jacoco:report or jacocoTestReport",
+          "line gated": "jacoco:check or jacocoTestCoverageVerification with a limit"
         }
       },
       "languages": [
@@ -1299,7 +1301,9 @@
       "can": {
         "coverage": {
           "branch": "koverXmlReport",
-          "line": "koverXmlReport"
+          "branch gated": "koverVerify with a BRANCH bound",
+          "line": "koverXmlReport",
+          "line gated": "koverVerify with a bound"
         }
       },
       "languages": [
@@ -1988,7 +1992,9 @@
       "can": {
         "coverage": {
           "branch": "SimpleCov enable_coverage :branch",
-          "line": "SimpleCov"
+          "branch gated": "SimpleCov minimum_coverage branch: 80, with enable_coverage :branch",
+          "line": "SimpleCov",
+          "line gated": "SimpleCov minimum_coverage 90"
         }
       },
       "languages": [
@@ -3026,7 +3032,8 @@
       "can": {
         "coverage": {
           "branch": "cargo tarpaulin --branch",
-          "line": "cargo tarpaulin"
+          "line": "cargo tarpaulin",
+          "line gated": "cargo tarpaulin --fail-under"
         }
       },
       "languages": [
@@ -3452,7 +3459,9 @@
       "can": {
         "coverage": {
           "branch": "dotnet test --collect \"XPlat Code Coverage\"",
-          "line": "dotnet test --collect \"XPlat Code Coverage\""
+          "branch gated": "coverlet.msbuild's Threshold with ThresholdType branch (the default types include it)",
+          "line": "dotnet test --collect \"XPlat Code Coverage\"",
+          "line gated": "coverlet.msbuild's Threshold (/p:Threshold=80), or coverlet --threshold"
         }
       },
       "languages": [
@@ -7116,14 +7125,18 @@
       "can": {
         "coverage": {
           "branch": "sbt coverage test coverageReport (or mill __.scoverage.xmlReport)",
-          "statement": "sbt coverage test coverageReport (or mill __.scoverage.xmlReport)"
+          "branch gated": "coverageMinimumBranchTotal with coverageFailOnMinimum := true",
+          "statement": "sbt coverage test coverageReport (or mill __.scoverage.xmlReport)",
+          "statement gated": "coverageMinimumStmtTotal with coverageFailOnMinimum := true"
         }
       },
       "languages": [
         "Scala"
       ],
       "name": "scoverage",
-      "reads": [],
+      "reads": [
+        "scoverage"
+      ],
       "required": []
     },
     {

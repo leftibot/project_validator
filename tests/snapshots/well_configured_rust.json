@@ -443,7 +443,8 @@
                 "cargo-llvm-cov"
               ],
               "gates": {
-                "cargo-llvm-cov": "cargo llvm-cov --fail-under-lines"
+                "cargo-llvm-cov": "cargo llvm-cov --fail-under-lines",
+                "cargo-tarpaulin": "cargo tarpaulin --fail-under"
               },
               "known": [
                 "cargo llvm-cov",
@@ -534,7 +535,8 @@
                 "cargo-llvm-cov"
               ],
               "gates": {
-                "cargo-llvm-cov": "cargo llvm-cov --fail-under-lines"
+                "cargo-llvm-cov": "cargo llvm-cov --fail-under-lines",
+                "cargo-tarpaulin": "cargo tarpaulin --fail-under"
               },
               "known": [
                 "cargo llvm-cov",

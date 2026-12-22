@@ -355,7 +355,10 @@
               "gated": [
                 "JaCoCo"
               ],
-              "gates": {},
+              "gates": {
+                "JaCoCo": "jacoco:check or jacocoTestCoverageVerification with a BRANCH limit",
+                "Kover": "koverVerify with a BRANCH bound"
+              },
               "known": [
                 "jacoco:report or jacocoTestReport",
                 "koverXmlReport"
@@ -374,7 +377,10 @@
               "gated": [
                 "JaCoCo"
               ],
-              "gates": {},
+              "gates": {
+                "JaCoCo": "jacoco:check or jacocoTestCoverageVerification with a limit",
+                "Kover": "koverVerify with a bound"
+              },
               "known": [
                 "jacoco:report or jacocoTestReport",
                 "koverXmlReport"

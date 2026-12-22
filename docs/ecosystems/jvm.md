@@ -24,6 +24,13 @@ given, or one restored by `actions/cache` is a kept corpus; without one, WARN.
 
 JaCoCo (`jacoco:report`, `jacocoTestReport`, or its Maven plugin's `report` goal bound) or Kover (a `kover…Report` task,
 or its plugin).
+Thresholds: JaCoCo's check (`jacoco:check`, its Maven plugin's `check` goal bound, or `jacocoTestCoverageVerification`)
+and Kover's verify (`koverVerify`, its Maven `verify` goal, or `check` with its Gradle plugin), with a limit in the build:
+on branches, it gates branch coverage; on anything else (instructions, lines, methods), line coverage. With no limit,
+they fail nothing, nor when switched off (`haltOnFailure` or `skip` in the Maven plugin, `-Djacoco.skip`,
+`isFailOnViolation = false`, Kover's `warningInsteadOfFailure = true`); a rule turned off (`isEnabled = false`,
+Kover's `disabled = true`) has no limits. A switch set to what is not `true` or `false` (`${skipCoverage}`) leaves
+the gate unknown.
 
 ## `platform-matrix`
 

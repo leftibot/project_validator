@@ -197,7 +197,10 @@
             "branch": {
               "answer": "no",
               "gated": [],
-              "gates": {},
+              "gates": {
+                "JaCoCo": "jacoco:check or jacocoTestCoverageVerification with a BRANCH limit",
+                "Kover": "koverVerify with a BRANCH bound"
+              },
               "known": [
                 "jacoco:report or jacocoTestReport",
                 "koverXmlReport"
@@ -210,7 +213,10 @@
             "line": {
               "answer": "no",
               "gated": [],
-              "gates": {},
+              "gates": {
+                "JaCoCo": "jacoco:check or jacocoTestCoverageVerification with a limit",
+                "Kover": "koverVerify with a bound"
+              },
               "known": [
                 "jacoco:report or jacocoTestReport",
                 "koverXmlReport"

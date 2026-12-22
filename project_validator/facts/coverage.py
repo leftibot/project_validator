@@ -13,6 +13,7 @@ from dataclasses import replace
 from project_validator import policy_tables
 from project_validator.facts import Setting
 from project_validator.facts.arguments import has_option, option_values
+from project_validator.facts.numbers import not_numbers, number
 from project_validator.facts.tools import Claim, Levels, Run, Tool, provided
 
 COVERAGE = "coverage"
@@ -80,9 +81,10 @@ def measured(
     read: Iterable[Setting | str] = (),
     heuristic: bool = False,
     ungated: str = "",
+    unread: str = "",
 ) -> Run:
     """A run measuring the non-None `granularities`, reporting `reported` and gating `gated` (each implies the rungs
-    below). `ungated` says why a given threshold gates nothing (see `floors`)."""
+    below). `ungated` says why a given threshold gates nothing, `unread` which ones are no number (see `floors`)."""
     by_rung = {Rung.GATED: tuple(gated), Rung.REPORTED: tuple(reported), Rung.MEASURED: granularities}
     reached: list[str] = []
     for rung, found in by_rung.items():
@@ -93,7 +95,8 @@ def measured(
             for lower in Rung
             if lower.rank <= rung.rank
         ]
-    return replace(provided(COVERAGE, *reached, read=read, heuristic=heuristic), ungated=ungated)
+    run = provided(COVERAGE, *reached, read=read, heuristic=heuristic)
+    return replace(run, ungated=ungated, unsettled=not_numbers("a threshold fails CI", filter(None, [unread])))
 
 
 def reported(
@@ -102,28 +105,23 @@ def reported(
     read: Iterable[Setting | str] = (),
     heuristic: bool = False,
     ungated: str = "",
+    unread: str = "",
 ) -> Run:
     """A run reporting the non-None `granularities` and gating `gated`."""
-    return measured(reported=granularities, gated=gated, read=read, heuristic=heuristic, ungated=ungated)
+    return measured(reported=granularities, gated=gated, read=read, heuristic=heuristic, ungated=ungated, unread=unread)
 
 
-def floors(given: Iterable[tuple[str, object]]) -> tuple[bool, str]:
-    """Whether any threshold in `given` ((as given, value)) can fail a run, and which ones cannot (upstream #477).
+def floors(given: Iterable[tuple[str, object]]) -> tuple[bool, str, str]:
+    """Whether any threshold in `given` ((as given, value)) can fail a run, which ones cannot (upstream #477), and,
+    when none can, which are no number (`$MINIMUM`, a bare `--fail-under`: not known, #812).
 
-    A threshold gates if above the floor in policy/thresholds.toml or not a number (`$MINIMUM`); a floor of 0 passes
-    anything.
+    A threshold gates if above the floor in policy/thresholds.toml; a floor of 0 passes anything.
     """
-    given = tuple(given)
+    numbers = [(found, number(value)) for found, value in given]
     floor = policy_tables.load("thresholds")["coverage"]["no_floor_at_or_below"]
-    low = [found for found, value in given if (number := _percent(value)) is not None and number <= floor]
-    return len(low) < len(given), ", ".join(low)
-
-
-def _percent(value: object) -> float | None:
-    try:
-        return float(str(value).strip().removesuffix("%"))
-    except ValueError:
-        return None
+    gates = any(value is not None and value > floor for _, value in numbers)
+    low = ", ".join(found for found, value in numbers if value is not None and value <= floor)
+    return gates, low, "" if gates else ", ".join(found for found, value in numbers if value is None)
 
 
 def thresholds(argv: tuple[str, ...], option: str) -> list[tuple[str, object]]:
@@ -132,24 +130,46 @@ def thresholds(argv: tuple[str, ...], option: str) -> list[tuple[str, object]]:
     return [(f"{option}={value}", value) for value in values] or ([(option, "")] if has_option(argv, option) else [])
 
 
-def gated_by(argv: tuple[str, ...], gates: Mapping[str, Granularity]) -> tuple[tuple[Granularity, ...], str]:
-    """The granularities gated by the threshold options in `argv` (see `floors`), and why low floors do not gate."""
+type Gates = tuple[tuple[Granularity, ...], str, str]  # gated, why low ones gate nothing, which are no number
+
+
+def gated_on(given: Iterable[tuple[Granularity, str, object]]) -> Gates:
+    """The granularities thresholds ((granularity, as given, value)) gate (see `floors`), why low floors do not, and
+    which of the others are no number."""
+    found = tuple(given)
     gated: list[Granularity] = []
     low: list[str] = []
-    for option, granularity in gates.items():
-        gates_on, why = floors(thresholds(argv, option))
+    unread: list[str] = []
+    for granularity in dict.fromkeys(granularity for granularity, _, _ in found):
+        gates_on, why, unknown = floors((shown, value) for kind, shown, value in found if kind is granularity)
         gated += [granularity] if gates_on else []
         low += [why] if why else []
-    return tuple(gated), ", ".join(low)
+        unread += [unknown] if unknown else []
+    return tuple(gated), ", ".join(low), ", ".join(unread)
+
+
+def gated_by(argv: tuple[str, ...], gates: Mapping[str, Granularity]) -> Gates:
+    """The granularities gated by the threshold options in `argv` (see `gated_on`)."""
+    return gated_on(
+        (granularity, *found) for option, granularity in gates.items() for found in thresholds(argv, option)
+    )
+
+
+def gated_settings(given: Iterable[tuple[Granularity, Setting]]) -> Gates:
+    """The granularities thresholds in settings gate (see `gated_on`), each shown as `key: value`."""
+    return gated_on((granularity, f"{setting.key}: {setting.value}", setting.value) for granularity, setting in given)
 
 
 __all__ = [
     "COVERAGE",
+    "Gates",
     "Granularity",
     "Rung",
     "coverage_tool",
     "floors",
     "gated_by",
+    "gated_on",
+    "gated_settings",
     "level",
     "measured",
     "reported",

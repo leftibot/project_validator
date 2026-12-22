@@ -199,7 +199,9 @@
             "branch": {
               "answer": "no",
               "gated": [],
-              "gates": {},
+              "gates": {
+                "coverlet": "coverlet.msbuild's Threshold with ThresholdType branch (the default types include it)"
+              },
               "known": [
                 "dotnet test --collect \"XPlat Code Coverage\"",
                 "dotnet-coverage collect"
@@ -212,7 +214,9 @@
             "line": {
               "answer": "no",
               "gated": [],
-              "gates": {},
+              "gates": {
+                "coverlet": "coverlet.msbuild's Threshold (/p:Threshold=80), or coverlet --threshold"
+              },
               "known": [
                 "dotnet test --collect \"XPlat Code Coverage\"",
                 "dotnet-coverage collect"

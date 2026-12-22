@@ -89,8 +89,8 @@ def _gcovr(command: Command, facts: Facts) -> Run | None:
         or "branch" in option_values(words, "--txt-metric")
         or bool(short_flags(argv) & {"b", "s", "x"})
     )
-    gated, ungated = gated_by(words, _GCOVR_GATES)
-    return reported(LINE, BRANCH if branch else None, gated=gated, read=read, ungated=ungated)
+    gated, ungated, unread = gated_by(words, _GCOVR_GATES)
+    return reported(LINE, BRANCH if branch else None, gated=gated, read=read, ungated=ungated, unread=unread)
 
 
 # Options that fail a run under a threshold, by granularity.
@@ -111,11 +111,11 @@ def _lcov(command: Command, facts: Facts) -> Run | None:
     branch = has_option(argv, "--branch-coverage") or _rc_enabled(settings, "branch_coverage")
     path = has_option(argv, "--mcdc-coverage") or _rc_enabled(settings, "mcdc_coverage")
     found = (LINE, BRANCH if branch else None, PATH if path else None)
-    gated, ungated = gated_by(argv, _LCOV_GATES)
+    gated, ungated, unread = gated_by(argv, _LCOV_GATES)
     # `lcov --capture` only collects; genhtml, `--list` and `--summary` report.
     if program(argv) == "genhtml" or has_option(argv, "--list", "-l", "--summary"):
-        return reported(*found, gated=gated, read=read, ungated=ungated)
-    return measured(*found, gated=gated, read=read, ungated=ungated)
+        return reported(*found, gated=gated, read=read, ungated=ungated, unread=unread)
+    return measured(*found, gated=gated, read=read, ungated=ungated, unread=unread)
 
 
 def _gcov_options(argv: tuple[str, ...]) -> Run:

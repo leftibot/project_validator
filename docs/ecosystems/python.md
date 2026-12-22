@@ -23,6 +23,8 @@ Hypothesis. A committed corpus directory the run is given (`python <target>.py c
 
 coverage.py (`coverage run --branch`, or `branch = true` in `.coveragerc`, setup.cfg, tox.ini or pyproject.toml) or
 pytest-cov (`--cov --cov-branch`, also from pytest's `addopts`).
+Thresholds: `--fail-under` (`--cov-fail-under`) or `fail_under`. The covdefaults plugin (`plugins = covdefaults`)
+turns on branch coverage and sets `fail_under` to 100 unless the configuration sets it.
 
 ## `platform-matrix`
 

@@ -5,6 +5,7 @@ from __future__ import annotations
 import re
 from collections.abc import Iterator
 from dataclasses import replace
+from xml.etree import ElementTree
 
 from project_validator.ecosystems.jvm import (
     GRADLE_PLUGIN,
@@ -20,14 +21,17 @@ from project_validator.ecosystems.jvm import (
     undeclared,
     wired_run,
 )
+from project_validator.ecosystems.jvm.coverage_limits import JACOCO as JACOCO_NAME
+from project_validator.ecosystems.jvm.coverage_limits import KOVER as KOVER_NAME
+from project_validator.ecosystems.jvm.coverage_limits import gradle_limits, limited, pom_limits
 from project_validator.ecosystems.jvm.mutation import gradle_thresholds, pom_thresholds
-from project_validator.facts import Command, Fact, Facts, Origin, Setting, Unknown
+from project_validator.facts import Command, Fact, Facts, Origin, Setting, resolved
 from project_validator.facts.audit import audited, auditor
 from project_validator.facts.coverage import Granularity, coverage_tool, reported
 from project_validator.facts.dependencies import Locked
 from project_validator.facts.expansion import Action
 from project_validator.facts.formatting import Enforcement, flagged, format_tool, formatted
-from project_validator.facts.settings import SettingsReader, matched_settings, settings, xml_root
+from project_validator.facts.settings import SettingsReader, matched_settings, settings, xml_element
 from project_validator.facts.testing import TestFiles, test_runner, tested, tests_of
 from project_validator.facts.tools import Claim, Run, defined_by, either, starts
 from project_validator.tools.audits import multi_ecosystem_audits
@@ -83,8 +87,9 @@ _GOAL = re.compile(r"<goal>\s*([\w.:-]+)\s*</goal>")
 
 def _read_maven_plugins(path: str, text: str) -> Iterator[Setting]:
     """Each plugin a POM declares with its bound goals (`plugin.<artifactId>`); regex-matched if the POM won't parse."""
-    root = xml_root("Maven", path, text)
-    if isinstance(root, Unknown):
+    try:
+        root = xml_element(text)
+    except ElementTree.ParseError:
         blocks = ((_ARTIFACT.search(block), _GOAL.findall(block)) for block in _PLUGIN_BLOCK.findall(text))
         found = ((f"plugin.{artifact[1]}", tuple(goals)) for artifact, goals in blocks if artifact)
         yield from settings("Maven", path, found, heuristic=True)
@@ -92,8 +97,9 @@ def _read_maven_plugins(path: str, text: str) -> Iterator[Setting]:
     for plugin in root.iter("plugin"):
         artifact = (plugin.findtext("artifactId") or "").strip()
         goals = tuple((goal.text or "").strip() for goal in plugin.iter("goal"))
-        yield from settings("Maven", path, ((f"plugin.{artifact}", goals),))
+        yield from settings("Maven", path, ((f"plugin.{artifact}", goals),) if artifact else ())
         yield from pom_thresholds(path, plugin)
+        yield from pom_limits(path, artifact, plugin)
     # The POM's artifact and its parent's, to spot an external parent that may declare plugins (`jvm.undeclared`).
     ids = (("artifact", root.findtext("artifactId")), ("parent", root.findtext("parent/artifactId")))
     yield from settings("Maven", path, ((key, value.strip()) for key, value in ids if value and value.strip()))
@@ -109,19 +115,39 @@ _GRADLE_TASK_LINK = re.compile(r"\b(?:finalizedBy|dependsOn)\b\s*\(?\s*(?:tasks\
 
 
 def _read_gradle_settings(path: str, text: str) -> Iterator[Setting]:
-    """The plugins a Gradle build applies and the tasks it links (`finalizedBy`), regex-matched; PIT's thresholds."""
+    """The plugins a Gradle build applies and the tasks it links (`finalizedBy`), regex-matched; PIT's thresholds and
+    JaCoCo's and Kover's coverage limits."""
     yield from matched_settings(
         "Gradle", path, text, {"plugin": (_GRADLE_PLUGIN_ID, None), "task": (_GRADLE_TASK_LINK, None)}
     )
     yield from gradle_thresholds(path, text)
+    yield from gradle_limits(path, text)
 
 
 # Every Gradle script: convention plugins under buildSrc apply plugins too.
 GRADLE_SETTINGS = SettingsReader(name="Gradle", files=("*.gradle", "*.gradle.kts"), read=_read_gradle_settings)
 
 
-def _jvm_coverage(wiring: Wiring) -> Claim:
-    return plugin_run(wiring, lambda read: reported(Granularity.LINE, Granularity.BRANCH, read=read))
+def _jvm_coverage(report: Wiring, check: Wiring, tool: str) -> Claim:
+    """A report measures lines and branches; a check (#919) gates what the build's limits of `tool` do, unknown if
+    a switch that may turn it off is (#812)."""
+
+    def checked(command: Command, facts: Facts) -> Run | None:
+        (gated, ungated, unread), limits, unsettled = limited(tool, facts, resolved(command))
+        run = plugin_run(
+            check,
+            lambda read: reported(
+                Granularity.LINE,
+                Granularity.BRANCH,
+                gated=gated,
+                read=(*read, *limits),
+                ungated=ungated,
+                unread=unread,
+            ),
+        )(command, facts)
+        return run and replace(run, unsettled="; ".join(filter(None, [run.unsettled, unsettled])))
+
+    return either(checked, plugin_run(report, lambda read: reported(Granularity.LINE, Granularity.BRANCH, read=read)))
 
 
 # JaCoCo and Kover count branches; neither reports path coverage.
@@ -137,9 +163,21 @@ JACOCO = coverage_tool(
             report=re.compile(r"(?:org\.jacoco:)?jacoco(?:-maven-plugin)?(?::[^:]+)?:report[\w-]*|jacoco\w*Report"),
             maven_plugin="jacoco-maven-plugin",
             bound_goal=re.compile(r"report[\w-]*"),
-        )
+        ),
+        Wiring(
+            report=re.compile(
+                r"(?:org\.jacoco:)?jacoco(?:-maven-plugin)?(?::[^:]+)?:check|jacoco\w*CoverageVerification"
+            ),
+            maven_plugin="jacoco-maven-plugin",
+            bound_goal=re.compile(r"check"),
+        ),
+        JACOCO_NAME,
     ),
     reads=("Maven", "Gradle"),
+    gates={
+        Granularity.LINE: "jacoco:check or jacocoTestCoverageVerification with a limit",
+        Granularity.BRANCH: "jacoco:check or jacocoTestCoverageVerification with a BRANCH limit",
+    },
 )
 
 
@@ -155,9 +193,21 @@ KOVER = coverage_tool(
             maven_plugin="kover-maven-plugin",
             bound_goal=None,
             gradle_plugin="org.jetbrains.kotlinx.kover",
-        )
+        ),
+        # The Gradle plugin makes `check` run `koverVerify`.
+        Wiring(
+            report=re.compile(r"kover\w*Verify|(?:org\.jetbrains\.kotlinx:)?kover(?:-maven-plugin)?(?::[^:]+)?:verify"),
+            maven_plugin="kover-maven-plugin",
+            bound_goal=re.compile(r"verify"),
+            gradle_plugin="org.jetbrains.kotlinx.kover",
+        ),
+        KOVER_NAME,
     ),
     reads=("Maven", "Gradle"),
+    gates={
+        Granularity.LINE: "koverVerify with a bound",
+        Granularity.BRANCH: "koverVerify with a BRANCH bound",
+    },
 )
 
 

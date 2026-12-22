@@ -20,6 +20,9 @@ restored by `actions/cache` is a kept corpus; without one, WARN.
 
 cargo-llvm-cov, cargo-tarpaulin or grcov with `--branch`. Bonus: MC/DC (`cargo llvm-cov --mcdc`, or
 `-Zcoverage-options=mcdc` in RUSTFLAGS).
+Thresholds: cargo-llvm-cov's `--fail-under-lines` and `--fail-under-regions`; cargo-tarpaulin's `--fail-under`, or
+`fail-under` in the configuration it reads (`--config`, else `tarpaulin.toml` or `.tarpaulin.toml` in the
+project's root: beside `--manifest-path`, the `--root`, or where it runs; none with `--ignore-config`), on line coverage.
 
 ## `platform-matrix`
 

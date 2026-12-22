@@ -328,7 +328,9 @@
               "gated": [
                 "scoverage"
               ],
-              "gates": {},
+              "gates": {
+                "scoverage": "coverageMinimumBranchTotal with coverageFailOnMinimum := true"
+              },
               "known": [
                 "sbt coverage test coverageReport (or mill __.scoverage.xmlReport)",
                 "sbt jacoco"
@@ -376,7 +378,9 @@
               "gated": [
                 "scoverage"
               ],
-              "gates": {},
+              "gates": {
+                "scoverage": "coverageMinimumStmtTotal with coverageFailOnMinimum := true"
+              },
               "known": [
                 "sbt coverage test coverageReport (or mill __.scoverage.xmlReport)"
               ],

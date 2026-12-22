@@ -21,8 +21,14 @@ from project_validator.checks.type_checking import type_checking
 from project_validator.checks.vcs_ignore import vcs_ignore
 from project_validator.checks.warnings_as_errors import warnings_as_errors
 from project_validator.core import Check, Result, Status
-from project_validator.ecosystems.javascript import JAVASCRIPT_ECOSYSTEM, JS_PACKAGE_MANAGER, NODE_MODULES
-from project_validator.facts import Command, Unknown
+from project_validator.ecosystems.javascript import (
+    JAVASCRIPT_ECOSYSTEM,
+    JS_PACKAGE_MANAGER,
+    NODE_MODULES,
+    _instrumenter,
+)
+from project_validator.facts import Command, Facts, Unknown
+from project_validator.facts.coverage import Granularity, reported
 from project_validator.facts.local import LOCAL
 from project_validator.facts.tools import ToolRun
 from tests.support import (
@@ -35,6 +41,7 @@ from tests.support import (
     run_in_layout,
     temp_project,
 )
+from tests.support import command as one_command
 
 UNGATED = ", but no threshold fails CI when it falls"
 # How the JavaScript tools gate branch coverage (upstream #741): the tool that measures here, else each of them.
@@ -256,6 +263,27 @@ class JavaScriptTests(unittest.TestCase):
         # Without `--branches`, `--check-coverage` fails on lines alone (nyc's default threshold): enforced lines.
         lines = self._run(coverage, ci("npx c8 --check-coverage node --test"))
         self.assertEqual(lines.status, Status.WARN, lines)
+        # A threshold that is no number is not known (#812).
+        unread = self._run(coverage, ci("npx c8 --check-coverage --branches $MIN node --test"))
+        self.assertEqual(unread.status, Status.UNKNOWN, unread)
+
+    def test_c8_s_claim_built_in_the_test_reads_its_thresholds(self) -> None:
+        """`_instrumenter` called in the test, so each of its mutants is in force (#812)."""
+        c8 = _instrumenter("c8")
+        both = (Granularity.LINE, Granularity.BRANCH)
+        cases = {
+            "c8 node --test": reported(*both),
+            "c8 --check-coverage node --test": reported(*both, gated=(Granularity.LINE,)),
+            "c8 --check-coverage --branches 80 --lines 0 node": reported(
+                *both, gated=(Granularity.BRANCH,), ungated="--lines=0"
+            ),
+            "c8 --check-coverage --branches $MIN node": reported(*both, unread="--branches=$MIN"),
+            "c8 --check-coverage --lines 0 node": reported(*both, ungated="--lines=0"),
+        }
+        for line, expected in cases.items():
+            with self.subTest(line=line):
+                self.assertEqual(c8(one_command(line), Facts()), expected)
+        self.assertIsNone(c8(one_command("nyc --check-coverage node"), Facts()))
 
     def test_a_package_manager_runs_the_binary_a_name_that_is_no_script_names(self) -> None:
         """`yarn c8 yarn test` runs the c8 binary when there is no c8 script, then the test script (upstream #188)."""
