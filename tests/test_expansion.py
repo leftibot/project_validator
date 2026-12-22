@@ -1271,6 +1271,19 @@ class ArrayCommandTests(unittest.TestCase):
         self.assertEqual(self._run('"$CC" --version')[1], [])
         self.assertEqual(self._run('"$CC" -- --version')[1], [said])
 
+    def test_a_file_sourced_anywhere_may_set_the_program(self) -> None:
+        """Inside an `if` too; `cp a .` sources nothing (#825)."""
+        said = "its program is the variable $CC, which nothing the job runs is seen to set"
+        for script, unknowns in (
+            ('if [ -f env.sh ]; then . ./env.sh; fi\n"$CC" a.c', []),
+            ('for f in ci/*.sh; do source "$f"; done\n"$CC" a.c', []),
+            ('eval "$(conda shell.bash hook)"\n"$CC" a.c', []),
+            ('cp a .\n"$CC" a.c', [said]),
+            ('eval "skip=1"\n"$CC" a.c', [said]),
+        ):
+            with self.subTest(script=script):
+                self.assertEqual([reason for reason in self._run(script)[1] if "$CC" in reason], unknowns)
+
     def test_an_array_set_to_what_is_not_known_is_no_unset_one(self) -> None:
         for script in ('cmd=($(which ctest))\n"${cmd[@]}" -j 2', 'cmd=("my prog" -x)\n"${cmd[@]}" -j 2'):
             with self.subTest(script=script):

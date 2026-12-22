@@ -61,6 +61,7 @@ from project_validator.facts.shell_values import (
     OPENED,
     Values,
     assigned,
+    opens_files,
     test_holds,
     values_at,
 )
@@ -449,11 +450,7 @@ type Seen = frozenset[str] | None
 
 def _seen_assigned(script: str, whole: bool, *, dialect: Dialect) -> Seen:
     """The variables a whole POSIX script that sources no other file sets; None otherwise (not all are seen)."""
-    return assigned(script) if whole and dialect is POSIX and not _SOURCES.search(script) else None
-
-
-# Sourcing another file (`. ./env.sh`, `source ci/vars`) may set unseen variables.
-_SOURCES = re.compile(r"(?:^|[;&|]\s*)\s*(?:\.|source)\s+\S", re.MULTILINE)
+    return assigned(script) if whole and dialect is POSIX and not opens_files(script) else None
 
 
 def _with_program(command: Command, assigned: frozenset[str] | None) -> Iterator[Fact]:

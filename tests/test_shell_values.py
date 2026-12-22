@@ -4,8 +4,12 @@ from __future__ import annotations
 
 import unittest
 
+from project_validator import policy_tables
 from project_validator.facts import shell_values
 from project_validator.facts.shell_values import assigned, values_at
+
+# Argument sets a function body is followed with (policy/limits.toml).
+CALLS = policy_tables.load("limits")["shell"]["function_calls"]
 
 
 def _at(script: str, name: str, *, line: int = -1, given: dict[str, str] | None = None) -> object:
@@ -120,7 +124,7 @@ class ShellValuesTests(unittest.TestCase):
 
     def test_a_function_is_followed_with_a_few_sets_of_values_then_what_it_sets_is_not_known(self) -> None:
         """A function body is followed once per set of values, a few at most (nvm.sh)."""
-        calls = "".join(f"Y={index}\nf\n" for index in range(shell_values._CALLS + 1))
+        calls = "".join(f"Y={index}\nf\n" for index in range(CALLS + 1))
         script = f"f() {{\n  X=1\n}}\n{calls}run $X\n"
         self.assertIsNone(_at(script, "X"))
         self.assertEqual(_at(f"f() {{\n  X=1\n}}\nf\nf\n{calls[:4]}run $X\n", "X"), frozenset({"1"}))
@@ -229,6 +233,21 @@ class ShellValuesPathTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class OpenedTests(unittest.TestCase):
+    def test_only_a_command_that_sources_a_file_opens_an_unfollowed_function(self) -> None:
+        """`cp a .` copies; `. ./env.sh` may set anything (#825)."""
+        self.assertEqual(_at("X=1\nf() { cp a . && f; }\nf\necho $X", "X"), frozenset({"1"}))
+        self.assertEqual(_at("X=1\nf() { . ./env.sh; f; }\nf\necho $X", "X"), "not set")
+        self.assertIsNone(_at("X=1\nf() { . ./env.sh; f; }\nf\necho $X", shell_values.OPENED))
+        # Past the call limit, the body is not followed: its `eval` opens what was set since (`X=1`).
+        calls = "".join(f"Y={index}\nf\n" for index in range(CALLS))
+        unfollowed = f"Y={CALLS}\nf\nrun $X\n"
+        self.assertEqual(_at(f"f() {{\n  eval x\n}}\n{calls}X=1\n{unfollowed}", "X"), "not set")
+        self.assertEqual(_at(f"f() {{\n  cp a b\n}}\n{calls}X=1\n{unfollowed}", "X"), frozenset({"1"}))
+        # A recursive body that is one command sets nothing.
+        self.assertEqual(_at("X=1\nf() f\nf\necho $X", "X"), frozenset({"1"}))
 
 
 class AssignedTests(unittest.TestCase):

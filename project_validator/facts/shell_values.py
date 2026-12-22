@@ -402,11 +402,10 @@ def _copy(state: _State | None) -> _State | None:
 
 def _unsettled(state: _State, body: Simple | Compounded, text: str) -> _State:
     """An unfollowed function body's effect: what it assigns is unknown, or everything with `eval`/`source`."""
+    if any(_opens(node) for node in _nodes(body)):
+        return _State(opened=True)
     start, end = (body.start, body.end) if isinstance(body, Simple) else (body.command.start, body.command.end)
     written = text[start:end]
-    opening = re.finditer(r"(?:^|[;&|]\s*|\s)(eval|source|\.)\s+([^\n;&|]*)", written)
-    if any(found[1] != "eval" or not lone_assignment(found[2]) for found in opening):
-        return _State(opened=True)
     after = state.copy()
     _unknown(after, [*assigned(written), *_EVAL_ASSIGNED.findall(written)])
     return after
@@ -576,11 +575,33 @@ def assigned(script: str) -> frozenset[str]:
     """The variables a script may set, wherever it may (in a function or subshell too): assignments, declarations
     (`export NAME=`), readers (`read NAME`), loop variables, `${NAME:=…}` and arithmetic. Not assignments given to a
     command (`CC=gcc make`) or as its arguments (`make CC=gcc`, `echo foo=bar`) (#831)."""
-    return frozenset(_set_names(parse(script), script))
+    return frozenset(name for node in _nodes(parse(script)) for name in _set_names(node, script))
+
+
+def opens_files(script: str) -> bool:
+    """Whether a script may run code it does not hold, which may set any variable: `.`, `source` or `eval` anywhere
+    in it (in an `if` too), but an `eval` of one assignment (#825)."""
+    return any(_opens(node) for node in _nodes(parse(script)))
+
+
+def _opens(node: object) -> bool:
+    """Whether `node` is a command that runs code it does not hold (see `opens_files`)."""
+    if not isinstance(node, Simple) or not node.words:
+        return False
+    name, *rest = (word.value for word in node.words)
+    return name in _OPENS and not (name == "eval" and len(rest) == 1 and lone_assignment(rest[0]))
+
+
+def _nodes(node: object) -> Iterator[object]:
+    """`node` and every syntax node it holds, a function's body and a substitution's script too."""
+    yield node
+    children = node if isinstance(node, tuple) else (getattr(node, name) for name in _fields(node))
+    for child in children:
+        yield from _nodes(child)
 
 
 def _set_names(node: object, text: str) -> Iterator[str]:
-    """The variables `node` and what it holds may set (see `assigned`)."""
+    """The variables `node` itself may set (see `assigned`)."""
     if isinstance(node, Simple):
         yield from _simple_names(node)
     elif isinstance(node, For):
@@ -589,9 +610,6 @@ def _set_names(node: object, text: str) -> Iterator[str]:
         yield from _arithmetic_names(text[node.start : node.end])
     elif isinstance(node, Word):
         yield from _ASSIGNING.findall(node.value)
-    children = node if isinstance(node, tuple) else (getattr(node, name) for name in _fields(node))
-    for child in children:
-        yield from _set_names(child, text)
 
 
 def _fields(node: object) -> tuple[str, ...]:
