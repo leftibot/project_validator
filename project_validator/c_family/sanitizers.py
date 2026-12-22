@@ -37,7 +37,7 @@ from project_validator.facts.practices import (
     always,
 )
 from project_validator.facts.testing import TestFile
-from project_validator.facts.tools import owner
+from project_validator.facts.tools import advisory_of, owner, reports_only
 from project_validator.tools.toolchains import Flag
 
 _LIST = r"(?:[\w-]+,)*{}(?:,[\w-]+)*"
@@ -144,15 +144,22 @@ def _memcheck(argv: tuple[str, ...]) -> bool:
         memcheck = any(action.lower() == "memcheck" for action in actions)
         return memcheck or any(map(_MEMCHECK_DASHBOARD.fullmatch, dashboards))
     if name == "meson":
-        return bool(re.search(r"--(?:wrapper|wrap)[= ]\S*valgrind", line))
+        # The wrapper's own command line must make valgrind fail on memory errors (#820).
+        wrappers = option_values(argv, "--wrapper", "--wrap")
+        return any(_wrapped_valgrind(wrapper) for wrapper in wrappers)
     return False
+
+
+def _wrapped_valgrind(wrapper: str) -> bool:
+    words = tuple(wrapper.split())
+    return program(words) == "valgrind" and not reports_only(words)
 
 
 def _valgrind(facts: Facts, _compiler: str | None) -> Iterator[Evidence]:
     """CI commands that run valgrind's memcheck and can fail a change before merge, and CTest's memory checker found
     as valgrind in the build files (behind an option, like a sanitizer flag)."""
     for command in facts.of(Command):
-        if not command.advisory and _memcheck(resolved(command)):
+        if not advisory_of(command) and _memcheck(resolved(command)):
             yield Evidence(f"CI ({command.origin.path}: valgrind memcheck)", shown="valgrind memcheck")
     for setting in facts.of(BuildSetting):
         if setting.name == "MEMORYCHECK_COMMAND" and PurePosixPath(setting.value).name == "valgrind":

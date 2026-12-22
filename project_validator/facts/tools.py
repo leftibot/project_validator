@@ -368,6 +368,16 @@ def advisory_of(command: Command) -> str:
             flags = set(given_options(argv))
             if never := next((str(option) for option in found["options"] if option in flags), None):
                 return never
+    return reports_only(argv)
+
+
+def reports_only(argv: tuple[str, ...]) -> str:
+    """Why a program that fails on findings only with an option given (`valgrind --error-exitcode`) only reports
+    without it; else "" (policy/inert_commands.toml's `fails_only_with`)."""
+    names = {flag.partition("=")[0] for flag in given_options(argv)}
+    for found in policy_tables.load("inert_commands")["fails_only_with"]:
+        if starts_with(argv, tuple(found["program"])) is not None and not names & set(found["options"]):
+            return str(found["why"])
     return ""
 
 
@@ -1566,6 +1576,7 @@ __all__ = [
     "owner",
     "pattern_matches",
     "provided",
+    "reports_only",
     "runs_nothing",
     "setting_off",
     "settings_read",

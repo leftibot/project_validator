@@ -124,6 +124,13 @@ options = ["--exit-code=0"]
 program = ["golangci-lint"]
 options = ["--issues-exit-code=0"]
 
+# Programs that fail on their findings only with one of `options` (`--flag=value` also matches): without it they only
+# report, and `why` says so (#820).
+[[fails_only_with]]
+program = ["valgrind"]
+options = ["--error-exitcode"]
+why = "valgrind exits with the program's own status, not on memory errors, without --error-exitcode"
+
 # Actions that fail only on findings a change adds (upstream #487): a fail-on-everything gate in effect, but weaker
 # (existing findings never fail CI), so it warns. Keyed by lower-case `owner/repo`; the value names it.
 [new_findings_only]

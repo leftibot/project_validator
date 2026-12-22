@@ -17,6 +17,7 @@ from project_validator.ecosystems.rust import RUST
 from project_validator.facts import Facts, Origin
 from project_validator.facts.build import BuildUse
 from project_validator.facts.structure import Unit
+from project_validator.facts.tools import reports_only
 from tests.support import (
     BARE_PROJECT,
     WELL_CONFIGURED,
@@ -371,8 +372,9 @@ class ValgrindTests(unittest.TestCase):
             "ctest --test-dir build -T memcheck",
             "ctest --test-dir build -T MemCheck",
             "ctest --test-action=memcheck",
-            "meson test -C b --wrapper valgrind",
-            "valgrind --tool=memcheck ./t",
+            "meson test -C b --wrapper 'valgrind --error-exitcode=1'",
+            "valgrind --tool=memcheck --error-exitcode 1 ./t",
+            "meson test -C b --wrap 'valgrind --error-exitcode=1'",
         ):
             with self.subTest(line=line):
                 self.assertEqual(
@@ -384,6 +386,23 @@ class ValgrindTests(unittest.TestCase):
                         cause="core-only",
                     ),
                 )
+
+    def test_valgrind_without_an_error_exit_code_cannot_fail_ci(self) -> None:
+        """valgrind exits with the program's own status unless `--error-exitcode` is given: it only reports (#820)."""
+        for line in (
+            "valgrind ./build/tests",
+            "valgrind --tool=memcheck ./t",
+            "meson test -C b --wrapper valgrind",
+            "valgrind --tool=helgrind --error-exitcode=1 ./t",  # another tool: no memory check
+        ):
+            with self.subTest(line=line):
+                self.assertEqual(_cmake(self, "", github_job("ubuntu-latest", line)).status, Status.FAIL)
+
+    def test_why_valgrind_only_reports(self) -> None:
+        why = "valgrind exits with the program's own status, not on memory errors, without --error-exitcode"
+        self.assertEqual(reports_only(("valgrind", "./t")), why)
+        self.assertEqual(reports_only(("valgrind", "--error-exitcode=x=1", "./t")), "")
+        self.assertEqual(reports_only(("make", "test")), "")
 
     def test_ctest_s_dashboard_names_for_the_memory_check_count_as_its_action_does(self) -> None:
         """seasocks runs `ctest -D ExperimentalMemCheck` (upstream #732): `<Model>MemCheck`, its alias `<Model>Purify`,
@@ -423,11 +442,20 @@ class ValgrindTests(unittest.TestCase):
         )
         ci = github_job("ubuntu-latest", "cmake -B b -DENABLE_VALGRIND=ON")
         self.assertEqual(_cmake(self, build, ci).details[0], "found valgrind memcheck")
-        other = "find_program(CLANG_TIDY clang-tidy)\n"
-        self.assertEqual(_cmake(self, other, ci).status, Status.FAIL)
+        unset = _cmake(self, build, github_job("ubuntu-latest", "cmake -B b"))
+        said = (
+            "AddressSanitizer is set in CMakeLists.txt only with -DENABLE_VALGRIND=ON, which no CI build is configured "
+            "with"
+        )
+        self.assertEqual((unset.status, unset.details[1]), (Status.FAIL, said))
+        for other in ("find_program(CLANG_TIDY clang-tidy)\n", "find_program(VALGRIND valgrind)\n"):
+            with self.subTest(other=other):
+                self.assertEqual(_cmake(self, other, ci).status, Status.FAIL)
 
     def test_valgrind_and_ubsan_pass(self) -> None:
-        ci = github_job("ubuntu-latest", 'cmake -B b -DCMAKE_CXX_FLAGS="-fsanitize=undefined"', "valgrind ./b/t")
+        ci = github_job(
+            "ubuntu-latest", 'cmake -B b -DCMAKE_CXX_FLAGS="-fsanitize=undefined"', "valgrind --error-exitcode=1 ./b/t"
+        )
         self.assertEqual(_cmake(self, "", ci).status, Status.PASS)
 
     def test_other_valgrind_tools_check_nothing(self) -> None:
