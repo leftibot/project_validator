@@ -468,9 +468,14 @@ class _Test:
         return [(value.strip(), when) for value, when in _choices(text.replace("$$", _ESCAPED_DOLLAR), self.lookup)]
 
 
+# What configure substitutes (`@DEBUG_TRUE@`, Automake's `if DEBUG`): not known until it runs (#845).
+_CONFIGURED = re.compile(r"@\w+@")
+
+
 def _equal(left: str, right: str) -> Condition:
-    """Where two expanded texts are equal: every build or none, if neither has an unexpanded reference."""
-    if not VARIABLE.search(left) and not VARIABLE.search(right):
+    """Where two expanded texts are equal: every build or none, if neither has an unexpanded reference or a configure
+    substitution."""
+    if not any(pattern.search(side) for pattern in (VARIABLE, _CONFIGURED) for side in (left, right)):
         return ALWAYS if left == right else NEVER
     platform = _platform(left, right)
     return platform if platform is not None else requiring(f"{left} == {right}")
