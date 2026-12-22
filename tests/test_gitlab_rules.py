@@ -124,6 +124,10 @@ class PipelineSourceTests(unittest.TestCase):
             ({}, None, ""),
             ({"only": ["merge_requests"]}, None, ""),
             ({"only": ["branches"]}, None, ""),
+            ({"only": ["/^feature/"]}, None, ""),  # every feature… work branch
+            ({"rules": [{"if": "$CI_COMMIT_BRANCH =~ /^feature/"}]}, None, ""),
+            ({"only": ["/^release-.*/"]}, None, "it runs only after merge (on: push)"),
+            ({"only": ["/-fix$/"]}, None, ""),
             ({"except": ["main"]}, None, ""),
             ({"rules": [{"if": "$CI_COMMIT_BRANCH"}]}, None, ""),
             ({"rules": [{"if": "$RUN_TESTS"}]}, None, ""),
@@ -132,16 +136,29 @@ class PipelineSourceTests(unittest.TestCase):
             with self.subTest(job=job, workflow=workflow):
                 self.assertEqual(after_merge(job, {}, workflow), expected)
 
+    def test_the_default_branch_may_have_any_name_the_job_gives(self) -> None:
+        """Its name is not known: a rule or ref naming one branch runs after merge, on a push to it."""
+        for job in (
+            {"rules": [{"if": '$CI_COMMIT_BRANCH == "master"'}]},
+            {"rules": [{"if": '$CI_DEFAULT_BRANCH == "trunk" && $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'}]},
+            {"only": ["/^main$/", "/^stable$/"]},
+            {"only": {"variables": ['$CI_COMMIT_BRANCH == "master"']}},
+            {"except": {"variables": ['$CI_COMMIT_BRANCH != "master"']}},
+        ):
+            with self.subTest(job=job):
+                self.assertEqual(after_merge(job, {}), "it runs only after merge (on: push)")
+
     def test_refs_by_keyword_name_or_regex(self) -> None:
         """`only:`/`except:` refs: keywords, names, `/regex/` with flags, and what only looks like one (#807)."""
         push, tag, schedule = (f"it runs only after merge (on: {run})" for run in ("push", "tag", "schedule"))
         for job, expected in (
-            ({"only": ["/^a-change$/i"]}, ""),  # the change's branch, `i` ignored
+            ({"only": ["/^feature-/i"]}, ""),  # work branches, `i` ignored
             ({"only": ["/a-change/imsx"]}, ""),  # every flag
             ({"only": ["/a-change/q"]}, push),  # no flag: a name
             ({"only": ["//"]}, ""),  # an empty pattern matches every branch
             ({"only": ["/(/"]}, ""),  # a pattern Python cannot read is taken to match
-            ({"only": ["/x/"]}, push),
+            ({"only": ["/x/"]}, ""),  # any name with an x
+            ({"only": ["/main/"]}, push),  # the default branch's name in another: a default or release branch
             ({"only": ["/"]}, push),  # a name: the change's branch is not called that
             ({"only": ["/x"]}, push),
             ({"only": "merge_requests"}, ""),
@@ -149,6 +166,9 @@ class PipelineSourceTests(unittest.TestCase):
             ({"only": {"variables": ["$X"]}}, ""),  # no refs: branches and tags
             ({"except": ["branches"]}, tag),
             ({"except": ["/./"]}, push),  # some named branch may not match
+            ({"except": ["/^feature/"]}, ""),  # the change's branch may have another name
+            ({"except": ["/[a]-change/"]}, push),
+            ({"except": ["/(/"]}, push),  # a pattern Python cannot read is taken to match
             ({"only": ["branches", "schedules"], "except": ["pushes"]}, schedule),
         ):
             with self.subTest(job=job):

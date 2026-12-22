@@ -211,6 +211,22 @@ class CircleCiJobTests(unittest.TestCase):
         self.assertEqual((unknown.subject, unknown.hides), ("the job js/test", "jobs"))
         self.assertEqual(unknown.reason, "it is a job of the orb js, which is not read")
 
+    def test_each_job_a_workflow_names_that_is_not_defined_is_unknown(self) -> None:
+        config = {
+            "jobs": {"build": {"docker": [{"image": "x"}], "steps": [{"run": "echo hi"}]}},
+            "workflows": {"w": {"jobs": ["lint", "docs", "build"]}},
+        }
+        facts = _facts(config)
+        unknowns = [(found.subject, found.reason, found.origin.at) for found in facts.of(Unknown)]
+        self.assertEqual(
+            unknowns,
+            [
+                ("the job lint", "it is not defined", ("workflows", "w", "jobs", 0)),
+                ("the job docs", "it is not defined", ("workflows", "w", "jobs", 1)),
+            ],
+        )
+        self.assertEqual([command.argv for command in facts.of(Command)], [("echo", "hi")])
+
     def test_a_when_or_unless_step_runs_its_steps_as_its_condition_says(self) -> None:
         """Conditions are values or `equal`/`and`/`or`/`not`; one not known to be false has its steps read."""
         steps: list[object] = [

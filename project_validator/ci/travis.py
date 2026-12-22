@@ -16,9 +16,11 @@ from typing import Any
 
 from project_validator import policy_tables
 from project_validator.ci import CiProvider, Load
+from project_validator.ci.merge_timing import NAMED, WORK, for_some_name, requirement, timing
+from project_validator.ci.travis_conditions import holds
 from project_validator.facts import CiJob, Fact, Origin, Unknown
 from project_validator.facts.exit_status import POSIX as POSIX_SHELL
-from project_validator.facts.expansion import advised, script_facts
+from project_validator.facts.expansion import advised, required, script_facts
 from project_validator.facts.shell import ShellSyntaxError, split_words
 from project_validator.platforms import detect_operating_systems
 from project_validator.templates import SHELL, known
@@ -193,7 +195,51 @@ def _job_facts(
     if "script" not in job and language and language not in _NO_DEFAULT_SCRIPT:
         reason = f"it runs the default script of language {language}, which is not read"
         yield Unknown(origin=Origin(path=path, at=at), subject=f"the commands of job {name}", reason=reason)
-    yield from advised(_phase_facts(path, job, at, own, identity, env), _allowed_to_fail(root, job))
+    timed, requires = _timing(root, job)
+    when = _allowed_to_fail(root, job) or timed
+    yield from required(advised(_phase_facts(path, job, at, own, identity, env), when), requires)
+
+
+# The runs of a change, and those after merge (#806): `branches: only:` limits a pull request by the branch it goes
+# into, so a pull request into the default branch (`NAMED`) runs before merge. A push after merge is to a named branch.
+_BEFORE_MERGE = (
+    {"type": "pull_request", "branch": NAMED, "tag": ""},
+    {"type": "push", "branch": WORK, "tag": ""},
+)
+_AFTER_MERGE = (
+    ("push", {"type": "push", "branch": NAMED, "tag": ""}),
+    ("tag", {"type": "push", "branch": "v1", "tag": "v1"}),
+    ("schedule", {"type": "cron", "branch": NAMED, "tag": ""}),
+)
+
+
+def _stage_condition(root: Mapping[str, object], job: _Job) -> object:
+    stage = str(job.get("stage") or "").lower() or "test"
+    for entry in _values(root.get("stages")):
+        found = entry if isinstance(entry, Mapping) else {}
+        if found.get("name") is not None and str(found["name"]).lower() == stage:
+            return found.get("if")
+    return None
+
+
+def _timing(root: Mapping[str, object], job: _Job) -> tuple[str, str]:
+    """When a job runs, by the build's, its stage's and its own `if:` conditions; and what it requires before merge,
+    when that is not known."""
+    conditions = [str(found) for found in (root.get("if"), _stage_condition(root, job), job.get("if")) if found]
+    if not conditions:
+        return "", ""
+
+    def all_hold(run: Mapping[str, str]) -> bool | None:
+        found = [holds(condition, run) for condition in conditions]
+        return False if False in found else None if None in found else True
+
+    written = " and ".join(dict.fromkeys(conditions))
+
+    def runs(run: Mapping[str, str]) -> bool | None:
+        return for_some_name(written, run, all_hold)
+
+    before = [runs(run) for run in _BEFORE_MERGE]
+    return timing(before, ((name, runs(run)) for name, run in _AFTER_MERGE)), requirement(before, written)
 
 
 def travis_facts(path: str, document: object, _load: Load) -> Iterator[Fact]:

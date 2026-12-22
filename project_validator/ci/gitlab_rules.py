@@ -10,8 +10,7 @@ from __future__ import annotations
 import re
 from collections.abc import Callable, Mapping
 
-from project_validator.facts.exit_status import BY_HAND
-from project_validator.facts.tools import AFTER_MERGE
+from project_validator.ci.merge_timing import NAMED, WORK, for_some_name, regex_takes_work_branch, timing
 
 # A job that runs in the runs CI makes.
 RUNS = True
@@ -155,6 +154,12 @@ def _truth(text: str, variables: Mapping[str, str]) -> _Truth:
         return _REQUIRED
 
 
+def holds(text: str, variables: Mapping[str, str]) -> bool | None:
+    """Whether an expression in GitLab's syntax holds under `variables`; None when that is not known."""
+    truth = _truth(text, variables)
+    return truth if isinstance(truth, bool) else None
+
+
 type Outcome = bool | str
 
 
@@ -221,34 +226,38 @@ def job_requirement(job: Mapping[str, object], variables: Mapping[str, str]) -> 
 
 
 # The runs of a change, as GitLab's predefined variables and the `only:`/`except:` refs they match: before merge, a
-# merge request and a push to the change's branch; after it, a schedule, a push to a named branch (`_NAMED`: any name
-# `only:` lists), or of a tag (#807).
-_CHANGE, _NAMED = "a-change", "\0named"
+# merge request and a push to the change's branch; after it, a schedule, a push to a named branch (`NAMED`: any name
+# `only:` lists or the rules give), or of a tag (#807).
+_CHANGE = "a-change"
 type _Run = tuple[dict[str, str], tuple[str, ...], str | None]  # its variables, the ref kinds it is, its branch
 _BEFORE_MERGE: tuple[_Run, ...] = (
     ({"CI_PIPELINE_SOURCE": "merge_request_event", "CI_MERGE_REQUEST_IID": "1"}, ("merge_requests",), None),
-    ({"CI_PIPELINE_SOURCE": "push", "CI_COMMIT_BRANCH": _CHANGE}, ("branches", "pushes"), _CHANGE),
+    ({"CI_PIPELINE_SOURCE": "push", "CI_COMMIT_BRANCH": WORK}, ("branches", "pushes"), _CHANGE),
     ({"CI_PIPELINE_SOURCE": "external_pull_request_event"}, ("external_pull_requests",), None),
 )
 _AFTER_MERGE: tuple[tuple[str, _Run], ...] = (
-    ("push", ({"CI_PIPELINE_SOURCE": "push", "CI_COMMIT_BRANCH": _NAMED}, ("branches", "pushes"), _NAMED)),
+    ("push", ({"CI_PIPELINE_SOURCE": "push", "CI_COMMIT_BRANCH": NAMED}, ("branches", "pushes"), NAMED)),
     ("tag", ({"CI_PIPELINE_SOURCE": "push", "CI_COMMIT_TAG": "v1"}, ("tags", "pushes"), None)),
-    ("schedule", ({"CI_PIPELINE_SOURCE": "schedule", "CI_COMMIT_BRANCH": _NAMED}, ("branches", "schedules"), _NAMED)),
+    ("schedule", ({"CI_PIPELINE_SOURCE": "schedule", "CI_COMMIT_BRANCH": NAMED}, ("branches", "schedules"), NAMED)),
 )
 # What a run without them leaves empty, rather than run-dependent.
 _UNSET = {"CI_COMMIT_BRANCH": "", "CI_COMMIT_TAG": "", "CI_MERGE_REQUEST_IID": ""}
 
 
-def _ref_matches(ref: str, kinds: tuple[str, ...], branch: str | None) -> bool:
-    """Whether an `only:`/`except:` ref (a keyword, a branch name or a `/regex/`) holds a run of `kinds` on `branch`."""
+def _ref_matches(ref: str, kinds: tuple[str, ...], branch: str | None, *, excepted: bool = False) -> bool:
+    """Whether an `only:`/`except:` ref (a keyword, a branch name or a `/regex/`) holds a run of `kinds` on `branch`.
+    The change's branch may have any work branch's name: an `only:` regex holds if it may take one, an `except:` one
+    if it takes this one."""
     if ref in _REF_KEYWORDS:
         return ref in kinds
     if branch is None:
         return False
-    if branch == _NAMED:
+    if branch == NAMED:
         return True  # some named branch it lists
     end = ref.rfind("/")
     if ref.startswith("/") and end > 0 and set(ref[end + 1 :]) <= _REGEX_FLAGS:  # `/pattern/flags`
+        if not excepted:  # on the change's branch: a named one matched above
+            return regex_takes_work_branch(ref[1:end])
         try:
             return re.search(ref[1:end], branch) is not None
         except re.error:
@@ -280,15 +289,21 @@ def _in_refs(job: Mapping[str, object], kinds: tuple[str, ...], branch: str | No
     excepted = _refs(job.get("except")) or []
     holds = any(_ref_matches(ref, kinds, branch) for ref in listed)
     # A name or pattern in `except:` may miss the named branch a run stands for; a keyword cannot.
-    excluded = (ref for ref in excepted if ref in _REF_KEYWORDS or branch != _NAMED)
-    return holds and not any(_ref_matches(ref, kinds, branch) for ref in excluded)
+    excluded = (ref for ref in excepted if ref in _REF_KEYWORDS or branch != NAMED)
+    return holds and not any(_ref_matches(ref, kinds, branch, excepted=True) for ref in excluded)
 
 
 def _gates_in(job: Mapping[str, object], workflow: object, variables: Mapping[str, str], run: _Run) -> bool:
     """Whether a job may run in `run` (variables, ref kinds, branch), not by hand nor only as allowed to fail."""
     given_variables, kinds, branch = run
-    given = {**_UNSET, "CI_DEFAULT_BRANCH": "main", **variables, **given_variables}
-    given = {name: ("main" if value == _NAMED else value) for name, value in given.items()}
+    given = {**_UNSET, "CI_DEFAULT_BRANCH": NAMED, **variables, **given_variables}
+    conditions = str([workflow, job.get("rules"), job.get("only"), job.get("except")])
+    return for_some_name(conditions, given, lambda named: _gates_given(job, workflow, named, kinds, branch)) is True
+
+
+def _gates_given(
+    job: Mapping[str, object], workflow: object, given: Mapping[str, str], kinds: tuple[str, ...], branch: str | None
+) -> bool:
     if isinstance(workflow, list) and _rules(workflow, given) in (False, MANUAL):
         return False
     rules = job.get("rules")
@@ -303,12 +318,10 @@ def after_merge(job: Mapping[str, object], variables: Mapping[str, str], workflo
     """Why a job runs only after merge or by hand, else "": its rules, refs and the pipeline's `workflow:` rules run
     it in no merge request or push to the change's branch (or only as allowed to fail), but on a schedule, a push to
     a named branch or a tag (glib's sanitizers), or when started."""
-    if any(_gates_in(job, workflow, variables, run) for run in _BEFORE_MERGE):
-        return ""
-    for name, run in _AFTER_MERGE:
-        if _gates_in(job, workflow, variables, run):
-            return f"{AFTER_MERGE} (on: {name})"
-    return BY_HAND
+    return timing(
+        (_gates_in(job, workflow, variables, run) for run in _BEFORE_MERGE),
+        ((name, _gates_in(job, workflow, variables, run)) for name, run in _AFTER_MERGE),
+    )
 
 
 def _matched(rules: list[object], variables: Mapping[str, str]) -> object:
@@ -319,4 +332,4 @@ def _matched(rules: list[object], variables: Mapping[str, str]) -> object:
     return None
 
 
-__all__ = ["MANUAL", "RUNS", "Outcome", "after_merge", "job_requirement"]
+__all__ = ["MANUAL", "RUNS", "Outcome", "after_merge", "holds", "job_requirement"]

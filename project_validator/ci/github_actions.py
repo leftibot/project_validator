@@ -14,6 +14,7 @@ from typing import TYPE_CHECKING, Any, cast
 from project_validator import policy_tables, remote, yaml_support
 from project_validator.ci import REPOSITORY, CiProvider, Load, ci_linter, step_references, strings
 from project_validator.ci.github_expressions import Known, evaluate, rendered, requirement
+from project_validator.ci.merge_timing import named_branches
 from project_validator.facts import (
     NOTHING,
     ActionStep,
@@ -704,20 +705,6 @@ _CONVERSATION_EVENTS = frozenset(
 # counts for nothing.
 _BEFORE_MERGE_EVENTS = frozenset({"pull_request", "pull_request_target", "merge_group"})
 _BY_HAND_EVENTS = frozenset({"workflow_dispatch", "repository_dispatch"})
-# Branch names that are the default or a release line: a push only to them runs after merge.
-_MERGED_BRANCH = re.compile(
-    r"^(main|master|trunk|develop|development|dev|stable|next|default|gh-pages|"
-    r"(release|releases|rel|support|maint|maintenance|hotfix|v?\d)[\w./*-]*)$"
-)
-
-
-# What makes an entry of a branch filter a pattern (GitHub's filter syntax). An entry with none names one branch.
-_BRANCH_PATTERN = re.compile(r"[*?+\[]")
-
-
-def _one_branch(name: str) -> bool:
-    """Whether a branch filter's entry takes no work branches: a default or release branch, or one branch by name."""
-    return bool(_MERGED_BRANCH.match(name)) or not _BRANCH_PATTERN.search(name)
 
 
 def _branches_merged(push: object) -> bool:
@@ -731,7 +718,7 @@ def _branches_merged(push: object) -> bool:
     listed = [branches] if isinstance(branches, str) else branches if isinstance(branches, list) else []
     # An entry that takes branches away (`!name`) adds none.
     names = [name for name in (str(entry).strip() for entry in listed) if not name.startswith("!")]
-    return bool(names) and all(map(_one_branch, names))
+    return named_branches(names)
 
 
 def _any_branch_pushed(document: Mapping[object, object]) -> bool:
