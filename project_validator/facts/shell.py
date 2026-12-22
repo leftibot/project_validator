@@ -14,12 +14,14 @@ import shlex
 from collections.abc import Callable, Iterable, Iterator
 from dataclasses import dataclass, field, replace
 
+from project_validator.facts.failing import ends_in_failure
 from project_validator.facts.shell_syntax import (
     CMD,
     POSIX,
     POWERSHELL,
     Assignment,
     Case,
+    Clause,
     Compounded,
     Dialect,
     For,
@@ -56,6 +58,9 @@ class ShellCommand:
     fallback: str = ""
     # Whether the command after it reads its exit status (`$?`, `PIPESTATUS`).
     checked: bool = False
+    # As an `if`/`elif` condition: whether its failure takes a branch that can only fail the script (`if ! git diff
+    # --exit-code; then echo …; exit 1; fi`, #808).
+    fails_branch: bool = False
     # Whether it runs in a command substitution, whose status the enclosing command decides.
     nested: bool = False
     # The commands piped into it, first to last; a compound command is `()`.
@@ -100,6 +105,22 @@ def guard_of(condition: Script) -> Guard | None:
     else:
         return None
     return words, not pipeline.negated, span
+
+
+def _lone(condition: Script) -> object:
+    """The first command of a condition's one pipeline (negated or not), or None. It is the condition's lone plain
+    command when it is also the last command read (`_Level.mark_failing`): not piped, nor compound."""
+    if len(condition.items) != 1 or len((chain := condition.items[0].list).pipelines) != 1:
+        return None
+    return chain.pipelines[0].commands[0]
+
+
+def _failure_branch(command: If, clause: Clause) -> Script | None:
+    """The branch a clause's condition failing takes: its body when negated (`if ! cmd`), else the `else` of the last
+    clause; None for an `elif` that follows (its own condition decides)."""
+    if clause.condition.items[0].list.pipelines[0].negated:
+        return clause.body
+    return command.otherwise if clause is command.clauses[-1] else None
 
 
 def _unless(guards: list[Guard | None]) -> tuple[Guard, ...]:
@@ -173,6 +194,7 @@ class _Found:
     guards: tuple[Guard, ...] = ()
     recorded: tuple[str, ...] = ()
     ends: bool = False
+    fails_branch: bool = False
 
 
 # An assignment of the last background job's process id (`pid=$!`, `PIDS="$PIDS $!"`, `pids+=($!)`).
@@ -311,6 +333,7 @@ class _Level:
         for clause in command.clauses:
             self.guards = outer + _unless(earlier)
             self.script(clause.condition, clause.keyword)
+            self.mark_failing(command, clause)
             guard = guard_of(clause.condition)
             self.guards = outer + _unless(earlier) + ((guard,) if guard is not None else ())
             self.script(clause.body, tail=tail)
@@ -319,6 +342,13 @@ class _Level:
             self.guards = outer + _unless(earlier)
             self.script(command.otherwise, tail=tail)
         self.guards = outer
+
+    def mark_failing(self, command: If, clause: Clause) -> None:
+        """Mark a clause's lone condition command when the branch its failure takes can only fail the script."""
+        if not self.found or self.found[-1].command is not _lone(clause.condition):
+            return
+        branch = _failure_branch(command, clause)
+        self.found[-1].fails_branch = branch is not None and ends_in_failure(branch)
 
     def other(self, command: object, *, tail: bool) -> None:
         if isinstance(command, For):
@@ -451,6 +481,7 @@ class _Level:
             guards=found.guards,
             recorded=found.recorded,
             ends=found.ends,
+            fails_branch=found.fails_branch,
         )
 
 

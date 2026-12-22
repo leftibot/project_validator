@@ -56,6 +56,8 @@ class OnlyFailsTests(unittest.TestCase):
             "exit 1 2",  # too many arguments: the shell does not exit
             "exit one",
             "echo x || exit 1",  # the print succeeds: `exit` never runs
+            "echo x || false",
+            "false\n(",  # what does not parse may end otherwise
             "exit 1\necho after",
             "! false",
             "exit 1 | cat",  # the pipeline's status is `cat`'s
