@@ -985,6 +985,33 @@ class CustomTargetTests(unittest.TestCase):
             ],
         )
 
+    def test_a_custom_target_s_dependencies_end_at_the_next_keyword(self) -> None:
+        """`DEPENDS app COMMAND pytest tests`: app is the dependency; `pytest` and `tests` are no targets (#847)."""
+        lists = _lines(
+            "project(app)",
+            "add_custom_target(check DEPENDS app COMMAND pytest tests)",
+            "add_custom_target(app COMMAND echo app)",
+            "add_custom_target(pytest COMMAND echo not-a-dependency)",
+        )
+        files = {"CMakeLists.txt": lists, **github_job("build", "cmake --build build --target check")}
+        with temp_project(files) as root:
+            facts = make_context(root).facts
+        self.assertEqual([fact.argv for fact in facts.of(Command) if fact.via], [("echo", "app"), ("pytest", "tests")])
+
+    def test_an_all_target_s_command_may_follow_all_and_only_its_own_keywords_end_depends(self) -> None:
+        """`OUTPUT` is `add_custom_command`'s keyword, not `add_custom_target`'s: here it names a target (#847)."""
+        lists = _lines(
+            "project(app)",
+            "add_custom_target(check ALL echo checked DEPENDS gen OUTPUT)",
+            "add_custom_target(gen COMMAND echo gen)",
+            "add_custom_target(OUTPUT COMMAND echo output)",
+        )
+        files = {"CMakeLists.txt": lists, **github_job("build", "cmake --build build --target check")}
+        with temp_project(files) as root:
+            facts = make_context(root).facts
+        run = [fact.argv for fact in facts.of(Command) if fact.via]
+        self.assertEqual(run, [("echo", "gen"), ("echo", "output"), ("echo", "checked")])
+
     def test_a_target_built_already_is_skipped_and_the_rest_still_run(self) -> None:
         """`--target a all`: `a` is built once, and `b`, the other `ALL` target, still runs."""
         lists = "project(app)\nadd_custom_target(a ALL COMMAND echo a)\nadd_custom_target(b ALL COMMAND echo b)\n"

@@ -672,12 +672,11 @@ def _add_custom_target(collector: Collector, frame: Frame, invocation: Invocatio
     texts = [word.text for word in words]
     built_by_all = texts[1:2] == ["ALL"]
     rest = words[2 if built_by_all else 1 :]
-    depends = texts[texts.index("DEPENDS") + 1 :] if "DEPENDS" in texts else []
     target = CustomTarget(
         name=texts[0],
         all=built_by_all,
         commands=tuple(_commands(rest, frame.origin(invocation))),
-        depends=tuple(name for name in depends if name not in _CUSTOM_TARGET_KEYWORDS),
+        depends=_following(texts[1:], "DEPENDS", _CUSTOM_TARGET_KEYWORDS),  # up to the next keyword (#847)
         directory=frame.directory,
     )
     collector.targets.setdefault(target.name, []).append(target)
@@ -696,10 +695,10 @@ def _add_custom_command(collector: Collector, frame: Frame, invocation: Invocati
         collector.targets.setdefault(output, []).append(target)
 
 
-def _following(texts: list[str], keyword: str) -> tuple[str, ...]:
-    """The words after `keyword`, up to the next keyword of `add_custom_command`."""
+def _following(texts: list[str], keyword: str, keywords: frozenset[str] = _CUSTOM_COMMAND_KEYWORDS) -> tuple[str, ...]:
+    """The words after `keyword`, up to the next of the command's `keywords` (`add_custom_command`'s by default)."""
     rest = texts[texts.index(keyword) + 1 :] if keyword in texts else []
-    return tuple(takewhile(lambda text: text not in _CUSTOM_COMMAND_KEYWORDS, rest))
+    return tuple(takewhile(lambda text: text not in keywords, rest))
 
 
 def target_of(program: str) -> str:
