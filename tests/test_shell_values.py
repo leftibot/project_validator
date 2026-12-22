@@ -65,10 +65,26 @@ class ShellValuesTests(unittest.TestCase):
 
     def test_a_lookup_of_a_program_stands_for_it(self) -> None:
         """policy/command_lines.toml's program_lookups (libgit2's `CTEST=$(which ctest)`); nothing else is read."""
-        for script in ("X=$(which ctest)\nrun $X", "X=`command -v ctest`\nrun $X", 'X="$(type -P ctest)"\nrun $X'):
+        for script in (
+            "X=$(which ctest)\nrun $X",
+            "X=`command -v ctest`\nrun $X",
+            'X="$(type -P ctest)"\nrun $X',
+            # Declared, quoted, or with its errors sent elsewhere (#824).
+            "export X=$(which ctest)\nrun $X",
+            "declare X=$(command -v ctest)\nrun $X",
+            "readonly X=$(which ctest)\nrun $X",
+            'X=$(which "ctest")\nrun $X',
+            "X=$(which ctest 2>/dev/null)\nrun $X",
+        ):
             with self.subTest(script=script):
                 self.assertEqual(_at(script, "X"), frozenset({"ctest"}))
-        for script in ("X=$(which $T)\nrun $X", "X=$(which ctest)/bin\nrun $X", "X=$(which -a ctest)\nrun $X"):
+        for script in (
+            "X=$(which $T)\nrun $X",
+            "X=$(which ctest)/bin\nrun $X",
+            "X=$(which -a ctest)\nrun $X",
+            "X=$(which ctest; echo)\nrun $X",
+            "X=$(which ctest | head -1)\nrun $X",
+        ):
             with self.subTest(script=script):
                 self.assertNotIsInstance(_at(script, "X"), frozenset)
 
@@ -248,6 +264,25 @@ class OpenedTests(unittest.TestCase):
         self.assertEqual(_at(f"f() {{\n  cp a b\n}}\n{calls}X=1\n{unfollowed}", "X"), frozenset({"1"}))
         # A recursive body that is one command sets nothing.
         self.assertEqual(_at("X=1\nf() f\nf\necho $X", "X"), frozenset({"1"}))
+
+
+class DeclarationTests(unittest.TestCase):
+    def test_a_declaration_sets_its_values_unless_it_declares_arrays(self) -> None:
+        """`declare -A m` and `-a` declare arrays, whose values are not known; another option (`-x`, `+x`) sets the
+        value; a name alone keeps the one it had (#824)."""
+        cases = {
+            ("declare -A m\necho", "m"): None,
+            ("declare -a m=(x)\necho", "m"): None,
+            ("declare -x CC=gcc\necho", "CC"): frozenset({"gcc"}),
+            ("declare +x CC=gcc\necho", "CC"): frozenset({"gcc"}),
+            ("X=a\ndeclare Y=$X\necho", "Y"): frozenset({"a"}),
+            ("Y=1\ndeclare Y\necho", "Y"): frozenset({"1"}),
+        }
+        for (script, name), expected in cases.items():
+            with self.subTest(script=script):
+                self.assertEqual(_at(script, name), expected)
+        # Single quotes keep `$` as text: not the variable's value.
+        self.assertIsNone(_at("declare X='$HOME'\necho", "X", given={"HOME": "/h"}))
 
 
 class AssignedTests(unittest.TestCase):

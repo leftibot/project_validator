@@ -344,15 +344,21 @@ class _Analysis:
 
     def declared(self, words: tuple[Word, ...], state: _State, text: str) -> None:
         arrays = any(word.value.startswith("-") and set(word.value) & {"a", "A"} for word in words)
-        for word in words:
-            if word.value.startswith(("-", "+")):
-                continue
+        for word in words:  # an option (`-x`, `+x`) is no name
             target, equals, _value = word.value.partition("=")
             if equals and _NAME.fullmatch(target):
-                rest = word.value.split("=", 1)[1]
-                state.variables[target] = None if arrays or not _plain(word, text) else self.substituted(rest, state)
+                state.variables[target] = self.declared_value(word, arrays, state, text)
             elif arrays and _NAME.fullmatch(target):
                 state.variables[target] = None
+
+    def declared_value(self, word: Word, arrays: bool, state: _State, text: str) -> Values:
+        """What a declaration's `NAME=value` word sets: the program a lookup names (`export CC=$(which gcc)`; #824),
+        else the value as written; not known in an array declaration."""
+        if arrays:
+            return None
+        if program := _looked_up(word):
+            return frozenset({program})
+        return self.substituted(word.value.split("=", 1)[1], state) if _plain(word, text) else None
 
     def call(self, name: str, state: _State, text: str) -> _State | None:
         """Run a function body at its call, keeping `local` variables to it. Each distinct input is followed once, up
@@ -496,17 +502,27 @@ _PROGRAM_NAME = re.compile(r"[A-Za-z0-9_][\w.+-]*")
 
 def _looked_up(value: Word) -> str:
     """The program a value that is only a lookup's output names (`$(which ctest)`, `$(command -v ctest)`), else ""."""
-    substitutions = [part for part in value.parts if isinstance(part, Substitution)]
-    rest = "".join(part.text for part in value.parts if isinstance(part, Text))
-    if len(substitutions) != 1 or len(value.parts) > 2 or not rest.endswith("="):
+    match value.parts:
+        case (Text(text=name), Substitution(script=script)) if name.endswith("="):
+            command = _lone_command(script)
+        case _:
+            return ""
+    if command is None:
         return ""
-    written = substitutions[0].written
-    inner = written[2:-1] if written.startswith("$(") else written[1:-1] if written.startswith("`") else ""
-    words = inner.split()
+    # Read as the shell reads it: quotes removed, redirections apart (`$(which "gcc" 2>/dev/null)`; #824).
+    words = [word.value for word in command.words]
     for lookup in _LOOKUPS:
         if tuple(words[:-1]) == lookup and len(words) == len(lookup) + 1 and _PROGRAM_NAME.fullmatch(words[-1]):
             return words[-1]
     return ""
+
+
+def _lone_command(script: Script) -> Simple | None:
+    """A script's one simple command, when it is only that (no list, pipe or compound)."""
+    items = script.items
+    pipelines = items[0].list.pipelines if len(items) == 1 else ()
+    commands = pipelines[0].commands if len(pipelines) == 1 else ()
+    return commands[0] if len(commands) == 1 and isinstance(commands[0], Simple) else None
 
 
 def _unknown(state: _State, names: Iterable[str]) -> None:
