@@ -248,6 +248,13 @@ class CommandLineSettingsTests(unittest.TestCase):
                 files = {".clang-tidy": lax, "tidy/ci.yaml": CLANG_TIDY, **github_job("x", line)}
                 self.assertEqual(self._run(files).status, Status.PASS)
 
+    def test_a_config_file_that_is_not_read_gives_no_settings(self) -> None:
+        """A named file that is missing or not known gives none: the root `.clang-tidy` does not count (#815)."""
+        for named in ("ci/tidy.yaml", "$CFG"):
+            with self.subTest(named=named):
+                steps = github_job("x", f"run-clang-tidy -p build --config-file={named}")
+                self.assertEqual(self._run({".clang-tidy": CLANG_TIDY, **steps}), CLANG_TIDY_WITHOUT_LIMIT)
+
     def test_each_run_s_settings_count_whichever_file_limits(self) -> None:
         lax = CLANG_TIDY.replace("readability-function-size'", "bugprone-*'")
         steps = github_job("x", "run-clang-tidy -p build", "run-clang-tidy -p build --config-file=tidy/ci.yaml")
