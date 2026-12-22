@@ -400,6 +400,22 @@ class CiTriggersTableTests(unittest.TestCase):
                 self.assertEqual(len(table[key]), len(set(table[key])))
 
 
+class RolesTableTests(unittest.TestCase):
+    def test_each_name_is_lower_case_and_tells_a_known_role(self) -> None:
+        """policy/roles.toml (#861): names compared in lower case; each role one `facts.roles` knows."""
+        from project_validator.facts.roles import ROLE_NAMES
+
+        table = policy_tables.load("roles")
+        self.assertEqual(sorted(table), ["directories", "fixtures", "source_roots", "top_level", "words"])
+        for group in ("directories", "top_level", "words"):
+            for found, names in table[group].items():
+                with self.subTest(group=group, role=found):
+                    self.assertIn(found, ROLE_NAMES)
+                    self.assertEqual(names, [name.lower() for name in names])
+        named = [name for names in table["directories"].values() for name in names]
+        self.assertEqual(len(named), len(set(named)))
+
+
 class PgxsTableTests(unittest.TestCase):
     def test_pgxs_names_the_targets_it_defines(self) -> None:
         self.assertIn("installcheck", policy_tables.load("make")["pgxs"]["targets"])

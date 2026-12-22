@@ -34,10 +34,10 @@ findings](fixing.md).
 
 What `--help` leaves out:
 
-- **Product and auxiliary code.** Every source outside vendored directories is the product's, except a language found
-  only in a few stray files (at most 3, under 2% of the product's lines, none in a source folder or declared by a build
-  file); `--primary` naming it keeps it the product's. `--auxiliary` code is still judged, labelled `(auxiliary: tooling)`,
-  and weighs half in the score; its FAIL is a FAIL. `--require-tier core` decides the exit by product code alone.
+- **Product and auxiliary code.** Every source outside vendored directories is the product's, however few its files,
+  except a language written only in tests, labelled `(tests only)`. `--auxiliary` code is still judged, labelled
+  `(auxiliary: tooling)`, and weighs half in the score; its FAIL is a FAIL. `--require-tier core` decides the exit by
+  product code alone.
 - **The repository file,** `.project_validator.toml`, is where the project names its auxiliary code, test data and
   vendored code: exact files or directories, each with a reason (for vendored code, its upstream), no wildcards. Test
   data and vendored code are not judged; vendored code counts as committed third-party code. The report, the ledger and

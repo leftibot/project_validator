@@ -22,7 +22,7 @@ from project_validator.facts import Fact, Facts, Origin
 from project_validator.facts.auxiliary import AuxiliaryCode, NamedCode, Selectors
 from project_validator.facts.licenses import SPDX_IDENTIFIER
 from project_validator.facts.paths import directory_of
-from project_validator.facts.roles import AUXILIARY, AUXILIARY_UNITS, fixture_data, role
+from project_validator.facts.roles import AUXILIARY_UNITS, fixture_data, role
 from project_validator.facts.tools import owner, within
 
 # Suffixes of files that are never source code (documents, media, archives, binaries, plain data). They, and editor
@@ -50,21 +50,7 @@ _SERVICE_PROVIDERS = "META-INF/services/"
 BUILT_LANGUAGE_SUFFIXES = {"CUDA": (".cu", ".cuh")}
 # Hidden top-level configuration directories. Format files there count; language files do not (a script in
 # `.github/scripts` makes no language the project's).
-CONFIGURATION_DIRECTORIES = frozenset(
-    {
-        ".github",
-        ".gitlab",
-        ".gitlab-ci",
-        ".circleci",
-        ".azure-pipelines",
-        ".buildkite",
-        ".ci",
-        ".devcontainer",
-        ".vscode",
-        ".idea",
-        ".husky",
-    }
-)
+CONFIGURATION_DIRECTORIES = frozenset(policy_tables.load("roles")["directories"]["ci"])
 # The hidden directories walked for the project's files: all but those holding no project code (rules §3, §4, #810).
 PRODUCT_HIDDEN = frozenset({"*", *(f"!{name}" for name in policy_tables.load("hidden_directories")["not_project"])})
 
@@ -352,10 +338,6 @@ def project_formats(facts: Facts) -> frozenset[str]:
     return frozenset(name for name in (*_own_sources(facts), *_content_names(facts)) if name in known)
 
 
-def _configuration(path: str) -> bool:
-    return PurePosixPath(path).parts[0] in CONFIGURATION_DIRECTORIES
-
-
 # Editor settings in a language's syntax (Emacs): settings, not sources.
 _EDITOR_SETTINGS = frozenset({".dir-locals.el", ".dir-locals-2.el"})
 # mdl's `.mdlrc` names its rules file, written in Ruby; `#{File.dirname(__FILE__)}` is the `.mdlrc`'s directory.
@@ -639,7 +621,7 @@ def _auxiliary_languages(facts: Facts) -> frozenset[str]:
 
 def _built(facts: Facts, sources: set[str]) -> set[str]:
     """The languages non-auxiliary build files declare (see `given_way`)."""
-    built = (build for build in facts.of(BuildFile) if role(_directory(build), directory=True) not in AUXILIARY)
+    built = (build for build in facts.of(BuildFile) if role(_directory(build), directory=True) not in AUXILIARY_UNITS)
     return given_way((language for build in built for language in build.languages), sources)
 
 
@@ -779,24 +761,23 @@ def structure_facts(project: Project) -> Iterator[Fact]:
     accounted = {*(path for _, path in found), *(source.path for source in sources), *located}
     yield from _unrecognised(files, accounted, recognised)
     every = Facts((*plain, *ambiguous))
-    # docs/rules.md section 3: a language only in tests or CI folders is auxiliary; none for being in a few stray files.
+    # docs/rules.md section 3: a language only in tests is auxiliary; none for being in a few files (#182).
     implied = _auxiliary_languages(every)
     listed = tuple(project.named.auxiliary)
-    named = Selectors.parse(project.auxiliary, implied, project.primary, (), listed)
-    yield _auxiliary_code(project, implied, named)
+    named = Selectors.parse(project.auxiliary, implied, project.primary, listed)
+    yield _auxiliary_code(project, implied)
     if (code := _named_code(project)).scope():
         yield code
     yield from _with_code_elsewhere(project, every, tuple(_units(project, every, named)))
 
 
-def _auxiliary_code(project: Project, implied: Iterable[str], named: Selectors) -> AuxiliaryCode:
-    """What makes code auxiliary: the names given, the languages implied, `--primary`, and stray-file languages."""
+def _auxiliary_code(project: Project, implied: Iterable[str]) -> AuxiliaryCode:
+    """What makes code auxiliary: the names given, the languages implied and `--primary`."""
     return AuxiliaryCode(
         origin=Origin(path="."),
         named=tuple(project.auxiliary),
         implied=tuple(sorted(implied)),
         primary=tuple(project.primary),
-        stray=tuple(sorted(named.stray)),
     )
 
 

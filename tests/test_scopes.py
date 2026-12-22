@@ -8,8 +8,17 @@ import unittest
 
 from project_validator.facts import Facts, Origin, as_dict
 from project_validator.facts.build import BuildTarget
-from project_validator.facts.scopes import Reached, applied, covering, missed, package_reader, unset, unset_by
-from project_validator.facts.structure import SourceFile
+from project_validator.facts.scopes import (
+    Reached,
+    applied,
+    covering,
+    missed,
+    own_sources,
+    package_reader,
+    unset,
+    unset_by,
+)
+from project_validator.facts.structure import SourceFile, Unit
 from project_validator.facts.tools import ToolRun
 
 AT = ("C++", ".")
@@ -48,6 +57,21 @@ class OwnFilesTests(unittest.TestCase):
         app = _target("app", "b.cpp", "v.cpp", "g.cpp")
         facts = Facts([_target("lib", "a.cpp"), app, _source("a.cpp"), _source("b.cpp"), vendored, generated])
         self.assertEqual(unset([LIB], AT, facts), {"b.cpp"})
+
+    def test_own_sources_by_language_and_unit(self) -> None:
+        """One grouping for practices and scopes (#861): neither vendored, generated nor of no language."""
+        facts = Facts(
+            [
+                Unit(origin=Origin(path="lib"), build_systems=(), languages=frozenset({"C"})),
+                _source("a.cpp"),
+                _source("lib/b.c", "C"),
+                _source("lib/c.c", "C"),
+                SourceFile(origin=Origin(path="v.cpp"), language="C++", lines=10, role="vendored"),
+                SourceFile(origin=Origin(path="g.cpp"), language="C++", lines=10, generator="protoc"),
+                SourceFile(origin=Origin(path="README"), language=None),
+            ]
+        )
+        self.assertEqual(own_sources(facts), {("C++", "."): ("a.cpp",), ("C", "lib"): ("lib/b.c", "lib/c.c")})
 
 
 class CoveringTests(unittest.TestCase):

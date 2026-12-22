@@ -1,0 +1,68 @@
+# What the code below a directory is for, by the directory's name (`facts/roles.py`, docs/rules.md section 3). Names
+# are compared in lower case.
+
+[directories]
+# Code the project carries but did not write.
+vendored = [
+    "third_party", "third-party", "thirdparty", "3rdparty", "external", "externals", "extern", "vendor", "vendored",
+    "deps",
+]
+# `t` and `xt` are Perl's test directories; `tst` is a common abbreviation (EnergyPlus). `unittests` and `e2e` hold
+# tests wherever the corpus has them (#720); `unittest` and `gtest` name the framework as often (its toolchain, a
+# bundled copy), and tell nothing. Jest's `__fixtures__` is test data; `__mocks__` is test code (module mocks). Then
+# projects and inputs a test suite runs on (a corpus is code a tool is tested on, upstream #235), and fuzz and stress
+# tests.
+test = [
+    "test", "tests", "unittests", "e2e", "tst", "testing", "testdata", "spec", "specs", "__tests__", "__test__",
+    "fixtures", "t", "xt", "__fixtures__", "__mocks__", "playground", "playgrounds", "inputs", "integration_test",
+    "corpus", "fuzz", "fuzzing", "fuzz_test", "fuzz_tests", "fuzztest", "stress", "stress-test", "stress-tests",
+]
+# `listings/`: a book's example programs.
+example = ["example", "examples", "sample", "samples", "demo", "demos", "listings"]
+docs = ["doc", "docs", "documentation", "website"]
+# `hack/`: Kubernetes maintainer scripts. `vendor-bin/`: tools installed by composer-bin-plugin. Editor integrations a
+# tool ships (not `editor/`, which is an editor's own code). `visual_studio/`: an IDE's alternative build beside the
+# project's own.
+tooling = [
+    "tool", "tools", "tooling", "scripts", "hack", "build_tools", "build-tools", "_tools", "vendor-bin", "editors",
+    "editor-integration", "visual_studio",
+]
+benchmark = ["bench", "benches", "benchmark", "benchmarks"]
+# Dev-environment and CI-service folders: their code is product (docs/rules.md section 3); named apart, it is
+# auxiliary.
+ci = [
+    ".github", ".gitlab", ".gitlab-ci", ".circleci", ".azure-pipelines", ".buildkite", ".ci", ".devcontainer",
+    ".vscode", ".idea", ".husky",
+]
+# Files rendered before use (Helm manifests, Jinja pages): not well formed as they are.
+template = ["template", "templates", "blueprint", "blueprints"]
+
+# Names that tell a role only at the top of the project (`ci/`, `script/`, .NET Arcade's `eng/`); deeper, they are code
+# of their own (`packages/ci`).
+[top_level]
+tooling = ["ci", "script", "eng"]
+
+# Roles told by a directory name's first or last word (`tests-build`, `clap_bench`). A last word `test` does not count:
+# a testing library (`bloc_test`) is a product; a first word `test` does.
+[words]
+test = ["tests"]
+example = ["example", "examples"]
+benchmark = ["bench", "benchmark", "benchmarks"]
+
+# Source root directories: below them, directory names are the code's own (`com/example/App.java`), except test
+# directories (`src/test/resources`, Gradle's `src/testFixtures`).
+[source_roots]
+roots = ["src", "lib", "source", "sources", "main", "include", "pkg", "internal", "app"]
+tests_below = [
+    "test", "tests", "unittests", "e2e", "testdata", "test-data", "test_data", "__tests__", "__test__", "fixtures",
+    "testfixtures", "__fixtures__", "__mocks__",
+]
+# Fewer than `roots`: inside these an output-named folder (`src/build/`) is a module, not committed output
+# (facts/repository.py). `app/build/` is a build's.
+holding_modules = ["src", "lib", "source", "sources"]
+
+# Test data directories: projects in them are test inputs, not the repository's projects (vite's playground/).
+[fixtures]
+directories = [
+    "fixtures", "__fixtures__", "testdata", "test-data", "test_data", "inputs", "corpus", "playground", "playgrounds",
+]

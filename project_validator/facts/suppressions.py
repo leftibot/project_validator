@@ -4,7 +4,7 @@ suppressions in the code (`Suppressions`, per file and tool). The score uses the
 A disabled diagnostic is `BLANKET` (everything: ruff's `ALL`), `KEY` (bug-finding: clang-tidy's `bugprone-*`) or
 `STYLISTIC` (a lint rule not known to find bugs). Its scope is `GLOBAL` or `FILE` (per-file ignores). It is justified
 by a comment with a reason or link on its line or the line above; an inline suppression by text after it
-(`# noqa: E501 - a long URL`).
+(`# noqa: E501 - a long URL`), or by a comment above it or its run of attributes (docs/rules.md section 7).
 """
 
 from __future__ import annotations

@@ -1020,7 +1020,6 @@ class SizeTests(unittest.TestCase):
             self.assertEqual(sizes(make_context(root).facts), {})
 
     def test_the_run_weighs_each_languages_slots_by_its_size(self) -> None:
-        # The script is in a source folder: a root one would be a stray file's language, auxiliary (#182).
         files = {"CMakeLists.txt": "project(app CXX)\n", "src/main.cpp": "int x;\n" * 98, "src/build.sh": "echo hi\n"}
         with temp_project(files) as root:
             _, output, _ = run_cli("--score", "--format", "json", str(root))
@@ -1036,7 +1035,7 @@ TWO_UNITS = {
     "Cargo.toml": "[package]\nname = 'app'\n",
     "src/main.rs": "fn main() {}\n" * 97,
     "web/package.json": '{"name": "web"}\n',
-    "web/src/index.js": "x = 1;\n",  # in a source folder: a unit's root file is a stray file, auxiliary (#182)
+    "web/src/index.js": "x = 1;\n",
 }
 
 

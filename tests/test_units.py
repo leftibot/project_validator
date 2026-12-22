@@ -11,8 +11,8 @@ from project_validator.core import Placed, Project, Result, Status
 from project_validator.ecosystems.model import toml_members
 from project_validator.ecosystems.python import _code_elsewhere
 from project_validator.ecosystems.rust import _path_dependencies
-from project_validator.facts import CiJob, Command, Unknown
-from project_validator.facts.auxiliary import Selectors, auxiliary_label
+from project_validator.facts import CiJob, Command, Facts, Origin, Unknown
+from project_validator.facts.auxiliary import AuxiliaryCode, NamedCode, Selectors, auxiliary_label, selectors
 from project_validator.facts.structure import Unit
 from project_validator.grid import MARKS
 from project_validator.questions.analysis import static_analysis
@@ -761,7 +761,7 @@ class AuxiliaryCodeTests(unittest.TestCase):
             self.assertIn("| Python (auxiliary: tooling) |", grid)
             self.assertNotIn("(auxiliary) |", grid)
             code, facts, _ = run_cli(*arguments, "--facts")
-            named = {"named": ["tooling"], "implied": [], "primary": [], "stray": []}
+            named = {"named": ["tooling"], "implied": [], "primary": []}
             self.assertIn({"kind": "AuxiliaryCode", "origin": ".", **named}, json_output(facts, "facts"))
 
     def test_the_answers_say_what_named_the_code(self) -> None:
@@ -778,6 +778,22 @@ class AuxiliaryCodeTests(unittest.TestCase):
             answers = strict_mode_answers("Shell", make_context(root, auxiliary=("tooling",)).facts)
         expected = {"language": "Shell", "unit": ".", "scripts": [["scripts/release.sh", ""]]}
         self.assertEqual(answers.as_dict(), {"language": "Shell", "units": [expected], "auxiliary": {".": ["tooling"]}})
+
+
+class SelectorsTests(unittest.TestCase):
+    def test_the_facts_names_and_listed_paths_make_the_selectors(self) -> None:
+        self.assertEqual(selectors(Facts()), Selectors.parse(()))
+        named = AuxiliaryCode(origin=Origin(path="."), named=("docs",), implied=("Shell",), primary=("python",))
+        listed = NamedCode(origin=Origin(path="."), auxiliary=(("gen/x.py", "written by a generator"),))
+        found = Selectors.parse(("docs",), ("Shell",), ("python",), ("gen/x.py",))
+        self.assertEqual(selectors(Facts([named, listed])), found)
+
+    def test_a_file_s_own_name_tells_no_role(self) -> None:
+        """`src/test` is a file in a source root, not a test directory, unless given as a directory."""
+        named = Selectors.parse(("test",))
+        self.assertEqual(
+            (named.matching("src/test", "Shell"), named.matching("src/test", "Shell", directory=True)), ("", "test")
+        )
 
 
 class PrimaryTests(unittest.TestCase):
@@ -827,7 +843,8 @@ class AuxiliaryLabelTests(unittest.TestCase):
     def test_what_the_options_named_is_said_as_given(self) -> None:
         self.assertEqual(auxiliary_label(("docs", "tooling")), "auxiliary: docs, tooling")
         self.assertEqual(auxiliary_label(("outside --primary c++",)), "outside --primary c++")
-        self.assertEqual(auxiliary_label(("only in a few stray files",)), "only in a few stray files")
+        # Worded like a role's label but naming none: said as given, once.
+        self.assertEqual(auxiliary_label(("only in vendor",)), "only in vendor")
 
     def test_each_kind_is_said_once(self) -> None:
         self.assertEqual(auxiliary_label(("only in test code", "tooling")), "tests only, auxiliary: tooling")
