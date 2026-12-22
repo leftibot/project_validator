@@ -146,12 +146,17 @@ class SequenceTests(unittest.TestCase):
         self.assertEqual(_reason("pytest &\nwait", STRICT), "run in the background")  # a bare wait returns 0
         self.assertEqual(_reason("pytest &\npid=$!\nwait $other || exit 1", STRICT), "run in the background")
         self.assertEqual(_reason("pytest &\npid=$!\nwait $pid\necho done", POSIX), "run in the background")
+        # A fallback that hides the wait's status reads it no more than none (#822).
+        for hidden in ("wait $pid || true", 'wait "$pid" || echo failed', "wait $pid || :"):
+            with self.subTest(wait=hidden):
+                self.assertEqual(_reason(f"pytest &\npid=$!\n{hidden}\necho done", ERREXIT), "run in the background")
 
     def test_a_background_command_a_checked_wait_names_can_fail(self) -> None:
         """go-github: each module's tests run in the background, and each process id's `wait` fails the script."""
         self.assertEqual(_reason("pytest &\npid=$!\nwait $pid\necho done", ERREXIT), "")
         self.assertEqual(_reason("pytest &\npid=$!\nwait $pid || exit 1\necho done", POSIX), "")
         self.assertEqual(_reason('pytest &\npid=$!\nif ! wait "$pid"; then exit 1; fi', POSIX), "")
+        self.assertEqual(_reason("pytest &\npid=$!\nwait $pid\nstatus=$?\nexit $status", POSIX), "")
         loop = (
             'for dir in a b; do\n  (cd "$dir" && pytest) &\n  PIDS="$PIDS $!"\ndone\n'
             'for pid in $PIDS; do\n  if wait "$pid"; then echo ok; else EXIT_CODE=1; fi\ndone\nexit "$EXIT_CODE"'

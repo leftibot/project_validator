@@ -134,14 +134,14 @@ _BACKGROUND = "run in the background"
 
 def _waited(recorded: Sequence[str], waits: Sequence[tuple[ShellCommand, str]]) -> bool:
     """Whether a `wait` names one of the `recorded` variables (`wait "$pid"`) and its status is read: it can fail the
-    script, is a condition (`if ! wait "$pid"`), is followed by `||`, or `$?` is read after it."""
+    script (with `|| exit 1`, not `|| true`, #822; or `$?` read after it) or is a condition (`if ! wait "$pid"`)."""
     names = {f"${name}" for name in recorded} | {f"${{{name}}}" for name in recorded}
     return any(
         any(
             argument in names or argument.startswith(tuple(f"${{{name}[" for name in recorded))
             for argument in wait.argv[1:]
         )
-        and (not reason or wait.condition or wait.operator == "||" or wait.checked)
+        and (not reason or wait.condition)
         for wait, reason in waits
     )
 
