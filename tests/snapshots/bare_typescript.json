@@ -958,6 +958,7 @@
                   "eslint --max-warnings 0",
                   "biome ci",
                   "deno lint",
+                  "standard",
                   "oxlint --deny-warnings",
                   "lab -L"
                 ]

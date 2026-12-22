@@ -14,6 +14,13 @@ from project_validator.questions.practices import Compiled, PracticeAnswer
 from project_validator.text import pattern
 
 
+class RequirementTests(unittest.TestCase):
+    def test_a_requirement_may_meet_only_the_core(self) -> None:
+        """Built in the test, so the mutants of `required` that run at import are tried here too (#907)."""
+        core = required(pattern("standard", r"\bstandard\b"), in_files=False, core_only=True)
+        self.assertEqual((core.core_only, required(pattern("x", r"x")).core_only), (True, False))
+
+
 class WordingTests(unittest.TestCase):
     def test_the_policy_words_its_findings_as_the_practice_says(self) -> None:
         """A practice whose wording the policy's sentences do not fit replaces them."""

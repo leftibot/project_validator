@@ -142,6 +142,9 @@ def judge_any_one(answer: PracticeAnswer, *, allow_unknown: bool) -> Result:
     if answer.answer is Answer.UNKNOWN and not allow_unknown:
         return unknown(words.question or "whether warnings are treated as errors", answer.unknowns, hint)
     missed = Result.failed  # the ladder: nothing in effect fails
+    if answer.core_found:  # the core, not the rest (docs/rules.md section 2; #907)
+        message = f"only the core of {words.kind}: errors fail CI with {both(answer.core_found)}, not every warning"
+        return Result.warned(message, hint, cause="core-only")
     if answer.parts_found:
         found, missing = both(answer.parts_found), both(answer.parts_missing)
         verb = "is" if len(answer.parts_found) == 1 else "are"

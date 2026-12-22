@@ -1053,6 +1053,9 @@ WARNINGS_AS_ERRORS = Practice(
         ),
         # deno lint fails on any finding.
         required(pattern("deno lint", RUNS_DENO_LINT), in_files=False, reached_by=("deno lint",)),
+        # standard fails on every error, but a rule in its transition period only warns, and it takes no setting to
+        # change that (its README, "What is the difference between warnings and errors?"): the core, not the rest.
+        required(pattern("standard", RUNS_STANDARD), in_files=False, reached_by=("standard",), core_only=True),
         required(
             pattern("oxlint --deny-warnings", rf"{RUNS_OXLINT}[^\n]*\s--deny-warnings\b"),
             in_files=False,

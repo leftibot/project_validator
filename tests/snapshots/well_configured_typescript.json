@@ -1286,6 +1286,7 @@
                 "missing": [
                   "biome ci",
                   "deno lint",
+                  "standard",
                   "oxlint --deny-warnings",
                   "lab -L"
                 ]

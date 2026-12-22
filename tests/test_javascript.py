@@ -25,6 +25,7 @@ from project_validator.ecosystems.javascript import (
     JAVASCRIPT_ECOSYSTEM,
     JS_PACKAGE_MANAGER,
     NODE_MODULES,
+    WARNINGS_AS_ERRORS,
     _instrumenter,
 )
 from project_validator.facts import Command, Facts, Unknown
@@ -377,6 +378,17 @@ class JavaScriptTests(unittest.TestCase):
         fixed = {**_scripts(lint="standard --fix"), **ci("npm run lint")}
         self.assertEqual(self._run(code_formatting, fixed).status, Status.FAIL)
         self.assertEqual(self._run(compiler_warnings, ci("echo standard")).status, Status.FAIL)
+
+    def test_standard_fails_on_its_errors_but_not_its_transition_warnings(self) -> None:
+        """standard fails on every error, but a rule in its transition period only warns: the core, not the rest
+        (docs/rules.md section 2; #907)."""
+        result = self._run(warnings_as_errors, {**_scripts(lint="standard"), **ci("npm run lint")})
+        message = "only the core of warnings as errors: errors fail CI with standard, not every warning"
+        hint = WARNINGS_AS_ERRORS.words.hint
+        self.assertEqual(result, Result.warned(message, hint, cause="core-only"))
+        both = {**_scripts(lint="standard && eslint --max-warnings 0 ."), **ci("npm run lint")}
+        self.assertEqual(self._run(warnings_as_errors, both).status, Status.PASS)
+        self.assertEqual(self._run(warnings_as_errors, ci("echo standard")).status, Status.FAIL)
 
     def test_vite_plus_runs_oxfmt_and_oxlint(self) -> None:
         # Vite+'s `vp check`, `vp lint` and `vp fmt --check` (upstream #486).
