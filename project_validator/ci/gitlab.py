@@ -106,7 +106,7 @@ def _substituted(lines: Iterator[tuple[str, str, Origin]], variables: Variables)
 
 def _job_facts(path: str, name: str, job: Mapping[str, object], defaults: Mapping[str, object]) -> Iterator[Fact]:
     image_name = _image(job, defaults)
-    tags = json.dumps(job.get("tags", defaults.get("tags", [])), default=str)
+    tags = json.dumps(job.get("tags", defaults.get("tags")), default=str)  # text, a date (`2024-01-01`) included
     combinations = expand_parallel(job.get("parallel"))
     # Only `allow_failure: true` is advisory; allowing some exit codes keeps the job a gate.
     advisory = "allow_failure" if job.get("allow_failure") is True else ""
@@ -115,7 +115,7 @@ def _job_facts(path: str, name: str, job: Mapping[str, object], defaults: Mappin
         env = {**strings(defaults.get("variables")), **strings(job.get("variables")), **variables}
         if (runs := job_requirement(job, env)) is False:
             continue
-        timing = after_merge(job, env)
+        timing = after_merge(job, env, defaults.get("workflow"))
         os = _runner_os(substitute_variables(tags, variables))
         yield CiJob(
             origin=Origin(path=path, at=(name,)),
@@ -310,10 +310,12 @@ def pipeline_facts(path: str, document: object, load: Load | None = None) -> Ite
         return
     pipeline, sources, unread = _included(path, document, load)
     yield from unread
-    default = pipeline.get("default")
+    default, workflow = pipeline.get("default"), pipeline.get("workflow")
     defaults = _referenced_mapping(
         {
             "image": pipeline.get("image"),
+            # The pipeline's own rules: a job runs only in the pipelines they allow (#807).
+            "workflow": workflow.get("rules") if isinstance(workflow, Mapping) else None,
             "variables": pipeline.get("variables"),
             **{key: pipeline[key] for key in _SCRIPTS if key in pipeline},
             **(default if isinstance(default, Mapping) else {}),
@@ -324,14 +326,14 @@ def pipeline_facts(path: str, document: object, load: Load | None = None) -> Ite
         if not _is_job(name, job):
             continue
         resolved = _extended(name, pipeline)
-        origin = Origin(path=sources.get(name, path), at=(name,))
+        origin = Origin(path=(defined_in := sources[name]), at=(name,))  # every key of the pipeline is some file's
         if isinstance(resolved, str):
             yield Unknown(origin=origin, subject=f"job {name}", reason=resolved)
             continue
         referenced = _referenced_mapping(resolved, pipeline)
         if _unresolved(referenced):
             yield Unknown(origin=origin, subject=f"job {name}", reason=GITLAB_REFERENCES.reason)
-        yield from _job_facts(sources.get(name, path), name, referenced, defaults)
+        yield from _job_facts(defined_in, name, referenced, defaults)
 
 
 # GitLab's CI lint API (`/api/v4/projects/<id>/ci/lint`), as a URL a command is given.

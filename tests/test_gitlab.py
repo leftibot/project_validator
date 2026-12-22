@@ -6,7 +6,7 @@ from collections.abc import Mapping
 
 from project_validator.build_configurations import BuildConfiguration
 from project_validator.ci.gitlab import expand_parallel
-from project_validator.facts import Command
+from project_validator.facts import CiJob, Command, Unknown
 from project_validator.facts.jobs import Job
 from tests.support import ci_jobs, make_context, temp_project
 
@@ -144,3 +144,58 @@ class AllowFailureTests(unittest.TestCase):
 
     def test_a_job_without_allow_failure_is_a_gate(self) -> None:
         self.assertEqual(self._advisory({"script": ["ruff check ."]}), [""])
+
+
+class PipelineFactsTests(unittest.TestCase):
+    def test_each_job_is_placed_in_the_file_that_defines_it(self) -> None:
+        """An included job in its file; a job whose template is missing is unknown, and the next is still read;
+        `default:` resolves its references; tags that YAML reads as a date still read."""
+        main = (
+            "include: ci/lint.yml\n.base:\n  image: gcc:14\ndefault:\n  image: !reference [.base, image]\n"
+            "bad:\n  extends: .missing\n  script: [make]\ntest:\n  tags: [2024-01-01]\n  script: [make]\n"
+        )
+        files = {".gitlab-ci.yml": main, "ci/lint.yml": "lint:\n  script:\n    - ruff check .\n"}
+        with temp_project(files) as root:
+            facts = make_context(root).facts
+        self.assertEqual(
+            [(job.id, job.origin.path, job.origin.at, job.image) for job in facts.of(CiJob)],
+            [
+                ("ci/lint.yml:lint", "ci/lint.yml", ("lint",), "gcc:14"),
+                (".gitlab-ci.yml:test", ".gitlab-ci.yml", ("test",), "gcc:14"),
+            ],
+        )
+        unknowns = [(found.subject, found.origin.path, found.origin.at) for found in facts.of(Unknown)]
+        self.assertIn(("job bad", ".gitlab-ci.yml", ("bad",)), unknowns)
+
+    def test_a_matrix_job_s_runner_name_and_variables(self) -> None:
+        """Each combination's tags pick its runner; one its rules never run is left out, not the rest."""
+        runners = ["saas-linux-small-amd64", "saas-windows-medium-amd64"]
+        job = {
+            "tags": ["$RUNNER"],
+            "parallel": {"matrix": [{"RUNNER": runners, "CC": "gcc"}]},
+            "rules": [{"if": f'$RUNNER == "{runners[0]}"', "when": "never"}, {"when": "on_success"}],
+            "script": ["make"],
+        }
+        with temp_project({".gitlab-ci.yml": json.dumps({"build": job})}) as root:
+            jobs = make_context(root).facts.of(CiJob)
+        self.assertEqual(
+            [(found.id, found.name, found.os, found.matrix) for found in jobs],
+            [
+                (
+                    ".gitlab-ci.yml:build[1]",
+                    f"build ({runners[1]}, gcc)",
+                    "windows",
+                    {"RUNNER": runners[1], "CC": "gcc"},
+                )
+            ],
+        )
+
+
+class WorkflowRulesTests(unittest.TestCase):
+    def test_a_pipeline_its_workflow_rules_run_only_on_a_schedule_runs_after_merge(self) -> None:
+        """`workflow: rules:` limit every job (#807)."""
+        rules = [{"if": '$CI_PIPELINE_SOURCE == "schedule"'}]
+        pipeline = {"workflow": {"rules": rules}, "check": {"script": ["ruff check ."]}}
+        with temp_project({".gitlab-ci.yml": json.dumps(pipeline)}) as root:
+            found = [command.advisory for command in make_context(root).facts.of(Command)]
+        self.assertEqual(found, ["it runs only after merge (on: schedule)"])

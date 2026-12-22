@@ -220,28 +220,94 @@ def job_requirement(job: Mapping[str, object], variables: Mapping[str, str]) -> 
     return _only_except(job, variables)
 
 
-# Pipeline sources: what a merge request or a push to its branch runs, and what runs only after merge.
-_BEFORE_MERGE = ("merge_request_event", "push", "external_pull_request_event")
-_SCHEDULED = "schedule"
+# The runs of a change, as GitLab's predefined variables and the `only:`/`except:` refs they match: before merge, a
+# merge request and a push to the change's branch; after it, a schedule, a push to a named branch (`_NAMED`: any name
+# `only:` lists), or of a tag (#807).
+_CHANGE, _NAMED = "a-change", "\0named"
+type _Run = tuple[dict[str, str], tuple[str, ...], str | None]  # its variables, the ref kinds it is, its branch
+_BEFORE_MERGE: tuple[_Run, ...] = (
+    ({"CI_PIPELINE_SOURCE": "merge_request_event", "CI_MERGE_REQUEST_IID": "1"}, ("merge_requests",), None),
+    ({"CI_PIPELINE_SOURCE": "push", "CI_COMMIT_BRANCH": _CHANGE}, ("branches", "pushes"), _CHANGE),
+    ({"CI_PIPELINE_SOURCE": "external_pull_request_event"}, ("external_pull_requests",), None),
+)
+_AFTER_MERGE: tuple[tuple[str, _Run], ...] = (
+    ("push", ({"CI_PIPELINE_SOURCE": "push", "CI_COMMIT_BRANCH": _NAMED}, ("branches", "pushes"), _NAMED)),
+    ("tag", ({"CI_PIPELINE_SOURCE": "push", "CI_COMMIT_TAG": "v1"}, ("tags", "pushes"), None)),
+    ("schedule", ({"CI_PIPELINE_SOURCE": "schedule", "CI_COMMIT_BRANCH": _NAMED}, ("branches", "schedules"), _NAMED)),
+)
+# What a run without them leaves empty, rather than run-dependent.
+_UNSET = {"CI_COMMIT_BRANCH": "", "CI_COMMIT_TAG": "", "CI_MERGE_REQUEST_IID": ""}
 
 
-def after_merge(job: Mapping[str, object], variables: Mapping[str, str]) -> str:
-    """Why a job whose rules test `$CI_PIPELINE_SOURCE` runs only after merge or by hand, else "": its rules run it on
-    no merge request or push (or only as allowed to fail), but on a schedule or when started (glib's sanitizers)."""
+def _ref_matches(ref: str, kinds: tuple[str, ...], branch: str | None) -> bool:
+    """Whether an `only:`/`except:` ref (a keyword, a branch name or a `/regex/`) holds a run of `kinds` on `branch`."""
+    if ref in _REF_KEYWORDS:
+        return ref in kinds
+    if branch is None:
+        return False
+    if branch == _NAMED:
+        return True  # some named branch it lists
+    end = ref.rfind("/")
+    if ref.startswith("/") and end > 0 and set(ref[end + 1 :]) <= _REGEX_FLAGS:  # `/pattern/flags`
+        try:
+            return re.search(ref[1:end], branch) is not None
+        except re.error:
+            return True
+    return ref == branch
+
+
+_REGEX_FLAGS = frozenset("imsx")
+_REF_KEYWORDS = frozenset(
+    {"api", "branches", "chat", "external", "external_pull_requests", "merge_requests", "pipelines", "pushes"}
+    | {"schedules", "tags", "triggers", "web"}
+)
+
+
+def _refs(found: object) -> list[str] | None:
+    """The refs of an `only:` or `except:`, None when it names none."""
+    listed = found.get("refs") if isinstance(found, Mapping) else found
+    listed = [listed] if isinstance(listed, str) else listed
+    return [str(ref) for ref in listed] if isinstance(listed, list) else None
+
+
+def _in_refs(job: Mapping[str, object], kinds: tuple[str, ...], branch: str | None) -> bool:
+    """Whether a run's refs are among the job's `only:` refs and not its `except:`. A job with neither runs in every
+    pipeline the `workflow:` rules allow; with `except:` alone, its `only:` is branches and tags."""
+    if "only" not in job and "except" not in job:
+        return True
+    only = _refs(job.get("only"))
+    listed = ["branches", "tags"] if only is None else only
+    excepted = _refs(job.get("except")) or []
+    holds = any(_ref_matches(ref, kinds, branch) for ref in listed)
+    # A name or pattern in `except:` may miss the named branch a run stands for; a keyword cannot.
+    excluded = (ref for ref in excepted if ref in _REF_KEYWORDS or branch != _NAMED)
+    return holds and not any(_ref_matches(ref, kinds, branch) for ref in excluded)
+
+
+def _gates_in(job: Mapping[str, object], workflow: object, variables: Mapping[str, str], run: _Run) -> bool:
+    """Whether a job may run in `run` (variables, ref kinds, branch), not by hand nor only as allowed to fail."""
+    given_variables, kinds, branch = run
+    given = {**_UNSET, "CI_DEFAULT_BRANCH": "main", **variables, **given_variables}
+    given = {name: ("main" if value == _NAMED else value) for name, value in given.items()}
+    if isinstance(workflow, list) and _rules(workflow, given) in (False, MANUAL):
+        return False
     rules = job.get("rules")
-    if not isinstance(rules, list) or "CI_PIPELINE_SOURCE" not in str(rules):
-        return ""
-
-    def outcome(source: str) -> tuple[Outcome, bool]:
-        given = {**variables, "CI_PIPELINE_SOURCE": source}
+    if isinstance(rules, list):
         matched = _matched(rules, given)
         allowed = isinstance(matched, Mapping) and matched.get("allow_failure") is True
-        return _rules(rules, given), allowed
+        return _rules(rules, given) not in (False, MANUAL) and not allowed
+    return _in_refs(job, kinds, branch) and job_requirement(job, given) not in (False, MANUAL)
 
-    if any(found is RUNS and not allowed for found, allowed in map(outcome, _BEFORE_MERGE)):
+
+def after_merge(job: Mapping[str, object], variables: Mapping[str, str], workflow: object = None) -> str:
+    """Why a job runs only after merge or by hand, else "": its rules, refs and the pipeline's `workflow:` rules run
+    it in no merge request or push to the change's branch (or only as allowed to fail), but on a schedule, a push to
+    a named branch or a tag (glib's sanitizers), or when started."""
+    if any(_gates_in(job, workflow, variables, run) for run in _BEFORE_MERGE):
         return ""
-    if outcome(_SCHEDULED)[0] is RUNS:
-        return f"{AFTER_MERGE} (on: schedule)"
+    for name, run in _AFTER_MERGE:
+        if _gates_in(job, workflow, variables, run):
+            return f"{AFTER_MERGE} (on: {name})"
     return BY_HAND
 
 
