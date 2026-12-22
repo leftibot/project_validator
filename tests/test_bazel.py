@@ -9,6 +9,7 @@ from project_validator.checks.ci_build_types import ci_build_types
 from project_validator.checks.tests_run import tests_run
 from project_validator.core import Result, Status
 from project_validator.facts import Setting, Unknown
+from project_validator.facts.build import BuildUse, CompilerOption
 from project_validator.questions.testing import tests
 from tests.support import command, github_job, make_context, temp_project
 
@@ -65,6 +66,50 @@ class RecognitionTests(unittest.TestCase):
         with temp_project(files) as root:
             facts = make_context(root).facts
         self.assertEqual({found.path for found in facts.where(Setting, tool="Bazel")}, {"BUILD.bazel"})
+
+
+class CoptsTests(unittest.TestCase):
+    def test_a_rule_s_copts_and_linkopts_are_options_of_its_languages_build_wide(self) -> None:
+        """`copts = ["-Wall", "-Werror"]` count as `.bazelrc`'s do (#817); swift_library's are Swift's, read apart."""
+        build = (
+            'cc_library(name = "a", srcs = ["a.cc"], copts = ["-Wall", "-Werror"], linkopts = ["-pthread"])\n'
+            'objc_library(name = "o", srcs = ["o.m"], copts = ["-fobjc-arc"])\n'
+            'swift_library(name = "s", srcs = ["s.swift"], copts = ["-warnings-as-errors"])\n'
+        )
+        with temp_project({"MODULE.bazel": "", "BUILD.bazel": build}) as root:
+            facts = make_context(root).facts
+        found = [
+            (fact.option, fact.linking, fact.applies.languages, fact.target, fact.reaches)
+            for fact in facts.of(CompilerOption)
+            if fact.build_system == "Bazel"
+        ]
+        c_family, objc = frozenset({"C", "C++"}), frozenset({"Objective-C", "Objective-C++"})
+        self.assertEqual(
+            found,
+            [
+                ("-Wall", False, c_family, None, None),
+                ("-Werror", False, c_family, None, None),
+                ("-pthread", True, c_family, None, None),
+                ("-fobjc-arc", False, objc, None, None),
+            ],
+        )
+
+    def test_each_word_a_rule_s_options_list_is_a_use_where_the_rule_names_it(self) -> None:
+        build = 'cc_library(name = "a", linkopts = ["-pthread"])\ncc_binary(copts = ["-O2", 3])\n'
+        with temp_project({"MODULE.bazel": "", "BUILD.bazel": build}) as root:
+            facts = make_context(root).facts
+        found = [
+            (fact.origin.path, fact.origin.at, fact.build_system, fact.kind, fact.name)
+            for fact in facts.of(BuildUse)
+            if fact.origin.path == "BUILD.bazel"
+        ]
+        self.assertEqual(
+            found,
+            [
+                ("BUILD.bazel", ("a", "linkopts"), "Bazel", "linkopts", "-pthread"),
+                ("BUILD.bazel", ("cc_binary", "copts"), "Bazel", "copts", "-O2"),
+            ],
+        )
 
 
 class BuildTypeTests(unittest.TestCase):

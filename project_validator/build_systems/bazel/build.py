@@ -18,7 +18,8 @@ from project_validator.build_systems.bazel.syntax import Rule, rules
 from project_validator.build_systems.model import BuildSystem
 from project_validator.facts import Command, Fact, Facts, Origin, Setting, Unknown, resolved
 from project_validator.facts.arguments import option_values
-from project_validator.facts.build import BuildUse
+from project_validator.facts.build import BuildUse, CompilerOption, disjuncts
+from project_validator.facts.conditions import only
 from project_validator.facts.settings import SettingsReader, unreadable
 from project_validator.facts.testing import test_runner, tested
 from project_validator.facts.tools import Definition, Run
@@ -124,17 +125,26 @@ def _read_build_file(path: str, text: str) -> Iterator[Fact]:
         yield from _options(path, rule)
 
 
-def _options(path: str, rule: Rule) -> Iterator[BuildUse]:
-    """The words a rule's `copts` and `linkopts` list, as written (`-pthread`)."""
+# The languages a rule's `copts` are options of, by its kind's prefix; C and C++ for the rest (`cc_library`, macros).
+# swift_library's are Swift's, which ecosystems/swift.py reads from the BUILD file's text.
+_COPTS_LANGUAGES = {"objc_": ("Objective-C", "Objective-C++"), "swift_": ()}
+
+
+def _options(path: str, rule: Rule) -> Iterator[BuildUse | CompilerOption]:
+    """The words a rule's `copts` and `linkopts` list, as written (`-pthread`); and, for the C family, as compiler
+    and linker options counting build-wide (#817)."""
+    prefix = next((prefix for prefix in _COPTS_LANGUAGES if rule.kind.startswith(prefix)), None)
+    languages = _COPTS_LANGUAGES[prefix] if prefix is not None else ("C", "C++")
     for kind in _OPTIONS:
         listed = rule.attributes.get(kind)
-        words = listed if isinstance(listed, list) else ()
+        words = [word for word in listed if isinstance(word, str)] if isinstance(listed, list) else []
         origin = Origin(path=path, at=(rule.name or rule.kind, kind))
-        yield from (
-            BuildUse(origin=origin, build_system=BAZEL_NAME, kind=kind, name=word)
-            for word in words
-            if isinstance(word, str)
-        )
+        yield from (BuildUse(origin=origin, build_system=BAZEL_NAME, kind=kind, name=word) for word in words)
+        for word in words if languages else ():
+            for applies in disjuncts(only("languages", languages)):
+                yield CompilerOption(
+                    origin=origin, build_system=BAZEL_NAME, option=word, applies=applies, linking=kind == "linkopts"
+                )
 
 
 BAZEL_BUILD_FILES = SettingsReader(name=BAZEL_NAME, files=("BUILD", "BUILD.bazel"), read=_read_build_file)
