@@ -280,6 +280,13 @@ class DisabledTests(unittest.TestCase):
         files = {"main.go": "", **github_job("ubuntu-latest", 'go build -ldflags "-s -w" .', "grep -w main main.go")}
         self.assertEqual(_disabled(files), [])
 
+    def test_a_compiler_given_by_a_variable_is_read_with_its_value(self) -> None:
+        """`$CC -w` with `CC=gcc` turns warnings off (#843)."""
+        files = {"main.c": "", **github_job("ubuntu-latest", "echo start", "CC=gcc\n$CC -w main.c")}
+        self.assertEqual(_disabled(files), [("compiler", "-w", BLANKET, GLOBAL, False)])
+        [found] = project_facts(files).of(Disabled)
+        self.assertEqual(found.origin.path, ".github/workflows/ci.yml")
+
     def test_compiler_warnings_turned_off_on_a_command_line(self) -> None:
         files = {
             "main.c": "",

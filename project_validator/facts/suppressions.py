@@ -19,7 +19,7 @@ from itertools import dropwhile
 from project_validator import policy_tables
 from project_validator.components import known
 from project_validator.core import Project
-from project_validator.facts import Command, Fact, Facts, Origin, Setting
+from project_validator.facts import Command, Fact, Facts, Origin, Setting, resolved
 from project_validator.facts.arguments import COMPILERS
 
 BLANKET, KEY, STYLISTIC = "blanket", "key", "stylistic"
@@ -236,9 +236,10 @@ def compiler_disabled(commands: Iterable[Command]) -> Iterator[Disabled]:
     """Compiler warnings turned off on CI compiler command lines; only compilers, as `-w` means other things
     elsewhere (`grep -w`)."""
     for command in commands:
-        if not command.argv or not COMPILERS.match(command.argv[0]):
+        argv = resolved(command)  # `$CC -w` with `CC=gcc` (#843)
+        if not argv or not COMPILERS.match(argv[0]):
             continue
-        for word in command.argv[1:]:
+        for word in argv[1:]:
             found = _COMPILER_OFF.match(word)
             if found is None:
                 continue

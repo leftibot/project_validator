@@ -4,8 +4,9 @@ from __future__ import annotations
 
 import unittest
 
-from project_validator.facts.pins import _command, exact
+from project_validator.facts.pins import _command, exact, pins
 from project_validator.tools.pins import _package_json, _pre_commit, _requirements
+from tests.support import github_job, project_facts
 
 
 def _pinned(facts: object) -> list[tuple[str, str]]:
@@ -61,6 +62,11 @@ class CommandTests(unittest.TestCase):
         self.assertEqual(
             list(_command(("cargo", "install", "-j", "4", "-F", "x", "cargo-deny@0.16.1"))), [("cargo-deny", "0.16.1")]
         )
+
+    def test_a_variable_in_an_install_is_read_with_its_value(self) -> None:
+        """`pip install $TOOL==24.8.0` with `TOOL=black` pins black (#843)."""
+        files = {"a.py": "", **github_job("ubuntu-latest", "TOOL=black\npip install $TOOL==24.8.0")}
+        self.assertEqual(pins(project_facts(files)), {"black": {"24.8.0"}})
 
 
 class FileTests(unittest.TestCase):

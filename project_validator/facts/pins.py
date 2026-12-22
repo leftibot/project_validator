@@ -11,7 +11,7 @@ from collections.abc import Iterator
 from dataclasses import dataclass
 
 from project_validator import policy_tables
-from project_validator.facts import ActionStep, Command, Fact, Facts
+from project_validator.facts import ActionStep, Command, Fact, Facts, resolved
 from project_validator.facts.arguments import positional, program
 
 # `cargo install`'s options that take a value (`--root /opt/tools`).
@@ -88,7 +88,7 @@ def pins(facts: Facts) -> dict[str, set[str]]:
     found: dict[str, set[str]] = {}
     pairs = [
         *((pin.package, pin.version) for pin in facts.of(PinnedTool)),
-        *(pair for command in facts.of(Command) for pair in _command(command.argv)),
+        *(pair for command in facts.of(Command) for pair in _command(resolved(command))),
         *(pair for step in facts.of(ActionStep) for pair in _action(step)),
     ]
     for package, version in pairs:
