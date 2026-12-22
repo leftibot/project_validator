@@ -24,8 +24,10 @@ _DEFINE = re.compile(
     r"^(?P<modifiers>(?:(?:override|export)\s+)*)define\s+(?P<name>[A-Za-z_][\w.-]*)\s*(?P<how>\?=|::?=|\+=|=)?\s*$"
 )
 _RULE = re.compile(
-    r"^(?P<targets>[^\s:=#][^:=#]*?)\s*(?P<colons>::?)(?![=])\s*(?P<prerequisites>[^;#]*)(?:;(?P<recipe>.*)|\s*#.*)?$"
+    r"^(?P<targets>[^\s:=][^:=]*?)\s*(?P<colons>::?)(?![=])\s*(?P<prerequisites>[^;]*)(?:;(?P<recipe>.*))?$"
 )
+# An escaped `#`, or a comment: make starts one at any `#` a backslash does not escape (#851).
+_COMMENT = re.compile(r"\\#|#.*")
 _INCLUDE = re.compile(r"^(?P<optional>-|s)?include\s+(?P<files>.+)$")
 _CONDITIONAL = re.compile(r"^(?P<test>ifeq|ifneq|ifdef|ifndef)(?:\s+(?P<arguments>.*?))?\s*$")
 _ELSE = re.compile(r"^else(?:\s+(?P<rest>.*?))?\s*$")
@@ -170,24 +172,26 @@ class _Parser:
     def line(self, line: str, span: Span) -> None:
         """A line that is not a recipe line; what a conditional holds is often indented, which make ignores."""
         line = line.lstrip()
-        stripped = line.rstrip()
-        if not stripped or stripped.startswith("#"):
+        text = _COMMENT.sub(lambda found: "#" if found[0] == "\\#" else "", line)
+        stripped = text.rstrip()
+        if not stripped:
             return
         if self.directive(stripped, span):
             return
         if (found := _DEFINE.match(stripped)) is not None:
             self.add(self.define(found, span))
-        elif (found := ASSIGNMENT.match(line)) is not None:
-            value = found["value"].split(" #", 1)[0].strip()
+        elif (found := ASSIGNMENT.match(stripped)) is not None:
+            value = found["value"].strip()
             self.add(Assignment(found["name"], found["how"], value, span, *_modifiers(found["modifiers"])))
-        elif (found := _INCLUDE.match(line)) is not None:
-            self.add(Include(found["files"].split(" #", 1)[0].strip(), found["optional"] is not None, span))
-        elif (found := _RULE.match(line)) is not None:
-            self.rule(found, span)
+        elif (found := _INCLUDE.match(stripped)) is not None:
+            self.add(Include(found["files"].strip(), found["optional"] is not None, span))
+        elif (found := _RULE.match(stripped)) is not None:
+            # A recipe after `;` goes to the shell, `#` and all.
+            self.rule(found, span, line.partition(";")[2] if found["recipe"] is not None else "")
         else:
             self.add(Directive(stripped, span))
 
-    def rule(self, found: re.Match[str], span: Span) -> None:
+    def rule(self, found: re.Match[str], span: Span, recipe: str) -> None:
         """A rule, or a target-specific assignment: what follows its colon is an assignment."""
         targets = tuple(found["targets"].split())
         if (assigned := ASSIGNMENT.match(found["prerequisites"].strip())) is not None and not found["recipe"]:
@@ -196,7 +200,7 @@ class _Parser:
             self.add(TargetAssignment(targets, assignment))
             return
         prerequisites = tuple(found["prerequisites"].split())
-        self.add(Rule(targets, prerequisites, (found["recipe"] or "").lstrip("\t "), span, found["colons"] == "::"))
+        self.add(Rule(targets, prerequisites, recipe.lstrip(), span, found["colons"] == "::"))
 
     def directive(self, line: str, span: Span) -> bool:
         """A conditional's opening, `else` or `endif`: read into the open conditionals."""
