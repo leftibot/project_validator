@@ -983,6 +983,23 @@ PACKAGE_RUNNERS = launcher(
     with_values=frozenset({"-p", "--package", "-c", "--call"}),
 )
 
+# node running a package's bin (`node ./node_modules/.bin/jest`) runs that bin, as `npx jest` does (#844). node's
+# options that take a value are policy/inert_commands.toml's.
+_NODE_LAUNCHES = launcher(
+    "node", (("node",),), with_values=frozenset(policy_tables.load("inert_commands")["valued_options"]["node"])
+).expand
+_PACKAGE_BIN = re.compile(r"(?:^|/)node_modules/\.bin/[^/]+$")
+
+
+def _node_package_bin(command: Command, context: Context) -> list[Expansion] | None:
+    launches = _NODE_LAUNCHES(command, context)  # pragma: no mutate (a launcher reads no context)
+    found = list(launches or ())
+    launched = found[0] if found else None
+    return found if isinstance(launched, Launched) and _PACKAGE_BIN.search(launched.argv[0]) else None
+
+
+NODE_PACKAGE_BINS = CommandExpander(name="node running a package's bin", expand=_node_package_bin, anywhere=True)
+
 ESLINT_CONFIG_FILES = (
     *(f"eslint.config.{suffix}" for suffix in ("js", "mjs", "cjs", "ts", "mts", "cts")),
     *(f".eslintrc{suffix}" for suffix in ("", ".js", ".cjs", ".json", ".yaml", ".yml")),
