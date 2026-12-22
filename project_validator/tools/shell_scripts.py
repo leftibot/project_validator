@@ -21,13 +21,24 @@ SHELLS = frozenset({"sh", "bash", "zsh", "dash", "ksh"})
 # Shell options that take a value.
 _SHELL_VALUES = frozenset({"-o", "+o", "-O", "+O"})
 # The interpreter's name in a shebang, past a launcher (env with its options, or s6's `with-contenv`).
-_SHEBANG = re.compile(r"\A#![ \t]*(?:(?:\S*/)?(?:env|with-contenv)[ \t]+(?:-\w+[ \t]+)*)?(?:\S*/)?(?P<name>[\w.-]+)")
+# env's options: those with a value (`-u NAME`, `--chdir=DIR`), `--split-string=` (the program follows at once), flags.
+_ENV_OPTION = r"(?:(?:-[uC][ \t]*|--(?:unset|chdir)(?:=|[ \t]+))\S+[ \t]+|--split-string=|--?[\w-]+[ \t]+)"
+_SHEBANG = re.compile(
+    rf"\A#![ \t]*(?:(?:\S*/)?(?:env|with-contenv)[ \t]+{_ENV_OPTION}*)?(?:\S*/)?(?P<name>[\w.-]+)(?P<arguments>.*)"
+)
 
 
 def interpreter(text: str) -> str | None:
     """The program a script's shebang names, or None."""
+    found = shebang(text)
+    return found[0] if found else None
+
+
+def shebang(text: str) -> tuple[str, list[str]] | None:
+    """The program a script's shebang names and the words it gives it, past `env` and env's own options
+    (`env -S bash -eu`); None without a shebang."""
     match = _SHEBANG.match(text)
-    return match["name"] if match else None
+    return (match["name"], match["arguments"].split()) if match else None
 
 
 # Suffixes of scripts other shells run, and their dialects.

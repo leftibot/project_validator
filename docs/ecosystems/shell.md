@@ -38,7 +38,8 @@ jscpd with a `threshold`.
 Strict mode in every script with a shebang, and every `.ps1`: `set -euo pipefail` (bash, zsh), `set -eu` (sh),
 `Set-StrictMode -Version Latest` and `$ErrorActionPreference = 'Stop'` (PowerShell). A script that goes on after a
 failing command (no `-e`; PowerShell: no `$ErrorActionPreference = 'Stop'`) FAILs; one lacking only the rest (`-u`,
-pipefail; `Set-StrictMode`) WARNs.
+pipefail; `Set-StrictMode`) WARNs. Flags in the shebang count, past `env`'s own options:
+`#!/usr/bin/env -S bash -euo pipefail` is strict.
 
 ## `warnings-as-errors`
 
