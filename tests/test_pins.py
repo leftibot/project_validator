@@ -52,6 +52,15 @@ class CommandTests(unittest.TestCase):
         )
         self.assertEqual(list(_command(("cargo", "install", "cargo-nextest@0.9.72"))), [("cargo-nextest", "0.9.72")])
         self.assertEqual(list(_command(("cargo", "install", "--version", "1.0"))), [])
+        self.assertEqual(list(_command(("cargo", "install", "cargo-audit"))), [])  # not pinned
+
+    def test_cargo_install_s_option_values_are_no_crates(self) -> None:
+        """`--root /opt/tools` and `--features cli` take a value, not a crate (#842)."""
+        argv = ("cargo", "install", "--root", "/opt/tools", "cargo-audit", "--version", "0.20.0", "--features", "cli")
+        self.assertEqual(list(_command(argv)), [("cargo-audit", "0.20.0")])
+        self.assertEqual(
+            list(_command(("cargo", "install", "-j", "4", "-F", "x", "cargo-deny@0.16.1"))), [("cargo-deny", "0.16.1")]
+        )
 
 
 class FileTests(unittest.TestCase):

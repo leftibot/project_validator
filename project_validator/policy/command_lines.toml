@@ -49,6 +49,12 @@ go_module_bounded = [
 # that program. No other command substitution is read.
 program_lookups = [["which"], ["command", "-v"], ["type", "-P"], ["type", "-p"]]
 
+# `cargo install`'s options whose value may be the next word (`--root /opt/tools`): the other words are crates (#842).
+cargo_install_options_with_a_value = [
+    "--version", "--vers", "--git", "--branch", "--tag", "--rev", "--path", "--root", "--index", "--registry", "--target",
+    "--target-dir", "--features", "-F", "--profile", "--jobs", "-j", "--bin", "--example", "--config", "-Z", "--color",
+]
+
 # Programs given their files as a comma-separated option value (detekt's `--input src/main/kotlin,src/test/kotlin`).
 # A variable in that value (the changed files) leaves the run's reach unknown; after any other option it is just
 # that option's value.

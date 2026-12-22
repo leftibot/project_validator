@@ -10,9 +10,12 @@ import re
 from collections.abc import Iterator
 from dataclasses import dataclass
 
+from project_validator import policy_tables
 from project_validator.facts import ActionStep, Command, Fact, Facts
-from project_validator.facts.arguments import program
+from project_validator.facts.arguments import positional, program
 
+# `cargo install`'s options that take a value (`--root /opt/tools`).
+_CARGO_INSTALL_VALUED = frozenset(policy_tables.load("command_lines")["cargo_install_options_with_a_value"])
 # An exact version: `v0.6.9`, `1.0.0-rc.1`. Not a range, nor a major alone.
 EXACT = re.compile(r"v?(?P<version>\d+(?:\.\d+)+(?:[-+][\w.]+)?)")
 
@@ -47,14 +50,8 @@ def _go(argv: tuple[str, ...]) -> Iterator[tuple[str, str]]:
 
 def _cargo(argv: tuple[str, ...]) -> Iterator[tuple[str, str]]:
     """`cargo install cargo-audit --version 0.20.0` (or `--version=0.20.0`, `cargo-audit@0.20.0`)."""
-    words, crates, version = iter(argv[2:]), [], ""
-    for word in words:
-        if word == "--version":
-            version = next(words, "")
-        elif word.startswith("--version="):
-            version = word.partition("=")[2]
-        elif not word.startswith("-"):
-            crates.append(word)
+    crates, options = positional(argv[1:], _CARGO_INSTALL_VALUED)
+    version = options.get("--version") or ""
     for crate in crates:
         name, at, pinned = crate.partition("@")
         if at or version:

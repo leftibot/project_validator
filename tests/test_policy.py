@@ -259,11 +259,13 @@ class CommandLinesTableTests(unittest.TestCase):
     def test_each_table_says_how_a_command_line_is_read(self) -> None:
         """How command lines name what they check (upstream #471): subcommand programs (a set) and path options; how
         an action's input is known to be a command line (its first word); commands bounded by a Go module; program
-        lookups; programs whose words are no paths; interpreters' build scripts; reports of what was measured."""
+        lookups; programs whose words are no paths; interpreters' build scripts; reports of what was measured; options
+        with a value."""
         table = policy_tables.load("command_lines")
         self.assertEqual(
             sorted(table),
             [
+                "cargo_install_options_with_a_value",
                 "command_starts",
                 "filters",
                 "global_valued_options",
