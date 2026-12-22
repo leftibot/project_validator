@@ -39,7 +39,7 @@ def pinning(reference: str) -> str | None:
     if reference.startswith(LOCAL_PREFIXES):
         return None
     if reference.startswith("docker://"):
-        return None if "@sha256:" in reference else TAG
+        return _tagged(reference)  # as a base image is: no tag or `latest` is no pin (#891)
     _, _, ref = reference.partition("@")
     if not ref:
         return UNPINNED
@@ -53,11 +53,21 @@ def pinning(reference: str) -> str | None:
 def image_pinning(reference: str) -> str | None:
     """How loosely a Dockerfile's base image is pinned: None to a digest, a tag, or not at all (no tag, `latest`, or
     one that a build argument gives)."""
+    if "$" in reference and "@sha256:" not in reference:
+        return ARGUMENT_TAG if "$" in _tag(reference) else ARGUMENT
+    return _tagged(reference)
+
+
+def _tag(reference: str) -> str:
+    """An image's tag, "" when it has none (a registry's port is no tag: `localhost:5000/tool`)."""
+    return reference.rpartition("/")[2].partition(":")[2]
+
+
+def _tagged(reference: str) -> str | None:
+    """How loosely an image is pinned: None to a digest, a tag, or not at all (no tag, or `latest`)."""
     if "@sha256:" in reference:
         return None
-    _, _, tag = reference.rpartition("/")[2].partition(":")
-    if "$" in reference:
-        return ARGUMENT_TAG if "$" in tag else ARGUMENT
+    tag = _tag(reference)
     return TAG if tag and tag != "latest" else UNPINNED
 
 
@@ -81,6 +91,11 @@ class Reference:
     official: bool = False
     # A Dockerfile's base image (pinned to a digest), not a CI step (pinned to a commit).
     image: bool = False
+
+    @property
+    def digest(self) -> bool:
+        """Whether a digest pins it, not a commit: a base image, or a `docker://` step (#891)."""
+        return self.image or self.reference.startswith("docker://")
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
