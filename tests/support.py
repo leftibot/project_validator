@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import contextlib
+import io
 import json
 import subprocess
 import tempfile
@@ -17,6 +19,7 @@ from unittest import mock
 
 import project_validator
 from project_validator import policy_tables
+from project_validator.cli import main
 from project_validator.core import Check, Context, Options, Project, Result, Status
 from project_validator.ecosystems import BUILT_IN, C_FAMILY, Ecosystem, ecosystems_for, registered
 from project_validator.ecosystems.c import C
@@ -57,6 +60,15 @@ def calls(owner: object, name: str, action: Callable[[], object]) -> int:
     with mock.patch.object(owner, name, autospec=True, side_effect=getattr(owner, name)) as counted:
         action()
     return counted.call_count
+
+
+def earlier_score(folder: str, *arguments: str) -> Path:
+    """The JSON score of a run with `arguments`, written in `folder` for a later `--compare`."""
+    before = Path(folder) / "before.json"
+    with contextlib.redirect_stdout(io.StringIO()) as output, contextlib.redirect_stderr(io.StringIO()):
+        main([*arguments, "--format", "json", "--score"])
+    before.write_text(output.getvalue(), encoding="utf-8")
+    return before
 
 
 @contextmanager

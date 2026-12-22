@@ -15,7 +15,7 @@ from project_validator.comparison import Change, ComparisonError, compare, earli
 from project_validator.core import Placed, Result, Status
 from project_validator.runner import Report
 from project_validator.score import SCORE_VERSION, score
-from tests.support import FIXTURES
+from tests.support import FIXTURES, earlier_score
 from tests.test_score import place, project_wide, report
 
 PASS, WARN, FAIL, UNKNOWN = Status.PASS, Status.WARN, Status.FAIL, Status.UNKNOWN
@@ -250,9 +250,7 @@ class CompareCliTests(unittest.TestCase):
         return code, output.getvalue(), errors.getvalue()
 
     def _earlier(self, folder: str, project: str) -> str:
-        path = Path(folder) / "before.json"
-        path.write_text(self._run("--format", "json", "--score", project)[1], encoding="utf-8")
-        return str(path)
+        return str(earlier_score(folder, "--only", "static-analysis", project))
 
     def test_the_json_and_text_say_what_changed(self) -> None:
         with tempfile.TemporaryDirectory() as folder:

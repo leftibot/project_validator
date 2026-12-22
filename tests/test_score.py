@@ -11,7 +11,6 @@ import os
 import tempfile
 import unittest
 from dataclasses import replace
-from pathlib import Path
 from typing import Any
 from unittest import mock
 
@@ -36,7 +35,7 @@ from project_validator.score import (
     turned_down,
     unit_sizes,
 )
-from tests.support import FIXTURES, github_job, make_context, temp_project
+from tests.support import FIXTURES, earlier_score, github_job, make_context, temp_project
 from tests.test_cli import run_cli
 from tests.test_output_schemas import schema_errors
 
@@ -848,13 +847,21 @@ class GateCliTests(unittest.TestCase):
     def test_runs_that_judged_other_checks_are_not_compared(self) -> None:
         project = str(FIXTURES / "bare_python")
         with tempfile.TemporaryDirectory() as folder:
-            before = Path(folder) / "before.json"
-            with contextlib.redirect_stdout(io.StringIO()) as output, contextlib.redirect_stderr(io.StringIO()):
-                main(["--only", "license", "--format", "json", "--score", project])
-            before.write_text(output.getvalue(), encoding="utf-8")
+            before = earlier_score(folder, "--only", "license", project)
             code, errors = self._run("--only", "license,ci-present", "--compare", str(before), project)
         self.assertEqual(code, EXIT_USAGE)
         self.assertIn("the two runs judged different code", errors)
+
+    def test_runs_that_judged_other_code_are_refused_as_a_usage_error(self) -> None:
+        """Other `--auxiliary` or `--exclude` lists than the earlier run's: a usage error, no traceback (#865)."""
+        project = str(FIXTURES / "bare_python")
+        with tempfile.TemporaryDirectory() as folder:
+            before = earlier_score(folder, project)
+            for given in (("--auxiliary", "dist/"), ("--exclude", "dist/")):
+                with self.subTest(given=given):
+                    code, errors = self._run(*given, "--compare", str(before), project)
+                    self.assertEqual(code, EXIT_USAGE)
+                    self.assertIn("the two runs judged different code", errors)
 
     def test_a_required_check_must_be_known_and_run(self) -> None:
         project = str(FIXTURES / "well_configured_python")
