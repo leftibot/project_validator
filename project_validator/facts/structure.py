@@ -14,6 +14,7 @@ from fnmatch import fnmatchcase
 from pathlib import PurePosixPath
 from typing import TypedDict
 
+from project_validator import policy_tables
 from project_validator.core import Project
 from project_validator.ecosystems import Ecosystem, Kind, build_systems, families, formats, registered
 from project_validator.ecosystems.model import C_FAMILY
@@ -63,8 +64,8 @@ CONFIGURATION_DIRECTORIES = frozenset(
         ".husky",
     }
 )
-# Hidden directories holding product code (rule 1): a VitePress site's theme, ClusterFuzzLite's build, Storybook.
-PRODUCT_HIDDEN = frozenset({"**/.vitepress", ".clusterfuzzlite", "**/.storybook"})
+# The hidden directories walked for the project's files: all but those holding no project code (rules §3, §4, #810).
+PRODUCT_HIDDEN = frozenset({"*", *(f"!{name}" for name in policy_tables.load("hidden_directories")["not_project"])})
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -429,7 +430,7 @@ def _sources(project: Project, generated: frozenset[str]) -> Iterator[SourceFile
     """The project's sources (formats also in configuration directories), minus editor and tool settings and
     `generated` code."""
     known, settings = _source_suffixes(), _settings(project)
-    for path in _outside(project.files(hidden=CONFIGURATION_DIRECTORIES | PRODUCT_HIDDEN), generated):
+    for path in _outside(project.files(hidden=PRODUCT_HIDDEN), generated):
         if PurePosixPath(path).name in _EDITOR_SETTINGS or path in settings:
             continue
         found = known.get(PurePosixPath(path).suffix)

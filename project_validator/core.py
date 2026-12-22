@@ -401,7 +401,7 @@ class Project:
         """Every file of the project, skipping hidden, excluded and vendored directories and build trees.
 
         `hidden` names hidden top-level directories to include (`.github`), or with `**/name` at any depth
-        (`**/.vitepress`).
+        (`**/.vitepress`); `*` includes every hidden directory but those named `!name`.
         """
         if ("files", hidden) not in self._listed:
             self._listed[("files", hidden)] = sorted(self._walk_files(hidden))
@@ -546,7 +546,8 @@ class Project:
 
 def _shown(name: str, *, top: bool, hidden: frozenset[str]) -> bool:
     """Whether a directory is walked: not hidden, or named in `hidden` (see `Project.files`)."""
-    return not name.startswith(".") or (top and name in hidden) or f"**/{name}" in hidden
+    every = "*" in hidden and f"!{name}" not in hidden
+    return not name.startswith(".") or every or (top and name in hidden) or f"**/{name}" in hidden
 
 
 class ExtractionError(Exception):

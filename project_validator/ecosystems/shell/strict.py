@@ -16,7 +16,7 @@ from project_validator.ecosystems.shell import POWERSHELL, SHELL
 from project_validator.facts import Fact, Origin
 from project_validator.facts.roles import role
 from project_validator.facts.settings import SettingsReader
-from project_validator.facts.structure import CONFIGURATION_DIRECTORIES, PRODUCT_HIDDEN
+from project_validator.facts.structure import PRODUCT_HIDDEN
 from project_validator.tools.shell_scripts import shebang
 
 # What each shell needs set: bash and zsh need pipefail too; POSIX sh has none to set.
@@ -90,7 +90,7 @@ def _powershell_lacks(text: str) -> list[str]:
 def _read(context: Context) -> Iterator[Fact]:
     project = context.project
     # The hidden folders whose files are the project's (`.clusterfuzzlite/build.sh`), as for its sources.
-    for path in project.files(hidden=CONFIGURATION_DIRECTORIES | PRODUCT_HIDDEN):
+    for path in project.files(hidden=PRODUCT_HIDDEN):
         if role(path) == "vendored":
             continue
         suffix = PurePosixPath(path).suffix.lower()

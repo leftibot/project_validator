@@ -235,3 +235,30 @@ class LanguageApplicabilityTests(unittest.TestCase):
             context = make_context(root)
             self.assertEqual(run_check(_check("cpp", C_FAMILY), context).status, Status.SKIP)
             self.assertEqual(run_check(_check("generic"), context).status, Status.PASS)
+
+
+class HiddenFolderTests(unittest.TestCase):
+    """Rules §3, §4: code in hidden folders is judged, but for those that hold no project code (#810)."""
+
+    def test_every_hidden_folder_but_tool_state_holds_sources(self) -> None:
+        from project_validator.facts.structure import SourceFile
+
+        files = dict.fromkeys(
+            (
+                ".travis/a.py",
+                ".scripts/b.py",
+                ".config/c.py",
+                ".github/d.py",
+                "src/e.py",
+                "docs/.storybook/f.py",
+                ".venv/lib/g.py",
+                ".tox/py/h.py",
+                "src/.mypy_cache/i.py",
+            ),
+            "print(1)\n",
+        )
+        with temp_project(files) as root:
+            found = sorted(source.origin.path for source in make_context(root).facts.of(SourceFile))
+        self.assertEqual(
+            found, [".config/c.py", ".github/d.py", ".scripts/b.py", ".travis/a.py", "docs/.storybook/f.py", "src/e.py"]
+        )

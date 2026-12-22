@@ -196,10 +196,12 @@ class DataWellformedTests(unittest.TestCase):
         self.assertEqual(result.message, "1 JSON file parses today, but nothing in CI checks it")
         self.assertIn("big.json: not parsed, larger than 0 MiB", result.details)
 
-    def test_configuration_directories_are_product_data_and_other_hidden_ones_are_not_parsed(self) -> None:
+    def test_hidden_directories_are_product_data_but_tool_state(self) -> None:
+        """Every hidden directory but tool state and caches is read (#810)."""
         result = _run({".github/workflows/ci.yml": "on: [push\n", ".cache/a.json": "{"})
         self.assertEqual((result.status, result.message), (Status.FAIL, "1 YAML file does not parse"))
-        self.assertEqual(_run({".cache/a.json": "{", "deep/.hidden/b.json": "{"}), NOTHING_TO_JUDGE)
+        self.assertEqual(_run({".cache/a.json": "{", "deep/.venv/b.json": "{"}), NOTHING_TO_JUDGE)
+        self.assertEqual(_run({"deep/.hidden/b.json": "{"}).message, "1 JSON file does not parse")
 
     def test_a_local_action_a_step_uses_is_read_by_github_actions(self) -> None:
         """GitHub Actions parses a local action's action.yml each time a step that can fail a change uses it (#708,

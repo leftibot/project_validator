@@ -230,8 +230,9 @@ class FormatRecognitionTests(unittest.TestCase):
             [{"directory": ".", "role": "product", "build_systems": [], "languages": ["Widget"], "formats": ["WDATA"]}],
         )
 
-    def test_configuration_directories_are_read_as_product_code_and_other_hidden_ones_are_not(self) -> None:
-        files = {".github/settings.wdata": "", ".github/scripts/run.wdg": "", ".hidden/a.wdata": "", "README.md": ""}
+    def test_hidden_directories_are_read_as_product_code_but_tool_state(self) -> None:
+        """Every hidden directory but tool state and caches is read (#810)."""
+        files = {".github/settings.wdata": "", ".github/scripts/run.wdg": "", ".cache/a.wdata": "", "README.md": ""}
         with _context(files) as context:
             self.assertEqual((context.structure.languages, context.structure.formats), (WIDGET, {"WDATA"}))
             sources = sorted((found.path, found.language, found.role) for found in context.facts.of(SourceFile))

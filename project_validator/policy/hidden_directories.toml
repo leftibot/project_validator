@@ -1,0 +1,12 @@
+# Hidden directories that hold no project code (#810): version control, tool caches and state, virtual environments
+# and installed packages. Every other hidden directory is walked, at any depth: CI and service folders (`.github`,
+# `.travis`, `.scripts`), a VitePress theme, a Storybook setup (rules §3, §4).
+not_project = [
+  ".git", ".hg", ".svn", ".bzr", ".jj",
+  ".venv", ".tox", ".nox", ".eggs", ".direnv", ".conda", ".pixi",
+  ".cache", ".mypy_cache", ".pytest_cache", ".ruff_cache", ".hypothesis", ".ipynb_checkpoints",
+  ".gradle", ".m2", ".mvn-cache", ".cargo", ".rustup", ".stack-work", ".cabal-sandbox", ".bundle",
+  ".npm", ".yarn", ".pnpm-store", ".next", ".nuxt", ".svelte-kit", ".parcel-cache", ".turbo", ".angular",
+  ".dart_tool", ".pub-cache", ".terraform", ".serverless", ".nyc_output", ".sass-cache", ".ccache", ".cpcache",
+  ".clj-kondo", ".lsp", ".metals", ".bloop", ".bsp", ".cxx", ".externalNativeBuild", ".build", ".swiftpm",
+]

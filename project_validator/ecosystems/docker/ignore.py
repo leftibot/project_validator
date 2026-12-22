@@ -11,7 +11,7 @@ from project_validator.core import Context
 from project_validator.facts import Fact, Origin
 from project_validator.facts.manifests import nested, read_json
 from project_validator.facts.settings import SettingsReader
-from project_validator.facts.structure import CONFIGURATION_DIRECTORIES, PRODUCT_HIDDEN
+from project_validator.facts.structure import PRODUCT_HIDDEN
 
 DOCKERIGNORE = ".dockerignore"
 
@@ -55,7 +55,7 @@ def _devcontainer(path: str, text: str) -> Iterator[Fact]:
 
 def _read(context: Context) -> Iterator[Fact]:
     project = context.project
-    for path in project.files(hidden=CONFIGURATION_DIRECTORIES | PRODUCT_HIDDEN):
+    for path in project.files(hidden=PRODUCT_HIDDEN):
         name = PurePosixPath(path).name
         if name.endswith(DOCKERIGNORE):
             lines = (line.strip() for line in project.read_text(path).splitlines())
