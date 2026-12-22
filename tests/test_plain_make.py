@@ -2,9 +2,10 @@
 
 from __future__ import annotations
 
+import posixpath
 import unittest
 
-from project_validator.build_systems.make import parse_makefile
+from project_validator.build_systems.make import Includes, Makefile, parse_makefile, read_makefile
 from project_validator.build_systems.model import C_FAMILY
 from project_validator.c_family.test_scripts import script
 from project_validator.checks.compiler_warnings import compiler_warnings
@@ -15,6 +16,7 @@ from project_validator.facts import Command, Origin, PartlyRead
 from project_validator.facts.build import Applies, CompilerOption
 from project_validator.facts.conditions import ALWAYS
 from project_validator.facts.structure import Unit
+from project_validator.includes import Chain
 from project_validator.runner import run_check
 from tests.support import command, facts_with_steps, github_job, make_context, temp_project
 
@@ -83,6 +85,65 @@ class MakefileReadingTests(unittest.TestCase):
         makefile = parse_makefile("TESTS != echo *.sh\nSYSTEM != uname -s | tr A-Z a-z\n")
         self.assertEqual([setting.text for setting, _ in makefile.variables["TESTS"]], ["*.sh"])
         self.assertNotIn("SYSTEM", makefile.variables)
+
+
+def _included(files: dict[str, str], path: str = "Makefile") -> Makefile:
+    """The makefile at `path`, reading the includes it names from `files`."""
+    includes = Includes(posixpath.dirname(path), files.__contains__, files.__getitem__)
+    return parse_makefile(files[path], includes=includes, chain=Chain.start(path))
+
+
+class IncludeTests(unittest.TestCase):
+    def test_an_include_is_read_from_the_makefile_s_directory_in_the_builds_that_name_it(self) -> None:
+        """`CONF` is ci.mk only in CI, where the include is not read: dev.mk alone is (#816)."""
+        files = {
+            "src/Makefile": "ifdef CI\nCONF = ci.mk\nelse\nCONF = dev.mk\nendif\nifndef CI\ninclude $(CONF)\nendif\n"
+            "include a.mk b.mk\n",
+            "src/ci.mk": "C = ci\n",
+            "src/dev.mk": "D = dev\n",
+            "src/a.mk": "A = 1\n",
+            "src/b.mk": "B = 2\n",
+        }
+        makefile = _included(files, "src/Makefile")
+        self.assertEqual(makefile.includes, ["ci.mk", "dev.mk", "a.mk", "b.mk"])
+        read = {name: [value.text for value, _ in makefile.variables.get(name, [])] for name in "CDAB"}
+        self.assertEqual(read, {"C": [], "D": ["dev"], "A": ["1"], "B": ["2"]})
+
+    def test_each_refused_include_is_a_problem_but_a_missing_one_is_not(self) -> None:
+        files = {"Makefile": "include Makefile a.mk\n-include deps.d\n", "a.mk": "A = 1\ninclude Makefile\n"}
+        makefile = _included(files)
+        cycles = ["Makefile includes itself, through Makefile", "Makefile includes itself, through Makefile → a.mk"]
+        self.assertEqual(makefile.problems, cycles)
+        self.assertIn("A", makefile.variables)
+
+    def test_what_make_rejects_is_kept_for_every_file_read(self) -> None:
+        makefile = _included({"Makefile": "include a.mk\nifdef X\n", "a.mk": "ifeq (1,1)\n"})
+        rejected = [(path, error.message) for path, error in makefile.errors]
+        never_closed = "is never closed with endif"
+        self.assertEqual(rejected, [("Makefile", f"the ifdef {never_closed}"), ("a.mk", f"the ifeq {never_closed}")])
+
+    def test_without_a_chain_no_include_is_read(self) -> None:
+        files = {"a.mk": "A = 1\n"}
+        makefile = parse_makefile("include a.mk\n", includes=Includes("", files.__contains__, files.__getitem__))
+        self.assertNotIn("A", makefile.variables)
+
+    def test_a_project_makefile_s_includes_are_beside_it_and_it_is_no_automake_file(self) -> None:
+        files = {"src/Makefile": "include flags.mk\nall:\n\t$(AM_V_CC)cc\n", "src/flags.mk": "F = 1\n"}
+        with temp_project(files) as root:
+            makefile = read_makefile(make_context(root), "src/Makefile")
+        self.assertIn("F", makefile.variables)
+        self.assertNotIn("AM_V_CC", makefile.variables)
+
+    def test_a_recipe_line_after_a_rule_in_no_build_belongs_to_no_rule(self) -> None:
+        for text in (
+            "all:\n\ta\nvpath x y\nifeq (a,b)\nfoo:\nendif\n\tb\n",
+            "ifeq (a,b)\nfoo:\nendif\n\tb\nall:\n\ta\n",
+        ):
+            with self.subTest(text=text):
+                recipes = {
+                    name: [step.text for step in rule.recipe] for name, rule in parse_makefile(text).rules.items()
+                }
+                self.assertEqual(recipes, {"all": ["a"]})
 
 
 class RecognitionTests(unittest.TestCase):
@@ -170,6 +231,22 @@ class OptionTests(unittest.TestCase):
         self.assertIn(("-Wall", None), _options(found))
         notes = [(fact.subject, fact.reason) for fact in found if isinstance(fact, PartlyRead)]
         self.assertEqual(notes, [("the file Makefile", "the ifdef is never closed with endif")])
+
+    def test_an_included_makefile_make_rejects_is_noted_too(self) -> None:
+        """Its errors are noted against it, read once with the makefile including it (#855)."""
+        files = {
+            "Makefile": "include config.mk\nCFLAGS += -g\napp: app.o\n",
+            "config.mk": "CFLAGS = -Wall\nifeq ($(X),1)\n",
+            "app.c": "",
+        }
+        found = _facts(files)
+        self.assertIn(("-Wall", None), _options(found))
+        notes = [(str(fact.origin), fact.subject, fact.reason) for fact in found if isinstance(fact, PartlyRead)]
+        self.assertEqual(notes, [("config.mk:2", "the file config.mk", "the ifeq is never closed with endif")])
+
+    def test_a_vendored_makefile_is_not_read_and_the_ones_after_it_are(self) -> None:
+        files = {"external/Makefile": "CFLAGS = -Wvendored\n", "src/Makefile": "CFLAGS = -Wall\n", "src/app.c": ""}
+        self.assertEqual(list(_options(_facts(files))), [("-Wall", None)])
 
     def test_the_makefile_s_warning_flags_count(self) -> None:
         """Stockfish's strict flags (upstream #487); `-W` is GCC's old spelling of `-Wextra`."""

@@ -41,7 +41,7 @@ from project_validator.facts.exit_status import POSIX
 from project_validator.facts.expansion import CommandExpander, Expansion, Only, Script, found_at, inside, joined
 from project_validator.includes import Chain, Refused, follow
 from project_validator.limits import MAKE_INCLUDES
-from project_validator.parsing import Span
+from project_validator.parsing import ParseError, Span
 from project_validator.templates import Reference, Syntax
 
 MAKEFILES = ("GNUmakefile", "makefile", "Makefile")
@@ -124,6 +124,9 @@ class Makefile:
     targeted: list[tuple[tuple[str, ...], make_syntax.Assignment, Condition]] = field(default_factory=list)
     # Why includes were not followed (a cycle, too deep), reported as unknown where make runs.
     problems: list[str] = field(default_factory=list)
+    # What make rejects in each file read (the makefile, its includes; #855), by path; the makefile's own only when
+    # read with its include chain.
+    errors: list[tuple[str, ParseError]] = field(default_factory=list)
 
 
 # `$(NAME)` or `${NAME}`; `VARIABLE` is anything make substitutes.
@@ -398,8 +401,15 @@ class _Evaluation:
                     self.makefile.problems += [] if found.missing else [found.reason]
                     continue
                 outer, self.chain = self.chain, found
-                self.within(held, make_syntax.parse(self.includes.read(found.paths[-1])).nodes)
+                self.within(held, self.parsed(self.includes.read(found.paths[-1])))
                 self.chain, self.current = outer, []  # the file's end ends its last recipe
+
+    def parsed(self, text: str) -> Sequence[make_syntax.Node]:
+        """The statements of the text of the chain's last file, with what make rejects in it noted."""
+        tree = make_syntax.parse(text)
+        if self.chain is not None:
+            self.makefile.errors += [(self.chain.paths[-1], error) for error in tree.errors]
+        return tree.nodes
 
     def within(self, when: Condition, nodes: Sequence[make_syntax.Node]) -> None:
         if not when:
@@ -517,7 +527,7 @@ def parse_makefile(
     """A makefile's rules, variables, includes and default goal, read with command-line `overrides` and the job's
     `environment` when known; with `includes`, what each included file holds, read in place along `chain`."""
     evaluation = _Evaluation(overrides or {}, environment, includes, chain)
-    evaluation.nodes(make_syntax.parse(text).nodes)
+    evaluation.nodes(evaluation.parsed(text))
     return evaluation.makefile
 
 
