@@ -12,11 +12,12 @@ import posixpath
 import re
 from collections.abc import Iterator
 from dataclasses import dataclass, field
+from pathlib import PurePosixPath
 
 from project_validator.core import Context
 from project_validator.facts import Command, Origin, Unknown, resolved
 from project_validator.facts.arguments import program
-from project_validator.facts.expansion import CommandExpander, Expansion, Script, found_at, joined
+from project_validator.facts.expansion import CommandExpander, Expansion, Script, found_at, inside, joined
 
 JUSTFILES = ("justfile", "Justfile", ".justfile", "JUSTFILE")
 _RECIPE = re.compile(r"^@?(?P<name>[A-Za-z_][\w-]*)(?P<parameters>(?:\s+[^:]*?)?)\s*:(?!=)(?P<dependencies>.*)$")
@@ -164,19 +165,18 @@ def _invocations(justfile: Justfile, words: list[str]) -> Iterator[tuple[str, li
         rest = rest[count:]
 
 
+def _working_directory(command: Command, options: dict[str, str]) -> str:
+    """Where just runs: `-d` from where the command runs."""
+    return posixpath.normpath(joined(command.directory, options.get("-d") or options.get("--working-directory") or "."))
+
+
 def _justfile(context: Context, command: Command, options: dict[str, str]) -> str | None:
     """The named justfile, else the nearest one up from where just runs, inside the project."""
-    directory = posixpath.normpath(
-        joined(command.directory, options.get("-d") or options.get("--working-directory") or ".")
-    )
     if named := options.get("-f") or options.get("--justfile"):
         return found_at(context, command.directory, [named])
-    while True:
-        if (found := found_at(context, None if directory == "." else directory, JUSTFILES)) is not None:
-            return found
-        if directory in ("", "."):
-            return None
-        directory = posixpath.dirname(directory) or "."
+    working = PurePosixPath(_working_directory(command, options))
+    folders = (str(folder) for folder in (working, *working.parents))
+    return next((found for folder in folders if (found := found_at(context, folder, JUSTFILES)) is not None), None)
 
 
 def _words(argv: tuple[str, ...]) -> tuple[list[str], dict[str, str], bool]:
@@ -202,8 +202,8 @@ def _just_recipes(command: Command, context: Context) -> Iterator[Expansion] | N
     if not argv or program(argv) != "just":
         return None
     words, options, printing = _words(argv)
-    if printing:
-        return None
+    if printing or not inside(context, _working_directory(command, options)):
+        return None  # a listing, or another checkout's justfile (#957)
     if (path := _justfile(context, command, options)) is None:
         return iter((Unknown(origin=command.origin, subject="the justfile", reason="none is found where just runs"),))
     justfile = parse_justfile(context.project.read_text(path))

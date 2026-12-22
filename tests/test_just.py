@@ -92,6 +92,21 @@ class JustTests(unittest.TestCase):
         nested = {"justfile": "check:\n  ruff check .\n", "docs/guide.md": ""}
         self.assertEqual(_run("cd docs && just check", nested), ([("ruff", "check", ".")], []))
 
+    def test_the_nearest_justfile_up_from_where_just_runs_is_read(self) -> None:
+        nested = {
+            "a/justfile": "check:\n  ruff check a\n",
+            "a/b/justfile": "check:\n  ruff check b\n",
+            "a/b/c/d/x.md": "",
+        }
+        self.assertEqual(_run("cd a/b/c/d && just check", nested), ([("ruff", "check", "b")], []))
+        self.assertEqual(_run("cd a && just check", nested), ([("ruff", "check", "a")], []))
+
+    def test_a_justfile_named_is_read_from_where_just_runs(self) -> None:
+        named = {"tools/build.just": "check:\n  ruff check tools\n"}
+        for line in ("cd tools && just -f build.just check", "cd tools && just --justfile build.just check"):
+            with self.subTest(line=line):
+                self.assertEqual(_run(line, named), ([("ruff", "check", "tools")], []))
+
     def test_without_a_justfile_what_just_runs_is_unknown(self) -> None:
         facts = project_facts(github_job("ubuntu-latest", "just test"))
         found = [(unknown.subject, unknown.reason) for unknown in facts.of(Unknown)]
@@ -108,4 +123,11 @@ class JustTests(unittest.TestCase):
         self.assertEqual(_run("just check", odd), ([("ruff", "check", ".")], []))
 
     def test_just_run_outside_the_project_is_not_followed(self) -> None:
-        self.assertEqual(_run("cd /tmp && just test"), ([], []))
+        """Nor is just told to work outside it (#957)."""
+        for line in ("cd /tmp && just test", "just -d /tmp/x test", "just --working-directory ../x test"):
+            with self.subTest(line=line):
+                self.assertEqual(_run(line), ([], []))
+
+    def test_just_told_to_work_in_a_folder_of_the_project_reads_its_justfile(self) -> None:
+        nested = {"tools/justfile": "check:\n  ruff check .\n"}
+        self.assertEqual(_run("just -d tools check", nested), ([("ruff", "check", ".")], []))
