@@ -329,6 +329,23 @@ pytest = [
     "--import-mode", "--capture", "-r", "--color", "--reruns", "--rootdir",
 ]
 
+# Script interpreters (#837), with their code options (`-c`, `-e`): a short one may end a cluster (`bash -eo
+# pipefail`) or hold its value (`-Werror`).
+bash = ["-o", "-O", "-c"]
+dash = ["-o", "-c"]
+ksh = ["-o", "-c"]
+lua = ["-l", "-e"]
+node = [
+    "-r", "--require", "--import", "--loader", "--experimental-loader", "--conditions", "-C", "-e", "--eval", "-p",
+    "--print",
+]
+perl = ["-I", "-M", "-m", "-e", "-E"]
+python = ["-W", "-X", "-c", "-m"]
+python3 = ["-W", "-X", "-c", "-m"]
+ruby = ["-I", "-r", "-E", "-e"]
+sh = ["-o", "-c"]
+zsh = ["-o", "-c"]
+
 # Programs of `valued_options` that accept unambiguous long-option prefixes (argparse's default, Haskell's GetOpt):
 # `mypy --config mypy.ini` sets `--config-file`. pytest disables this (`allow_abbrev=False`); ruff and shfmt lack it.
 [abbreviated_options]

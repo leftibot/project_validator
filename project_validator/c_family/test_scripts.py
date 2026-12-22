@@ -25,6 +25,10 @@ _TESTS = policy_tables.load("make")["tests"]
 # Script interpreters, and test directories the project map does not mark as tests.
 INTERPRETERS = frozenset(_TESTS["interpreters"])
 TEST_DIRECTORIES = frozenset(_TESTS["directories"])
+# Each program's options that take a value (`bash -o pipefail`): policy/inert_commands.toml's `valued_options`.
+_VALUED: dict[str, frozenset[str]] = {
+    name: frozenset(options) for name, options in policy_tables.load("inert_commands")["valued_options"].items()
+}
 # Interpreter options after which no script follows: a module (`python3 -m pytest`) or a command string.
 _NO_SCRIPT = frozenset({"-m", "-c", "-e"})
 
@@ -44,12 +48,29 @@ def script(command: Command) -> str | None:
     program = words[0]
     if posixpath.basename(program) not in INTERPRETERS:
         return posixpath.normpath(joined(command.directory, program)) if "/" in program else None
+    valued = _VALUED.get(posixpath.basename(program), frozenset())
+    takes_value = False  # pragma: no mutate (only whether it is true counts)
     for word in words[1:]:
         if word in _NO_SCRIPT:
             return None
-        if not word.startswith("-"):
+        if takes_value:
+            takes_value = False  # pragma: no mutate (only whether it is true counts)
+        elif word.startswith("-"):
+            takes_value = _wants_value(word, valued)
+        else:
             return posixpath.normpath(joined(command.directory, word))
     return None
+
+
+def _wants_value(word: str, valued: frozenset[str]) -> bool:
+    """Whether option `word` takes the next word as its value: a long one in `valued` without `=`, or a cluster of
+    short ones (`-eo`) whose valued option ends it (`-Werror` holds its own)."""
+    if word.startswith("--"):
+        return word in valued
+    for index, letter in enumerate(word[1:], start=2):
+        if f"-{letter}" in valued:
+            return index == len(word)
+    return False
 
 
 def test_script(command: Command, facts: Facts) -> str | None:
