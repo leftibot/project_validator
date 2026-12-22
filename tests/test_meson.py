@@ -7,6 +7,7 @@ from unittest import mock
 
 from project_validator.build_systems import meson
 from project_validator.build_systems.meson import evaluation, syntax
+from project_validator.build_systems.meson.build import meson_declared_languages
 from project_validator.build_systems.meson.operations import binary, equal, indexed, method, text_of, written
 from project_validator.build_systems.meson.values import (
     FALSE,
@@ -427,6 +428,14 @@ class EvaluationTests(unittest.TestCase):
         self.assertEqual(meson.declared_languages("x = 1"), ())
         self.assertEqual(meson.declared_languages("project('app', languages)"), ())
         self.assertEqual(meson.declared_languages("project("), ())
+
+    def test_every_language_meson_names_is_declared_and_conditioned(self) -> None:
+        """One table (#850): `objc`, `objcpp`, `cuda` and `rust` are declared, and a `rust` argument is Rust's."""
+        declared = meson_declared_languages("meson.build", "project('p', 'objc', 'objcpp', 'cuda', 'rust')")
+        self.assertEqual(declared, {"Objective-C", "Objective-C++", "CUDA", "Rust"})
+        found = _facts("project('p', 'rust')", "add_project_arguments('-Dwarnings', language: 'rust')")
+        [applies] = (applies for option, _, applies, _ in _options(found) if option == "-Dwarnings")
+        self.assertEqual(applies.languages, {"Rust"})
 
 
 RUN_TARGETS = {

@@ -14,15 +14,13 @@ from project_validator.facts.tools import Definition, Run, all_of, any_of, start
 
 BUILD_FILE = "meson.build"
 
-# Meson language name -> language, for project() declarations.
-MESON_LANGUAGES = {"c": "C", "cpp": "C++", "fortran": "Fortran", "rust": "Rust"}
-# The languages Meson compiles that have no build system of their own.
-COMPILED = frozenset(LANGUAGES.values())
+# The languages Meson compiles that have no build system of their own: Rust has Cargo.
+COMPILED = frozenset(LANGUAGES.values()) - {"Rust"}
 
 
 def meson_declared_languages(_path: str, text: str) -> frozenset[str]:
     """The languages a meson.build's `project()` declares."""
-    return frozenset(MESON_LANGUAGES[name] for name in declared_languages(text) if name in MESON_LANGUAGES)
+    return frozenset(LANGUAGES[name] for name in declared_languages(text) if name in LANGUAGES)
 
 
 # --- tests

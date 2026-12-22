@@ -45,7 +45,17 @@ from project_validator.build_systems.meson.values import (
     strings,
 )
 from project_validator.facts import Origin
-from project_validator.facts.conditions import ALWAYS, Condition, Dimension, assigned, both, combined, either, negated
+from project_validator.facts.conditions import (
+    ALWAYS,
+    Condition,
+    Dimension,
+    assigned,
+    both,
+    combined,
+    either,
+    extend,
+    negated,
+)
 from project_validator.parsing import Problem, Span
 
 BUILD_FILE = "meson.build"
@@ -53,8 +63,10 @@ _LIMITS = policy_tables.load("limits")["meson"]
 MOST_ITERATIONS: int = _LIMITS["most_iterations"]
 MOST_STATEMENTS: int = _LIMITS["most_statements"]
 
+# Each language Meson names, for `project()`, `language:` and `<name>_args` (one table, #850).
 LANGUAGES = {"c": "C", "cpp": "C++", "cuda": "CUDA", "objc": "Objective-C", "objcpp": "Objective-C++"}
-LANGUAGES |= {"fortran": "Fortran", "nasm": "Assembly", "masm": "Assembly"}
+LANGUAGES |= {"fortran": "Fortran", "nasm": "Assembly", "masm": "Assembly", "rust": "Rust"}
+extend("languages", "Rust")
 LANGUAGE = Dimension("languages", LANGUAGES)
 # A target's arguments for one language: `cpp_args`.
 TARGET_ARGUMENTS = {f"{name}_args": name for name in LANGUAGES}
