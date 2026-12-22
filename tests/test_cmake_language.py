@@ -211,6 +211,25 @@ class ConditionTests(unittest.TestCase):
             with self.subTest(text=text):
                 self.assertEqual(_holds(text), expected)
 
+    def test_the_inclusive_string_path_and_list_comparisons(self) -> None:
+        """STRLESS_EQUAL, STRGREATER_EQUAL, PATH_EQUAL (repeated separators are one) and IN_LIST, whose right side
+        names a list variable (#854)."""
+        lists = _variables({"L": (Item("x;y"),), "E": (Item(""),)})
+        for text, expected in (
+            ("b STRLESS_EQUAL b", ALWAYS),
+            ("c STRLESS_EQUAL b", NEVER),
+            ("b STRGREATER_EQUAL b", ALWAYS),
+            ("a STRGREATER_EQUAL b", NEVER),
+            ("a//b PATH_EQUAL a/b", ALWAYS),
+            ("a/b/ PATH_EQUAL a/b", NEVER),
+            ("y IN_LIST L", ALWAYS),
+            ("z IN_LIST L", NEVER),
+            ('"" IN_LIST E', NEVER),
+            ("x IN_LIST unknown", requiring("x IN_LIST unknown")),
+        ):
+            with self.subTest(text=text):
+                self.assertEqual(_holds(text, lists), expected)
+
     def test_variables_hold_in_the_builds_they_are_set_in(self) -> None:
         variables = _variables({"A": (Item("ON", MSVC), Item("OFF", GCC)), "B": (Item("${OPT}"),), "C": (Item("x"),)})
         self.assertEqual(_holds("A", variables), MSVC)
