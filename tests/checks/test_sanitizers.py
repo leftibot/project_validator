@@ -369,6 +369,8 @@ class ValgrindTests(unittest.TestCase):
         for line in (
             "valgrind --error-exitcode=1 ./build/tests",
             "ctest --test-dir build -T memcheck",
+            "ctest --test-dir build -T MemCheck",
+            "ctest --test-action=memcheck",
             "meson test -C b --wrapper valgrind",
             "valgrind --tool=memcheck ./t",
         ):
@@ -405,6 +407,10 @@ class ValgrindTests(unittest.TestCase):
             "-D Experimental",
             "-DMEMCHECK=ExperimentalMemCheck",
             "-D NightlyMemCheckX",
+            # A test name or label `memcheck` selects tests; only `-T` runs the memory check (#836).
+            "-R memcheck",
+            "-L memcheck",
+            "--tests-regex memcheck",
         ):
             with self.subTest(words=words):
                 self.assertEqual(_cmake(self, "", github_job("ubuntu-latest", f"ctest {words}")), NONE)

@@ -138,8 +138,11 @@ def _memcheck(argv: tuple[str, ...]) -> bool:
     if name == "valgrind":
         return True
     if name == "ctest":
+        # The memory check is the action `-T` names; `-R memcheck` and `-L memcheck` only select tests (#836).
+        actions = option_values(argv, "-T", "--test-action")
         dashboards = option_values(argv, "-D", "--dashboard")
-        return any(word.lower() == "memcheck" for word in argv) or any(map(_MEMCHECK_DASHBOARD.fullmatch, dashboards))
+        memcheck = any(action.lower() == "memcheck" for action in actions)
+        return memcheck or any(map(_MEMCHECK_DASHBOARD.fullmatch, dashboards))
     if name == "meson":
         return bool(re.search(r"--(?:wrapper|wrap)[= ]\S*valgrind", line))
     return False
