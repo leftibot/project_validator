@@ -13,7 +13,6 @@ import re
 from collections.abc import Callable, Iterable, Iterator, Sequence
 from dataclasses import dataclass, field, replace
 from itertools import chain
-from pathlib import PurePosixPath
 
 from project_validator import policy_tables
 from project_validator.components import known
@@ -21,6 +20,7 @@ from project_validator.facts import ActionStep, Command, Fact, Facts, Origin, Se
 from project_validator.facts.arguments import program
 from project_validator.facts.conditions import NOT
 from project_validator.facts.expansion import action_repository
+from project_validator.facts.paths import directory_of
 from project_validator.facts.scopes import Reached, applied, unset_by
 from project_validator.facts.settings import SettingsReader
 from project_validator.facts.tools import (
@@ -537,7 +537,7 @@ def _files_of(facts: Facts) -> dict[Place, tuple[str, ...]]:
         found: dict[Place, list[str]] = {}
         for source in facts.of(SourceFile):
             if source.role != "vendored" and not source.generator and source.language:
-                unit = owner(str(PurePosixPath(source.path).parent), units)
+                unit = owner(directory_of(source.path), units)
                 found.setdefault((source.language, unit), []).append(source.path)
         return {key: tuple(paths) for key, paths in found.items()}
 

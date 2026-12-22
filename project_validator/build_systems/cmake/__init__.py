@@ -5,7 +5,6 @@ FetchContent dependencies. `cmake --build` runs the commands of the custom targe
 
 from __future__ import annotations
 
-import posixpath
 import re
 from collections.abc import Callable, Iterable, Iterator, Mapping
 from dataclasses import dataclass, replace
@@ -166,7 +165,7 @@ def _scripts_run(command: Command, context: Context) -> list[Expansion] | None:
     if argv[:1] != ("cmake",):
         return None
     defines, script = _script_arguments(argv)
-    path = posixpath.normpath(joined(command.directory, script)) if script else None
+    path = joined(command.directory, script) if script else None
     if path is None or not context.project.exists(path):
         return None
     files = _untemplated(_files(context.project, CMAKE_FILES))

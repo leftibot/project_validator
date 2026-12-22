@@ -10,7 +10,7 @@ from unittest import mock
 from project_validator.analysis import analyse
 from project_validator.core import Status
 from project_validator.facts import Facts, Origin
-from project_validator.facts.structure import SourceFile
+from project_validator.facts.structure import SourceFile, Unit
 from project_validator.facts.suppressions import (
     BLANKET,
     FILE,
@@ -25,6 +25,7 @@ from project_validator.facts.testing import TestFile
 from project_validator.plugins import discover
 from project_validator.score import score, turned_down
 from project_validator.strength import COVERED, DENSITY, TurnedOff, strengths, turned_off
+from project_validator.test_idioms import TestCode
 from tests.support import github_job, make_context, temp_project
 from tests.test_score import place, report
 
@@ -406,6 +407,26 @@ class TestIdiomTests(unittest.TestCase):
     def test_the_same_comment_in_product_code_counts(self) -> None:
         found = _strength(*self._inline("app/__init__.py", ("S101",)), tool="ruff check")
         self.assertAlmostEqual(found, 1.0 - DENSITY)
+
+    def test_a_rule_is_off_only_for_tests_when_every_file_of_the_tools_languages_it_covers_is_a_test(self) -> None:
+        """A test by its role or by its unit's role; files of other languages do not count; only a glob names files
+        by name, and only a per-file switch-off is one for tests."""
+        code = TestCode(
+            Facts(
+                (
+                    Unit(origin=Origin(path="e2e"), build_systems=(), languages=frozenset(), role="test"),
+                    SourceFile(origin=Origin(path="app/a.py"), language="Python"),
+                    SourceFile(origin=Origin(path="app/a_check.py"), language="Python", role="test"),
+                    SourceFile(origin=Origin(path="app/a_native.c"), language="C"),
+                    SourceFile(origin=Origin(path="e2e/b.py"), language="Python"),
+                )
+            )
+        )
+        off = Disabled(origin=Origin(path="ruff.toml"), tool="ruff check", diagnostic="S101", kind=KEY, scope=FILE)
+        for glob, free in (("a_check.py", True), ("app/a_*", True), ("e2e/*", True), ("app/*", False)):
+            with self.subTest(glob=glob):
+                self.assertEqual(code.free(replace(off, glob=glob)), free)
+        self.assertFalse(code.free(replace(off, glob="e2e/*", scope=GLOBAL)))
 
     @staticmethod
     def _inline(path: str, *rules: tuple[str, ...]) -> tuple[object, ...]:

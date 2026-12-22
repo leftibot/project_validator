@@ -53,6 +53,7 @@ from project_validator.facts.conditions import (
     requiring,
     step,
 )
+from project_validator.facts.paths import directory_of
 from project_validator.limits import CMAKE_NESTING
 from project_validator.parsing import Problem
 
@@ -203,7 +204,7 @@ class Evaluation:
 
     def script(self, path: str, defines: Mapping[str, str]) -> None:
         """Run `path` as `cmake -D name=value... -P path` does."""
-        directory = posixpath.dirname(path) or "."
+        directory = directory_of(path)
         scope = _root_scope(directory, path)
         for name, value in defines.items():
             scope.variables[name] = (Item(value),)
@@ -239,7 +240,7 @@ class Evaluation:
 
     def _uncalled(self, definition: Definition) -> None:
         definition.calls = 1
-        directory = posixpath.dirname(definition.path) or "."
+        directory = directory_of(definition.path)
         frame = Frame(
             scope=_root_scope(directory, definition.path),
             condition=both(definition.when, requiring(f"{definition.name}() is called")),
@@ -251,7 +252,7 @@ class Evaluation:
 
     def _directory(self, path: str, scope: Scope, when: Condition, *, top: bool = False) -> None:
         """Evaluate a CMakeLists.txt (or a lone CMake file) in `scope`, a new one for its directory."""
-        directory = posixpath.dirname(path) or "."
+        directory = directory_of(path)
         if top:
             scope = _root_scope(directory, path)
         _set_directory(scope, directory, path)
@@ -514,7 +515,7 @@ class Evaluation:
             return
         if path in self.reached and self._guarded(path):
             return
-        directory = posixpath.dirname(path) or "."
+        directory = directory_of(path)
         saved = {name: frame.scope.get(name) for name in ("CMAKE_CURRENT_LIST_DIR", "CMAKE_CURRENT_LIST_FILE")}
         _set_list_file(frame.scope, directory, path)
         self._file(path, replace(frame, condition=both(frame.condition, words[0].when)))

@@ -21,6 +21,7 @@ from project_validator.facts.arguments import has_option, option_values, program
 from project_validator.facts.expansion import Action
 from project_validator.facts.links import link_checker, links_checked
 from project_validator.facts.outputs import BuildOutput, directories, ignored_at_top_level
+from project_validator.facts.paths import directory_of
 from project_validator.facts.practices import Practice, PracticeName, Requirement, Wording, always, requirement_reader
 from project_validator.facts.roles import role
 from project_validator.facts.settings import SettingsReader, file_reader, matched_settings
@@ -82,7 +83,7 @@ def _configures(project: Project, generator: str, path: str, files: list[str]) -
 
 def _jekyll_site(project: Project, path: str, files: list[str]) -> bool:
     """Whether the _config.yml at `path` configures a Jekyll site (see `_JEKYLL_SETTINGS`)."""
-    base = str(PurePosixPath(path).parent)
+    base = directory_of(path)
     prefix = "" if base == "." else f"{base}/"
     site = [other[len(prefix) :] for other in files if other.startswith(prefix)]
     in_site = any(other.startswith(name) for other in site for name in _JEKYLL_DIRECTORIES)
@@ -121,7 +122,7 @@ def _sites(project: Project, files: list[str]) -> list[tuple[str, str]]:
 
 def _plain_docs(files: list[str], sites: list[tuple[str, str]]) -> Iterator[tuple[str, str]]:
     """(path, MARKDOWN_DOCS) of the first Markdown file in each root docs directory no site renders."""
-    rendered = [str(PurePosixPath(path).parent) for path, _ in sites]
+    rendered = [directory_of(path) for path, _ in sites]
     for directory in _DOCS_DIRECTORIES:
         if any(site in (".", directory) or site.startswith(f"{directory}/") for site in rendered):
             continue

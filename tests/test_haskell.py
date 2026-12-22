@@ -153,6 +153,9 @@ class CabalTests(unittest.TestCase):
         self.assertEqual(_members("packages: ./ lib/ tools/*.cabal\n  extra\n"), ("lib", "tools", "extra"))
         self.assertEqual(_members("resolver: lts-22.0\npackages:\n- .\n- ./servant\n"), ("servant",))
         self.assertEqual(_members("packages: https://example.com/p.tar.gz\n"), ())
+        self.assertEqual(_members("packages:\nlibrary\n"), ())
+        self.assertEqual(_members("packages:\n- ''\n- ./\n- lib/\n"), ("lib",))
+        self.assertEqual(_members("packages: lib\nflags:\n  - a\n"), ())
         self.assertEqual(_members("name: app\n"), ())
         self.assertEqual(_members("resolver: x\npackages:\n- [\n"), ())
 

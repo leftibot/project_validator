@@ -45,6 +45,7 @@ from project_validator.facts.arguments import (
 )
 from project_validator.facts.exit_status import AFTER_MERGE, ON_LABEL
 from project_validator.facts.file_lists import Listed, listed, substituted
+from project_validator.facts.paths import directory_of, joined
 from project_validator.facts.shell import ShellSyntaxError
 
 if TYPE_CHECKING:
@@ -150,8 +151,8 @@ def setting_off(tool: str, key: str, off: object) -> Callable[[Command, Facts], 
 
 def settings_read(tool: str, command: Command, facts: Facts) -> tuple[Setting, ...]:
     """The settings of `tool` in the files it reads where `command` runs, or at the project's root."""
-    paths = {".", str(PurePosixPath(command.directory or "."))}
-    return tuple(setting for setting in facts.settings(tool) if str(PurePosixPath(setting.path).parent) in paths)
+    paths = {".", joined(command.directory, ".")}
+    return tuple(setting for setting in facts.settings(tool) if directory_of(setting.path) in paths)
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -590,9 +591,7 @@ def _scoped(tool: str, facts: Facts) -> _Scope:
     for scoping in known(Scoping):
         if tool in scoping.tools and scoping.read is None:
             settings = facts.where(Setting, tool=scoping.settings)
-            found[scoping.single] += _set_by(
-                scoping, ((str(PurePosixPath(each.path).parent), each) for each in settings)
-            )
+            found[scoping.single] += _set_by(scoping, ((directory_of(each.path), each) for each in settings))
     return _Scope(single=tuple(found[True])).with_(found[False])
 
 
@@ -1062,7 +1061,7 @@ def _named_paths(command: Command) -> Iterator[str]:
         _, equals, value = word.partition("=")
         found = value if equals else word[2:] if word.startswith("-") and not word.startswith("--") else word
         if found and not found.startswith("-") and not _variable(found):
-            yield _joined(directory, found)
+            yield joined(directory, found)
 
 
 class _Sources:
@@ -1091,9 +1090,7 @@ class _Sources:
         # Go modules (`stops` never names the one a command runs in, so the root's is none), and the folders a go.work
         # makes one workspace (where `./...` crosses modules).
         self.go_modules = tuple(unit.directory for unit in facts.of(Unit) if "Go modules" in unit.build_systems)
-        self.go_workspaces = tuple(
-            str(PurePosixPath(path).parent) for path in self.builds if PurePosixPath(path).name == "go.work"
-        )
+        self.go_workspaces = tuple(directory_of(path) for path in self.builds if PurePosixPath(path).name == "go.work")
 
     def stops(self, command: Command) -> tuple[str, ...]:
         """The nested Go modules a module-bounded command (policy/command_lines.toml) does not enter from where it runs,
@@ -1142,7 +1139,7 @@ class _Sources:
                 continue
             # Go's `./...`: a folder and below; Bazel's `//...`: the whole workspace.
             base = word.removesuffix("/...")
-            path = _joined(directory, "." if set(base) <= {"/"} else base)
+            path = joined(directory, "." if set(base) <= {"/"} else base)
             if path in self.builds and self.of_path.get(path) not in languages:
                 return Listed()
             if self._holds(path, languages):
@@ -1196,7 +1193,7 @@ class _Sources:
         """Whether a word is spelled or found as a path of the project."""
         # A file of the repository, a folder (`nothing/`), an absolute path, a source suffix, or a path in a folder of
         # the project; a task (`__.test`, `Test/scalafmtCheck`) or a program the build makes (`./test`) is not one.
-        parent = str(PurePosixPath(path).parent)
+        parent = directory_of(path)
         known = bool(suffix) and suffix in self.languages
         # An MSBuild switch (`/p:CollectCoverage=true`) is no absolute path.
         spelled = word.endswith("/") or (word.startswith("/") and ":" not in word)
@@ -1231,12 +1228,13 @@ class _Sources:
         Not judged: variables, bare words that may be test names, paths outside the project.
         """
         # An unresolved variable is not judged (upstream #476).
-        if _variable(word) or (command.directory or "").startswith("$"):
+        if _variable(word) or (command.directory is not None and command.directory.startswith("$")):
             return ""
         if word.startswith("/") or "://" in word:
             return _MISSING if word == "/dev/null" else ""
         # pytest's `tests/test_app.py::test_x` names a test in a file; Go's `./...` is a folder and below.
-        path = _joined(command.directory or ".", word.partition("::")[0].removesuffix("/...").rstrip("/") or ".")
+        # `joined` drops a folder's trailing `/`.
+        path = joined(command.directory, word.partition("::")[0].removesuffix("/..."))
         if path.startswith(("/", "..")):
             return ""
         if self.tracked.holds(path) or self._made_before(command, path):
@@ -1300,13 +1298,10 @@ class _Sources:
             for word in resolved(command)[1:]
             if not word.startswith("-") and self.languages.get(PurePosixPath(word).suffix) in languages
         ]
-        directory = command.directory or "."
         written = self.written.get(command.job, set())
-        return bool(named) and all(word in written and _joined(directory, word) not in self.paths for word in named)
-
-
-def _joined(directory: str, path: str) -> str:
-    return str(PurePosixPath(directory) / path.removeprefix("./")).removeprefix("./")
+        return bool(named) and all(
+            word in written and joined(command.directory, word) not in self.paths for word in named
+        )
 
 
 def _claimed(tool: Tool, command: Command, facts: Facts) -> Run | Unknown | None:

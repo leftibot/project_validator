@@ -17,6 +17,7 @@ from project_validator.core import Context
 from project_validator.facts import CiJob, Command, Fact, Facts, Origin, PartlyRead, resolved
 from project_validator.facts.arguments import program
 from project_validator.facts.manifests import nested, read_json
+from project_validator.facts.paths import directory_of
 from project_validator.facts.roles import fixture_data, role
 from project_validator.yaml_support import YamlError
 
@@ -48,7 +49,7 @@ def _command(path: str, at: tuple[str, ...], argv: tuple[str, ...], why: str, di
 
 
 def _folder(path: str) -> str | None:
-    parent = str(PurePosixPath(path).parent)
+    parent = directory_of(path)
     return None if parent == "." else parent
 
 

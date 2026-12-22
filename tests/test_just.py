@@ -131,3 +131,17 @@ class JustTests(unittest.TestCase):
     def test_just_told_to_work_in_a_folder_of_the_project_reads_its_justfile(self) -> None:
         nested = {"tools/justfile": "check:\n  ruff check .\n"}
         self.assertEqual(_run("just -d tools check", nested), ([("ruff", "check", ".")], []))
+
+    def test_options_are_read_with_or_without_an_equals_sign_and_an_override_may_follow_the_recipe(self) -> None:
+        named = {"ci.just": "check:\n  ruff check .\n"}
+        self.assertEqual(_run("just --justfile=ci.just check", named), ([("ruff", "check", ".")], []))
+        self.assertEqual(_run("just --yes lint"), ([("typos",), ("stylua", "--check", "./gallery")], []))
+        self.assertEqual(_run("just gallery --set gallery_dir docs")[0][-1], ("typst", "c", "docs/a.typ"))
+
+    def test_an_option_missing_its_value_takes_none(self) -> None:
+        """`-d` with no folder works where just runs; `--set` with no variable sets none, leaving `=` as a recipe."""
+        self.assertEqual(_run("just -d"), (BUILD, []))
+        self.assertEqual(_run("just check -f"), ([], ["the just recipe check"]))
+        self.assertEqual(
+            _run("just lint --set"), ([("typos",), ("stylua", "--check", "./gallery")], ["the just recipe ="])
+        )

@@ -26,6 +26,7 @@ from project_validator.facts.audit import audited, auditor
 from project_validator.facts.coverage import Gates, Granularity, coverage_tool, gated_on, measured, reported
 from project_validator.facts.expansion import joined
 from project_validator.facts.formatting import Enforcement, flagged, format_tool
+from project_validator.facts.paths import directory_of
 from project_validator.facts.security import scanned, scanner
 from project_validator.facts.settings import SettingsReader, file_reader, matched_settings, settings, xml_root
 from project_validator.facts.suppressions import Marker
@@ -177,8 +178,8 @@ RUN_SETTINGS = SettingsReader(
 
 def _relative(setting: Setting) -> str:
     """A setting's path, made relative to the project (MSBuild paths are relative to their file)."""
-    directory = str(PurePosixPath(setting.path).parent)
-    return joined(directory, str(setting.value).replace("\\", "/").removeprefix("./"))
+    directory = directory_of(setting.path)
+    return joined(directory, str(setting.value).replace("\\", "/"))
 
 
 # coverlet's threshold types (#921), each on the granularity it gates: a method's coverage is no finer than lines.

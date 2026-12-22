@@ -9,12 +9,12 @@ from __future__ import annotations
 
 from collections.abc import Callable, Iterable, Iterator, Mapping
 from dataclasses import dataclass, fields, replace
-from pathlib import PurePosixPath
 from typing import Any, TypedDict
 
 from project_validator.facts import Facts
 from project_validator.facts.auxiliary import selectors
 from project_validator.facts.local import LOCAL
+from project_validator.facts.paths import directory_of
 from project_validator.facts.roles import role
 from project_validator.facts.scopes import Place, applied
 from project_validator.facts.structure import Unit, tests_unit
@@ -192,7 +192,7 @@ def _relevant(path: str, unit: str, facts: Facts, auxiliary: tuple[str, ...], *,
     """Whether a definition file applies to code in `unit`: one at or above the unit applies to all of it; one inside
     it (not in a nested unit) to part of it, unless that part is vendored or auxiliary code the answer is not about
     (fixtures, and examples for `configuration` files: see `Selectors.apart`)."""
-    directory = str(PurePosixPath(path).parent)
+    directory = directory_of(path)
     if within(unit, directory):
         return True
     named = selectors(facts).apart(path, unit if configuration else None)

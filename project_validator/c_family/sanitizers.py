@@ -26,6 +26,7 @@ from project_validator.facts import ActionStep, CiJob, Command, Facts, resolved
 from project_validator.facts.arguments import option_values, program
 from project_validator.facts.build import Applies, BuildSetting, BuildUse, CompilerOption
 from project_validator.facts.flags import flag_requirement
+from project_validator.facts.paths import directory_of
 from project_validator.facts.practices import (
     Evidence,
     Found,
@@ -208,7 +209,7 @@ def _threaded_units(facts: Facts) -> frozenset[str]:
     )
     paths = (marker.origin.path for marker in found if _tsan_runs(marker.applies))
     units = tuple(unit.directory for unit in facts.of(Unit))
-    return frozenset(owner(str(PurePosixPath(path).parent), units) for path in paths)
+    return frozenset(owner(directory_of(path), units) for path in paths)
 
 
 def _tsan_runs(applies: Applies) -> bool:

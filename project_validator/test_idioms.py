@@ -5,10 +5,10 @@ off only for test paths, in configuration or inline, they are no suppression: no
 from __future__ import annotations
 
 from functools import cache
-from pathlib import PurePosixPath
 
 from project_validator import policy_tables
 from project_validator.facts import Facts
+from project_validator.facts.paths import directory_of
 from project_validator.facts.structure import SourceFile, Unit
 from project_validator.facts.suppressions import FILE, Disabled
 from project_validator.facts.testing import TestFile
@@ -35,7 +35,7 @@ class TestCode:
         self.tests = frozenset(tests).union(
             source.path
             for source in facts.of(SourceFile)
-            if source.role == "test" or units.get(owner(str(PurePosixPath(source.path).parent), roots)) == "test"
+            if source.role == "test" or units.get(owner(directory_of(source.path), roots)) == "test"
         )
         self.languages = {tool.name: tool.languages for tool in known_tools()}
 

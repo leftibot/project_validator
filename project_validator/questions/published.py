@@ -13,6 +13,7 @@ from project_validator import policy_tables
 from project_validator.facts import Command, Facts, resolved
 from project_validator.facts.arguments import program
 from project_validator.facts.expansion import joined
+from project_validator.facts.paths import directory_of
 
 
 @dataclass(frozen=True, slots=True)
@@ -63,7 +64,7 @@ def reads_file(argv: tuple[str, ...], directory: str, path: str, reads: str) -> 
     ./sub`); `beneath`, below it too (a workspace's members)."""
     if reads == "anywhere":
         return True
-    folder = posixpath.dirname(path) or "."
+    folder = directory_of(path)
     # Any word may name a folder; the program, an option or a subcommand names none that holds the file.
     given = {posixpath.normpath(posixpath.join(directory, word)) for word in argv}
     return _within(directory, folder) or folder in given or (reads == "beneath" and _within(folder, directory))

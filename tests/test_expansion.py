@@ -19,6 +19,7 @@ from project_validator.facts.expansion import (
     CommandExpander,
     advised,
     expanded,
+    joined,
     known_actions,
     known_expanders,
     script_facts,
@@ -44,6 +45,29 @@ def _value(makefile: Makefile, name: str) -> str:
     if when != ALWAYS:
         raise AssertionError(f"{name} is set in only some builds")
     return setting.text
+
+
+class JoinedTests(unittest.TestCase):
+    def test_a_path_in_a_folder_is_normalised(self) -> None:
+        """`sub` and `../src` give `src`, which a project path can match (#858)."""
+        for directory, path, found in (
+            ("sub", "../src", "src"),
+            ("a/b/.devcontainer", "../Dockerfile", "a/b/Dockerfile"),
+            (".devcontainer", "..", "."),
+            ("./a", "./b/./c", "a/b/c"),
+            ("a", "b/", "a/b"),
+            (None, "./x", "x"),
+            (".", ".", "."),
+            ("", "", ""),
+            (".", "", ""),
+            # Outside the project: an absolute folder or path stays absolute, and so unjudged.
+            ("/a/", "x", "/a/x"),
+            ("/srv/work", "tests/x.py", "/srv/work/tests/x.py"),
+            ("a", "/etc/x", "/etc/x"),
+            ("Xa", "b", "Xa/b"),
+        ):
+            with self.subTest(directory=directory, path=path):
+                self.assertEqual(joined(directory, path), found)
 
 
 class EngineTests(unittest.TestCase):
@@ -464,8 +488,9 @@ lint:
     def test_the_makefile_is_found_where_make_runs(self) -> None:
         files = {"docs/GNUmakefile": "lint:\n\tvale .\n", **github_job("ubuntu-latest", "make -C docs lint")}
         self.assertEqual(_expanded(project_facts(files)), [("vale", ".")])
-        named = {"build.mk": "test:\n\tctest\n", **github_job("ubuntu-latest", "make -f build.mk test")}
-        self.assertEqual(_expanded(project_facts(named)), [("ctest",)])
+        for line in ("make -f build.mk test", "make --file build.mk test"):
+            named = {"build.mk": "test:\n\tctest\n", **github_job("ubuntu-latest", line)}
+            self.assertEqual(_expanded(project_facts(named)), [("ctest",)], line)
 
     def test_comments_and_blank_lines_keep_a_recipe_open_and_other_lines_close_it(self) -> None:
         makefile = parse_makefile("a:\n\techo 1\n# note\n\n\techo 2\nvpath %.c src\n\techo 3\n")

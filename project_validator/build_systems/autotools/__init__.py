@@ -20,6 +20,7 @@ from project_validator.core import Context
 from project_validator.facts import Command, Fact, Facts, Origin, PartlyRead, Setting
 from project_validator.facts.build import CompilerOption, disjuncts
 from project_validator.facts.conditions import both, only
+from project_validator.facts.paths import directory_of
 from project_validator.facts.roles import role
 from project_validator.facts.settings import SettingsReader
 from project_validator.facts.testing import test_runner, tested
@@ -110,13 +111,14 @@ def _make_check(command: Command, facts: Facts) -> Run | None:
         return None
     directory, build_files = found[0], facts.of(BuildFile)
     automake_directories = {
-        posixpath.dirname(build.origin.path) or "."
+        directory_of(build.origin.path)
         for build in build_files
-        if build.build_system == BUILD_SYSTEM and build.origin.path.endswith(MAKEFILE_AM)
+        if build.build_system == BUILD_SYSTEM  # its build files are the Makefile.am ones (`AUTOTOOLS`)
     }
     files = (found.origin.path for found in (*build_files, *facts.of(SourceFile)))
     in_tree = any(path.startswith(f"{directory}/") for path in files)
-    if directory in automake_directories or ("." in automake_directories and directory != "." and not in_tree):
+    # A build tree outside the sources, of a project whose top has a Makefile.am.
+    if directory in automake_directories or ("." in automake_directories and not in_tree):
         return tested()
     return None
 

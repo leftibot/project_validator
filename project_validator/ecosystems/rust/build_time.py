@@ -12,6 +12,7 @@ from pathlib import PurePosixPath
 from project_validator.core import Project
 from project_validator.facts import Facts
 from project_validator.facts.manifests import Unreadable, read_toml
+from project_validator.facts.paths import directory_of
 from project_validator.facts.skipped import SkippableReader
 from project_validator.facts.structure import BuildFile, SourceFile
 
@@ -121,7 +122,7 @@ def _crates(project: Project, facts: Facts) -> dict[str, _Crate]:
         if PurePosixPath(build.origin.path).name == "Cargo.toml" and not isinstance(
             manifest := read_toml(project.read_text(build.origin.path)), Unreadable
         ):
-            manifests[posixpath.dirname(build.origin.path) or "."] = manifest
+            manifests[directory_of(build.origin.path)] = manifest
     workspaces = _workspaces(manifests)
     crates: dict[str, _Crate] = {}
     for directory, manifest in manifests.items():

@@ -21,6 +21,7 @@ from project_validator.ecosystems.model import C_FAMILY
 from project_validator.facts import Fact, Facts, Origin
 from project_validator.facts.auxiliary import AuxiliaryCode, NamedCode, Selectors
 from project_validator.facts.licenses import SPDX_IDENTIFIER
+from project_validator.facts.paths import directory_of
 from project_validator.facts.roles import AUXILIARY, AUXILIARY_UNITS, fixture_data, role
 from project_validator.facts.tools import owner, within
 
@@ -508,7 +509,7 @@ def _located(ecosystem: Ecosystem, found: Iterable[tuple[str, str]]) -> Iterator
     """What a probe found, grouped by directory."""
     directories: dict[str, set[str]] = {}
     for path, language in found:
-        directories.setdefault(str(PurePosixPath(path).parent), set()).add(language)
+        directories.setdefault(directory_of(path), set()).add(language)
     for directory, names in sorted(directories.items()):
         yield ContentLanguages(origin=Origin(path=directory), ecosystem=ecosystem.label, languages=frozenset(names))
 
@@ -553,7 +554,7 @@ def _unrecognised(files: list[str], accounted: set[str], recognised: set[str]) -
 
 def _directory(build: BuildFile) -> str:
     """The directory a build file (or build directory) is in."""
-    return str(PurePosixPath(build.origin.path.rstrip("/")).parent)
+    return directory_of(build.origin.path.rstrip("/"))
 
 
 def _members(project: Project, build: BuildFile) -> list[str]:
@@ -700,7 +701,8 @@ def _tested(project: Project, facts: Facts, directory: str, units: tuple[str, ..
     """The units a test unit tests: its path dependencies and its enclosing non-root unit; empty means all."""
     others = tuple(unit for unit in units if unit != directory)
     found = [owner(path, others) for path in _path_dependencies(project, facts, directory)]
-    if directory != "." and (parent := owner(str(PurePosixPath(directory).parent), others)) != ".":
+    # The root's folder is its own: no unit encloses it.
+    if (parent := owner(directory_of(directory), others)) != ".":
         found.append(parent)
     return tuple(dict.fromkeys(unit for unit in found if unit != directory))
 

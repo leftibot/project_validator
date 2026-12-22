@@ -41,6 +41,7 @@ from project_validator.facts.arguments import option_reason, starts_with
 from project_validator.facts.build import disjuncts
 from project_validator.facts.conditions import ALWAYS, DIMENSIONS, NOT, Condition, both, only
 from project_validator.facts.exit_status import AFTER_MERGE, ON_LABEL, TESTED, Shell, masked
+from project_validator.facts.paths import joined
 from project_validator.facts.placed import Placed
 from project_validator.facts.shell import (
     POSIX,
@@ -592,7 +593,7 @@ def _changed(directory: str | None, target: str, *, contained: bool, unset: Call
         return OUTSIDE
     if target.startswith("$"):
         return target
-    return posixpath.normpath(joined(directory, target))
+    return joined(directory, target)
 
 
 # `cd`'s options before its folder (`cd -P dir`).
@@ -1018,15 +1019,6 @@ def _launched(words: tuple[str, ...], with_values: frozenset[str], positionals: 
 def found_at(context: Context, directory: str | None, names: Iterable[str]) -> str | None:
     """The first of `names` that exists in `directory`, relative to the project root."""
     return next((path for name in names if context.project.exists(path := joined(directory, name))), None)
-
-
-def joined(directory: str | None, path: str) -> str:
-    """`path` in `directory`, relative to the project root (`./tsconfig.json` is `tsconfig.json`)."""
-    while path.startswith("./"):
-        path = path[2:]
-    if directory in (None, "", "."):
-        return path
-    return f"{directory.strip('/').removeprefix('./')}/{path}"
 
 
 __all__ = [

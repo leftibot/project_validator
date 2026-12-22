@@ -21,6 +21,7 @@ from project_validator.facts.axes import versions_axis
 from project_validator.facts.dependencies import PackageManager, lockfile_reader, manifest_reader
 from project_validator.facts.licenses import declared_license_reader
 from project_validator.facts.outputs import BuildOutput, directories, ignored_at_top_level
+from project_validator.facts.paths import directory_of
 from project_validator.facts.scopes import Reached, joined, reached_below
 from project_validator.facts.tools import BY_SETTINGS, Claim, Definition, Run, unless_off
 
@@ -187,7 +188,7 @@ def projects_reached(path: str, facts: Facts) -> Reached:
     """A project file's settings reach that project; Directory.Build.props (and the other files MSBuild reads above
     every project) the projects below it."""
     if PurePosixPath(path).name in SHARED_SETTINGS:
-        return reached_below("MSBuild", facts, str(PurePosixPath(path).parent), below=True)
+        return reached_below("MSBuild", facts, directory_of(path), below=True)
     return Reached("MSBuild", frozenset({path}))
 
 

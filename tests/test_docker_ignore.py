@@ -8,7 +8,7 @@ import unittest
 
 from project_validator.checks.vcs_ignore import IGNORE_FILE_NAMES, _needing_an_ignore_file
 from project_validator.core import Check, Result
-from project_validator.ecosystems.docker.ignore import BuildContext, _joined
+from project_validator.ecosystems.docker.ignore import BuildContext
 from project_validator.ecosystems.docker.tools import DOCKER_BUILD_CHECKS
 from project_validator.facts import Facts, Origin
 from project_validator.questions import Answer
@@ -122,10 +122,6 @@ class BuildCommandTests(unittest.TestCase):
 
 
 class DevContainerTests(unittest.TestCase):
-    def test_a_path_is_joined_to_the_configuration_s_folder(self) -> None:
-        self.assertEqual(_joined("a/b/.devcontainer", "../Dockerfile"), "a/b/Dockerfile")
-        self.assertEqual(_joined(".devcontainer", ".."), ".")
-
     def test_a_root_dev_container_configuration_builds_its_dockerfile(self) -> None:
         for path in (".devcontainer.json", ".devcontainer/devcontainer.json"):
             with self.subTest(path=path):

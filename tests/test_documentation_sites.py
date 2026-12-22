@@ -11,6 +11,7 @@ from project_validator.checks.tests_run import tests_run
 from project_validator.checks.type_checking import type_checking
 from project_validator.checks.vcs_ignore import vcs_ignore
 from project_validator.checks.warnings_as_errors import warnings_as_errors
+from project_validator.ci.read_the_docs import _generator
 from project_validator.core import Check, Result, Status
 from project_validator.ecosystems.documentation import DOCUMENTATION, GENERATORS
 from tests.layouts.documentation import BOOK, MKDOCS, PAGES
@@ -270,3 +271,17 @@ class OtherGeneratorTests(unittest.TestCase):
         self.assertEqual(_run_on(warnings_as_errors, {**SPHINX, **pages}).status, Status.PASS)
         # mdBook has no strict switch: the check does not apply to it.
         self.assertEqual(_run_on(warnings_as_errors, {"book.toml": BOOK, **ci("mdbook build")}).status, Status.SKIP)
+
+
+class ReadTheDocsCommandTests(unittest.TestCase):
+    def test_the_command_read_the_docs_runs_for_each_generator(self) -> None:
+        strict = {"configuration": "site/mkdocs.yml", "fail_on_warning": True}
+        self.assertEqual(
+            _generator({"mkdocs": strict}),
+            ("mkdocs", ("mkdocs", "build", "--config-file", "site/mkdocs.yml", "--strict")),
+        )
+        self.assertEqual(_generator({"mkdocs": {}}), ("mkdocs", ("mkdocs", "build")))
+        sphinx = {"configuration": "doc/conf.py", "fail_on_warning": True}
+        html = ("sphinx-build", "-b", "html")
+        self.assertEqual(_generator({"sphinx": sphinx}), ("sphinx", (*html, "-W", "doc", "_readthedocs/html")))
+        self.assertEqual(_generator({}), ("sphinx", (*html, "docs", "_readthedocs/html")))

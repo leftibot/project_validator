@@ -10,6 +10,7 @@ from pathlib import PurePosixPath
 from project_validator.core import Context
 from project_validator.facts import Fact, Origin
 from project_validator.facts.manifests import nested, read_json
+from project_validator.facts.paths import directory_of, joined
 from project_validator.facts.settings import SettingsReader
 from project_validator.facts.structure import PRODUCT_HIDDEN
 
@@ -31,25 +32,14 @@ class BuildContext(Fact):
     context: str
 
 
-def _joined(directory: str, path: str) -> str:
-    """`path` from `directory`, normalised (`.devcontainer/..` is `.`)."""
-    parts: list[str] = []
-    for part in PurePosixPath(directory, path).parts:
-        if part == "..":
-            parts = parts[:-1]
-        else:  # `PurePosixPath` keeps no `.`
-            parts.append(part)
-    return "/".join(parts) or "."
-
-
 def _devcontainer(path: str, text: str) -> Iterator[Fact]:
     """The Dockerfile a dev container builds, in its context (by default, the Dockerfile's directory)."""
     found = read_json(text, comments=True)
     dockerfile, context = nested(found, "build", "dockerfile"), nested(found, "build", "context")
     if isinstance(dockerfile, str):
-        directory = str(PurePosixPath(path).parent)
-        built = _joined(directory, dockerfile)
-        within = _joined(directory, context) if isinstance(context, str) else str(PurePosixPath(built).parent)
+        directory = directory_of(path)
+        built = joined(directory, dockerfile)
+        within = joined(directory, context) if isinstance(context, str) else directory_of(built)
         yield BuildContext(origin=Origin(path=path), dockerfile=built, context=within)
 
 

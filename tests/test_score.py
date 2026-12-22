@@ -16,6 +16,8 @@ from unittest import mock
 
 from project_validator.cli import EXIT_FAILURE, EXIT_FLOOR, EXIT_SUCCESS, EXIT_USAGE, main
 from project_validator.core import Check, Detail, Placed, Result, Status
+from project_validator.facts import Facts, Origin
+from project_validator.facts.structure import SourceFile, Unit
 from project_validator.losses import named_entries
 from project_validator.policy import unread_action
 from project_validator.runner import Report
@@ -1080,6 +1082,35 @@ class UnitSizeTests(unittest.TestCase):
         self.assertEqual(
             {unit: round(share, 3) for unit, share in shares.items()}, {".": 0.98, "web": 0.02, "tools": 0}
         )
+
+    def test_sources_outside_every_unit_count_for_the_root_even_with_no_root_unit(self) -> None:
+        """Facts as a reader may give them: a unit `web` only, a language no ecosystem labels first."""
+        sources = (("notes.zz", "Nonesuch", 50), ("root.c", "C", 10), ("web/a.c", "C", 30))
+        facts = Facts(
+            (
+                *(
+                    SourceFile(origin=Origin(path=path), language=language, lines=lines)
+                    for path, language, lines in sources
+                ),
+                Unit(origin=Origin(path="web"), build_systems=(), languages=frozenset({"C"})),
+            )
+        )
+        self.assertEqual(unit_sizes(facts), {"web": 0.75, ".": 0.25})
+        self.assertEqual(sizes(facts), {("C", "web"): 1.0, ("C", "."): 1.0})
+        alone = Facts((SourceFile(origin=Origin(path="a.c"), language="C", lines=4),))
+        self.assertEqual(unit_sizes(alone), {".": 1.0})
+
+    def test_test_data_content_has_a_floor_share_in_its_own_unit(self) -> None:
+        """XSLT found in `tests` (its own name tells) and in a unit's tests: no product lines, the floor."""
+        files = {"web/package.json": '{"name": "w"}\n', "web/index.js": "x = 1;\n" * 4}
+        files |= {
+            "web/tests/f.xsl": '<xsl:stylesheet version="1.0"/>\n',
+            "tests/g.xsl": '<xsl:stylesheet version="1.0"/>\n',
+        }
+        files["main.c"] = "int main(void) { return 0; }\n"
+        with temp_project(files) as root:
+            shares = sizes(make_context(root).facts)
+        self.assertEqual((shares[("XML schemas", "web")], shares[("XML schemas", ".")]), (0.0, 0.0))
 
     def test_a_project_with_no_product_lines_has_no_unit_shares(self) -> None:
         with temp_project({"src/main.rs": "", "Cargo.toml": ""}) as root:

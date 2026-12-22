@@ -11,10 +11,10 @@ from __future__ import annotations
 import re
 from collections.abc import Callable, Iterable, Iterator, Mapping
 from dataclasses import dataclass, field
-from pathlib import PurePosixPath
 
 from project_validator.facts import Fact, Facts, Origin
 from project_validator.facts.build import BuildTarget
+from project_validator.facts.paths import directory_of
 from project_validator.facts.settings import SettingsReader
 from project_validator.facts.tools import owner, within
 
@@ -125,7 +125,7 @@ def _places(targets: list[BuildTarget], facts: Facts) -> dict[Place, dict[str, f
     }
     found: dict[Place, dict[str, set[str]]] = {}
     for name, path in _compiled(targets, own):
-        place = (own[path], owner(str(PurePosixPath(path).parent), units))
+        place = (own[path], owner(directory_of(path), units))
         found.setdefault(place, {}).setdefault(path, set()).add(name)
     return {place: {path: frozenset(names) for path, names in files.items()} for place, files in found.items()}
 
@@ -142,7 +142,7 @@ def _compiled(targets: list[BuildTarget], own: Mapping[str, object]) -> Iterator
     directories = tuple(unknown)
     # Not mutated: a shortcut. With no such target the loop yields nothing, so `or True` here would change nothing.
     for path in own if unknown else ():  # pragma: no mutate
-        yield from ((name, path) for name in unknown.get(owner(str(PurePosixPath(path).parent), directories), ()))
+        yield from ((name, path) for name in unknown.get(owner(directory_of(path), directories), ()))
 
 
 def package_reader(build: str, files: tuple[str, ...], package: re.Pattern[str] | None = None) -> SettingsReader:
@@ -151,7 +151,7 @@ def package_reader(build: str, files: tuple[str, ...], package: re.Pattern[str] 
 
     def read(path: str, text: str) -> Iterator[Fact]:
         if package is None or package.search(text):
-            directory = str(PurePosixPath(path).parent)
+            directory = directory_of(path)
             yield BuildTarget(origin=Origin(path=path), build_system=build, name=path, directory=directory)
 
     return SettingsReader(name=f"{build} packages", files=files, read=read)

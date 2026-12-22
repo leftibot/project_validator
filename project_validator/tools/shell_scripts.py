@@ -5,7 +5,6 @@ A script runs in its caller's directory. Shell functions are not followed: their
 
 from __future__ import annotations
 
-import posixpath
 import re
 from pathlib import PurePosixPath
 
@@ -104,7 +103,7 @@ def _shell_script(command: Command, context: Context) -> list[Expansion] | None:
     if path.startswith(("/", "$", "~")) or any(character in path for character in " \t\n*?[%:"):
         # Outside the repository, a pattern, or a whole command line quoted as one word.
         return None
-    found = posixpath.normpath(joined(command.directory, path))  # `../ci/test.sh` from `build`
+    found = joined(command.directory, path)  # `../ci/test.sh` from `build`
     if found.startswith(("../", "/", "$")) or found == "..":
         return None  # outside the repository, or where a variable says
     if not context.project.exists(found):

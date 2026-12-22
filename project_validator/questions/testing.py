@@ -6,11 +6,11 @@ elsewhere has no code to test (upstream #482).
 
 from __future__ import annotations
 
-import posixpath
 from collections.abc import Iterable
 from dataclasses import replace
 
 from project_validator.facts import Facts
+from project_validator.facts.paths import directory_of
 from project_validator.facts.roles import fixture_directory
 from project_validator.facts.structure import CodeElsewhere, Unit
 from project_validator.facts.testing import RUNS, TEST, TestedThrough
@@ -58,13 +58,13 @@ def _verdict(answers: Iterable[ToolAnswer]) -> Answer:
 def _bound(answer: ToolAnswer, facts: Facts, units: tuple[str, ...]) -> list[TestedThrough]:
     """The native modules the answer's unit builds, with the tests that import each."""
     found = facts.where(TestedThrough, language=answer.language)
-    return [module for module in found if owner(posixpath.dirname(module.origin.path) or ".", units) == answer.unit]
+    return [module for module in found if owner(directory_of(module.origin.path), units) == answer.unit]
 
 
 def _hosts(bound: list[TestedThrough], facts: Facts, units: tuple[str, ...]) -> list[ToolAnswer]:
     """The host languages' tests answers in the units holding the tests that import the modules."""
     tests = {path for module in bound for path in module.tests}
-    owners = {owner(posixpath.dirname(path) or ".", units) for path in tests}
+    owners = {owner(directory_of(path), units) for path in tests}
     languages = sorted({module.host for module in bound if module.tests})
     return [host for language in languages for host in _answers(language, facts).units if host.unit in owners]
 

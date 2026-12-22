@@ -4,8 +4,9 @@ from __future__ import annotations
 
 import posixpath
 import unittest
+from dataclasses import replace
 
-from project_validator.build_systems.make import Includes, Makefile, parse_makefile, read_makefile
+from project_validator.build_systems.make import Includes, Makefile, _directory, parse_makefile, read_makefile
 from project_validator.build_systems.model import C_FAMILY
 from project_validator.c_family.test_scripts import script
 from project_validator.checks.compiler_warnings import compiler_warnings
@@ -374,6 +375,15 @@ class BuildOutputTests(unittest.TestCase):
         with temp_project({**STOCKFISH, "CMakeLists.txt": "project(x)\n", ".gitignore": "*.o\n"}) as root:
             result = run_check(vcs_ignore, make_context(root))
         self.assertIn("build directory", result.message)
+
+
+class MakeDirectoryTests(unittest.TestCase):
+    def test_make_runs_in_its_c_or_directory_folder_from_where_the_command_runs(self) -> None:
+        run = replace(command("make"), directory="a")
+        self.assertEqual(_directory(run, {"--directory": "b"}), "a/b")
+        self.assertEqual(_directory(run, {"-C": "c", "--directory": "b"}), "a/c")
+        self.assertEqual(_directory(run, {}), "a")
+        self.assertEqual(_directory(command("make"), {}), ".")
 
 
 if __name__ == "__main__":

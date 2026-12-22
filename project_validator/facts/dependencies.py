@@ -9,10 +9,10 @@ from __future__ import annotations
 import enum
 from collections.abc import Callable, Iterable, Iterator
 from dataclasses import dataclass
-from pathlib import PurePosixPath
 
 from project_validator.components import known
 from project_validator.facts import Command, Fact, Origin
+from project_validator.facts.paths import directory_of
 from project_validator.facts.settings import Read, SettingsReader, unreadable
 
 
@@ -155,10 +155,6 @@ def lockfile_reader(*, manager: str, files: tuple[str, ...], name: str = "") -> 
         files=files,
         read=lambda path, _text: iter((Locked(origin=Origin(path=path), manager=manager),)),
     )
-
-
-def directory_of(path: str) -> str:
-    return str(PurePosixPath(path).parent)
 
 
 def managers_of(language: str, managers: Iterable[PackageManager]) -> tuple[PackageManager, ...]:

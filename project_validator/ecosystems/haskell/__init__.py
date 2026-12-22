@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import re
 from collections.abc import Mapping
-from pathlib import Path, PurePosixPath
+from pathlib import Path
 
 from project_validator import yaml_support
 from project_validator.build_systems.model import standalone_package
@@ -16,6 +16,7 @@ from project_validator.ecosystems.haskell.cabal import CabalSyntaxError, parse, 
 from project_validator.ecosystems.haskell.options import HASKELL_LANGUAGE
 from project_validator.ecosystems.model import BuildSystem, Ecosystem, subcommands, toolchain_patterns
 from project_validator.facts.axes import versions_axis
+from project_validator.facts.paths import directory_of, joined
 
 
 def _project_packages(text: str) -> tuple[str, ...]:
@@ -26,11 +27,11 @@ def _project_packages(text: str) -> tuple[str, ...]:
         return ()
     found = []
     for written in re.split(r"[\s,]+", listed):
-        entry = written.strip().rstrip("/")
+        entry = joined(None, written)
         if entry.endswith(".cabal"):
-            entry = str(PurePosixPath(entry).parent)
-        if entry and entry not in (".", "./") and "://" not in entry:
-            found.append(entry.removeprefix("./"))
+            entry = directory_of(entry)
+        if entry not in ("", ".") and "://" not in written:
+            found.append(entry)
     return tuple(dict.fromkeys(found))
 
 
@@ -39,9 +40,10 @@ def _stack_packages(text: str) -> tuple[str, ...]:
         document = yaml_support.load(text)
     except yaml_support.YamlError:
         return ()
-    listed = document.get("packages") if isinstance(document, Mapping) else None
-    entries = (str(entry).rstrip("/").removeprefix("./") for entry in listed) if isinstance(listed, list) else ()
-    return tuple(entry for entry in entries if entry and entry != ".")
+    # `_members` passes only text with a top-level `packages:`: a mapping.
+    listed = document.get("packages") if isinstance(document, Mapping) else None  # pragma: no mutate
+    entries = (joined(None, str(entry)) for entry in listed) if isinstance(listed, list) else ()
+    return tuple(entry for entry in entries if entry not in ("", "."))
 
 
 def _members(text: str) -> tuple[str, ...]:

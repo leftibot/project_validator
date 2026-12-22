@@ -13,8 +13,11 @@ from project_validator.ecosystems.python import PYTHON
 from project_validator.ecosystems.python.analysis import ruff_check
 from project_validator.ecosystems.ruby.practices import RUBY_LINTER
 from project_validator.ecosystems.rust import RUST
+from project_validator.ecosystems.rust.lints import package_reach
 from project_validator.facts import Facts, Origin
 from project_validator.facts.analysis import ANALYSIS, CHECKS, TYPE_CHECK, Strictness
+from project_validator.facts.build import BuildTarget
+from project_validator.facts.scopes import Reached
 from project_validator.facts.tools import CORRECTS, Run, _agreed, known_tools
 from project_validator.policy.analysis import judge_analysis, judge_type_checking
 from project_validator.questions import Answer, runs_of
@@ -557,3 +560,22 @@ class CombinedRunTests(unittest.TestCase):
         ):
             with self.subTest(field=field, runs=runs):
                 self.assertEqual(_agreed(runs, field), "")
+
+
+class PackageReachTests(unittest.TestCase):
+    """The Cargo packages a setting reaches, from where it is written (#589)."""
+
+    def test_cargo_configuration_reaches_the_packages_below_and_a_manifest_its_own(self) -> None:
+        crates = [
+            BuildTarget(origin=Origin(path=f"{folder}/Cargo.toml"), build_system="Cargo", name=name, directory=folder)
+            for folder, name in (("crates/a", "a"), ("crates/b", "b"))
+        ]
+        other = BuildTarget(
+            origin=Origin(path="crates/a/x/CMakeLists.txt"), build_system="CMake", name="c", directory="crates/a/x"
+        )
+        facts = Facts([*crates, other])
+        both, a = Reached("Cargo", frozenset({"a", "b"})), Reached("Cargo", frozenset({"a"}))
+        self.assertEqual(package_reach(".cargo/config.toml", facts), both)
+        self.assertEqual(package_reach("crates/a/.cargo/config.toml", facts), a)
+        # A CMake target is no package: a manifest below it is still crate a's.
+        self.assertEqual(package_reach("crates/a/x/Cargo.toml", facts), a)

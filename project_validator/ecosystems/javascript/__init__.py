@@ -53,6 +53,7 @@ from project_validator.facts.history import package_version_reader
 from project_validator.facts.licenses import declared_license_reader
 from project_validator.facts.manifests import Unreadable, load_json, nested, read_json
 from project_validator.facts.outputs import BuildOutput, directories, ignored_at_top_level
+from project_validator.facts.paths import directory_of
 from project_validator.facts.practices import (
     Practice,
     PracticeName,
@@ -262,9 +263,10 @@ def workspace_members(context: Context, directory: str | None) -> list[str]:
     )
     if context.project.exists(pnpm := joined(directory, PNPM_WORKSPACE)):
         patterns += _pnpm_packages(context.project.read_text(pnpm))
-    globs = [joined(directory, pattern.rstrip("/")) for pattern in patterns if not pattern.startswith("!")]
+    kept = (pattern for pattern in patterns if not pattern.startswith("!"))  # pragma: no mutate (`!x` matches none)
+    globs = [joined(directory, pattern) for pattern in kept]
     manifests = (path for path in context.project.files() if path.endswith(f"/{PACKAGE_JSON}"))
-    members = (str(PurePosixPath(path).parent) for path in manifests)
+    members = (directory_of(path) for path in manifests)
     return sorted({member for member in members if any(fnmatchcase(member, glob) for glob in globs)})
 
 
@@ -812,9 +814,9 @@ def _typecheck_patterns(command: Command, facts: Facts, configuration: str | Non
     """The globs of the test files vitest type checks: `typecheck.include`, else its default."""
     from project_validator.ecosystems.python.tox import braces
 
-    included = facts.setting("vitest typecheck", "include", paths=[configuration]) if configuration else None
+    included = facts.setting("vitest typecheck", "include", paths=filter(None, [configuration]))
     written = included.value if included is not None and isinstance(included.value, tuple) else _VITEST_TYPECHECKED
-    base = str(PurePosixPath(configuration).parent) if configuration else command.directory or "."
+    base = directory_of(configuration) if configuration else command.directory or "."
     return [joined(base, found) for pattern in written for found in braces(str(pattern))]
 
 
@@ -826,7 +828,7 @@ def _typechecked_units(facts: Facts, patterns: list[str]) -> tuple[str, ...]:
     units = tuple(unit.directory for unit in facts.of(Unit))
     files = (source.origin.path for source in facts.of(SourceFile))
     matched = (path for path in files if any(globbed(path, pattern) for pattern in patterns))
-    return tuple(dict.fromkeys(owner(str(PurePosixPath(path).parent), units) for path in matched))
+    return tuple(dict.fromkeys(owner(directory_of(path), units) for path in matched))
 
 
 # Vitest's default typecheck.include: `**/*.{test,spec}-d.?(c|m)[jt]s?(x)`.

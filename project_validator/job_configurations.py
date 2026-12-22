@@ -13,6 +13,7 @@ from project_validator.build_systems.cmake.settled import Build, job_definitions
 from project_validator.facts import Command, Facts, resolved
 from project_validator.facts.build import BuildTarget
 from project_validator.facts.jobs import Job
+from project_validator.facts.paths import directory_of
 from project_validator.facts.structure import BuildFile
 from project_validator.facts.tools import within
 
@@ -63,7 +64,7 @@ def _may_build(target: BuildTarget, facts: Facts) -> bool:
 def _configures(facts: Facts) -> dict[str, frozenset[str | None]]:
     """The folders each CI job configures with CMake, by job; None for one that holds no CMakeLists.txt as read
     (generated, outside the project, or a path not read): what it configures is not known."""
-    lists = {posixpath.dirname(found.origin.path) or "." for found in facts.of(BuildFile) if _is_lists(found)}
+    lists = {directory_of(found.origin.path) for found in facts.of(BuildFile) if _is_lists(found)}
     found: dict[str, frozenset[str | None]] = {}
     for command in facts.of(Command):
         if cmake_configures(resolved(command)):

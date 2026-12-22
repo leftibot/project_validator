@@ -19,6 +19,7 @@ from project_validator.facts.outputs import (
     known_build_outputs,
     outputs_of,
 )
+from project_validator.facts.paths import directory_of
 from project_validator.facts.repository import RepositoryFiles
 from project_validator.facts.structure import BuildFile, SourceFile, Unit
 from project_validator.facts.testing import TestFile
@@ -102,7 +103,7 @@ def _own_directories(language: str, facts: Facts) -> tuple[str, ...]:
         *(source.path for source in facts.of(SourceFile) if source.language == language),
         *(test.origin.path for test in facts.of(TestFile) if test.language == language),
     )
-    return tuple(sorted({posixpath.dirname(path) or "." for path in files}))
+    return tuple(sorted({directory_of(path) for path in files}))
 
 
 def _written_at(language: str, facts: Facts, output: BuildOutput) -> tuple[tuple[str, ...], tuple[str, ...]]:

@@ -56,6 +56,7 @@ from project_validator.facts.conditions import (
     extend,
     negated,
 )
+from project_validator.facts.paths import directory_of
 from project_validator.parsing import Problem, Span
 
 BUILD_FILE = "meson.build"
@@ -171,7 +172,7 @@ class Evaluation:
         except syntax.MesonSyntaxError as error:
             self.problems[path] = Problem(str(error), error.span)
             return
-        self.run(nodes, Frame(condition=condition, directory=posixpath.dirname(path) or ".", path=path))
+        self.run(nodes, Frame(condition=condition, directory=directory_of(path), path=path))
 
     def run(self, nodes: list[syntax.Node], frame: Frame) -> None:
         for node in nodes:

@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import posixpath
 import re
 from collections.abc import Iterator
 from dataclasses import replace
@@ -24,6 +23,7 @@ from project_validator.facts.arguments import has_option, option_values, program
 from project_validator.facts.expansion import joined
 from project_validator.facts.formatting import Enforcement, flagged, format_tool
 from project_validator.facts.limits import Rule, limiter, unlimited
+from project_validator.facts.paths import directory_of
 from project_validator.facts.security import scanned, scanner
 from project_validator.facts.settings import SettingsReader, file_reader, json_settings, matched_settings
 from project_validator.facts.suppressions import GLOBAL, Disabler, Marker
@@ -173,7 +173,7 @@ def _extended(path: str, facts: Facts, chain: Chain | None = None) -> list[str]:
     for setting in facts.settings("TypeScript", paths=[path]):
         bases = _bases(setting.value) if setting.key == "extends" else ()
         for base in reversed([str(base) for base in bases if str(base).startswith(".")]):
-            extended = posixpath.normpath(joined(str(PurePosixPath(path).parent), base))
+            extended = joined(directory_of(path), base)
             reached = follow(chain, extended if extended.endswith(".json") else f"{extended}.json", TSCONFIG_EXTENDS)
             if isinstance(reached, Chain):
                 found += _extended(reached.paths[-1], facts, reached)
@@ -193,13 +193,13 @@ def _strict_settings(path: str, facts: Facts) -> list[Setting]:
 def _placed(setting: Setting, project: str) -> list[tuple[str, Setting]]:
     """`setting` with the folder its patterns are relative to: its file's, but the folder of `project`, the project
     file a run reads, for those rooted at `${configDir}`, whichever file sets them."""
-    base = str(PurePosixPath(setting.path).parent)
+    base = directory_of(setting.path)
     patterns = [str(pattern) for pattern in _bases(setting.value)]
     rooted = tuple(found[len(_CONFIG_DIR) :].lstrip("/") or "." for found in patterns if found.startswith(_CONFIG_DIR))
     if not rooted:
         return [(base, setting)]
     rest = tuple(found for found in patterns if not found.startswith(_CONFIG_DIR))
-    return [(str(PurePosixPath(project).parent), replace(setting, value=rooted)), (base, replace(setting, value=rest))]
+    return [(directory_of(project), replace(setting, value=rooted)), (base, replace(setting, value=rest))]
 
 
 def _project_settings(command: Command, facts: Facts) -> list[tuple[str, Setting]]:

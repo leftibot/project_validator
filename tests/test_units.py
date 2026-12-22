@@ -17,8 +17,10 @@ from project_validator.facts.structure import Unit
 from project_validator.grid import MARKS
 from project_validator.questions.analysis import static_analysis
 from project_validator.questions.strict_mode import strict_mode_answers
+from tests.layouts.github_action import ACTION
 from tests.support import GITHUB_WORKFLOW, checks_named, json_output, make_context, temp_project
 from tests.test_cli import run_cli
+from tests.test_github_action import SELF_TEST
 
 
 def _workflow(*steps: tuple[str, str | None]) -> dict[str, str]:
@@ -313,6 +315,20 @@ class WorkspaceScriptTests(unittest.TestCase):
         self.assertEqual(_scripts({**npm, **_workflow(("nx graph", None), ("lerna version", None))}), [])
         broken = {"package.json": "{}", "pnpm-workspace.yaml": "packages: [", **MEMBERS}
         self.assertEqual(_scripts({**broken, **_workflow(("pnpm -r test", None))}), [])
+
+    def test_package_json_and_pnpm_workspaces_add_up_wherever_the_workspace_is(self) -> None:
+        both = {
+            "package.json": json.dumps({"workspaces": ["packages/a"]}),
+            "pnpm-workspace.yaml": "packages: [packages/b/]\n",
+        }
+        alone = {"pnpm-workspace.yaml": "packages: ['packages/*']\n"}
+        expected = [(("vitest", "a"), "packages/a"), (("vitest", "b"), "packages/b")]
+        for files in (both, alone):
+            with self.subTest(files=files):
+                self.assertEqual(_scripts({**files, **MEMBERS, **_workflow(("pnpm -r test", None))}), expected)
+        nested = {f"js/{path}": text for path, text in {**alone, **MEMBERS}.items()}
+        found = _scripts({**nested, **_workflow(("pnpm -r test", "js"))})
+        self.assertEqual(found, [(("vitest", "a"), "js/packages/a"), (("vitest", "b"), "js/packages/b")])
 
     def test_a_filter_naming_packages_runs_only_their_scripts(self) -> None:
         named = {
@@ -848,3 +864,49 @@ class SelectorTests(unittest.TestCase):
             with self.subTest(named), self.assertRaises(ValueError) as refused:
                 Selectors.parse((named,))
             self.assertIn(f"--auxiliary {named}: ", str(refused.exception))
+
+
+class DefinitionFileTests(unittest.TestCase):
+    """Which definition files inside a unit apply to it (`questions/tooling.py`)."""
+
+    def test_a_self_test_in_a_ci_folder_tests_the_action_even_when_ci_code_is_auxiliary(self) -> None:
+        files = {"action.yml": ACTION, GITHUB_WORKFLOW: SELF_TEST}
+        self.assertEqual(_check("tests-run", files, ("ci",)).status, Status.PASS)
+
+    def test_a_configuration_in_auxiliary_code_applies_only_to_that_code(self) -> None:
+        """A linter configuration in a CI folder is not the product's; one in test code is the test code's."""
+        action = {"action.yml": ACTION, GITHUB_WORKFLOW: f"{SELF_TEST}      - run: actionlint\n"}
+        action[".github/actionlint.yaml"] = "self-hosted-runner:\n  labels: []\n"
+        self.assertEqual(_check("static-analysis", action, ("ci",)).message, "actionlint runs")
+        cpp = {"CMakeLists.txt": "project(a)\nadd_executable(a a.cpp)\n", "a.cpp": "int main() {}\n"}
+        tests = {
+            "tests/check.py": "x = 1\n",
+            "tests/ruff.toml": "line-length = 100\n",
+            **_workflow(("ruff check tests", None)),
+        }
+        python = _place(_check("static-analysis", {**cpp, **tests}, ("test",)), "Python")
+        self.assertEqual(python.result.message, "ruff check (tests/ruff.toml) runs")
+
+    def test_a_vendored_configuration_a_command_names_is_not_the_products(self) -> None:
+        files = {"CMakeLists.txt": "project(a)\nadd_executable(a a.cpp)\n", "a.cpp": "int main() {}\n"}
+        files["third_party/lib/.clang-tidy"] = "Checks: '*'\n"
+        files |= _workflow(("clang-tidy --config-file=third_party/lib/.clang-tidy -p build a.cpp", None))
+        self.assertEqual(_place(_check("static-analysis", files), "C++").result.message, "clang-tidy runs")
+
+
+class TestedUnitsTests(unittest.TestCase):
+    def test_a_test_unit_tests_the_unit_around_it_and_a_root_one_every_unit(self) -> None:
+        py = "[project]\nname = '{}'\nversion = '0'\n"
+        files = {
+            "pyproject.toml": py.format("r"),
+            "a.py": "x = 1\n",
+            "lib/pyproject.toml": py.format("l"),
+            "lib/a.py": "x = 1\n",
+            "lib/tests/pyproject.toml": py.format("t"),
+            "lib/tests/test_a.py": "def test_a():\n    pass\n",
+            "tests/pyproject.toml": py.format("u"),
+            "tests/test_b.py": "def test_b():\n    pass\n",
+        }
+        with temp_project(files) as root:
+            units = {unit.directory: unit.tests for unit in make_context(root).facts.of(Unit)}
+        self.assertEqual(units, {".": (), "lib": (), "lib/tests": ("lib",), "tests": ()})

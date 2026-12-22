@@ -8,7 +8,6 @@ backticks) or an undefined recipe is unknown.
 
 from __future__ import annotations
 
-import posixpath
 import re
 from collections.abc import Iterator
 from dataclasses import dataclass, field
@@ -167,7 +166,7 @@ def _invocations(justfile: Justfile, words: list[str]) -> Iterator[tuple[str, li
 
 def _working_directory(command: Command, options: dict[str, str]) -> str:
     """Where just runs: `-d` from where the command runs."""
-    return posixpath.normpath(joined(command.directory, options.get("-d") or options.get("--working-directory") or "."))
+    return joined(command.directory, options.get("-d") or options.get("--working-directory") or ".")
 
 
 def _justfile(context: Context, command: Command, options: dict[str, str]) -> str | None:
@@ -188,7 +187,9 @@ def _words(argv: tuple[str, ...]) -> tuple[list[str], dict[str, str], bool]:
         if word in _INFORMATION:
             return [], {}, True
         if name in _WITH_VALUES:
-            options[name] = value if equals else next(arguments, "")
+            options[name] = (
+                value if equals else next(arguments, "")  # pragma: no mutate (a missing value reads as none)
+            )
         elif word == "--set":
             name, value = next(arguments, ""), next(arguments, "")
             words.insert(0, f"{name}={value}")

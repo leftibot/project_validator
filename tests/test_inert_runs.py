@@ -11,7 +11,7 @@ from project_validator.checks.coverage import coverage
 from project_validator.checks.static_analysis import static_analysis
 from project_validator.checks.tests_run import tests_run
 from project_validator.core import Check, Result, Status
-from project_validator.facts import Facts, Unknown
+from project_validator.facts import Command, Facts, Unknown
 from project_validator.facts.analysis import ANALYSIS, CHECKS
 from project_validator.facts.repository import RepositoryFiles
 from project_validator.facts.tools import InertRun, ToolRun, known_tools, tool_runs
@@ -228,6 +228,19 @@ class PathsThatHoldNothingTests(unittest.TestCase):
                     inert, ((tool, f"no file of the project's code is among the paths it names: {named}"),)
                 )
 
+    def test_a_path_in_an_absolute_folder_is_outside_the_project_and_unjudged(self) -> None:
+        """`cd /tmp/work` leaves the checkout: `tests/test_app.py` there is no project path (#858)."""
+        self.assertEqual(self._runs("cd /tmp/work && pytest tests/test_app.py")[0], ("pytest",))
+
+    def test_a_missing_path_in_a_folder_of_the_project_is_judged(self) -> None:
+        """`src/gone` names a path in `src/`, which is there: no file of its; a bare `gone` may be a task (#858)."""
+        why = "no file of the project's code is among the paths it names: {}"
+        for named in ("src/gone", "scripts/gone"):
+            with self.subTest(named=named):
+                self.assertEqual(self._runs(f"ruff check {named}"), ((), (("ruff check", why.format(named)),)))
+        self.assertEqual(self._runs("ruff check gone")[0], ("ruff check",))
+        self.assertEqual(self._runs("ruff check src/deep/gone")[0], ("ruff check",))
+
     def test_meson_s_source_folder_is_no_folder_the_job_writes(self) -> None:
         """After `meson setup build gen`, `gen/` is the source the build reads: a linter naming it checks nothing."""
         why = "no file of the project's code is among the paths it names: gen/"
@@ -315,8 +328,10 @@ class TestPathsNothingMakesTests(unittest.TestCase):
     One given paths whose existence can't be known is unknown.
     """
 
+    TESTS: Mapping[str, str] = {"tests/test_app.py": "def test_x():\n    pass\n"}
+
     def _facts(self, *lines: str, files: Mapping[str, str] | None = None) -> Facts:
-        project = {**PYTHON, "tests/test_app.py": "def test_x():\n    pass\n", **(files or {}), **_workflow(*lines)}
+        project = {**PYTHON, **self.TESTS, **(files or {}), **_workflow(*lines)}
         with temp_project(project) as root:
             return make_context(root).facts
 
@@ -325,6 +340,37 @@ class TestPathsNothingMakesTests(unittest.TestCase):
 
     def _inert(self, *lines: str, files: Mapping[str, str] | None = None) -> tuple[tuple[str, str], ...]:
         return tuple((run.tool, run.reason) for run in self._facts(*lines, files=files).of(InertRun))
+
+    def test_what_a_test_run_s_path_is_judged_by(self) -> None:
+        """Only a project path is judged: not a variable, a variable folder, a URL or a path outside the checkout.
+        Go's `./...` is the folder it runs in (#858)."""
+        go = {"go.mod": "module example.com/x\n", "a.go": "package x\n", "a_test.go": "package x\n"}
+        sub = {**go, "sub/go.mod": "module example.com/s\n", "sub/b_test.go": "package s\n"}
+        for line, files, runs in (
+            ('pytest "$TESTS"', None, ("pytest",)),
+            ('cd "$DIR" && pytest tests/gone.py', None, ("pytest",)),
+            ("pytest http://example.com/t.py", None, ("pytest",)),
+            ("cd /srv/work && pytest tests/gone.py", None, ("pytest",)),
+            ("pytest tests/", None, ("pytest",)),
+            ("pytest tests/test_app.py::test_x", None, ("pytest",)),
+            ("pytest tests/gone", None, ()),
+            ("go test ./...", go, ("go test",)),
+            ("cd sub && go test ./...", sub, ("go test",)),
+        ):
+            with self.subTest(line=line):
+                self.assertEqual(self._runs(line, files=files), runs)
+
+    def test_a_folder_below_or_outside_the_checkout_reaches_its_files_or_none(self) -> None:
+        """`tests/...` is `tests/` and the folders below it, which hold its files; in a step's absolute
+        `working-directory`, `tests/gone.py` is outside the checkout, so not judged."""
+        for step in (
+            {"run": "pytest tests/gone.py", "working-directory": "/srv/work"},
+            {"run": "pytest ./... tests/gone.py"},
+            {"run": "pytest tests/... tests/gone.py"},
+        ):
+            workflow = json.dumps({"jobs": {"t": {"runs-on": "ubuntu-latest", "steps": [step]}}})
+            with self.subTest(step=step), temp_project({**PYTHON, **self.TESTS, GITHUB_WORKFLOW: workflow}) as root:
+                self.assertEqual([run.tool for run in make_context(root).facts.of(ToolRun)], ["pytest"])
 
     def test_paths_nothing_makes_are_no_run(self) -> None:
         for line, named in (
@@ -428,11 +474,14 @@ class TestPathsNothingMakesTests(unittest.TestCase):
         self.assertEqual([run.tool for run in runs if run.tool == "pytest"], ["pytest"])
 
     def test_a_glob_no_file_of_the_repository_matches_is_unknown(self) -> None:
-        facts = self._facts("pytest 'gen/*_test.py'")
+        facts = self._facts("pytest 'gen/*_test.py' 'more/*_test.py'")
         self.assertEqual((facts.of(ToolRun), facts.of(InertRun)), ((), ()))
-        unknown = [found for found in facts.of(Unknown) if found.subject == "the pytest run"]
-        self.assertEqual(len(unknown), 1, facts.of(Unknown))
-        self.assertIn("gen/*_test.py", unknown[0].reason)
+        [run] = facts.of(Command)
+        reason = "whether a path it names is there when it runs is not known: gen/*_test.py, more/*_test.py"
+        expected = Unknown(
+            origin=run.origin, subject="the pytest run", reason=reason, hides="settings", tools=("pytest",)
+        )
+        self.assertEqual([found for found in facts.of(Unknown) if found.subject == "the pytest run"], [expected])
 
     def test_a_variable_is_not_judged(self) -> None:
         """A run given only variables is neither inert nor unknown; a literal path beside them is judged (#476)."""
@@ -561,6 +610,32 @@ class UndeclaredMixPackageTests(unittest.TestCase):
             )
         }
         self.assertIn("Sobelow", self._runs("", files=action))
+
+
+class ForeignSourcesTests(unittest.TestCase):
+    """A run naming only source files its job wrote reaches no project code; one also naming a project file, in the
+    folder it runs in, does (#858)."""
+
+    CPP: Mapping[str, str] = {
+        "CMakeLists.txt": "cmake_minimum_required(VERSION 3.20)\nproject(p CXX)\nadd_executable(app main.cpp)\n",
+        "main.cpp": "int main() {}\n",
+        "sub/lib.cpp": "int f() { return 0; }\n",
+    }
+
+    def _scope(self, *steps: Mapping[str, str]) -> list[tuple[str, ...]]:
+        workflow = json.dumps({"jobs": {"t": {"runs-on": "ubuntu-latest", "steps": list(steps)}}})
+        with temp_project({**self.CPP, GITHUB_WORKFLOW: workflow}) as root:
+            return [run.scope for run in make_context(root).facts.of(ToolRun) if run.tool == "clang-tidy"]
+
+    def test_only_written_sources_reach_nothing(self) -> None:
+        write = {"run": "echo 'int x;' > gen.cpp"}
+        self.assertEqual(self._scope(write, {"run": "clang-tidy gen.cpp"}), [()])
+        self.assertEqual(self._scope(write, {"run": "clang-tidy gen.cpp -Dx.cpp"}), [()])
+        self.assertEqual(self._scope(write, {"run": "clang-tidy main.cpp gen.cpp"}), [(".",)])
+
+    def test_a_project_file_the_job_overwrites_is_found_in_the_folder_it_runs_in(self) -> None:
+        write = {"run": "echo 'int x;' > lib.cpp", "working-directory": "sub"}
+        self.assertEqual(self._scope(write, {"run": "clang-tidy lib.cpp", "working-directory": "sub"}), [("sub",)])
 
 
 if __name__ == "__main__":

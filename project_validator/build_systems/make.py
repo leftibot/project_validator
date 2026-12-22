@@ -394,7 +394,7 @@ class _Evaluation:
             if self.includes is None or self.chain is None or not (held := both(self.when, when)):
                 continue
             for name in files.split():
-                path = posixpath.normpath(joined(self.includes.directory, name))
+                path = joined(self.includes.directory, name)
                 found = follow(self.chain, path, MAKE_INCLUDES, self.includes.exists)
                 if isinstance(found, Refused):
                     # A missing one is skipped silently: generated `-include deps.d` files are common.
@@ -680,7 +680,7 @@ def _joined_value(word: str) -> tuple[str, ...]:
 
 def _directory(command: Command, options: dict[str, str]) -> str:
     """Where make runs: `-C` is relative to the directory the command runs in."""
-    return posixpath.normpath(joined(command.directory, options.get("-C") or options.get("--directory") or "."))
+    return joined(command.directory, options.get("-C") or options.get("--directory") or ".")
 
 
 def _makefile(context: Context, directory: str, options: dict[str, str]) -> str | None:

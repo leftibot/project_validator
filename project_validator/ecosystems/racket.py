@@ -16,6 +16,7 @@ from project_validator.facts.formatting import Enforcement, flagged, format_tool
 from project_validator.facts.jobs import Job
 from project_validator.facts.licenses import declared_license_reader
 from project_validator.facts.outputs import BuildOutput, directories, ignored_at_top_level
+from project_validator.facts.paths import directory_of
 from project_validator.facts.testing import TestFiles, test_runner, tested, tests_of
 from project_validator.facts.tools import defined_by, starts, when
 
@@ -147,7 +148,7 @@ _TEST_PACKAGE = re.compile(r'\(define\s+collection\s+"tests"\s*\)|\(define\s+pkg
 def _test_packages(project: Project) -> frozenset[str]:
     """The directories of the project's Racket test packages."""
     return frozenset(
-        str(PurePosixPath(path).parent)
+        directory_of(path)
         for path in project.files()
         if PurePosixPath(path).name == "info.rkt" and _TEST_PACKAGE.search(project.read_text(path))
     )

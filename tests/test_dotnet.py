@@ -5,7 +5,10 @@ from __future__ import annotations
 import unittest
 
 from project_validator.core import Result, Status
-from project_validator.ecosystems.dotnet import BUILD_OUTPUT, DOTNET, NUGET_PACKAGES
+from project_validator.ecosystems.dotnet import BUILD_OUTPUT, DOTNET, NUGET_PACKAGES, projects_reached
+from project_validator.facts import Facts, Origin
+from project_validator.facts.build import BuildTarget
+from project_validator.facts.scopes import Reached
 from project_validator.facts.tools import ToolRun
 from tests.support import (
     GITHUB_WORKFLOW,
@@ -379,3 +382,19 @@ class DependencyTests(unittest.TestCase):
                 """
         }
         self.assertIn("2 .NET SDK versions (10.0, 9.0.x)", run_as(self, PLATFORM_MATRIX, files, DOTNET).message)
+
+
+class ProjectsReachedTests(unittest.TestCase):
+    def test_shared_settings_reach_the_projects_below_and_a_project_s_its_own(self) -> None:
+        targets = Facts(
+            BuildTarget(origin=Origin(path=path), build_system=build, name=path, directory=path.rpartition("/")[0])
+            for path, build in (
+                ("src/a/a.csproj", "MSBuild"),
+                ("src/b.csproj", "MSBuild"),
+                ("tools/t.csproj", "MSBuild"),
+                ("src/c", "CMake"),
+            )
+        )
+        below = Reached("MSBuild", frozenset({"src/a/a.csproj", "src/b.csproj"}))
+        self.assertEqual(projects_reached("src/Directory.Build.props", targets), below)
+        self.assertEqual(projects_reached("src/b.csproj", targets), Reached("MSBuild", frozenset({"src/b.csproj"})))

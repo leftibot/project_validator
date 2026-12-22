@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import unittest
 
-from project_validator.facts import ConfigurationFile, Facts, Origin, Setting, Unknown
+from project_validator.facts import Command, ConfigurationFile, Facts, Origin, Setting, Unknown
 from project_validator.facts.roles import role
 from project_validator.facts.settings import (
     file_reader,
@@ -17,6 +17,7 @@ from project_validator.facts.settings import (
     yaml_settings,
 )
 from project_validator.facts.structure import SourceFile
+from project_validator.facts.tools import settings_read
 from project_validator.questions import known_questions
 from tests.support import github_job, make_context, temp_project
 
@@ -349,3 +350,18 @@ class PreCommitHookTests(unittest.TestCase):
         with temp_project({".pre-commit-config.yaml": "repos: [\n"}) as root:
             subjects = {unknown.subject for unknown in make_context(root).facts.of(Unknown)}
         self.assertIn("the pre-commit hooks", subjects)
+
+
+class SettingsReadTests(unittest.TestCase):
+    def test_a_command_reads_the_settings_where_it_runs_and_at_the_root(self) -> None:
+        settings = Facts(
+            Setting(origin=Origin(path=f"{folder}ruff.toml"), tool="ruff", key="k", value=1)
+            for folder in ("", "sub/", "other/")
+        )
+
+        def read(directory: str | None) -> list[str]:
+            run = Command(origin=Origin(path="ci.yml"), job="lint", argv=("ruff",), line="ruff", directory=directory)
+            return [setting.path for setting in settings_read("ruff", run, settings)]
+
+        self.assertEqual(read("sub/"), ["ruff.toml", "sub/ruff.toml"])
+        self.assertEqual(read(None), ["ruff.toml"])

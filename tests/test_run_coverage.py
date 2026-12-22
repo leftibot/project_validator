@@ -16,7 +16,7 @@ from project_validator.checks.tests_run import tests_run
 from project_validator.checks.type_checking import type_checking
 from project_validator.core import Check, Options, Result, Status
 from project_validator.facts.analysis import ANALYSIS
-from project_validator.facts.file_lists import Listed, substituted
+from project_validator.facts.file_lists import Listed, listed, substituted
 from project_validator.facts.structure import SourceFile
 from project_validator.facts.tools import InertRun, ToolRun, known_tools
 from project_validator.judging import labelled
@@ -290,6 +290,22 @@ class FileListTests(unittest.TestCase):
     def test_a_listed_file_list_reaches_what_it_lists(self) -> None:
         self.assertEqual(_run("find app -name '*.py' | xargs ruff check").reached, 0.5)
         self.assertEqual(_run("git ls-files '*.py' | xargs ruff check").reached, 1.0)
+
+    def test_listings_run_in_a_folder_name_paths_in_it(self) -> None:
+        """`find` and `git ls-files` run in `sub` list paths in `sub`; tests `find` cannot read leave them unread."""
+        vendor = ("sub/*/vendor/*", "sub/vendor/*")
+        for line, directory, found in (
+            ("git ls-files *.sh", "sub", Listed(paths=("sub/*.sh",))),
+            ("find -name *.sh", "sub", Listed(paths=("*.sh",))),
+            ("find . -not -path */vendor/* -name *.sh", "sub", Listed(paths=("sub/*.sh",), excluded=vendor)),
+            ("find . -not -path */vendor/*", "sub", Listed(paths=("sub",), excluded=vendor)),
+            ("find ! -path */vendor/* -name *.sh", ".", Listed(paths=("*.sh",), excluded=("*/vendor/*", "vendor/*"))),
+            ("find .", ".", Listed()),
+            ("find . -not -name *.py", ".", Listed(unread="the files `find . -not -name *.py` lists")),
+            ("find . -path ./a/*", ".", Listed(unread="the files `find . -path ./a/*` lists")),
+        ):
+            with self.subTest(line=line):
+                self.assertEqual(listed(tuple(line.split()), directory), found)
 
 
 class InertRunTests(unittest.TestCase):
