@@ -119,6 +119,18 @@ def _devenv_hooks(path: str, context: Context) -> dict[str, Origin]:
     }
 
 
+# A hooks attribute in a devenv.nix (`git-hooks.hooks`, `hooks = {`), not the `hooks` of `git-hooks`.
+_HOOKS = re.compile(r"(?<![\w-])hooks\b")
+
+
+def _hooks_unread(path: str, context: Context) -> bool:
+    """Whether the `devenv.nix` at `path` sets hooks but none of their attributes is read (`lib.mkIf ci { … }`;
+    #814)."""
+    text = context.project.read_text(path)
+    read = any(len(found) > 2 and found[0] in DEVENV_HOOKS and found[1] == "hooks" for found, _ in attributes(text))
+    return not read and bool(_HOOKS.search(text))
+
+
 def _devenv_run(path: str, enabled: dict[str, Origin], words: list[str], skipped: set[str]) -> Iterator[Expansion]:
     """The enabled devenv hooks `pre-commit run` runs: those named (or all), minus SKIP."""
     for hook, origin in enabled.items():
@@ -131,6 +143,9 @@ def _configuration(command: Command, context: Context, options: dict[str, str]) 
     named = options.get("--config") or options.get("-c")
     path = found_at(context, command.directory, [named] if named else PRE_COMMIT_CONFIGURATION)
     if path is None and not named and (devenv := found_at(context, command.directory, [DEVENV])) is not None:
+        if _hooks_unread(devenv, context):
+            reason = f"the hooks {devenv} enables are set in a way that is not read"
+            return Unknown(origin=command.origin, subject="the hooks", reason=reason)
         return devenv, _devenv_hooks(devenv, context)
     if path is None:
         return Unknown(origin=command.origin, subject="the hooks", reason="no pre-commit configuration is found")

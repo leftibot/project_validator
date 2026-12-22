@@ -862,7 +862,8 @@ class PreCommitTests(unittest.TestCase):
         ):
             with self.subTest(reason=reason):
                 facts = project_facts({**files, **github_job("ubuntu-latest", "pre-commit run -a")})
-                self.assertTrue(facts.of(Unknown)[0].reason.startswith(reason))
+                unknown = facts.of(Unknown)[0]
+                self.assertEqual((unknown.subject, unknown.reason[: len(reason)]), ("the hooks", reason))
 
     def test_malformed_hooks_are_skipped(self) -> None:
         config = "repos:\n  - text\n  - repo: local\n    hooks: [text, {name: no id}, {id: ok, entry: echo ok}]\n"
@@ -906,6 +907,34 @@ class PreCommitTests(unittest.TestCase):
             (rustfmt.line, rustfmt.origin),
             ("the rustfmt hook of devenv.nix", Origin(path="devenv.nix", at=("git-hooks", "hooks", "rustfmt"))),
         )
+
+    def test_hooks_devenv_sets_in_a_way_not_read_are_unknown(self) -> None:
+        """Nothing learned of the hooks a devenv.nix sets is unknown, not none (#814)."""
+        for devenv in (
+            "{ git-hooks.hooks = lib.mkIf ci { rustfmt.enable = true; }; }",
+            "{ git-hooks.hooks = someHooks; }",
+            # Other settings, and another `hooks`, are not the hooks.
+            "{ languages.python.enable = true; env.hooks.x = 1; git-hooks.hooks = lib.mkIf ci { a.enable = true; }; }",
+        ):
+            with self.subTest(devenv=devenv):
+                facts = project_facts({"devenv.nix": devenv, **github_job("ubuntu-latest", "prek run -a")})
+                self.assertEqual(
+                    [(unknown.subject, unknown.reason) for unknown in facts.of(Unknown)],
+                    [("the hooks", "the hooks devenv.nix enables are set in a way that is not read")],
+                )
+        facts = project_facts(
+            {"devenv.nix": "{ git-hooks.hooks.rustfmt = x; }", **github_job("ubuntu-latest", "prek run")}
+        )
+        self.assertEqual(facts.of(Unknown), ())  # a hook is read, though not what it sets
+
+    def test_the_configuration_or_devenv_is_found_where_the_command_runs(self) -> None:
+        for files, expected in (
+            ({"sub/.pre-commit-config.yaml": self.CONFIG}, ("ruff", "--fix")),
+            ({"sub/devenv.nix": self.DEVENV}, ("nixfmt",)),
+        ):
+            with self.subTest(files=list(files)):
+                facts = project_facts({**files, **github_job("ubuntu-latest", "cd sub && prek run -a")})
+                self.assertEqual(_expanded(facts)[:1], [expected])
 
     def test_devenvs_older_name_for_its_hooks_is_read(self) -> None:
         devenv = "{ pre-commit.hooks.shellcheck.enable = true; }"

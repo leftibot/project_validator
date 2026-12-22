@@ -1,13 +1,13 @@
 """The attribute paths a Nix module sets (`git-hooks.hooks.rustfmt.enable`), with one-word values.
 
-Reads through nested and dotted sets, `let … in` and function arguments. Computed values (`lib.mkIf cond { … }`, a
-list) are not read into.
+Reads through nested, dotted and `rec` sets, `let … in`, `with …;` and function arguments. Computed values
+(`lib.mkIf cond { … }`, a list) are not read into.
 """
 
 from __future__ import annotations
 
 import re
-from collections.abc import Iterator, Sequence
+from collections.abc import Iterator
 
 _TOKEN = re.compile(
     r"""
@@ -19,7 +19,7 @@ _TOKEN = re.compile(
     re.VERBOSE | re.DOTALL,
 )
 _OPENING = {"{": "}", "[": "]", "(": ")"}
-type Tokens = Sequence[str]
+type Tokens = list[str]
 
 
 def _tokens(text: str) -> list[str]:
@@ -40,26 +40,35 @@ def _closing(tokens: Tokens, start: int) -> int:
 
 
 def _until(tokens: Tokens, start: int, ends: frozenset[str]) -> int:
-    """The index of the first of `ends` from `start` outside brackets and `let … in`, or the end."""
-    index = start
-    while index < len(tokens) and tokens[index] not in ends:
+    """The index of the first of `ends` from `start` outside brackets, `let … in` and `with …;`, or the end."""
+    skip_to = start  # before it, and past the brackets, `let … in` and `with …;` already seen
+    for index in range(len(tokens)):
+        if index < skip_to:
+            continue
+        if tokens[index] in ends:
+            return index
         if tokens[index] in _OPENING:
-            index = _closing(tokens, index) + 1
+            skip_to = _closing(tokens, index) + 1
         elif tokens[index] == "let":
-            index = _until(tokens, index + 1, frozenset({"in"})) + 1
-        else:
-            index += 1
-    return index
+            skip_to = _until(tokens, index + 1, frozenset({"in"})) + 1
+        elif tokens[index] == "with":
+            skip_to = _until(tokens, index + 1, frozenset({";"})) + 1
+    return len(tokens)
 
 
 def _body(tokens: Tokens) -> Tokens:
-    """An expression without its leading `let … in` and function arguments (`{ pkgs, ... }:`, `pkgs:`)."""
+    """An expression without its leading `let … in`, `with …;`, `rec` and function arguments (`{ pkgs, ... }:`,
+    `pkgs:`)."""
     while tokens:
         if tokens[0] == "let":
             tokens = tokens[_until(tokens, 1, frozenset({"in"})) + 1 :]
-        elif tokens[0] == "{" and (end := _closing(tokens, 0)) + 1 < len(tokens) and tokens[end + 1] == ":":
+        elif tokens[0] == "with":
+            tokens = tokens[_until(tokens, 1, frozenset({";"})) + 1 :]
+        elif tokens[0] == "rec":
+            tokens = tokens[1:]
+        elif tokens[0] == "{" and tokens[(end := _closing(tokens, 0)) + 1 : end + 2] == [":"]:
             tokens = tokens[end + 2 :]
-        elif len(tokens) > 1 and tokens[1] == ":" and tokens[0] not in _OPENING:
+        elif tokens[1:2] == [":"]:  # `pkgs:`
             tokens = tokens[2:]
         else:
             return tokens
