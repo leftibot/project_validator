@@ -19,7 +19,7 @@ from __future__ import annotations
 import re
 from bisect import bisect_right
 from collections.abc import Callable, Iterator
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import TypeGuard
 
 from project_validator.limits import SHELL_COMPOUNDS, SHELL_NESTING, SHELL_QUOTING
@@ -46,6 +46,12 @@ class Dialect:
     comment: re.Pattern[str] = re.compile("#")
     comments_start_commands: bool = False
     blocks: bool = False
+
+    @property
+    def escaped_in_quotes(self) -> str:
+        """What an escape in double quotes stands for alone: the quote and the escape, and in POSIX `$` and `` ` ``
+        too (#832); before anything else the escape is kept."""
+        return '"' + self.escape + ("$`" if self.posix_quoting else "")
 
 
 POSIX = Dialect("sh", "\\", compounds=True, posix_quoting=True)
@@ -366,10 +372,11 @@ def _delimiter_ok(value: str, quoted: bool) -> bool:
     return quoted or _HEREDOC_DELIMITER.fullmatch(value) is not None
 
 
-def _here_document(text: str, start: int, end: int, delimiter: str) -> tuple[int, int]:
+def _here_document(text: str, start: int, end: int, delimiter: str, tabs: bool) -> tuple[int, int]:
     """Where the here-document body at `start` ends, and the offset after its delimiter line (`end`, `end` when it
-    is never closed)."""
-    line = rf"(?P<line>[^\S\n]*{re.escape(delimiter)}[^\S\n]*(?:\n|\Z))"
+    is never closed). The line is the delimiter alone, after leading tabs when `tabs` (`<<-`) (#826)."""
+    indent = r"\t*" if tabs else ""
+    line = rf"(?P<line>{indent}{re.escape(delimiter)}(?:\n|\Z))"
     # Not mutated: reading past `end` changes nothing. `_closing` stops at `end`, and a substitution it delimits
     # holds the delimiter lines of its here-documents.
     body = re.compile(rf"(?:.*\n)*?{line}").match(text, start, end)  # pragma: no mutate
@@ -388,7 +395,7 @@ def _delimiter(text: str, index: int, end: int) -> tuple[str, int] | None:
     return (delimiter, found.end()) if _delimiter_ok(delimiter, delimiter != written) else None
 
 
-def _heredoc_step(text: str, index: int, end: int, delimiters: list[str] | None) -> int | None:
+def _heredoc_step(text: str, index: int, end: int, delimiters: list[tuple[str, bool]] | None) -> int | None:
     """The offset after a here-string, or after a here-document's delimiter (added to `delimiters`), or after the
     bodies due when a line ends at `index`; None when none of them is at `index`, or in arithmetic (`delimiters`
     None)."""
@@ -397,13 +404,13 @@ def _heredoc_step(text: str, index: int, end: int, delimiters: list[str] | None)
     if text.startswith("<<<", index):
         return index + 3
     if text.startswith("<<", index) and (found := _delimiter(text, index + 2, end)) is not None:
-        delimiters.append(found[0])
+        delimiters.append((found[0], text.startswith("<<-", index)))
         return found[1]
     if text[index] != "\n" or not delimiters:
         return None
     after = index + 1
-    for delimiter in delimiters:
-        after = _here_document(text, after, end, delimiter)[1]
+    for delimiter, tabs in delimiters:
+        after = _here_document(text, after, end, delimiter, tabs)[1]
     delimiters.clear()
     return after
 
@@ -414,7 +421,7 @@ def _closing(text: str, start: int, end: int, escape: str) -> int | None:
     # Inside the parenthesis at `start + 1`; `ansi`: in `$'…'`, where a backslash escapes.
     depth, quote, index, ansi = 1, "", start + 2, False
     # Here-documents opened on the current line; none in arithmetic, where `<<` is a shift (`$((a << b))`).
-    delimiters: list[str] | None = None if text.startswith("((", start + 1) else []
+    delimiters: list[tuple[str, bool]] | None = None if text.startswith("((", start + 1) else []
     while index < end:
         character = text[index]
         if character == escape and (quote != "'" or ansi):
@@ -448,7 +455,7 @@ class _Lexer:
         self.dialect = source.dialect
         self.blocks_open = 0
         self.tokens: list[_Token] = []
-        self.heredocs: list[tuple[str, _Token]] = []  # delimiters waiting for the next newline
+        self.heredocs: list[tuple[str, bool, _Token]] = []  # delimiters waiting for the next newline, `<<-` or not
         self.bodies: dict[int, str] = {}  # here-document bodies by delimiter word offset
         self.errors: list[ShellSyntaxError] = []
         # Unclosed quoted parts by (start, end read to, enclosing quote), so none is read twice (see `bounded`).
@@ -529,17 +536,17 @@ class _Lexer:
         if self.tokens and _is(self.tokens[-1], "<<", "<<-"):
             if not reader.quoted_delimiter_ok(word):
                 return token
-            self.heredocs.append((word.value, token))
+            self.heredocs.append((word.value, _is(self.tokens[-1], "<<-"), token))
         if word.value.isdigit() and not word.quoted and self.text.startswith(("<", ">"), self.position):
-            return _Token("number", word.value, start, self.position, word)
+            return replace(token, kind="number")
         return token
 
     def read_heredocs(self) -> None:
         """Read the bodies of the here-documents opened on the line just ended."""
         while self.heredocs:
-            delimiter, token = self.heredocs.pop(0)
+            delimiter, tabs, token = self.heredocs.pop(0)
             body_start = self.position
-            body_end, self.position = _here_document(self.text, body_start, self.end, delimiter)
+            body_end, self.position = _here_document(self.text, body_start, self.end, delimiter, tabs)
             self.bodies[token.start] = self.text[body_start:body_end]
 
 
@@ -668,10 +675,10 @@ class _WordReader:
         if position + 1 >= self.lexer.end:
             self.lexer.errors.append(self.source.error("No escaped character", position))
             self.literal.append(self.text[position])
-            self.lexer.position += 1
+            self.lexer.position = self.lexer.end
             return
         following = self.text[position + 1]
-        if quote and following not in (quote, self.source.escape):
+        if quote and following not in self.source.dialect.escaped_in_quotes:
             self.literal.append(self.text[position : position + 2])  # in double quotes an escape is mostly text
         else:
             self.literal.append(following)

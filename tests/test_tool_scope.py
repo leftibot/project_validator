@@ -51,6 +51,23 @@ class ToolScopeTests(unittest.TestCase):
             with self.subTest(argv=argv):
                 self.assertEqual(path_words(argv), expected)
 
+    def test_paths_start_after_the_subcommand_past_the_options_before_it(self) -> None:
+        """An option before the subcommand takes the next word only when it takes a value (#829)."""
+        cases = {
+            ("cargo", "--verbose", "fmt", "src/lib.rs"): ("src/lib.rs",),
+            ("cargo", "--verbose", "clippy", "src"): ("src",),
+            ("cargo", "--config", "ci.toml", "--locked", "clippy", "src"): ("src",),
+            ("cargo", "--color=always", "-Z", "x", "test", "tests"): ("tests",),
+            ("go", "-C", "sub", "vet", "./pkg"): ("./pkg",),
+            ("ruff", "--verbose", "check", "src"): ("src",),
+            ("ruff", "--config", "ruff.toml", "check", "src"): ("src",),
+            # A program whose options are not listed: any option written without `=` takes a value.
+            ("npm", "--prefix", "web", "run", "lint"): ("lint",),
+        }
+        for argv, expected in cases.items():
+            with self.subTest(argv=argv):
+                self.assertEqual(path_words(argv), expected)
+
     def test_paths_of_jq_and_yq_follow_their_filter(self) -> None:
         """Upstream #759: the filter, an option's values and a filter file are no paths; nor are the words after
         jq's `--args`."""

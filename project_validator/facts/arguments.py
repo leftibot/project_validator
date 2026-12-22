@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import re
-from collections.abc import Iterator
+from collections.abc import Iterator, Mapping
 from itertools import pairwise
 
 # C and C++ compiler programs.
@@ -64,6 +64,12 @@ def short_flags(argv: tuple[str, ...]) -> frozenset[str]:
 def before_separator(words: tuple[str, ...]) -> tuple[str, ...]:
     """The words before `--`, which ends a program's own options (the rest are a wrapped command's or files)."""
     return words[: words.index("--")] if "--" in words else words
+
+
+def option_reason(words: tuple[str, ...], reasons: Mapping[str, str]) -> str:
+    """Why the first option in `reasons` that `words` give before `--` is given; "" when none is (#833). After `--`
+    an option is the program's own argument (`"$CC" -- --version`)."""
+    return next((reasons[word] for word in before_separator(words) if word in reasons), "")
 
 
 def _value(word: str, following: str | None, name: str) -> str | None:

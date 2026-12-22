@@ -35,7 +35,7 @@ REGEX_IMPORTS = frozenset(
     }
 )
 # Reads of other objects' private attributes in tests (ruff's SLF001); may only fall (#608).
-PRIVATE_ACCESSES_IN_TESTS = 47
+PRIVATE_ACCESSES_IN_TESTS = 46
 PROFILE_MODULES = frozenset(
     f"project_validator.ecosystems.{module.name}"
     for module in pkgutil.iter_modules(ecosystems.__path__)

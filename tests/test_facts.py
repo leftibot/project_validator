@@ -102,7 +102,7 @@ class ShellTests(unittest.TestCase):
             ("echo `git rev-parse HEAD` x", [("git", "rev-parse", "HEAD"), ("echo", "`git rev-parse HEAD`", "x")]),
             ("cd $(dirname $(pwd)) && ls", [("pwd",), ("dirname", "$(pwd)"), ("cd", "$(dirname $(pwd))"), ("ls",)]),
             ("echo $((1 + 2)) '$(not run)'", [("echo", "$((1 + 2))", "$(not run)")]),
-            ('echo "\\$(not run)" \\`x', [("echo", "\\$(not run)", "`x")]),
+            ('echo "\\$(not run)" \\`x', [("echo", "$(not run)", "`x")]),
             ("echo $(unclosed", [("echo", "$(unclosed")]),
             ("echo `unclosed", [("echo", "`unclosed")]),
         ):

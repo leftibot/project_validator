@@ -4,8 +4,12 @@ from __future__ import annotations
 
 import unittest
 
+from project_validator import policy_tables
 from project_validator.facts import shell_values
-from project_validator.facts.shell_values import values_at
+from project_validator.facts.shell_values import assigned, values_at
+
+# Argument sets a function body is followed with (policy/limits.toml).
+CALLS = policy_tables.load("limits")["shell"]["function_calls"]
 
 
 def _at(script: str, name: str, *, line: int = -1, given: dict[str, str] | None = None) -> object:
@@ -61,10 +65,26 @@ class ShellValuesTests(unittest.TestCase):
 
     def test_a_lookup_of_a_program_stands_for_it(self) -> None:
         """policy/command_lines.toml's program_lookups (libgit2's `CTEST=$(which ctest)`); nothing else is read."""
-        for script in ("X=$(which ctest)\nrun $X", "X=`command -v ctest`\nrun $X", 'X="$(type -P ctest)"\nrun $X'):
+        for script in (
+            "X=$(which ctest)\nrun $X",
+            "X=`command -v ctest`\nrun $X",
+            'X="$(type -P ctest)"\nrun $X',
+            # Declared, quoted, or with its errors sent elsewhere (#824).
+            "export X=$(which ctest)\nrun $X",
+            "declare X=$(command -v ctest)\nrun $X",
+            "readonly X=$(which ctest)\nrun $X",
+            'X=$(which "ctest")\nrun $X',
+            "X=$(which ctest 2>/dev/null)\nrun $X",
+        ):
             with self.subTest(script=script):
                 self.assertEqual(_at(script, "X"), frozenset({"ctest"}))
-        for script in ("X=$(which $T)\nrun $X", "X=$(which ctest)/bin\nrun $X", "X=$(which -a ctest)\nrun $X"):
+        for script in (
+            "X=$(which $T)\nrun $X",
+            "X=$(which ctest)/bin\nrun $X",
+            "X=$(which -a ctest)\nrun $X",
+            "X=$(which ctest; echo)\nrun $X",
+            "X=$(which ctest | head -1)\nrun $X",
+        ):
             with self.subTest(script=script):
                 self.assertNotIsInstance(_at(script, "X"), frozenset)
 
@@ -120,7 +140,7 @@ class ShellValuesTests(unittest.TestCase):
 
     def test_a_function_is_followed_with_a_few_sets_of_values_then_what_it_sets_is_not_known(self) -> None:
         """A function body is followed once per set of values, a few at most (nvm.sh)."""
-        calls = "".join(f"Y={index}\nf\n" for index in range(shell_values._CALLS + 1))
+        calls = "".join(f"Y={index}\nf\n" for index in range(CALLS + 1))
         script = f"f() {{\n  X=1\n}}\n{calls}run $X\n"
         self.assertIsNone(_at(script, "X"))
         self.assertEqual(_at(f"f() {{\n  X=1\n}}\nf\nf\n{calls[:4]}run $X\n", "X"), frozenset({"1"}))
@@ -229,3 +249,66 @@ class ShellValuesPathTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class OpenedTests(unittest.TestCase):
+    def test_only_a_command_that_sources_a_file_opens_an_unfollowed_function(self) -> None:
+        """`cp a .` copies; `. ./env.sh` may set anything (#825)."""
+        self.assertEqual(_at("X=1\nf() { cp a . && f; }\nf\necho $X", "X"), frozenset({"1"}))
+        self.assertEqual(_at("X=1\nf() { . ./env.sh; f; }\nf\necho $X", "X"), "not set")
+        self.assertIsNone(_at("X=1\nf() { . ./env.sh; f; }\nf\necho $X", shell_values.OPENED))
+        # Past the call limit, the body is not followed: its `eval` opens what was set since (`X=1`).
+        calls = "".join(f"Y={index}\nf\n" for index in range(CALLS))
+        unfollowed = f"Y={CALLS}\nf\nrun $X\n"
+        self.assertEqual(_at(f"f() {{\n  eval x\n}}\n{calls}X=1\n{unfollowed}", "X"), "not set")
+        self.assertEqual(_at(f"f() {{\n  cp a b\n}}\n{calls}X=1\n{unfollowed}", "X"), frozenset({"1"}))
+        # A recursive body that is one command sets nothing.
+        self.assertEqual(_at("X=1\nf() f\nf\necho $X", "X"), frozenset({"1"}))
+
+
+class DeclarationTests(unittest.TestCase):
+    def test_a_declaration_sets_its_values_unless_it_declares_arrays(self) -> None:
+        """`declare -A m` and `-a` declare arrays, whose values are not known; another option (`-x`, `+x`) sets the
+        value; a name alone keeps the one it had (#824)."""
+        cases = {
+            ("declare -A m\necho", "m"): None,
+            ("declare -a m=(x)\necho", "m"): None,
+            ("declare -x CC=gcc\necho", "CC"): frozenset({"gcc"}),
+            ("declare +x CC=gcc\necho", "CC"): frozenset({"gcc"}),
+            ("X=a\ndeclare Y=$X\necho", "Y"): frozenset({"a"}),
+            ("Y=1\ndeclare Y\necho", "Y"): frozenset({"1"}),
+        }
+        for (script, name), expected in cases.items():
+            with self.subTest(script=script):
+                self.assertEqual(_at(script, name), expected)
+        # Single quotes keep `$` as text: not the variable's value.
+        self.assertIsNone(_at("declare X='$HOME'\necho", "X", given={"HOME": "/h"}))
+
+    def test_a_test_reads_what_the_script_set(self) -> None:
+        """`if [ "$T" = 1 ]` with T set to 1 takes only its branch (#823)."""
+        self.assertEqual(_at('T=1\nif [ "$T" = 1 ]; then X=a; else X=b; fi\necho', "X"), frozenset({"a"}))
+
+
+class AssignedTests(unittest.TestCase):
+    def test_what_a_script_may_set_is_read_from_its_commands(self) -> None:
+        """Assignments, declarations, readers, loop variables, `${X:=…}` and arithmetic, in functions and subshells
+        too; not a command's arguments (`make CC=gcc`, `echo foo=bar`) nor `unset` (#831)."""
+        script = """\
+A=1 B+=2
+export C=3 D
+declare -a E=(x)
+read -r F G
+printf -v H '%s' x
+getopts ab I
+for J in a b; do :; done
+echo ${K:=k}
+(( L = 1 ))
+f() { local M=1; }
+( N=1 )
+make CC=gcc
+echo foo=bar
+CFLAGS=-O2 make
+unset O
+"""
+        self.assertEqual(assigned(script), frozenset({"A", "B", "C", "E", "F", "G", "H", "I", "J", "K", "L", "M", "N"}))
+        self.assertEqual(assigned("declare X=a=b"), frozenset({"X"}))

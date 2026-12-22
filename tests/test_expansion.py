@@ -4,19 +4,23 @@ from __future__ import annotations
 
 import json
 import unittest
+from dataclasses import replace
 from typing import ClassVar
 
 from project_validator.build_systems.make import Makefile, make_goals, parse_makefile
 from project_validator.ecosystems.python.tox import braces
 from project_validator.facts import ActionStep, Command, Facts, Origin, Unknown, as_dict, resolved
-from project_validator.facts.arguments import given_options, positional
+from project_validator.facts.arguments import given_options, option_reason, positional
 from project_validator.facts.conditions import ALWAYS
 from project_validator.facts.expansion import (
+    UNSET,
+    UNSETTLED,
     CommandExpander,
     expanded,
     known_actions,
     known_expanders,
     script_facts,
+    variable,
 )
 from project_validator.facts.tools import ToolRun
 from project_validator.parsing import Span
@@ -167,12 +171,49 @@ class EngineTests(unittest.TestCase):
             ("cd //", "/"),
             ("cd ${D:-/}", "/"),
             ("D=x\ncd ${D:-build}", "${D:-build}"),
-            # Home, and the folder before, are outside the project.
-            *((f"cd {home}", "/") for home in ("$HOME/x", "${HOME}", "~", "-")),
+            # Home is outside the project.
+            *((f"cd {home}", "/") for home in ("$HOME/x", "${HOME}", "~")),
         ):
             with self.subTest(script=script):
                 found = project_facts(github_job("ubuntu-latest", f"{script}\npwd")).of(Command)
                 self.assertEqual([command.directory for command in found if command.argv == ("pwd",)], [where])
+
+    def test_cd_back_and_popd_return_where_the_script_was(self) -> None:
+        """`cd -` goes back to the folder before, `popd` to the one before its `pushd` (back where the script started:
+        None); options come before the folder (#827)."""
+        for script, where in (
+            ("cd build && make && cd -", None),
+            ("cd a\ncd b\ncd -", "a"),
+            ("cd a\ncd -\ncd -", "a"),
+            ("cd -", None),
+            ("pushd build\nmake\npopd", None),
+            ("pushd a\npushd b\npopd", "a"),
+            ("cd a\npushd b\ncd -", "a"),
+            ("popd", None),
+            ("cd -- dir", "dir"),
+            ("cd -P dir", "dir"),
+            ("cd -L -P -e dir", "dir"),
+            ("cd -- -", "-"),
+            # Each popd takes one folder off the stack, and `cd -` after it goes back.
+            ("pushd a\npushd b\npushd c\npopd\npopd", "a"),
+            ("pushd a\npushd b\npopd\npopd", None),
+            ("pushd a\npopd\ncd -", "a"),
+            ("pushd a\ncd b\ncd -\npopd", None),
+            # `cd` pushes nothing; a cd with two folders, or another command, moves nothing.
+            ("cd a\npopd", "a"),
+            ("cd a b", None),
+            ("cd a\nls x\ncd -", None),
+        ):
+            with self.subTest(script=script):
+                found = project_facts(github_job("ubuntu-latest", f"{script}\npwd")).of(Command)
+                self.assertEqual([command.directory for command in found if command.argv == ("pwd",)], [where])
+
+    def test_an_absolute_folder_in_a_container_is_the_container_s(self) -> None:
+        contained = {
+            "jobs": {"b": {"runs-on": "ubuntu-latest", "container": "gcc", "steps": [{"run": "cd /opt\npwd"}]}}
+        }
+        found = project_facts({GITHUB_WORKFLOW: json.dumps(contained)}).of(Command)
+        self.assertEqual([command.directory for command in found if command.argv == ("pwd",)], ["$(container)/opt"])
 
     def test_a_directory_a_variable_names_is_unknown_not_elsewhere(self) -> None:
         files = {"CMakeLists.txt": "enable_testing()\n", **github_job("x", "cd $BUILD_DIR && ctest && make")}
@@ -219,6 +260,14 @@ class EngineTests(unittest.TestCase):
             with self.subTest(argv=argv):
                 self.assertEqual(list(given_options(argv)), expected)
 
+    def test_the_reason_for_an_option_is_the_first_given_before_the_separator(self) -> None:
+        """#833: after `--` an option is the program's own argument; with none given the reason is ""."""
+        reasons = {"--version": "prints its version", "--help": "prints help"}
+        cases = {("cc", "--help", "--version"): "prints help", ("cc", "--", "--version"): "", ("cc", "x"): ""}
+        for words, expected in cases.items():
+            with self.subTest(words=words):
+                self.assertEqual(option_reason(words, reasons), expected)
+
 
 # A GitLab job running make: the project's settings may set variables its environment does not show.
 GITLAB_MAKE = {".gitlab-ci.yml": "build:\n  script:\n    - make\n"}
@@ -242,6 +291,15 @@ class CustomShellTests(unittest.TestCase):
 
 
 class StepTests(unittest.TestCase):
+    def test_an_action_s_cd_moves_its_later_commands(self) -> None:
+        """`cd /opt` in an action's commands, in no container, goes to /opt (#827); each keeps the step's `if:`."""
+        pushed = "github.event_name == 'push'"
+        steps = [{"if": pushed, "uses": "coactions/setup-xvfb@v1", "with": {"run": "cd /opt\nmake"}}]
+        workflow = {"on": "push", "jobs": {"t": {"runs-on": "ubuntu-latest", "steps": steps}}}
+        facts = project_facts({GITHUB_WORKFLOW: json.dumps(workflow)})
+        found = [(command.directory, command.condition) for command in facts.of(Command)]
+        self.assertEqual(found, [(None, pushed), ("/opt", pushed)])
+
     def test_a_step_keeps_its_condition_expressions_and_advisory(self) -> None:
         """An action step's `if:`, a `${{ }}` expression as written, and a custom shell's `continue-on-error`."""
         steps = [
@@ -1194,6 +1252,50 @@ class ShellScriptTests(unittest.TestCase):
                 self.assertNotIn(("ruff", "check", "."), _tox(files, line))
 
 
+class KnownUnsetTests(unittest.TestCase):
+    def test_a_job_in_a_container_leaves_no_variable_known_unset(self) -> None:
+        """Its image may set any; the shell's tests and the other readers agree (#830)."""
+        for container, expected in ((None, UNSET), ("ruby:3.3", UNSETTLED)):
+            job = {"runs-on": "ubuntu-latest", "steps": [{"run": "make"}]}
+            workflow = {"jobs": {"build": job if container is None else {**job, "container": container}}}
+            with self.subTest(container=container):
+                facts = project_facts({GITHUB_WORKFLOW: json.dumps(workflow)})
+                [make] = (found for found in facts.of(Command) if found.argv == ("make",))
+                self.assertIs(variable(make, "COVERAGE", facts), expected)
+
+    def test_a_variable_is_as_the_command_s_own_job_and_provider_set_it(self) -> None:
+        """Another job's container does not reach it; a provider documents `CI`, one unlisted (AppVeyor) leaves it
+        unsettled, as it is for a command in no job."""
+        workflow = {
+            "jobs": {
+                "plain": {"runs-on": "ubuntu-latest", "steps": [{"run": "make"}]},
+                "boxed": {"runs-on": "ubuntu-latest", "container": "gcc", "steps": [{"run": "ninja"}]},
+            }
+        }
+        facts = project_facts({GITHUB_WORKFLOW: json.dumps(workflow), "appveyor.yml": "test_script:\n  - ctest\n"})
+        commands = {found.argv[0]: found for found in facts.of(Command)}
+        self.assertEqual(
+            [variable(commands["make"], "COVERAGE", facts), variable(commands["make"], "CI", facts)], [UNSET, "true"]
+        )
+        self.assertIs(variable(commands["ninja"], "COVERAGE", facts), UNSETTLED)
+        self.assertIs(variable(commands["ctest"], "CI", facts), UNSETTLED)
+        alone = replace(commands["make"], job="none")
+        self.assertIs(variable(alone, "CI", facts), UNSETTLED)
+
+
+class RuledOutAssignmentTests(unittest.TestCase):
+    def test_a_branch_a_variable_known_unset_rules_out_sets_nothing(self) -> None:
+        """Its commands are dropped, and its assignments too (#823); in a container the variable may be set."""
+        script = 'T=all\nif [ -n "$X" ]; then T=check; fi\nmake $T'
+        for container, made in ((None, [("make", "all")]), ("gcc:14", [("make", "all"), ("make", "check")])):
+            job = {"runs-on": "ubuntu-latest", "steps": [{"run": script}]}
+            workflow = {"jobs": {"build": job if container is None else {**job, "container": container}}}
+            with self.subTest(container=container):
+                facts = project_facts({GITHUB_WORKFLOW: json.dumps(workflow)})
+                makes = sorted(resolved(found) for found in facts.of(Command) if found.argv[0] == "make")
+                self.assertEqual(makes, made)
+
+
 class ArrayCommandTests(unittest.TestCase):
     """A command held in an array stands for its words, as one in a scalar does (upstream #768)."""
 
@@ -1210,6 +1312,25 @@ class ArrayCommandTests(unittest.TestCase):
     def test_an_array_nothing_sets_is_unknown(self) -> None:
         said = "its program is the variable ${nothing[@]}, which nothing the job runs is seen to set"
         self.assertEqual(self._run('"${nothing[@]}" -j 2')[1], [said])
+
+    def test_only_an_option_before_the_separator_stops_an_unset_program(self) -> None:
+        """After `--` an option is the program's argument, as for tool runs (#833)."""
+        said = "its program is the variable $CC, which nothing the job runs is seen to set"
+        self.assertEqual(self._run('"$CC" --version')[1], [])
+        self.assertEqual(self._run('"$CC" -- --version')[1], [said])
+
+    def test_a_file_sourced_anywhere_may_set_the_program(self) -> None:
+        """Inside an `if` too; `cp a .` sources nothing (#825)."""
+        said = "its program is the variable $CC, which nothing the job runs is seen to set"
+        for script, unknowns in (
+            ('if [ -f env.sh ]; then . ./env.sh; fi\n"$CC" a.c', []),
+            ('for f in ci/*.sh; do source "$f"; done\n"$CC" a.c', []),
+            ('eval "$(conda shell.bash hook)"\n"$CC" a.c', []),
+            ('cp a .\n"$CC" a.c', [said]),
+            ('eval "skip=1"\n"$CC" a.c', [said]),
+        ):
+            with self.subTest(script=script):
+                self.assertEqual([reason for reason in self._run(script)[1] if "$CC" in reason], unknowns)
 
     def test_an_array_set_to_what_is_not_known_is_no_unset_one(self) -> None:
         for script in ('cmd=($(which ctest))\n"${cmd[@]}" -j 2', 'cmd=("my prog" -x)\n"${cmd[@]}" -j 2'):

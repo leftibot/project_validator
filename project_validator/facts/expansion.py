@@ -36,9 +36,8 @@ from project_validator.facts import (
     Selection,
     Unknown,
     resolved,
-    whole_environment,
 )
-from project_validator.facts.arguments import starts_with
+from project_validator.facts.arguments import option_reason, starts_with
 from project_validator.facts.build import disjuncts
 from project_validator.facts.conditions import ALWAYS, DIMENSIONS, NOT, Condition, both, only
 from project_validator.facts.exit_status import AFTER_MERGE, ON_LABEL, TESTED, Shell, masked
@@ -61,6 +60,7 @@ from project_validator.facts.shell_values import (
     OPENED,
     Values,
     assigned,
+    opens_files,
     test_holds,
     values_at,
 )
@@ -225,8 +225,9 @@ def _inputs_before(action: str, earlier: Iterable[ActionStep]) -> dict[str, str]
 
 def _step_commands(step: ActionStep, runs: Iterable[tuple[str, ...] | Selected], advisory: str) -> Iterator[Command]:
     """An action's `runs` as commands, starting in the step's `working-directory`."""
-    directory = step.inputs.get("working-directory") or None
+    folders = _Folders(step.inputs.get("working-directory") or None)
     for run in runs:
+        directory = folders.current
         selected = run if isinstance(run, Selected) else Selected(run)
         yield Command(
             origin=step.origin,
@@ -241,7 +242,7 @@ def _step_commands(step: ActionStep, runs: Iterable[tuple[str, ...] | Selected],
             requires=step.requires,
             advisory=advisory,
         )
-        directory = _changed(directory, selected.argv)
+        folders = folders.after(selected.argv)
 
 
 def script_facts(
@@ -265,12 +266,12 @@ def script_facts(
     """The commands of a shell script a job runs (see `split_script`, `Script.whole`, `masked`); `contained` when the
     job runs in a container, whose image may set any variable; `runner` is what its runner sets (`runner_values`)."""
     seen = _seen_assigned(script, whole or not via, dialect=dialect)
-    values = _values(script, {**runner, **env}, dialect, opaque, arguments)  # pragma: no mutate (opaque: see `_values`)
-    command = partial(Command, job=job, condition=condition, via=via)
     job_env = _JobEnv(job, env, contained or CONTAINER in env, assigned(script))
+    values = _values(script, runner, job_env, dialect, opaque, arguments)  # pragma: no mutate (opaque: `_values`)
+    command = partial(Command, job=job, condition=condition, via=via)
     yield from _unread(split := list(_split_once(script, opaque, dialect)), origin)
     for found, advisory, here in _with_directories(_judged(split, shell, followed), directory, values, job_env):
-        reached = values.get(found.span) if found.span else None
+        reached = values.get(found.span) if found.span else None  # pragma: no mutate (values has no None key)
         where = replace(origin, span=found.span) if whole else origin
         made = replace(_split(command, found, where, reached), directory=here, advisory=advisory)
         yield from _variants(made, env, found, _set_here(reached, runner.keys() - job_env.written), seen)
@@ -278,16 +279,20 @@ def script_facts(
 
 def _values(
     script: str,
-    given: Mapping[str, str],
+    runner: Mapping[str, str],
+    job_env: _JobEnv,
     dialect: Dialect,
     opaque: re.Pattern[str] | None,
     arguments: tuple[str, ...] | None,
 ) -> Mapping[Span, Mapping[str, Values]]:
-    """What the variables of a POSIX shell script hold at each command (`values_at`); nothing for other dialects. The
-    values read opaque text (`${{`) as unknown with or without `opaque`."""
+    """What the variables of a POSIX shell script hold at each command (`values_at`), with what the runner and the job
+    set (a test reads what the job leaves unset as ""); nothing for other dialects. The values read opaque text (`${{`)
+    as unknown with or without `opaque`."""
     if dialect is not POSIX:
         return {}
-    return values_at(script, given, opaque=opaque, arguments=arguments)  # pragma: no mutate (opaque: see above)
+    given = {**runner, **job_env.env}
+    # Not mutated (opaque): see above.
+    return values_at(script, given, opaque=opaque, arguments=arguments, unset=job_env.outside)  # pragma: no mutate
 
 
 def _set_here(reached: Mapping[str, Values] | None, hidden: Iterable[str]) -> Mapping[str, Values] | None:
@@ -307,14 +312,7 @@ class _JobEnv:
 
     def outside(self, name: str) -> bool:
         """Whether the job leaves `name` unset when the script has not set it."""
-        # A GitHub job's environment is all it sets, so a variable it and the script never set is unset (upstream
-        # #361); a container's image may set any.
-        return (
-            self.job.startswith(GITHUB_WORKFLOWS)
-            and not self.contained
-            and name not in self.env
-            and not _from_runner(name)
-        )
+        return _leaves_unset(self.job, self.contained, self.env, name)
 
     def unset(self, name: str) -> bool:
         """Whether `name` is unset: the job leaves it so, and the script never sets it."""
@@ -328,13 +326,14 @@ def _with_directories(
     job_env: _JobEnv,
 ) -> Iterator[tuple[ShellCommand, str, str | None]]:
     """Each command the job may run, with why it cannot fail the script and the directory it runs in."""
+    folders = _Folders(directory)
     for found, advisory in judged:
         if not isinstance(found, ShellCommand) or _ruled_out(found.guards, values, job_env.outside):
             continue  # in a branch a test the job settles rules out (`if [ -n "$UNSET" ]`)
-        here = _changed(directory, found.argv, contained=job_env.contained, unset=job_env.unset)
+        moved = folders.after(found.argv, job_env.contained, job_env.unset)
         # A `cd` in a command substitution (`$(cd "$DIR" && pwd)`) runs in a subshell: the script stays put.
-        directory = directory if found.nested else here
-        yield found, advisory, here
+        folders = folders if found.nested else moved
+        yield found, advisory, moved.current
 
 
 @functools.lru_cache(maxsize=256)
@@ -447,11 +446,7 @@ type Seen = frozenset[str] | None
 
 def _seen_assigned(script: str, whole: bool, *, dialect: Dialect) -> Seen:
     """The variables a whole POSIX script that sources no other file sets; None otherwise (not all are seen)."""
-    return assigned(script) if whole and dialect is POSIX and not _SOURCES.search(script) else None
-
-
-# Sourcing another file (`. ./env.sh`, `source ci/vars`) may set unseen variables.
-_SOURCES = re.compile(r"(?:^|[;&|]\s*)\s*(?:\.|source)\s+\S", re.MULTILINE)
+    return assigned(script) if whole and dialect is POSIX and not opens_files(script) else None
 
 
 def _with_program(command: Command, assigned: frozenset[str] | None) -> Iterator[Fact]:
@@ -469,7 +464,7 @@ def _with_program(command: Command, assigned: frozenset[str] | None) -> Iterator
     if assigned is None or not argv:
         return
     # Whatever it is, an option that stops any tool (`"$CC" --version`) means it checks nothing.
-    if set(command.words) & set(policy_tables.load("inert_commands")["options"]):
+    if option_reason(command.words, policy_tables.load("inert_commands")["options"]):
         return
     # A variable the job sets counts even if its value is unreadable; `$0` is the script itself.
     name = PurePosixPath(argv[0]).name
@@ -531,14 +526,25 @@ def _from_runner(name: str) -> bool:
 UNSET, UNSETTLED = None, object()
 
 
+def _leaves_unset(job: str, contained: bool, env: Mapping[str, str], name: str) -> bool:
+    """Whether job `job` leaves `name` unset when its script does not set it: a GitHub job's environment is all it
+    sets (upstream #361), but not in a container, whose image may set any (#830)."""
+    return job.startswith(GITHUB_WORKFLOWS) and not contained and name not in env and not _from_runner(name)
+
+
 def variable(command: Command, name: str, facts: Facts) -> object:
     """`name`'s value where `command` runs: as its job and script set it, or as its CI provider documents it always
-    (`CI`); `UNSET` when a job's whole environment leaves it unset (see `whole_environment`), else `UNSETTLED`."""
-    provider = next((job.provider for job in facts.where(CiJob, id=command.job)), "")
-    value = command.env.get(name, _RUNNER["providers"].get(provider, {}).get("values", {}).get(name))
+    (`CI`); `UNSET` when the job leaves it unset (see `_leaves_unset`), else `UNSETTLED`."""
+    jobs = list(facts.where(CiJob, id=command.job))
+    providers = _RUNNER["providers"]
+    documented: Mapping[str, str] = next(
+        (providers[job.provider]["values"] for job in jobs if job.provider in providers), {}
+    )
+    value = command.env.get(name, documented.get(name))
     if value is not None:
         return UNSETTLED if "$" in value else value
-    return UNSET if whole_environment(command) and not _from_runner(name) else UNSETTLED
+    contained = CONTAINER in command.env or any(job.image is not None for job in jobs)
+    return UNSET if _leaves_unset(command.job, contained, command.env, name) else UNSETTLED
 
 
 def _ruled_out(
@@ -566,21 +572,12 @@ def _ruled_out(
     )
 
 
-def _changed(
-    directory: str | None,
-    argv: tuple[str, ...],
-    *,
-    contained: bool = False,
-    unset: Callable[[str], bool] = lambda _name: False,
-) -> str | None:
-    """The directory after `argv` runs: `cd` (or `pushd`) changes it for the rest of the script.
+def _changed(directory: str | None, target: str, *, contained: bool, unset: Callable[[str], bool]) -> str | None:
+    """The directory after `cd target` (or `pushd target`) runs, for the rest of the script.
 
     A variable directory (`cd $BUILD_DIR`) is kept as written; it is usually the project's build tree. Home paths are
     `OUTSIDE`, and absolute ones are kept, outside the project too (a build tree the project configures there is its,
     see `facts.tools`), except in a container (`contained`), where they are the container's (`IN_CONTAINER`)."""
-    if argv[:1] not in (("cd",), ("pushd",)) or len(argv) != 2:
-        return directory
-    target = argv[1]
     if (defaulted := _DEFAULTED.match(target)) and unset(defaulted[1]):
         target = defaulted[2] + target[defaulted.end() :]
     target = target.rstrip("/") or target[:1] or "."  # `cd /` is the root; `cd ""` stays
@@ -590,11 +587,44 @@ def _changed(
         return f"{container}{posixpath.normpath(target)}"
     if target.partition("/")[0] in WORKSPACES:
         return posixpath.normpath(target.partition("/")[2])
-    if target.startswith(("$HOME", "${HOME}", "~", "-")):
+    if target.startswith(("$HOME", "${HOME}", "~")):
         return OUTSIDE
     if target.startswith("$"):
         return target
     return posixpath.normpath(joined(directory, target))
+
+
+# `cd`'s options before its folder (`cd -P dir`).
+_CD_OPTION = re.compile(r"-[LPe@]+")
+
+
+@dataclass(frozen=True, slots=True)
+class _Folders:
+    """Where a script is: its folder, the one before it if any (`cd -`), and the folders `pushd` left (`popd`)."""
+
+    current: str | None
+    previous: tuple[str | None, ...] = ()
+    pushed: tuple[str | None, ...] = ()
+
+    def after(
+        self, argv: tuple[str, ...], contained: bool = False, unset: Callable[[str], bool] = lambda _name: False
+    ) -> _Folders:
+        """Where the script is after `argv` runs: `cd`, `pushd` and `popd` move it (#827)."""
+        if not argv:  # an assignment alone (`X=$(…)`)
+            return self
+        name, words = argv[0], list(argv[1:])
+        if name == "popd":
+            return _Folders(self.pushed[-1], (self.current,), self.pushed[:-1]) if self.pushed else self
+        while name == "cd" and words and _CD_OPTION.fullmatch(words[0]):
+            words.pop(0)
+        if name == "cd" and words == ["-"]:
+            return _Folders(self.previous[0], (self.current,), self.pushed) if self.previous else self
+        if words[:1] == ["--"]:
+            words.pop(0)
+        if name not in ("cd", "pushd") or len(words) != 1:
+            return self
+        moved = _changed(self.current, words[0], contained=contained, unset=unset)
+        return _Folders(moved, (self.current,), (*self.pushed, self.current) if name == "pushd" else self.pushed)
 
 
 # The directory of a command run outside the project (`cd /tmp`).

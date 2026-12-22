@@ -90,3 +90,9 @@ values = { "-o" = 1, "--output-format" = 1, "-p" = 1, "--input-format" = 1, "-I"
 subcommands = ["e", "eval", "ea", "eval-all"]
 filter_files = ["--from-file"]
 rest_not_paths = []
+
+# Each program's options before its subcommand that take a value (`cargo --config ci.toml clippy`; upstream #829); for
+# a program not listed, see `option_value`.
+[global_valued_options]
+cargo = ["--color", "--config", "--explain", "-C", "-Z"]
+go = ["-C"]

@@ -18,6 +18,7 @@ from project_validator.facts.manifests import Unreadable, load_toml, nested, rea
 from project_validator.facts.outputs import BuildOutput, directories, ignored_at_top_level
 from project_validator.facts.shell import split_words
 from project_validator.facts.testing import Binder
+from project_validator.facts.tools import global_valued_options
 from project_validator.facts.versions import declared_version_reader, pinned_file, toml_version
 
 
@@ -66,7 +67,6 @@ RUST_LANGUAGE = frozenset({"Rust"})
 # One of cargo's toolchain or global options before its subcommand.
 CARGO_OPTIONS = r"(?:\+\S+|--config[=\s]\S+|-Z\s*\S+|-C\s+\S+|--color[=\s]\S+|--locked|--frozen|--offline|-[qv]+)"
 _CARGO_OPTION = re.compile(CARGO_OPTIONS)
-_CARGO_VALUED = frozenset({"--config", "-Z", "-C", "--color"})
 
 
 def cargo_argv(argv: tuple[str, ...]) -> tuple[str, ...]:
@@ -76,7 +76,8 @@ def cargo_argv(argv: tuple[str, ...]) -> tuple[str, ...]:
     words = list(argv[1:])
     while words and _CARGO_OPTION.fullmatch(words[0]):
         words.pop(0)
-    while len(words) > 1 and words[0] in _CARGO_VALUED:
+    valued = global_valued_options()["cargo"]
+    while len(words) > 1 and words[0] in valued:
         del words[:2]
         while words and _CARGO_OPTION.fullmatch(words[0]):
             words.pop(0)

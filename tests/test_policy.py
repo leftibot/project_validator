@@ -266,6 +266,7 @@ class CommandLinesTableTests(unittest.TestCase):
             [
                 "command_starts",
                 "filters",
+                "global_valued_options",
                 "go_module_bounded",
                 "meson_setup_options_with_a_value",
                 "outside_variables",
@@ -297,6 +298,10 @@ class CommandLinesTableTests(unittest.TestCase):
         self.assertTrue(all(option.startswith("-") for option in table["meson_setup_options_with_a_value"]))
         programs = table["programs_with_subcommands"]
         self.assertEqual(programs, sorted({program.lower() for program in programs}))
+        # Options before a subcommand (#829): of programs with one, each an option.
+        valued = table["global_valued_options"]
+        self.assertLessEqual(set(valued), set(programs))
+        self.assertTrue(all(option.startswith("-") for options in valued.values() for option in options))
 
     def test_each_filter_entry_counts_its_options_values(self) -> None:
         """A filter program's options, each with how many words it takes (upstream #759)."""
