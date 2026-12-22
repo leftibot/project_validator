@@ -773,21 +773,8 @@ def _read(context: Context, path: str, overrides: Mapping[str, str], environment
     return parse_makefile(written, overrides, environment, includes=includes, chain=Chain.start(path))
 
 
-# Targets PostgreSQL's PGXS defines for an extension (`include $(PGXS)`, not in the project); the test runners know
-# the make commands themselves (`installcheck` runs pg_regress).
-_PGXS_TARGETS = frozenset(
-    {
-        "all",
-        "install",
-        "uninstall",
-        "installdirs",
-        "clean",
-        "installcheck",
-        "prove_installcheck",
-        "prove_check",
-        "check",
-    }
-)
+# Targets PostgreSQL's PGXS defines for an extension (policy/make.toml, #864).
+_PGXS_TARGETS = frozenset(policy_tables.load("make")["pgxs"]["targets"])
 
 
 def _from_pgxs(makefile: Makefile, goal: str) -> bool:

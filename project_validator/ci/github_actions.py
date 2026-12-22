@@ -695,10 +695,9 @@ def _only_called(document: Mapping[object, object]) -> bool:
     return _triggers(document) == ["workflow_call"]
 
 
-# Comment and issue events: a workflow run only on them checks no push.
-_CONVERSATION_EVENTS = frozenset(
-    {"issue_comment", "issues", "pull_request_review_comment", "discussion", "discussion_comment"}
-)
+_TRIGGERS = policy_tables.load("ci_triggers")
+# Comment and issue events: a workflow run only on them checks no push (policy/ci_triggers.toml).
+_CONVERSATION_EVENTS = frozenset(_TRIGGERS["conversation_events"])
 
 
 # When a job runs (docs/rules.md section 5): before merge counts; after merge (`AFTER_MERGE`) only warns; by hand only
@@ -744,21 +743,7 @@ def timing(document: Mapping[object, object]) -> str:
 
 # Pull request activity that changes no code (upstream #587): a workflow run only on it checks no change.
 _PULL_REQUEST_EVENTS = frozenset({"pull_request", "pull_request_target"})
-_CODELESS_ACTIVITY = frozenset(
-    {
-        "labeled",
-        "unlabeled",
-        "assigned",
-        "unassigned",
-        "review_requested",
-        "review_request_removed",
-        "milestoned",
-        "demilestoned",
-        "locked",
-        "unlocked",
-        "closed",
-    }
-)
+_CODELESS_ACTIVITY = frozenset(_TRIGGERS["codeless_activity"])
 
 
 def _codeless(name: str, triggers: object) -> bool:

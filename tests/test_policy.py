@@ -389,11 +389,30 @@ class CodeqlLanguagesTableTests(unittest.TestCase):
         self.assertEqual(names["actions"], [])
 
 
+class CiTriggersTableTests(unittest.TestCase):
+    def test_merged_branches_and_events_that_check_no_change(self) -> None:
+        """#864: the default and release branches (a pattern), and GitHub events and activity that change no code."""
+        table = policy_tables.load("ci_triggers")
+        self.assertEqual(sorted(table), ["codeless_activity", "conversation_events", "merged_branch"])
+        merged = re.compile(table["merged_branch"])
+        self.assertTrue(all(map(merged.match, ("main", "release/1.2", "v2", "maint-3"))))
+        self.assertFalse(any(map(merged.match, ("feature/x", "fix-1"))))
+        for key in ("codeless_activity", "conversation_events"):
+            with self.subTest(key=key):
+                self.assertEqual(len(table[key]), len(set(table[key])))
+
+
+class PgxsTableTests(unittest.TestCase):
+    def test_pgxs_names_the_targets_it_defines(self) -> None:
+        self.assertIn("installcheck", policy_tables.load("make")["pgxs"]["targets"])
+
+
 class RetiredCiTableTests(unittest.TestCase):
     def test_each_provider_names_what_it_no_longer_runs_and_why(self) -> None:
         """Retired CI features (upstream #488): sets of lower-case values, each with the finding's reason."""
         table = policy_tables.load("retired_ci")
-        self.assertEqual(sorted(table), ["shut_down", "travis"])
+        self.assertEqual(sorted(table), ["fresh_hours", "shut_down", "stale_after_days", "travis"])
+        self.assertGreater(table["stale_after_days"] * 24, table["fresh_hours"])
         travis = table["travis"]
         self.assertEqual(sorted(travis), ["dist", "dist_why", "os", "os_why", "unproven"])
         for key in ("dist", "os"):
