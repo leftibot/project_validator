@@ -8,7 +8,7 @@ from project_validator.build_systems.bazel.build import BAZEL
 from project_validator.checks.ci_build_types import ci_build_types
 from project_validator.checks.tests_run import tests_run
 from project_validator.core import Result, Status
-from project_validator.facts import Setting, Unknown
+from project_validator.facts import PartlyRead, Setting, Unknown
 from project_validator.facts.build import BuildUse, CompilerOption
 from project_validator.questions.testing import tests
 from tests.support import command, github_job, make_context, temp_project
@@ -109,6 +109,26 @@ class CoptsTests(unittest.TestCase):
                 ("BUILD.bazel", ("a", "linkopts"), "Bazel", "linkopts", "-pthread"),
                 ("BUILD.bazel", ("cc_binary", "copts"), "Bazel", "copts", "-O2"),
             ],
+        )
+
+
+class PartReadTests(unittest.TestCase):
+    def test_a_build_file_read_in_part_keeps_its_rules_and_is_noted(self) -> None:
+        """One good rule and one unclosed: the rule is kept, the rest noted (#853)."""
+        build = 'cc_test(name = "t", srcs = ["t.cc"])\ncc_library(name = "x",\n'
+        with temp_project({"MODULE.bazel": "", "BUILD.bazel": build}) as root:
+            facts = make_context(root).facts
+        self.assertEqual([fact.key for fact in facts.where(Setting, tool="Bazel")], ["rules", "test.t"])
+        notes = [(str(fact.origin), fact.subject, fact.reason) for fact in facts.of(PartlyRead)]
+        self.assertEqual(notes, [("BUILD.bazel:2", "the file BUILD.bazel", "a bracket is not closed")])
+        self.assertEqual([fact for fact in facts.of(Unknown) if fact.origin.path == "BUILD.bazel"], [])
+
+    def test_a_build_file_with_no_rule_read_is_unknown_where_it_stops(self) -> None:
+        with temp_project({"MODULE.bazel": "", "BUILD.bazel": 'cc_test(name = "a",, )\n'}) as root:
+            facts = make_context(root).facts
+        found = [(str(fact.origin), fact.subject, fact.reason, fact.tools) for fact in facts.of(Unknown)]
+        self.assertEqual(
+            found, [("BUILD.bazel:1", "the Bazel settings", "it does not parse: invalid syntax", ("Bazel",))]
         )
 
 

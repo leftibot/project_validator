@@ -8,7 +8,7 @@ import unittest
 from project_validator.build_systems.bazel.build import BAZEL
 from project_validator.checks.warnings_as_errors import warnings_as_errors
 from project_validator.core import Status
-from project_validator.facts import Command, Facts
+from project_validator.facts import Command, Facts, PartlyRead
 from tests.support import GITHUB_WORKFLOW, github_job, make_context, temp_project
 
 CXX = {"MODULE.bazel": 'module(name = "app")\n', "BUILD.bazel": 'cc_test(name = "t", srcs = ["t.cc"])\n', "t.cc": ""}
@@ -115,6 +115,17 @@ class BazelrcTests(unittest.TestCase):
             [("bazel", "--ignore_all_rc_files", "build", "--copt=-Werror", "--copt=-Wall", "--copt=-Wextra", "//...")],
         )
 
+    def test_lines_go_on_past_backslashes_comments_are_dropped_and_try_import_reads(self) -> None:
+        files = {
+            ".bazelrc": "try-import %workspace%/user.bazelrc\nbuild --copt=-Wall # don't\n",
+            "user.bazelrc": "build --copt=-Werror\\\n--copt=-Wextra\\\n--copt=-Wpedantic\n",
+            **github_job("ubuntu-latest", "bazel build //..."),
+        }
+        facts = _facts(files)
+        options = ("--copt=-Werror", "--copt=-Wextra", "--copt=-Wpedantic", "--copt=-Wall")
+        self.assertEqual(_expanded(facts), [("bazel", "--ignore_all_rc_files", "build", *options, "//...")])
+        self.assertEqual(facts.of(PartlyRead), ())
+
     def test_an_rc_file_the_command_names_is_read_after_the_workspaces(self) -> None:
         files = {".bazelrc": "build --copt=-Wall\n", "ci/ci.bazelrc": "build --copt=-Werror\n"}
         facts = _facts({**files, **github_job("ubuntu-latest", "bazel --bazelrc=ci/ci.bazelrc build //...")})
@@ -132,6 +143,19 @@ class BazelrcTests(unittest.TestCase):
                 )
             ],
         )
+
+    def test_a_line_that_does_not_split_is_noted_and_the_rest_read(self) -> None:
+        """An unclosed quote: its line is skipped and noted, at its first line (#853)."""
+        rc = "build --copt=-Wall\nbuild --copt='-Werror \\\n  --x\nbuild --copt=-Wextra\n"
+        with temp_project({"MODULE.bazel": "", ".bazelrc": rc, **github_job("b", "bazel build //...")}) as root:
+            facts = make_context(root).facts
+        [argv] = [fact.argv for fact in facts.of(Command) if fact.via]
+        self.assertIn("--copt=-Wall", argv)
+        self.assertIn("--copt=-Wextra", argv)
+        notes = [(str(fact.origin), fact.subject, fact.reason) for fact in facts.of(PartlyRead)]
+        skipped = "a line that does not split into words is skipped: "
+        self.assertEqual([(origin, subject) for origin, subject, _ in notes], [(".bazelrc:2", "the file .bazelrc")])
+        self.assertTrue(notes[0][2].startswith(skipped), notes)
 
     def test_nothing_is_expanded_without_options_or_where_rc_files_are_ignored(self) -> None:
         ignoring = ("bazel", "--ignore_all_rc_files", "build", "//...")

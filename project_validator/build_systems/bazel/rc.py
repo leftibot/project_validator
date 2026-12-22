@@ -18,13 +18,15 @@ from pathlib import PurePosixPath
 
 from project_validator.build_systems.bazel.build import WORKSPACE_FILES, bazel_command
 from project_validator.core import Context
-from project_validator.facts import Command, Origin, resolved
+from project_validator.facts import Command, Origin, PartlyRead, resolved
 from project_validator.facts.arguments import option_values
 from project_validator.facts.conditions import only
 from project_validator.facts.expansion import CommandExpander, Expansion, Invocation, Only
+from project_validator.facts.settings import SettingsReader
 from project_validator.facts.shell import ShellSyntaxError, command_line, split_words
 from project_validator.includes import Chain, Refused, follow
 from project_validator.limits import BAZELRC_IMPORTS
+from project_validator.parsing import Span
 
 IGNORE_RC_FILES = "--ignore_all_rc_files"
 _PARENTS = {"test": "build", "run": "build", "coverage": "test", "cquery": "build", "aquery": "build"}
@@ -45,30 +47,46 @@ def _workspace(context: Context, directory: str | None) -> str:
     return str(current)
 
 
-def _lines(text: str) -> Iterator[str]:
-    """The logical lines of an rc file: a line ending in `\\` goes on to the next."""
+def _lines(text: str) -> Iterator[tuple[int, str]]:
+    """The logical lines of an rc file, each with the number of its first line: a line ending in `\\` goes on to the
+    next."""
     pending = ""
-    for line in text.splitlines():
+    for number, line in enumerate(text.splitlines(), 1):
+        if not pending:
+            first = number
         if line.endswith("\\"):
             pending += line[:-1] + " "
             continue
-        yield pending + line
+        yield first, pending + line
         pending = ""
     if pending:
-        yield pending
+        yield first, pending
+
+
+def _skipped(path: str, text: str) -> Iterator[PartlyRead]:
+    """Each line of an rc file that does not split into words: bazel's options there are not read (#853)."""
+    for number, line in _lines(text):
+        try:
+            split_words(line, comments=True)
+        except ShellSyntaxError as error:
+            reason = f"a line that does not split into words is skipped: {error}"
+            yield PartlyRead(origin=Origin(path=path, span=Span(number)), subject=f"the file {path}", reason=reason)
+
+
+BAZELRC_FILES = SettingsReader(name=".bazelrc", files=(".bazelrc", "*.bazelrc"), read=_skipped)
 
 
 def _read(context: Context, path: str, workspace: str, sections: _Sections, chain: Chain) -> None:
     """The sections of the rc file `path`, and of those it imports, added to `sections` as bazel reads them."""
-    for line in _lines(context.project.read_text(path)):
+    for _number, line in _lines(context.project.read_text(path)):
         try:
             words = split_words(line, comments=True)
-        except ShellSyntaxError:
+        except ShellSyntaxError:  # noted by `BAZELRC_FILES`
             continue
         if not words:
             continue
         if words[0] in ("import", "try-import") and len(words) == 2:
-            imported = posixpath.normpath(words[1].replace("%workspace%", workspace).removeprefix("./"))
+            imported = posixpath.normpath(words[1].replace("%workspace%", workspace))
             reached = follow(chain, imported, BAZELRC_IMPORTS, context.project.exists)
             if not isinstance(reached, Refused):
                 _read(context, imported, workspace, sections, reached)
@@ -179,4 +197,4 @@ def _bazelrc(command: Command, context: Context) -> list[Expansion] | None:
 BAZELRC = CommandExpander(name=".bazelrc options", expand=_bazelrc)
 
 
-__all__ = ["BAZELRC", "IGNORE_RC_FILES"]
+__all__ = ["BAZELRC", "BAZELRC_FILES", "IGNORE_RC_FILES"]
