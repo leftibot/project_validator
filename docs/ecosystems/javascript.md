@@ -38,6 +38,8 @@ A linter: eslint, `biome lint` or `biome ci`, `deno lint`, or oxlint.
 ## `warnings-as-errors`
 
 `eslint --max-warnings 0`, `biome ci` or `--error-on-warnings`, `deno lint`, or `oxlint --deny-warnings`.
+`standard` alone WARNs: it fails on every error, but a rule in its transition period only warns, and no
+setting changes that (the core, not the rest).
 
 ## `mutation-testing`
 

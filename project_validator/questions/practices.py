@@ -45,9 +45,16 @@ class Compiled:
     shown: tuple[tuple[str, str], ...] = ()
     # The files of the unit a target compiles without a requirement found (`met_reaching`, #938).
     unset: frozenset[str] = frozenset()
+    # The requirements found that meet only the core (`Requirement.core_only`).
+    core_only: frozenset[str] = frozenset()
 
     def as_dict(self) -> dict[str, object]:
         return {"compiler": self.compiler, "found": dict(self.found), "missing": list(self.missing)}
+
+    @property
+    def whole(self) -> bool:
+        """Whether a requirement found meets more than the core."""
+        return any(name not in self.core_only for name, _ in self.found)
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -62,6 +69,8 @@ class PracticeAnswer:
     # When not met: which parts (`Practice.parts`) are found and which are not.
     parts_found: tuple[str, ...] = ()
     parts_missing: tuple[str, ...] = ()
+    # When not met: the requirements found that meet only the core (`Requirement.core_only`).
+    core_found: tuple[str, ...] = ()
     # When not met: requirement -> paths where it is missing, and tool -> its configuration files for tools that would
     # meet one but never run (upstream #248).
     lacking: tuple[tuple[str, tuple[str, ...]], ...] = ()
@@ -126,18 +135,26 @@ def _compiled(practice: Practice, facts: Facts, compiler: str | None, language: 
     missing: list[str] = []
     shown: list[tuple[str, str]] = []
     unset: set[str] = set()
+    core: set[str] = set()
     for requirement in practice.requirements(facts, compiler):
         found_for, unset_for = met_reaching(practice, requirement, facts, compiler, at=at)
         if evidence := tuple(where for where in found_for if not where.languages or language in where.languages):
             found.append((requirement.name, tuple(str(where) for where in evidence)))
             unset.update(unset_for)
+            if requirement.core_only:
+                core.add(requirement.name)
             # Shown as found only when all of it says the same kind of thing (valgrind alone, not beside an ASan flag).
             if all(found_.shown for found_ in evidence) and (what := evidence[0].shown):
                 shown.append((requirement.name, what))
         elif requirement.asked(facts, at):
             missing.append(requirement.name)
     return Compiled(
-        compiler=compiler, found=tuple(found), missing=tuple(missing), shown=tuple(shown), unset=frozenset(unset)
+        compiler=compiler,
+        found=tuple(found),
+        missing=tuple(missing),
+        shown=tuple(shown),
+        unset=frozenset(unset),
+        core_only=frozenset(core),
     )
 
 
@@ -145,7 +162,7 @@ def _met(practice: Practice, compiled: tuple[Compiled, ...]) -> bool:
     if practice.forbids:
         return not any(compiled_for.found for compiled_for in compiled)
     if practice.any_one:
-        return any(compiled_for.found for compiled_for in compiled)
+        return any(compiled_for.whole for compiled_for in compiled)
     return bool(compiled) and all(not compiled_for.missing for compiled_for in compiled)
 
 
@@ -200,12 +217,18 @@ def _short_of(answer: PracticeAnswer, facts: Facts, at: Place | None) -> Practic
         answer,
         parts_found=found,
         parts_missing=missing,
+        core_found=_core_found(answer.compiled),
         lacking=lacking,
         idle=idle,
         advisory=advisory,
         inert=inert,
         switched_off=() if practice.forbids else _switched_off(answer, facts),
     )
+
+
+def _core_found(compiled: tuple[Compiled, ...]) -> tuple[str, ...]:
+    """The requirements found that meet only the core, for any compiler (`Requirement.core_only`)."""
+    return tuple(dict.fromkeys(name for each in compiled for name in sorted(each.core_only)))
 
 
 def _switched_off(answer: PracticeAnswer, facts: Facts) -> tuple[tuple[str, str, tuple[str, ...]], ...]:

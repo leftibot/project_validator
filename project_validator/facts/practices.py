@@ -121,6 +121,9 @@ class Requirement:
     # Whether it is asked at a place (None: anywhere); found where not asked, it still counts (ThreadSanitizer in a
     # unit without threads).
     asked: Callable[[Facts, Place | None], bool] = _everywhere
+    # Whether it meets only the core of the practice, not the rest (docs/rules.md section 2): standard fails on its
+    # errors, not on the rules it only warns on (#907). Found alone, the practice is not met: it warns.
+    core_only: bool = False
 
     @property
     def in_files(self) -> re.Pattern[str] | None:
@@ -136,9 +139,10 @@ def required(
     noted: Callable[[Setting, Facts], str] = _kept,
     reached_by: tuple[str, ...] = (),
     aspect: str = "",
+    core_only: bool = False,
 ) -> Requirement:
     """A requirement a named pattern matches in CI commands and, if `in_files`, settings files, or a run of `tools`
-    meets (see `Requirement` for `cancelled`, `noted`, `reached_by` and `aspect`)."""
+    meets (see `Requirement` for `cancelled`, `noted`, `reached_by`, `aspect` and `core_only`)."""
     return Requirement(
         name=pattern.name,
         runs=pattern.regex,
@@ -148,6 +152,7 @@ def required(
         cancelled=cancelled,
         noted=noted,
         reached_by=reached_by,
+        core_only=core_only,
     )
 
 
