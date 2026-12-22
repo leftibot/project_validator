@@ -136,6 +136,19 @@ class OptionTests(unittest.TestCase):
         expected = {("-O2", C, False), ("-Wshadow", C, False), ("-DNDEBUG", both, False), linked}
         self.assertEqual(options, expected)
 
+    def test_an_included_makefile_is_read_in_place(self) -> None:
+        """Its definitions come at the include line: a later `+=` appends to them, a later `=` replaces them, and one
+        it makes adds to the includer's (#816)."""
+        cases = {
+            "before": ("include config.mk\nCFLAGS += -Wall\n", "CFLAGS = -O2 -Werror\n", {"-O2", "-Werror", "-Wall"}),
+            "after": ("CFLAGS = -O2\ninclude config.mk\n", "CFLAGS += -Werror\n", {"-O2", "-Werror"}),
+            "replaced": ("include config.mk\nCFLAGS = -Wall\n", "CFLAGS = -Werror\n", {"-Wall"}),
+        }
+        for case, (makefile, included, expected) in cases.items():
+            with self.subTest(case=case):
+                files = {"Makefile": f"{makefile}app: app.o\n", "config.mk": included, "app.c": ""}
+                self.assertEqual({option for option, _ in _options(_facts(files))}, expected)
+
     def test_a_target_s_own_flags_are_set_on_it(self) -> None:
         makefile = "CFLAGS = -O3\nifdef CI\nusan: CFLAGS = $(CFLAGS) -fsanitize=undefined\nendif\n"
         makefile += "build: OBJ := -x\napp: app.o\n"

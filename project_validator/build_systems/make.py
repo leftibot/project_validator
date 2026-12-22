@@ -275,12 +275,29 @@ def _recipe_line(line: str) -> str:
     return _RECURSIVE_MAKE.sub("make", line)
 
 
+@dataclass(frozen=True)
+class Includes:
+    """Where a makefile's includes are read: the project's files (`exists`, `read`), found from `directory`, make's."""
+
+    directory: str
+    exists: Callable[[str], bool]
+    read: Callable[[str], str]
+
+
 class _Evaluation:
     """A walk over a makefile's tree in order, each line in the builds `when` names. Command-line `overrides` win
-    unless the makefile says `override`; recipe lines go to the preceding rule; conditionals as `_Test` says."""
+    unless the makefile says `override`; recipe lines go to the preceding rule; conditionals as `_Test` says; an
+    included file is read in place (#816) along the `chain` of files including it."""
 
-    def __init__(self, overrides: Mapping[str, str], environment: Mapping[str, str] | None = None) -> None:
+    def __init__(
+        self,
+        overrides: Mapping[str, str],
+        environment: Mapping[str, str] | None = None,
+        includes: Includes | None = None,
+        chain: Chain | None = None,
+    ) -> None:
         self.makefile = Makefile()
+        self.includes, self.chain = includes, chain
         if environment is not None:
             self.makefile.variables.update(_environment(environment))
         self.makefile.variables.update({name: [(Setting(value), ALWAYS)] for name, value in overrides.items()})
@@ -301,8 +318,7 @@ class _Evaluation:
         elif isinstance(node, make_syntax.Assignment):
             self.assign(node)
         elif isinstance(node, make_syntax.Include):
-            lookup = _lookup(self.makefile.variables)
-            self.makefile.includes += [name for files, _ in _choices(node.files, lookup) for name in files.split()]
+            self.include(node)
         elif isinstance(node, make_syntax.Rule):
             self.rule(node)
         elif isinstance(node, make_syntax.Conditional):
@@ -367,6 +383,23 @@ class _Evaluation:
             self.within(both(remaining, holds), branch.body)
             remaining = both(remaining, negated(holds))
         self.within(remaining, node.otherwise or ())
+
+    def include(self, node: make_syntax.Include) -> None:
+        """Note the files an include names, and read each where it is, in the builds that name it."""
+        for files, when in _choices(node.files, _lookup(self.makefile.variables)):
+            self.makefile.includes += files.split()
+            if self.includes is None or self.chain is None or not (held := both(self.when, when)):
+                continue
+            for name in files.split():
+                path = posixpath.normpath(joined(self.includes.directory, name))
+                found = follow(self.chain, path, MAKE_INCLUDES, self.includes.exists)
+                if isinstance(found, Refused):
+                    # A missing one is skipped silently: generated `-include deps.d` files are common.
+                    self.makefile.problems += [] if found.missing else [found.reason]
+                    continue
+                outer, self.chain = self.chain, found
+                self.within(held, make_syntax.parse(self.includes.read(found.paths[-1])).nodes)
+                self.chain, self.current = outer, []  # the file's end ends its last recipe
 
     def within(self, when: Condition, nodes: Sequence[make_syntax.Node]) -> None:
         if not when:
@@ -474,11 +507,16 @@ def _compared(arguments: str) -> tuple[str, str] | None:
 
 
 def parse_makefile(
-    text: str, overrides: Mapping[str, str] | None = None, environment: Mapping[str, str] | None = None
+    text: str,
+    overrides: Mapping[str, str] | None = None,
+    environment: Mapping[str, str] | None = None,
+    *,
+    includes: Includes | None = None,
+    chain: Chain | None = None,
 ) -> Makefile:
     """A makefile's rules, variables, includes and default goal, read with command-line `overrides` and the job's
-    `environment` when known."""
-    evaluation = _Evaluation(overrides or {}, environment)
+    `environment` when known; with `includes`, what each included file holds, read in place along `chain`."""
+    evaluation = _Evaluation(overrides or {}, environment, includes, chain)
     evaluation.nodes(make_syntax.parse(text).nodes)
     return evaluation.makefile
 
@@ -711,36 +749,13 @@ def read_makefile(context: Context, path: str) -> Makefile:
 
 
 def _read(context: Context, path: str, overrides: Mapping[str, str], environment: Mapping[str, str] | None) -> Makefile:
-    """The makefile at `path` with the project's makefiles it includes, recursively (its own definitions win), in the
-    job's `environment` when complete (see `whole_environment`)."""
+    """The makefile at `path` with the project's makefiles it includes, each read where it is included, in the job's
+    `environment` when complete (see `whole_environment`)."""
     text = context.project.read_text(path)
     automake = posixpath.basename(path) == "Makefile.am"
-    makefile = parse_makefile(_as_written_by_automake(text) if automake else text, overrides, environment)
-    _include(context, makefile, posixpath.dirname(path), Chain.start(path), overrides, environment)
-    return makefile
-
-
-def _include(
-    context: Context,
-    makefile: Makefile,
-    directory: str,
-    chain: Chain,
-    overrides: Mapping[str, str],
-    environment: Mapping[str, str] | None,
-) -> None:
-    """Merge into `makefile` what its includes define, found from `directory`. Missing ones are skipped silently,
-    as generated `-include deps.d` files are common."""
-    for name in makefile.includes:
-        found = follow(chain, posixpath.normpath(joined(directory, name)), MAKE_INCLUDES, context.project.exists)
-        if isinstance(found, Refused):
-            if not found.missing:
-                makefile.problems.append(found.reason)
-            continue
-        other = parse_makefile(context.project.read_text(found.paths[-1]), overrides, environment)
-        _include(context, other, directory, found, overrides, environment)
-        makefile.rules = {**other.rules, **makefile.rules}
-        makefile.variables = {**other.variables, **makefile.variables}
-        makefile.problems += other.problems
+    includes = Includes(posixpath.dirname(path), context.project.exists, context.project.read_text)
+    written = _as_written_by_automake(text) if automake else text
+    return parse_makefile(written, overrides, environment, includes=includes, chain=Chain.start(path))
 
 
 # Targets PostgreSQL's PGXS defines for an extension (`include $(PGXS)`, not in the project); the test runners know
