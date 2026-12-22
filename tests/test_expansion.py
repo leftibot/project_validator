@@ -26,6 +26,7 @@ from project_validator.facts.expansion import (
     script_facts,
     variable,
 )
+from project_validator.facts.paths import outermost_first
 from project_validator.facts.tools import REGEX, ToolRun
 from project_validator.parsing import Span
 from tests.support import GITHUB_WORKFLOW, github_job, github_steps, make_context, project_facts, temp_project
@@ -77,6 +78,14 @@ class JoinedTests(unittest.TestCase):
         ):
             with self.subTest(directory=directory, path=path):
                 self.assertEqual(joined(directory, path), found)
+
+    def test_outermost_paths_sort_first(self) -> None:
+        """#863: CMake and Meson read the top build file first."""
+        paths = ["b/x/CMakeLists.txt", "b/CMakeLists.txt", "CMakeLists.txt", "a/CMakeLists.txt"]
+        self.assertEqual(
+            sorted(paths, key=outermost_first),
+            ["CMakeLists.txt", "a/CMakeLists.txt", "b/CMakeLists.txt", "b/x/CMakeLists.txt"],
+        )
 
 
 class EngineTests(unittest.TestCase):

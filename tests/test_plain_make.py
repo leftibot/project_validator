@@ -6,7 +6,18 @@ import posixpath
 import unittest
 from dataclasses import replace
 
-from project_validator.build_systems.make import Includes, Makefile, _directory, _recipe, parse_makefile, read_makefile
+from project_validator.build_systems.make import (
+    Includes,
+    Makefile,
+    Rule,
+    _directory,
+    _recipe,
+    _rule,
+    _stem,
+    _substituted,
+    parse_makefile,
+    read_makefile,
+)
 from project_validator.build_systems.model import C_FAMILY
 from project_validator.build_systems.plain_make import _program
 from project_validator.c_family.test_scripts import script
@@ -406,6 +417,28 @@ class MakeDirectoryTests(unittest.TestCase):
         self.assertEqual(_directory(run, {"-C": "c", "--directory": "b"}), "a/c")
         self.assertEqual(_directory(run, {}), "a")
         self.assertEqual(_directory(command("make"), {}), ".")
+
+
+class PatternTests(unittest.TestCase):
+    """make's `%` patterns: the stem the first `%` matches, and `patsubst`'s replacement."""
+
+    def test_the_stem_the_first_percent_matches(self) -> None:
+        self.assertEqual(
+            (_stem("a.c", "%.c"), _stem(".c", "%.c"), _stem("axb%c", "a%b%c"), _stem("all", "all")), ("a", "", "x", "")
+        )
+        self.assertEqual((_stem("abc", "ab%bc"), _stem("a.h", "%.c"), _stem("all", "al")), (None, None, None))
+
+    def test_patsubst_puts_the_stem_in_the_first_percent_of_the_replacement(self) -> None:
+        self.assertEqual(_substituted("a.c", "%.c", "%.%o"), "a.%o")
+        self.assertEqual(_substituted("a.c", "a.c", "%.o"), "%.o")  # a pattern without % replaces the word whole
+        self.assertEqual(_substituted("b.h", "%.c", "%.o"), "b.h")
+
+    def test_an_explicit_rule_before_a_pattern_rule_whose_stem_is_not_empty(self) -> None:
+        explicit, pattern = Rule(), Rule()
+        makefile = Makefile(rules={"all": explicit, "%.o": pattern})
+        found = [_rule(makefile, target) for target in ("all", "a.o", ".o")]
+        ids = [None if each is None else (id(each[0]), each[1]) for each in found]
+        self.assertEqual(ids, [(id(explicit), ""), (id(pattern), "a"), None])
 
 
 if __name__ == "__main__":

@@ -11,6 +11,7 @@ are skipped, and each is reported in `Makefile.errors`.
 
 from __future__ import annotations
 
+import functools
 import re
 from dataclasses import dataclass, field
 
@@ -261,8 +262,10 @@ def _modifiers(written: str) -> tuple[bool, bool]:
     return "override" in words, "export" in words
 
 
+@functools.lru_cache(maxsize=256)  # pragma: no mutate (any size caches; the tree is immutable)
 def parse(text: str) -> Makefile:
-    """The tree of a makefile's text; what make would reject is read as far as it goes and reported."""
+    """The tree of a makefile's text; what make would reject is read as far as it goes and reported. Cached: a plain
+    makefile is read to tell what it builds, for its options and for its problems (#863)."""
     return _Parser(text).parse()
 
 

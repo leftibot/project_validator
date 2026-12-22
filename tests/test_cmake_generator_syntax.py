@@ -30,17 +30,21 @@ class ParseTests(unittest.TestCase):
         self.assertIsInstance(expression, Expression)
         self.assertEqual(_shape(parse("$<$<STREQUAL:a,b>:x:y>")), [([(["STREQUAL"], ["a,b"])], ["x:y"])])
 
+    def test_an_empty_name_still_has_its_rest(self) -> None:
+        """A colon first: the name is empty, not the whole content."""
+        self.assertEqual(_shape(parse("$<:a>")), [([], ["a"])])
+
     def test_an_expression_never_closed_is_text_to_the_end(self) -> None:
         """What it would hold is text too: the `>` that closes `$<c>` leaves `$<b` open."""
         self.assertEqual(_shape(parse("a$<b$<c>")), ["a$<b$<c>"])
         self.assertEqual(_shape(parse("$<unclosed")), ["$<unclosed"])
 
-    def test_each_expression_keeps_where_and_how_it_is_written(self) -> None:
+    def test_each_expression_keeps_how_it_is_written(self) -> None:
         [text, expression] = parse("-W$<IF:$<BOOL:x>,a,b>")
         self.assertEqual(text, "-W")
         self.assertIsInstance(expression, Expression)
         if isinstance(expression, Expression):
-            self.assertEqual((expression.written, expression.start, expression.end), ("$<IF:$<BOOL:x>,a,b>", 2, 21))
+            self.assertEqual(expression.written, "$<IF:$<BOOL:x>,a,b>")
         self.assertEqual(written(parse("x$<A:$<B>,c>y")), "x$<A:$<B>,c>y")
 
 

@@ -56,7 +56,7 @@ from project_validator.facts.conditions import (
     extend,
     negated,
 )
-from project_validator.facts.paths import directory_of
+from project_validator.facts.paths import directory_of, outermost_first
 from project_validator.parsing import Problem, Span
 
 BUILD_FILE = "meson.build"
@@ -129,10 +129,6 @@ _BUILT_IN: Mapping[str, Value] = {
 }
 
 
-def _depth(path: str) -> tuple[int, str]:
-    return path.count("/"), path
-
-
 @dataclass(slots=True)
 class Evaluation:
     """The evaluation of a project's Meson files (path -> text), for an observer."""
@@ -148,7 +144,7 @@ class Evaluation:
 
     def evaluate(self) -> None:
         """Every top-level meson.build: those no `subdir()` reaches."""
-        builds = sorted((path for path in self.files if PurePosixPath(path).name == BUILD_FILE), key=_depth)
+        builds = sorted((path for path in self.files if PurePosixPath(path).name == BUILD_FILE), key=outermost_first)
         for path in builds:
             if path not in self.reached:
                 self.evaluate_alone(path)

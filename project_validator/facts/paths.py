@@ -22,4 +22,9 @@ def directory_of(path: str) -> str:
     return str(PurePosixPath(path).parent)
 
 
-__all__ = ["directory_of", "joined"]
+def outermost_first(path: str) -> tuple[int, str]:
+    """A sort key putting shallower paths first, then by name (`CMakeLists.txt` before `src/CMakeLists.txt`)."""
+    return path.count("/"), path
+
+
+__all__ = ["directory_of", "joined", "outermost_first"]

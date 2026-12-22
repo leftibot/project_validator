@@ -85,7 +85,8 @@ def _condition(condition: object) -> Condition:
     return requiring(_UNKNOWN_CONDITION) if found is None else found
 
 
-def _presets(path: str, text: str) -> dict[str, Preset]:
+def _presets(text: str) -> dict[str, Preset]:
+    """The configure presets of a presets file, by name."""
     data = load_json(text)
     presets = data.get("configurePresets", []) if isinstance(data, Mapping) else []
     return {
@@ -100,7 +101,7 @@ def preset_facts(files: Mapping[str, str]) -> Iterator[Fact]:
     by_directory: dict[str, dict[str, tuple[str, Preset]]] = {}
     for path, text in files.items():
         try:
-            found = _presets(path, text)
+            found = _presets(text)
         except (json.JSONDecodeError, AttributeError) as error:
             yield Unknown(
                 origin=Origin(path=path),

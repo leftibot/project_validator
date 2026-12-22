@@ -53,7 +53,7 @@ from project_validator.facts.conditions import (
     requiring,
     step,
 )
-from project_validator.facts.paths import directory_of
+from project_validator.facts.paths import directory_of, outermost_first
 from project_validator.limits import CMAKE_NESTING
 from project_validator.parsing import Problem
 
@@ -165,6 +165,13 @@ class _TooMuch(Exception):
     pass
 
 
+def first_searched(words: list[str]) -> str | None:
+    """The first name `find_program(VAR name...)` or `find_program(VAR NAMES name... ...)` searches for, if any."""
+    if "NAMES" in words:
+        words = words[words.index("NAMES") :]
+    return words[1] if len(words) > 1 else None
+
+
 @dataclass(slots=True)
 class Evaluation:
     """The evaluation of a project's CMake files (`read` returns a file's text), for an observer."""
@@ -228,18 +235,18 @@ class Evaluation:
             self.notes.setdefault(self.at[0], Problem("nested too deeply to read"))
 
     def _evaluate_all(self) -> None:
-        lists = sorted((path for path in self.files if PurePosixPath(path).name == LISTS_FILE), key=_depth)
+        lists = sorted((path for path in self.files if PurePosixPath(path).name == LISTS_FILE), key=outermost_first)
         for path in lists:
             if path not in self.reached:
-                self._directory(path, Scope(), ALWAYS, top=True)
+                self._directory(path, None, ALWAYS)
         for path in sorted(self.files - self.reached):
-            self._directory(path, Scope(), requiring(f"{path} is included"), top=True)
+            self._directory(path, None, requiring(f"{path} is included"))
         while uncalled := [definition for definition in self.functions.values() if not definition.calls]:
             for definition in uncalled:
                 self._uncalled(definition)
 
     def _uncalled(self, definition: Definition) -> None:
-        definition.calls = 1
+        definition.calls = 1  # pragma: no mutate (any count marks it called)
         directory = directory_of(definition.path)
         frame = Frame(
             scope=_root_scope(directory, definition.path),
@@ -250,21 +257,24 @@ class Evaluation:
         self.run(definition.body, frame)
         self.observer.finished(frame)
 
-    def _directory(self, path: str, scope: Scope, when: Condition, *, top: bool = False) -> None:
-        """Evaluate a CMakeLists.txt (or a lone CMake file) in `scope`, a new one for its directory."""
+    def _directory(self, path: str, scope: Scope | None, when: Condition) -> None:
+        """Evaluate a CMakeLists.txt (or a lone CMake file) in `scope`, a new one for its directory; with None, a
+        top-level one, in a root scope of its own."""
         directory = directory_of(path)
-        if top:
+        if scope is None:
             scope = _root_scope(directory, path)
-        _set_directory(scope, directory, path)
+        else:
+            _set_directory(scope, directory, path)
         frame = Frame(scope=scope, condition=when, directory=directory, path=path)
         self._file(path, frame)
         self.observer.finished(frame)
 
     def _file(self, path: str, frame: Frame) -> None:
+        """Evaluate the file at `path` in `frame`, which is already its own (`frame.path`)."""
         self.reached.add(path)
         nodes = self.parsed(path)
         if nodes is not None:
-            self.run(nodes, replace(frame, path=path, stack=(*frame.stack, path)))
+            self.run(nodes, replace(frame, stack=(*frame.stack, path)))
 
     def _where(self) -> str:
         return "{}:{}".format(*self.at)
@@ -485,10 +495,9 @@ class Evaluation:
 
     def find_program(self, frame: Frame, words: list[Value], invocation: Invocation) -> None:
         """The program found is taken to be the first name searched for."""
-        names = [word.text for word in words[1:]]
-        names = names[names.index("NAMES") + 1 :] if "NAMES" in names else names
-        if words and names and frame.scope.get(words[0].text) is None:
-            frame.scope.assign(words[0].text, (Item(names[0], ALWAYS, frame.origin(invocation)),), frame.condition)
+        found = first_searched([word.text for word in words])
+        if found is not None and frame.scope.get(words[0].text) is None:
+            frame.scope.assign(words[0].text, (Item(found, ALWAYS, frame.origin(invocation)),), frame.condition)
 
     def check(self, _frame: Frame, words: list[Value], invocation: Invocation) -> None:
         """A compiler check's result is described by what it checks."""
@@ -518,7 +527,7 @@ class Evaluation:
         directory = directory_of(path)
         saved = {name: frame.scope.get(name) for name in ("CMAKE_CURRENT_LIST_DIR", "CMAKE_CURRENT_LIST_FILE")}
         _set_list_file(frame.scope, directory, path)
-        self._file(path, replace(frame, condition=both(frame.condition, words[0].when)))
+        self._file(path, replace(frame, condition=both(frame.condition, words[0].when), path=path))
         frame.scope.variables.update(saved)
 
     def _guarded(self, path: str) -> bool:
@@ -585,10 +594,6 @@ def _appended(name: str, arguments: tuple[Argument, ...]) -> tuple[Argument, ...
         return None
     rest = arguments[0].text[len(own) :]
     return (*([Argument(rest, arguments[0].kind)] if rest else []), *arguments[1:])
-
-
-def _depth(path: str) -> tuple[int, str]:
-    return path.count("/"), path
 
 
 def _within(files: frozenset[str], directory: str, path: str) -> str | None:
@@ -704,4 +709,4 @@ def _parse_arguments(scope: Scope, keywords: list[str], words: list[Value]) -> N
     scope.variables[f"{prefix}_UNPARSED_ARGUMENTS"] = tuple(unparsed) or None
 
 
-__all__ = ["Definition", "Evaluation", "Frame", "Observer", "Scope"]
+__all__ = ["Definition", "Evaluation", "Frame", "Observer", "Scope", "first_searched"]

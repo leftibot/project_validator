@@ -15,13 +15,12 @@ from project_validator.build_systems.autotools import automake
 from project_validator.build_systems.autotools.configure import Configure, evaluate
 from project_validator.build_systems.cmake.values import Item
 from project_validator.build_systems.make import make_goals
-from project_validator.build_systems.model import C_FAMILY, BuildSystem
+from project_validator.build_systems.model import C_FAMILY, BuildSystem, own_build_files
 from project_validator.core import Context
 from project_validator.facts import Command, Fact, Facts, Origin, PartlyRead, Setting
 from project_validator.facts.build import CompilerOption, disjuncts
 from project_validator.facts.conditions import both, only
 from project_validator.facts.paths import directory_of
-from project_validator.facts.roles import role
 from project_validator.facts.settings import SettingsReader
 from project_validator.facts.testing import test_runner, tested
 from project_validator.facts.tools import Definition, Run
@@ -32,8 +31,6 @@ MAKEFILE_AM = "Makefile.am"
 AUTOTOOLS_FILES = (*CONFIGURE_FILES, MAKEFILE_AM)
 # Automake targets that run the Makefile.am's tests.
 TEST_TARGETS = frozenset(policy_tables.load("automake")["targets"]["tests"])
-# Flag variables configure.ac leaves for the makefiles, and their languages.
-_CONFIGURED_FLAGS = {"CFLAGS": frozenset({"C"}), "CXXFLAGS": frozenset({"C++"}), "CPPFLAGS": frozenset({"C", "C++"})}
 
 
 # Recognised by Makefile.am, not configure.ac, which also configures non-C builds (OCaml, a hand-written Makefile.in).
@@ -57,7 +54,7 @@ def _partly(path: str, configure: Configure | automake.Automake) -> Iterator[Fac
 
 
 def _configure_facts(path: str, found: Configure) -> Iterator[Fact]:
-    for name, languages in _CONFIGURED_FLAGS.items():
+    for name, languages in automake.FLAG_LANGUAGES.items():  # those configure.ac leaves for the makefiles
         yield from _options(found.variables.get(name) or (), languages, None)
     yield from _partly(path, found)
 
@@ -84,19 +81,15 @@ def _configure_of(path: str, configured: dict[str, Configure]) -> Configure:
 
 def _read_autotools(context: Context) -> Iterator[Fact]:
     project = context.project
-    paths = [
-        path for path in project.files() if posixpath.basename(path) in AUTOTOOLS_FILES and role(path) != "vendored"
-    ]
+    texts = own_build_files(project, AUTOTOOLS_FILES)
     configured = {
-        path: evaluate(path, project.read_text(path)) for path in paths if posixpath.basename(path) in CONFIGURE_FILES
+        path: evaluate(path, text) for path, text in texts.items() if posixpath.basename(path) in CONFIGURE_FILES
     }
     for path, found in configured.items():
         yield from _configure_facts(path, found)
-    makefiles = [path for path in paths if posixpath.basename(path) == MAKEFILE_AM]
+    makefiles = [path for path in texts if posixpath.basename(path) == MAKEFILE_AM]
     for path in makefiles:
-        yield from dict.fromkeys(
-            _makefile_facts(automake.read(path, project.read_text(path), _configure_of(path, configured)))
-        )
+        yield from dict.fromkeys(_makefile_facts(automake.read(path, texts[path], _configure_of(path, configured))))
 
 
 AUTOTOOLS_READER = SettingsReader(name=BUILD_SYSTEM, files=AUTOTOOLS_FILES, read_project=_read_autotools)

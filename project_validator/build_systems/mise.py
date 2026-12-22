@@ -10,6 +10,7 @@ from __future__ import annotations
 import posixpath
 from collections.abc import Iterator, Mapping
 
+from project_validator.build_systems.task_runners import dependencies_first, runner_words
 from project_validator.core import Context
 from project_validator.facts import Command, Origin, Unknown, resolved
 from project_validator.facts.arguments import starts_with
@@ -32,34 +33,35 @@ def _tasks(context: Context, path: str | None) -> Tasks | Unreadable:
     return document if isinstance(document, Unreadable) else table_at(document, "tasks")
 
 
-def _words(argv: tuple[str, ...]) -> list[str]:
-    """The task and its arguments after `mise run` (or `mise r`) and its options."""
-    words: list[str] = []
-    rest = iter(argv[2:])
-    for word in rest:
-        if words:
-            words.append(word)
-        elif word.partition("=")[0] in _WITH_VALUES and "=" not in word:
-            next(rest, None)
-        elif word == "--" or not word.startswith("-"):
-            words.extend(() if word == "--" else (word,))
-    return words
-
-
 def _listed(value: object) -> list[str]:
     entries = [value] if isinstance(value, str) else value if isinstance(value, list) else []
     return [entry for entry in entries if isinstance(entry, str)]
 
 
-def _run(tasks: Tasks, path: str, name: str, given: list[str], visited: set[str]) -> Iterator[Script]:
-    """A task defined in a configuration, after its dependencies, each once."""
-    if name in visited or name not in tasks:
-        return
-    visited.add(name)
+def _task(tasks: Tasks, name: str) -> Mapping[str, object]:
+    """A task as a table: a bare command is its `run`."""
     found = tasks[name]
-    task: Mapping[str, object] = found if isinstance(found, Mapping) else {"run": found}
-    for dependency in _listed(task.get("depends")):
-        yield from _run(tasks, path, dependency, [], visited)
+    return found if isinstance(found, Mapping) else {"run": found}
+
+
+def _run(tasks: Tasks, path: str, name: str, given: list[str]) -> Iterator[Script]:
+    """A task defined in a configuration, after its dependencies, each once."""
+
+    def body(name: str, given: list[str]) -> Iterator[Script]:
+        return _body(_task(tasks, name), path, name, given)
+
+    return dependencies_first(
+        name,
+        given,
+        known=tasks,
+        dependencies=lambda found: _listed(_task(tasks, found).get("depends")),
+        run=body,
+        visited=set(),
+    )
+
+
+def _body(task: Mapping[str, object], path: str, name: str, given: list[str]) -> Iterator[Script]:
+    """A task's own commands, in its directory, with the arguments `given` appended."""
     home, directory = posixpath.dirname(path) or None, task.get("dir")
     where = joined(home, directory) if isinstance(directory, str) else home or "."
     origin = Origin(path=path, at=("tasks", name))
@@ -78,7 +80,7 @@ def _mise_run(command: Command, context: Context) -> Iterator[Expansion] | None:
     argv = resolved(command)
     if not starts_with(argv, ("mise", "run"), ("mise", "r")) or not inside(context, command.directory):
         return None
-    words = _words(argv)
+    words, _ = runner_words(argv[2:], _WITH_VALUES)
     if not words:
         return None
     path = found_at(context, command.directory, _CONFIGURATIONS)
@@ -86,7 +88,7 @@ def _mise_run(command: Command, context: Context) -> Iterator[Expansion] | None:
     if isinstance(tasks, Unreadable):
         return iter((tasks.unknown(str(path), f"the mise task {words[0]}"),))
     if words[0] in tasks and path is not None:
-        return _run(tasks, path, words[0], words[1:], set())
+        return _run(tasks, path, words[0], words[1:])
     if (launched := _file_task(context, command, words[0], words[1:])) is not None:
         return iter((launched,))
     reason = "no mise configuration or task directory defines it"

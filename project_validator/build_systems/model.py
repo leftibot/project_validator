@@ -5,11 +5,13 @@ it."""
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Callable, Iterable
 from dataclasses import dataclass
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 
+from project_validator.core import Project
 from project_validator.facts import Command
+from project_validator.facts.roles import role
 
 # C and C++, which CMake enables by default; with Objective-C and Objective-C++, judged by the C and C++ pages
 # (docs/rules.md section 4), the C family.
@@ -64,4 +66,12 @@ def standalone_package(_text: str) -> bool:
     return True
 
 
-__all__ = ["C_AND_CXX", "C_FAMILY", "OBJECTIVE_C", "BuildSystem", "standalone_package"]
+def own_build_files(project: Project, patterns: Iterable[str]) -> dict[str, str]:
+    """The project's own files (not vendored code's) that `patterns` name (`CMakeLists.txt`, `*.cmake`), with their
+    text (#863)."""
+    names = tuple(patterns)
+    paths = (path for path in project.files() if role(path) != "vendored")
+    return {path: project.read_text(path) for path in paths if any(PurePosixPath(path).match(name) for name in names)}
+
+
+__all__ = ["C_AND_CXX", "C_FAMILY", "OBJECTIVE_C", "BuildSystem", "own_build_files", "standalone_package"]

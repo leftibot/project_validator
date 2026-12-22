@@ -157,6 +157,17 @@ class ConfigureTests(unittest.TestCase):
     def _words(self, text: str, name: str) -> list[str]:
         return [item.text for item in configure.evaluate("configure.ac", text).variables.get(name) or ()]
 
+    def test_flags_configure_ac_sets_are_options_of_their_language(self) -> None:
+        files = {
+            "configure.ac": 'AC_INIT([a],[1])\nCFLAGS="$CFLAGS -Wall"\nAC_OUTPUT\n',
+            "Makefile.am": "bin_PROGRAMS = a\n",
+        }
+        with temp_project(files) as root:
+            found = [
+                (fact.option, fact.origin.path, fact.applies) for fact in make_context(root).facts.of(CompilerOption)
+            ]
+        self.assertEqual(found, [("-Wall", "configure.ac", Applies(languages=frozenset({"C"})))])
+
     def test_a_probe_that_restores_cflags_leaves_no_flag(self) -> None:
         """tmux's LTO probe sets `-Werror` for one compile check and restores CFLAGS: no -Werror is left."""
         found = configure.evaluate("configure.ac", TMUX_LTO)

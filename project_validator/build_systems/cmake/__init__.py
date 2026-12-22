@@ -6,9 +6,8 @@ FetchContent dependencies. `cmake --build` runs the commands of the custom targe
 from __future__ import annotations
 
 import re
-from collections.abc import Callable, Iterable, Iterator, Mapping
+from collections.abc import Callable, Iterator, Mapping
 from dataclasses import dataclass, replace
-from pathlib import PurePosixPath
 
 from project_validator.build_systems.cmake.build import CMAKE as CMAKE_BUILD_SYSTEM
 from project_validator.build_systems.cmake.build import CMAKE_PACKAGE_MANAGERS, built_targets, definitions
@@ -17,12 +16,12 @@ from project_validator.build_systems.cmake.ctest import CTEST, TEST_EXECUTABLES
 from project_validator.build_systems.cmake.evaluation import Evaluation
 from project_validator.build_systems.cmake.presets import PRESET_FILES, preset_facts
 from project_validator.build_systems.cmake.run_cmake import RUN_CMAKE_ACTION
-from project_validator.core import Context, Project
+from project_validator.build_systems.model import own_build_files
+from project_validator.core import Context
 from project_validator.facts import Command, Fact, Origin, PartlyRead, Unknown, resolved
 from project_validator.facts.arguments import starts_with
 from project_validator.facts.build import BuildTarget, CompilerOption
 from project_validator.facts.expansion import CommandExpander, Expansion, Script, joined
-from project_validator.facts.roles import role
 from project_validator.facts.settings import SettingsReader
 from project_validator.facts.shell import command_line
 
@@ -78,13 +77,6 @@ def _read_in_part(evaluation: Evaluation) -> Iterator[Fact]:
         yield PartlyRead(origin=Origin(path=path, span=note.span), subject=f"the CMake file {path}", reason=note.reason)
 
 
-def _files(project: Project, patterns: Iterable[str]) -> dict[str, str]:
-    """The project's own files (not vendored code's) that `patterns` name, with their text."""
-    names = tuple(patterns)
-    paths = (path for path in project.files() if role(path) != "vendored")
-    return {path: project.read_text(path) for path in paths if any(PurePosixPath(path).match(name) for name in names)}
-
-
 def cmake_project(context: Context) -> CMakeProject:
     """The evaluation of the project's CMake files, made once."""
     project = context.project
@@ -92,7 +84,10 @@ def cmake_project(context: Context) -> CMakeProject:
     def source(path: str) -> str | None:
         return project.read_text(path) if project.exists(path) else None
 
-    return context.shared("CMake", lambda: _evaluated(_untemplated(_files(project, CMAKE_FILES)), source))
+    def evaluated() -> CMakeProject:
+        return _evaluated(_untemplated(own_build_files(project, CMAKE_FILES)), source)
+
+    return context.shared("CMake", evaluated)  # pragma: no mutate (a cache key)
 
 
 def _untemplated(files: Mapping[str, str]) -> dict[str, str]:
@@ -104,7 +99,7 @@ def _read_cmake(context: Context) -> Iterator[Fact]:
     facts = cmake_project(context).facts
     yield from facts
     targets = frozenset(fact.name for fact in facts if isinstance(fact, BuildTarget))
-    for fact in preset_facts(_files(context.project, PRESET_FILES)):
+    for fact in preset_facts(own_build_files(context.project, PRESET_FILES)):
         yield replace(fact, reaches=targets) if targets and isinstance(fact, CompilerOption) else fact
 
 
@@ -168,7 +163,7 @@ def _scripts_run(command: Command, context: Context) -> list[Expansion] | None:
     path = joined(command.directory, script) if script else None
     if path is None or not context.project.exists(path):
         return None
-    files = _untemplated(_files(context.project, CMAKE_FILES))
+    files = _untemplated(own_build_files(context.project, CMAKE_FILES))
     collector = Collector()
     evaluation = Evaluation(files=frozenset(files), read=files.__getitem__, observer=collector)
     evaluation.script(path, defines)

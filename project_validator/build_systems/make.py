@@ -242,23 +242,24 @@ def _result(name: str, arguments: str) -> str:
 
 def _substituted(word: str, pattern: str, replacement: str) -> str:
     """A word after `patsubst`: the replacement with the matched stem, or the word if the pattern does not match."""
+    if (stem := _stem(word, pattern)) is None:
+        return word
+    return replacement.replace("%", stem, 1) if "%" in pattern else replacement
+
+
+def _stem(word: str, pattern: str) -> str | None:
+    """What a `%` pattern's `%` matches in `word` (`a` of `a.c` and `%.c`; "" for a pattern without `%` that is the
+    word); None if the pattern does not match."""
     prefix, percent, suffix = pattern.partition("%")
     if not percent:
-        return replacement if word == pattern else word
-    if not _matches(word)(pattern):
-        return word
-    stem = word[len(prefix) : len(word) - len(suffix)]
-    return replacement.replace("%", stem, 1) if "%" in replacement else replacement
+        return "" if word == pattern else None
+    if len(word) < len(prefix) + len(suffix) or not (word.startswith(prefix) and word.endswith(suffix)):
+        return None
+    return word[len(prefix) : len(word) - len(suffix)]
 
 
 def _matches(word: str) -> Callable[[str], bool]:
-    def matches(pattern: str) -> bool:
-        prefix, percent, suffix = pattern.partition("%")
-        if not percent:
-            return word == pattern
-        return len(word) >= len(prefix) + len(suffix) and word.startswith(prefix) and word.endswith(suffix)
-
-    return matches
+    return lambda pattern: _stem(word, pattern) is not None
 
 
 def _choices(text: str, lookup: _Lookup) -> Choices[str]:
@@ -546,10 +547,9 @@ def _rule(makefile: Makefile, target: str) -> tuple[Rule, str] | None:
     if (rule := makefile.rules.get(target)) is not None:
         return rule, ""
     for pattern, rule in makefile.rules.items():
-        prefix, percent, suffix = pattern.partition("%")
-        long_enough = len(target) > len(prefix) + len(suffix)
-        if percent and long_enough and target.startswith(prefix) and target.endswith(suffix):
-            return rule, target[len(prefix) : len(target) - len(suffix)]
+        # A pattern rule's stem is never empty.
+        if "%" in pattern and (stem := _stem(target, pattern)):
+            return rule, stem
     return None
 
 

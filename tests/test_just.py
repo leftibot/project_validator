@@ -4,7 +4,9 @@ from __future__ import annotations
 
 import unittest
 
-from project_validator.facts import Command, Unknown
+from project_validator.build_systems.just import Recipe, _body
+from project_validator.facts import Command, Origin, Unknown
+from project_validator.facts.expansion import Script
 from tests.support import github_job, project_facts
 
 # A cut-down real justfile: a variable, a dependency, default and variadic parameters, a continued body, quiet prefix.
@@ -145,3 +147,30 @@ class JustTests(unittest.TestCase):
         self.assertEqual(
             _run("just lint --set"), ([("typos",), ("stylua", "--check", "./gallery")], ["the just recipe ="])
         )
+
+
+class RecipeBodyTests(unittest.TestCase):
+    """What a recipe's body runs, each line placed by its line number."""
+
+    def test_a_shell_shebang_is_skipped_and_a_dash_ignores_the_line_s_failure(self) -> None:
+        recipe = Recipe(line=1, body=[(2, "#!/bin/bash"), (3, "echo a-b"), (4, "-@Xvfb :1")])
+        ignored = "just ignores its failure (-)"
+        self.assertEqual(
+            list(_body(recipe, "r", "justfile", {})),
+            [
+                Script(text="echo a-b", origin=Origin(path="justfile", at=("r", 3))),
+                Script(text="Xvfb :1", origin=Origin(path="justfile", at=("r", 4)), advisory=ignored),
+            ],
+        )
+
+    def test_another_language_s_body_is_unknown(self) -> None:
+        recipe = Recipe(line=1, body=[(2, "#!/usr/bin/env python3"), (3, "print(1)")])
+        reason = "its body is a /usr/bin/env python3 script"
+        unknown = Unknown(origin=Origin(path="justfile", at=("r",)), subject="the just recipe r", reason=reason)
+        self.assertEqual(list(_body(recipe, "r", "justfile", {})), [unknown])
+
+    def test_a_value_computed_when_just_runs_leaves_the_rest_unknown(self) -> None:
+        recipe = Recipe(line=1, body=[(2, "echo {{x}}"), (3, "ls")])
+        reason = "'echo {{x}}' interpolates a value computed when just runs"
+        unknown = Unknown(origin=Origin(path="justfile", at=("r", 2)), subject="the just recipe r", reason=reason)
+        self.assertEqual(list(_body(recipe, "r", "justfile", {"x": None})), [unknown])

@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import posixpath
-import re
 from itertools import takewhile
 from pathlib import Path
 
@@ -17,8 +16,6 @@ from project_validator.facts.arguments import has_option, option_values, positio
 from project_validator.facts.dependencies import Lock, PackageManager
 from project_validator.facts.tools import build_trees
 
-_BUILD_TYPE_DEFINITION = re.compile(r"^(?:-D\s*)?CMAKE_BUILD_TYPE(?::\w+)?=(.*)$")
-
 
 def cmake_build_types(command: Command) -> frozenset[str]:
     """The build types a cmake or ctest command builds or tests: `-DCMAKE_BUILD_TYPE=` (or the environment variable)
@@ -29,11 +26,10 @@ def cmake_build_types(command: Command) -> frozenset[str]:
         return build_type_kinds(*option_values(argv, "-C", "--build-config"))
     if name != "cmake":
         return frozenset()
-    defined = [match[1] for word in argv if (match := _BUILD_TYPE_DEFINITION.match(word))]
-    configuring = not {"--build", "--install", "-E", "-P"} & set(argv)
-    if configuring and not defined and "CMAKE_BUILD_TYPE" in command.env:
-        defined = [command.env["CMAKE_BUILD_TYPE"]]
-    return build_type_kinds(*defined, *option_values(argv, "--config"))
+    defined = definitions(argv).get("CMAKE_BUILD_TYPE")
+    if defined is None and cmake_configures(argv):
+        defined = command.env.get("CMAKE_BUILD_TYPE")
+    return build_type_kinds(*([] if defined is None else [defined]), *option_values(argv, "--config"))
 
 
 def definitions(argv: tuple[str, ...]) -> dict[str, str]:

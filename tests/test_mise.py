@@ -4,6 +4,10 @@ from __future__ import annotations
 
 import unittest
 
+from project_validator.build_systems.mise import _body, _task
+from project_validator.build_systems.mise import _run as run_task
+from project_validator.facts import Origin
+from project_validator.facts.expansion import Script
 from tests.support import run_through
 
 # CPM.cmake's mise.toml, shortened, plus other task forms: a command list, a directory, a file task.
@@ -70,6 +74,32 @@ class MiseTests(unittest.TestCase):
         self.assertEqual(_run("mise run nope", {"mise.toml": "[tasks\n"})[1], ["the mise task nope"])
         # Other subcommands run no task.
         self.assertEqual(_run("mise install"), ([], []))
+
+
+class TaskBodyTests(unittest.TestCase):
+    """A task's commands, the arguments given appended, where it runs."""
+
+    def test_each_command_runs_in_the_task_s_directory_or_the_configuration_s(self) -> None:
+        origin = Origin(path="tools/mise.toml", at=("tasks", "t"))
+        self.assertEqual(
+            list(_body({"run": ["a", "b"], "dir": "sub"}, "tools/mise.toml", "t", ["x y"])),
+            [
+                Script(text="a 'x y'", origin=origin, directory="tools/sub"),
+                Script(text="b 'x y'", origin=origin, directory="tools/sub"),
+            ],
+        )
+        tools = list(_body({"run": "a"}, "tools/mise.toml", "t", []))
+        self.assertEqual(tools, [Script(text="a", origin=origin, directory="tools")])
+        root = Origin(path="mise.toml", at=("tasks", "t"))
+        self.assertEqual(
+            list(_body({"run": "a"}, "mise.toml", "t", [])), [Script(text="a", origin=root, directory=".")]
+        )
+
+    def test_a_bare_command_is_the_task_s_run(self) -> None:
+        tasks = {"a": "echo a", "b": {"run": "echo b", "depends": "a"}}
+        self.assertEqual((_task(tasks, "a"), _task(tasks, "b")), ({"run": "echo a"}, tasks["b"]))
+        found = [(script.text, script.origin.at) for script in run_task(tasks, "mise.toml", "b", [])]
+        self.assertEqual(found, [("echo a", ("tasks", "a")), ("echo b", ("tasks", "b"))])
 
 
 if __name__ == "__main__":
