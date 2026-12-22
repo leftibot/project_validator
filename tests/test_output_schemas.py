@@ -23,7 +23,7 @@ from project_validator.core import Status
 from project_validator.losses import CAUSES
 from project_validator.questions import Answer
 from project_validator.score import AUXILIARY, CORE, PROJECT
-from tests.support import FIXTURES
+from tests.support import FIXTURES, earlier_score
 
 SNAPSHOTS = Path(__file__).parent / "snapshots"
 # Each format's version and its schema's SHA-256 (canonical JSON). Changing a schema changes the format: bump its
@@ -153,10 +153,8 @@ class FreshOutputSchemaTests(unittest.TestCase):
                 assert_conforms(self, _stdout(*arguments), name)
 
     def test_a_comparison_follows_the_schema(self) -> None:
-        before = _stdout("--format", "json", "--score", str(FIXTURES / "bare_python"))
         with tempfile.TemporaryDirectory() as directory:
-            earlier = Path(directory) / "before.json"
-            earlier.write_text(json.dumps(before), encoding="utf-8")
+            earlier = earlier_score(directory, str(FIXTURES / "bare_python"))
             after = _stdout(
                 "--format", "json", "--score", "--compare", str(earlier), str(FIXTURES / "well_configured_python")
             )
