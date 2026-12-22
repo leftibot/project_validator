@@ -7,7 +7,7 @@ body:
       value: >-
         Removing the report also removes its page, history and badge with the next nightly run. Only want to fix a
         badge? Badges are served from
-        `https://cpp-best-practices.github.io/project_validator/project-reports/badges/OWNER--REPO.json`;
+        `https://found-empty.github.io/emptyproof/project-reports/badges/OWNER--REPO.json`;
         the earlier address has no redirect.
   - type: input
     id: project

@@ -1,4 +1,4 @@
-- **Changelog fragments** ([#540](https://github.com/cpp-best-practices/project_validator/issues/540)): each change
+- **Changelog fragments** ([#540](https://github.com/found-empty/emptyproof/issues/540)): each change
   adds its entry as a file of `changelog.d/`, and the release assembles them into its CHANGELOG.md section
   (`python -m tests.changelog assemble <version>`); CI fails a pull request that changes the package without one,
   unless it is labelled `no-changelog`. The policy tables are the TOML files found in `project_validator/policy/`,

@@ -25,7 +25,7 @@ The first release.
   Cake targets. The test files of examples and test data are fixtures: they count for no unit, unless CI runs a test
   runner where they are. A unit that takes all its code from elsewhere (a Polylith project's bricks) holds no code to
   test, and is skipped. A placeholder earns nothing either
-  ([#480](https://github.com/cpp-best-practices/project_validator/issues/480)): a Dependabot file with no `updates`, a
+  ([#480](https://github.com/found-empty/emptyproof/issues/480)): a Dependabot file with no `updates`, a
   license file that only names its license, a pin to a made-up SHA (`0000…`), a `.gitignore` of only comments, CI that
   only echoes and checks out, a CTest test that runs `true`, and GitHub's SECURITY.md template (its instructions on
   reporting, or its sample versions, left in) count as none, and say why. A step that can't fail CI is read the same way
@@ -68,11 +68,11 @@ The first release.
   services say: the OpenSSF Scorecard score, and the latest version PyPI, crates.io and npm publish beside the
   manifest's.
 - **Next steps** each say what to do, in the project's own words
-  ([#484](https://github.com/cpp-best-practices/project_validator/issues/484)): every result that does not pass gives
+  ([#484](https://github.com/found-empty/emptyproof/issues/484)): every result that does not pass gives
   its advice, a file a hint names is the project's own or a plain placeholder (`<your .asd file>`), a setting for a
   build system the project does not use is left out, an Eldev project is advised in Eldev, and the local rocks tree is
   asked for only in a rock. Gates a project already has are read in more of their forms
-  ([#487](https://github.com/cpp-best-practices/project_validator/issues/487)): maven-compiler-plugin's
+  ([#487](https://github.com/found-empty/emptyproof/issues/487)): maven-compiler-plugin's
   `failOnWarning`, `flutter analyze`'s fatal infos and warnings, and a licence declared in `DESCRIPTION` or `mix.exs`
   (with no license file, any root manifest's declaration warns, naming it); where CI calls remote workflows the
   validator did not read, the advice is to read them with `--fetch-remote` before adding anything.
@@ -90,7 +90,7 @@ The first release.
   tools weakened by what is turned off, and defects found), with what corrects each, and `score.losses` in the
   JSON. eslint, golangci-lint and RuboCop say which of
   their rules find bugs; a tool the diagnostics table doesn't name finds bugs with every rule. Score version 8 drops
-  the levels ([#492](https://github.com/cpp-best-practices/project_validator/issues/492)): one slot that failed held a
+  the levels ([#492](https://github.com/found-empty/emptyproof/issues/492)): one slot that failed held a
   project back a whole level, so nearly every project was at level 0, and a gap the validator got wrong was a cliff.
   The score is the percent, the points each step is worth and the gates in place (`87% · 41 of 47 gates in place`). A
   check's priority weighs its slots instead. Next steps come by their points alone. `--require CHECK[,CHECK...]`
@@ -108,61 +108,61 @@ The first release.
   package of a native addon alone (one per platform) holds no JavaScript.
   Score version 10 fills an unknown gate with what the facts that were read earn: an action or workflow the
   validator can't read no longer zeroes the gates its readable runs half meet, so deleting it never raises the score
-  ([#478](https://github.com/cpp-best-practices/project_validator/issues/478)).
+  ([#478](https://github.com/found-empty/emptyproof/issues/478)).
   Score version 11 weighs mutation testing 1.5 a slot, with the other gates that find what the tests miss.
   Score version 12 weighs each unit by its share of the project's product lines, at least the same 10% floor: a
   6-line helper script, a docs site or a folder of examples no longer weighs as much as the product, nor tops the next
-  steps ([#483](https://github.com/cpp-best-practices/project_validator/issues/483)). A Jekyll `_config.yml` with no
+  steps ([#483](https://github.com/found-empty/emptyproof/issues/483)). A Jekyll `_config.yml` with no
   page beside it (a theme alone, for GitHub's README rendering) is no documentation site.
 - **CI read**: a `.travis.yml` that asks for a build environment Travis CI has retired (`dist: precise`, `trusty`
   or `xenial`, or macOS) is defunct, which a shallow checkout shows without its history, so its jobs leave
   platform-matrix; one that nothing settles either way is unknown
-  ([#488](https://github.com/cpp-best-practices/project_validator/issues/488)). sourcehut builds (`.build.yml`,
+  ([#488](https://github.com/found-empty/emptyproof/issues/488)). sourcehut builds (`.build.yml`,
   `.builds/*.yml`) are read as CI: each manifest a job on its image, with its packages and tasks
-  ([#472](https://github.com/cpp-best-practices/project_validator/issues/472)). A job that only uses actions that run
+  ([#472](https://github.com/found-empty/emptyproof/issues/472)). A job that only uses actions that run
   none of the project's code (`dessant/lock-threads`) is no platform; action-pinning counts the actions local composite
   actions use; a .NET `appsettings*.json` may hold comments; a `#!/usr/bin/with-contenv bash` script is shell; and
   Perl's compiler-warnings names the pragma each module lacks
-  ([#489](https://github.com/cpp-best-practices/project_validator/issues/489)).
+  ([#489](https://github.com/found-empty/emptyproof/issues/489)).
 - **More tools, task runners and CI services**
-  ([#486](https://github.com/cpp-best-practices/project_validator/issues/486)): standard, Vite+ (`vp check`,
+  ([#486](https://github.com/found-empty/emptyproof/issues/486)): standard, Vite+ (`vp check`,
   `vp lint`, `vp fmt`, `vp test`), Mago, Eldev and relint, `actions/dependency-review-action`, nox sessions, mise
   tasks, and Azure Pipelines away from the root. `bun run file.ts` runs a file, not a script, and a recipe's program
   in a directory a variable names (`$(HOME)/go/bin/x`) is no longer unknown.
 - **Build files read**: YAML reads a tab as white space everywhere but in indentation, as YAML 1.2 does, so a tab
-  after a value is no longer a parse error ([#474](https://github.com/cpp-best-practices/project_validator/issues/474)).
+  after a value is no longer a parse error ([#474](https://github.com/found-empty/emptyproof/issues/474)).
   A data file that does not parse is a template, not malformed, when its name says so (`Dockerfile.template`) or a
   line opens a template block (`{% if %}`, `{{`)
-  ([#473](https://github.com/cpp-best-practices/project_validator/issues/473)).
+  ([#473](https://github.com/found-empty/emptyproof/issues/473)).
   CMake evaluation no longer exhausts memory on curl: a value a loop sets again on each pass is one item, and one
   command's conditions are followed up to a bound, past which they are kept as not known and the file noted as read in
-  part ([#469](https://github.com/cpp-best-practices/project_validator/issues/469)).
+  part ([#469](https://github.com/found-empty/emptyproof/issues/469)).
   Autotools is a C and C++ build system: the warning flags and `-Werror` configure.ac and Makefile.am set count, per
   compiler where they say so, and `make check` runs the tests a Makefile.am names; make where only a Makefile.am is
-  reads its rules instead of being unknown ([#470](https://github.com/cpp-best-practices/project_validator/issues/470)).
+  reads its rules instead of being unknown ([#470](https://github.com/found-empty/emptyproof/issues/470)).
   An executable CMake builds from test sources holds C and C++ tests, run by a custom target that runs it
   (pybind11's `cpptest`) or by CI running the built file (luanti's `./bin/luanti --run-unittests`)
-  ([#482](https://github.com/cpp-best-practices/project_validator/issues/482)).
+  ([#482](https://github.com/found-empty/emptyproof/issues/482)).
   A shell script's variable is put in place where every assignment that reaches the command is known, along every
   path through the script, each value a command of its own (pi-hole's container runtime, docker or podman); `docker
   run` and `podman run` run their command in a container, whose directories may hold the project, so pi-hole's bats
-  run in its test image counts ([#482](https://github.com/cpp-best-practices/project_validator/issues/482)).
+  run in its test image counts ([#482](https://github.com/found-empty/emptyproof/issues/482)).
   Rust's `#[wasm_bindgen_test]` functions are tests, which `wasm-pack test` runs (ast-grep's crates/wasm), and
   `PyO3/maturin-action` runs `maturin build` rather than hiding what its job runs
-  ([#482](https://github.com/cpp-best-practices/project_validator/issues/482)). Code tested only through another
+  ([#482](https://github.com/found-empty/emptyproof/issues/482)). Code tested only through another
   language's tests counts as tested: a PyO3 crate, or a pybind11 or nanobind module, with no tests of its own is tested
   by the Python tests that import its module (ast-grep's crates/pyo3)
-  ([#526](https://github.com/cpp-best-practices/project_validator/pull/526)).
+  ([#526](https://github.com/found-empty/emptyproof/pull/526)).
 - **The JSON formats,** each at version 1: `results`, `map`, `facts`, `answers`, `checks` and `support-matrix`.
   Each has a JSON Schema (Draft 2020-12) in `project_validator/schemas`, as does the project reports'
   `data/latest.json`, now in the same envelope (`project-reports`, version 1) with its score's version as
   `score_version`.
 - **Smaller fixes**: detekt run as `detekt-cli` counts as detekt running, and what its `--input` gives it is what it
   reaches; an assignment alone, `X=$(detekt-cli …)`, has detekt's exit status rather than the next line's
-  ([#471](https://github.com/cpp-best-practices/project_validator/issues/471)). A security policy's email address
+  ([#471](https://github.com/found-empty/emptyproof/issues/471)). A security policy's email address
   written out (`security [at] example [dot] com`, `security at example dot com`, `contact @ example com`) is a way to
   report.
-- **Accessibility** ([#467](https://github.com/cpp-best-practices/project_validator/issues/467)): the HTML report's and
+- **Accessibility** ([#467](https://github.com/found-empty/emptyproof/issues/467)): the HTML report's and
   the site's light theme reaches 4.5:1 contrast for every text colour (a test checks `theme.css`), the matrix cells say
   their result to a screen reader, tables have captions and scoped headers, focus shows and motion can be reduced, a
   skip link leads to the results, the section on screen is `aria-current`, and no page scrolls sideways (the navigation
@@ -172,16 +172,16 @@ The first release.
   report in both themes and the site in every browser engine.
 - **The command** is `project_validator`; `project-validator`, its old name, still runs for this release and says it
   is deprecated.
-- **Unread CI steps** ([#478](https://github.com/cpp-best-practices/project_validator/issues/478),
-  [#486](https://github.com/cpp-best-practices/project_validator/issues/486),
-  [#489](https://github.com/cpp-best-practices/project_validator/issues/489)): `lukka/run-cmake` and
+- **Unread CI steps** ([#478](https://github.com/found-empty/emptyproof/issues/478),
+  [#486](https://github.com/found-empty/emptyproof/issues/486),
+  [#489](https://github.com/found-empty/emptyproof/issues/489)): `lukka/run-cmake` and
   `actions-rs/cargo` are read as the commands they run; CIFuzz and ClusterFuzzLite are known fuzzing runs;
   `actions-rs/toolchain`, `pnpm/action-setup`, `hendrikmuhs/ccache-action` and `seanmiddleditch/gha-setup-ninja` are
   setup. CircleCI orbs are read from `policy/circleci_orbs.toml` or inline: an orb executor gives the job's OS and
   image. An unread action's hint now says to run its tool in a plain `run:` step or to pass `--fetch-remote`.
 - **More settings that switch a gate off** are named as such
-  ([#477](https://github.com/cpp-best-practices/project_validator/issues/477),
-  [#481](https://github.com/cpp-best-practices/project_validator/issues/481)): .NET analyzer settings beside
+  ([#477](https://github.com/found-empty/emptyproof/issues/477),
+  [#481](https://github.com/found-empty/emptyproof/issues/481)): .NET analyzer settings beside
   `<RunAnalyzers>false</RunAnalyzers>` or `<NoWarn>nullable</NoWarn>` are in place but not enforced; `pylint
   --disable=all` checks nothing; Checkstyle's, PHPMD's, eslint's and jscpd's limits past any real value fail nothing;
   and an eslint whose ignores cover every file meets no practice.

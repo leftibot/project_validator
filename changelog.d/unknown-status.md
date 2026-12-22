@@ -1,4 +1,4 @@
-- **UNKNOWN replaces ERROR** ([#929](https://github.com/cpp-best-practices/project_validator/issues/929)): an answer
+- **UNKNOWN replaces ERROR** ([#929](https://github.com/found-empty/emptyproof/issues/929)): an answer
   that depends on something not read is `UNKNOWN`, in every output and the JSON schema, and ranks below FAIL. One
   rule for every check: a defect the repository shows (a breaching suppression, a file no CI build compiles, code no
   run reaches) is FAIL whatever else is unknown; a job, command or matrix not read lifts a failure or rest warning it

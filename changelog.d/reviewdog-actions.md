@@ -1,4 +1,4 @@
-- **reviewdog actions** ([#564](https://github.com/cpp-best-practices/project_validator/issues/564)): each
+- **reviewdog actions** ([#564](https://github.com/found-empty/emptyproof/issues/564)): each
   `reviewdog/action-*` of a linter the validator knows (eslint, golangci-lint, rubocop, hadolint, actionlint,
   shellcheck, flake8, black, markdownlint, tflint, staticcheck, brakeman, reek) runs that linter with its inputs, as
   the policy table `reviewdog.toml` says. It is a gate only when `fail_level` (or the older `fail_on_error`) makes it

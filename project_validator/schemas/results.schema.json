@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://raw.githubusercontent.com/cpp-best-practices/project_validator/main/project_validator/schemas/results.schema.json",
+  "$id": "https://raw.githubusercontent.com/found-empty/emptyproof/main/project_validator/schemas/results.schema.json",
   "title": "project_validator --format json",
   "description": "Each check's result with its places, what is shown without being judged (about), the score with --score, and what changed since an earlier score with --compare. A place is an ecosystem (\"\" for the whole project's own gates) in a unit (\".\" for the project's root, \"\" for the whole project). Each check, place and next step has a stable id (docs/architecture.md, \"Ids and locations\"), which the HTML report and the Markdown use as their anchors.",
   "type": "object",

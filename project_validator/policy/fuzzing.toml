@@ -12,12 +12,12 @@ including = ["-R", "--tests-regex", "-L", "--label-regex"]
 excluding = ["-E", "--exclude-regex", "-LE", "--label-exclude"]
 
 # Fuzzers whose runs take corpus directories as plain arguments (libFuzzer's interface; AFL's `-i`), each with the
-# programs that do (`*`: any, as libFuzzer targets are the project's own binaries). A committed directory holding
-# files, none of them fuzz targets, is a seed corpus.
+# programs that do, as shell patterns (`*`: any, as libFuzzer targets are the project's own binaries; atheris under
+# any Python interpreter, #941). A committed directory holding files, none of them fuzz targets, is a seed corpus.
 [arguments]
 libFuzzer = ["*"]
 "AFL++" = ["afl-fuzz"]
-atheris = ["python", "python3", "coverage"]
+atheris = ["python", "python[0-9]*", "pypy*", "py", "coverage"]
 Jazzer = ["jazzer"]
 "Jazzer.js" = ["jazzer"]
 cargo-fuzz = ["cargo"]

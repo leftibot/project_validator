@@ -41,61 +41,61 @@ consent = "seed"
 name = "cpp-best-practices/cmake_template"
 language = "C++"
 kind = "tool"
-consent = "https://github.com/cpp-best-practices/project_validator/pull/321"
+consent = "https://github.com/found-empty/emptyproof/pull/321"
 
 [[project]]
 name = "lefticus/cpp_weekly"
 language = "C++"
 kind = "application"
-consent = "https://github.com/cpp-best-practices/project_validator/pull/321"
+consent = "https://github.com/found-empty/emptyproof/pull/321"
 
 [[project]]
 name = "lefticus/cpp_box"
 language = "C++"
 kind = "application"
-consent = "https://github.com/cpp-best-practices/project_validator/pull/321"
+consent = "https://github.com/found-empty/emptyproof/pull/321"
 
 [[project]]
 name = "lefticus/json2cpp"
 language = "C++"
 kind = "tool"
-consent = "https://github.com/cpp-best-practices/project_validator/pull/321"
+consent = "https://github.com/found-empty/emptyproof/pull/321"
 
 [[project]]
 name = "lefticus/6502-cpp"
 language = "C++"
 kind = "tool"
-consent = "https://github.com/cpp-best-practices/project_validator/pull/321"
+consent = "https://github.com/found-empty/emptyproof/pull/321"
 
 [[project]]
 name = "lefticus/constexpr_all_the_things"
 language = "C++"
 kind = "library"
-consent = "https://github.com/cpp-best-practices/project_validator/pull/321"
+consent = "https://github.com/found-empty/emptyproof/pull/321"
 
 [[project]]
 name = "lefticus/tools"
 language = "C++"
 kind = "library"
-consent = "https://github.com/cpp-best-practices/project_validator/pull/321"
+consent = "https://github.com/found-empty/emptyproof/pull/321"
 
 [[project]]
 name = "lefticus/cpp_weekly_game_project"
 language = "C++"
 kind = "application"
-consent = "https://github.com/cpp-best-practices/project_validator/pull/321"
+consent = "https://github.com/found-empty/emptyproof/pull/321"
 
 [[project]]
 name = "lefticus/cons_expr"
 language = "C++"
 kind = "library"
-consent = "https://github.com/cpp-best-practices/project_validator/pull/321"
+consent = "https://github.com/found-empty/emptyproof/pull/321"
 
 [[project]]
 name = "lefticus/lambda_coroutines"
 language = "C++"
 kind = "library"
-consent = "https://github.com/cpp-best-practices/project_validator/pull/321"
+consent = "https://github.com/found-empty/emptyproof/pull/321"
 
 [[project]]
 name = "metosin/malli"
@@ -169,7 +169,7 @@ consent = "seed"
 name = "lefticus/cppstdmd"
 language = "Lua"
 kind = "tool"
-consent = "https://github.com/cpp-best-practices/project_validator/pull/321"
+consent = "https://github.com/found-empty/emptyproof/pull/321"
 
 [[project]]
 name = "ocaml-community/yojson"
@@ -196,10 +196,10 @@ kind = "library"
 consent = "seed"
 
 [[project]]
-name = "cpp-best-practices/project_validator"
+name = "found-empty/emptyproof"
 language = "Python"
 kind = "tool"
-consent = "https://github.com/cpp-best-practices/project_validator/pull/321"
+consent = "https://github.com/found-empty/emptyproof/pull/321"
 # Its own test fixtures (deliberately bare projects) and vendored assets, as its self-validation excludes them.
 exclude = ["tests/fixtures", "project_validator/views/assets"]
 
@@ -245,7 +245,7 @@ consent = "seed"
 name = "cpp-best-practices/setup-cpp"
 language = "Shell"
 kind = "tool"
-consent = "https://github.com/cpp-best-practices/project_validator/pull/321"
+consent = "https://github.com/found-empty/emptyproof/pull/321"
 
 [[project]]
 name = "Alamofire/Alamofire"

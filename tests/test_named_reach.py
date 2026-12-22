@@ -129,6 +129,12 @@ class GoModulesTests(unittest.TestCase):
         found = _units(tests_run, self._FILES, "go test ./...", language="Go")
         self.assertEqual((found.get("."), found.get("tools")), (Status.PASS, Status.FAIL))
 
+    def test_a_nested_unit_of_another_build_system_is_no_module_boundary(self) -> None:
+        """web/ is an npm package, not a Go module: the root's `./...` reaches its Go code."""
+        files = {**self._FILES, "web/package.json": '{"name": "web"}', "web/c.go": "package web\n"}
+        found = _units(tests_run, files, "go test ./...", language="Go")
+        self.assertEqual(found.get("web"), Status.PASS)
+
     def test_a_go_work_joins_them(self) -> None:
         files = {**self._FILES, "go.work": "go 1.22\n\nuse (\n\t.\n\t./tools\n)\n"}
         found = _units(tests_run, files, "go test ./...", language="Go")

@@ -5,6 +5,7 @@ import unittest
 from dataclasses import replace
 from typing import ClassVar
 
+from project_validator.build_systems.cmake.build import built_targets
 from project_validator.checks.tests_run import _answers, tests_run
 from project_validator.core import Options, Result, Status
 from project_validator.ecosystems import C_FAMILY
@@ -112,10 +113,32 @@ class CtestRunsTests(unittest.TestCase):
     def test_passes_when_any_ci_provider_runs_ctest(self) -> None:
         cmake = {"CMakeLists.txt": "include(CTest)\nadd_test(NAME t COMMAND t)\n"}
         for provider in CI_FILES:
-            for command in ("ctest --test-dir build", "cmake --build build --target test", "cmake --workflow ci"):
+            for command in (
+                "ctest --test-dir build",
+                "cmake --build build --target test",
+                "cmake --build build -t test",
+                "cmake --build build --target RUN_TESTS",
+                "cmake --build build --target all test",
+                "cmake --build build -t all -t test",
+                "cmake --workflow ci",
+            ):
                 with self.subTest(ci=provider, command=command):
                     status = Status.UNKNOWN if provider in OUTSIDE_TRIGGER else Status.PASS
                     self.assertEqual(self._run({**cmake, **ci_running(provider, command)}).status, status)
+
+
+class BuiltTargetsTests(unittest.TestCase):
+    def test_the_targets_after_each_target_option_up_to_the_next_option(self) -> None:
+        """`cmake --build` builds every target named, else `all` (#846)."""
+        found = {
+            ("cmake", "--build", "b", "--target", "a", "test", "-j", "4"): ["a", "test"],
+            ("cmake", "--build", "b", "-t", "a", "--verbose", "-t", "test"): ["a", "test"],
+            ("cmake", "--build", "b", "--target"): ["all"],
+            ("cmake", "--build", "b"): ["all"],
+        }
+        for argv, expected in found.items():
+            with self.subTest(argv=argv):
+                self.assertEqual(built_targets(argv), expected)
 
 
 class BuildFolderElsewhereTests(unittest.TestCase):
@@ -152,6 +175,36 @@ class BuildFolderElsewhereTests(unittest.TestCase):
         ):
             with self.subTest(steps=steps):
                 self.assertEqual(self._status(*steps), Status.FAIL)
+
+
+class TestTargetTests(unittest.TestCase):
+    """The `test` target of a CMake build tree runs CTest, whichever generator builds it (upstream #798)."""
+
+    def _result(self, *steps: str) -> Result:
+        files = {**BuildFolderElsewhereTests.CMAKE, **github_job("ubuntu-latest", "cmake -S . -B build", *steps)}
+        return run_in_every_layout(self, tests_run, files, c_family_layouts_built_with(tests_run, "CMake"))
+
+    def test_make_or_ninja_test_in_a_cmake_build_tree_runs_ctest(self) -> None:
+        for step in ("cd build && make test", "make -C build test", "cd build && ninja test", "ninja -C build test"):
+            with self.subTest(step=step):
+                result = self._result(step)
+                self.assertEqual(result.status, Status.PASS)
+                self.assertIn("ctest", result.message)
+                self.assertNotIn("meson", result.message)
+
+    def test_the_test_target_of_a_tree_configured_where_it_runs_runs_ctest(self) -> None:
+        """`cd build && cmake ..` makes `build` a CMake build tree, though no `-B` names it."""
+        configure = "mkdir build && cd build && cmake .."
+        for step, status in (("cd build && make test", Status.PASS), ("cd elsewhere && make test", Status.FAIL)):
+            with self.subTest(step=step):
+                files = {**BuildFolderElsewhereTests.CMAKE, **github_job("ubuntu-latest", configure, step)}
+                layouts = c_family_layouts_built_with(tests_run, "CMake")
+                self.assertEqual(run_in_every_layout(self, tests_run, files, layouts).status, status)
+
+    def test_another_target_or_folder_runs_no_tests(self) -> None:
+        for step in ("cd build && make all", "cd other && make test"):
+            with self.subTest(step=step):
+                self.assertEqual(self._result(step).status, Status.FAIL)
 
 
 class MesonTestsTests(unittest.TestCase):

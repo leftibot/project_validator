@@ -7,11 +7,11 @@ from collections.abc import Iterator
 from pathlib import PurePosixPath
 
 from project_validator import policy_tables
-from project_validator.build_systems.cmake.build import cmake_configures
+from project_validator.build_systems.cmake.build import built_targets, in_cmake_build_tree, target_run
 from project_validator.build_systems.cmake.commands import target_of
 from project_validator.build_systems.cmake.conditions import LANGUAGE_NAMES
 from project_validator.facts import Command, Facts, Setting, resolved
-from project_validator.facts.arguments import option_values, program, starts_with
+from project_validator.facts.arguments import program, starts_with
 from project_validator.facts.testing import test_runner, tested
 from project_validator.facts.tools import Definition, Run
 
@@ -35,17 +35,20 @@ def _placeholders(facts: Facts) -> Iterator[tuple[str, str]]:
         yield found.path, f"{found.origin}: the tests {executable} runs all have empty bodies ({', '.join(sources)})"
 
 
-def _ctest(command: Command, _facts: Facts) -> Run | None:
-    """ctest, `cmake --build … --target test` (or RUN_TESTS), and `cmake --workflow`."""
+def _ctest(command: Command, facts: Facts) -> Run | None:
+    """ctest, `cmake --build … --target test` (or RUN_TESTS), `cmake --workflow`, and the `test` target of a build
+    tree the job configures with CMake (`make test`, `ninja -C build test`; upstream #798)."""
     argv = resolved(command)
     if starts_with(argv, ("ctest",)):
         return tested()
+    if (run := target_run(command)) is not None:
+        directory, built = run
+        return tested() if "test" in built and in_cmake_build_tree(command, facts, directory) else None
     if not starts_with(argv, ("cmake",)):
         return None
     if "--workflow" in argv:
         return tested()
-    targets = [] if cmake_configures(argv) else option_values(argv, "--target", "-t")
-    return tested() if {"test", "RUN_TESTS"} & set(targets) else None
+    return tested() if {"test", "RUN_TESTS"} & set(built_targets(argv)) else None
 
 
 CTEST = test_runner(

@@ -992,20 +992,23 @@ def _builds(command: Command) -> bool:
     return starts_with(resolved(command), *(tuple(found) for found in builds)) is not None
 
 
-def _build_trees(command: Command) -> Iterator[str]:
-    """The build trees a configure command makes: `cmake -B build` (or `-Bbuild`), `meson setup build`; outside the
-    project, where it runs (`cd /tmp/build && cmake "$GITHUB_WORKSPACE"`) or the absolute path it names."""
-    # At the checkout's root the tree is also a path the command names (see `_named_paths`).
-    directory = command.directory or "."  # pragma: no mutate
+def build_trees(command: Command) -> Iterator[str]:
+    """The build trees a configure command makes, from the project's root: those it names (`cmake -B build`,
+    `-Bbuild`, `meson setup build`), else where a cmake configure runs (`cd build && cmake ..`), outside the project
+    only where it configures the checkout (`cd /tmp/build && cmake "$GITHUB_WORKSPACE"`)."""
+    from project_validator.build_systems.cmake.build import cmake_configures  # it imports this module's users
+
+    directory = command.directory or "."
     argv = resolved(command)
-    for tree in _trees_named(argv):
-        yield posixpath.normpath(posixpath.join(directory, tree))
-    if directory.startswith("/") and program(argv) == "cmake" and _configures_the_checkout(argv):
-        yield directory
+    named = [posixpath.normpath(posixpath.join(directory, tree)) for tree in _trees_named(argv)]
+    yield from named
+    inside = not directory.startswith("/")
+    if not named and cmake_configures(argv) and (inside or _configures_the_checkout(argv)):
+        yield posixpath.normpath(directory)
 
 
 def _trees_named(argv: tuple[str, ...]) -> Iterator[str]:
-    """The build trees a configure command names (see `_build_trees`)."""
+    """The build trees a configure command names (see `build_trees`)."""
     if program(argv) == "cmake":
         yield from option_values(argv, "-B")
     elif program(argv) == "meson" and argv[1:2] == ("setup",):
@@ -1053,15 +1056,14 @@ class _Sources:
         self.written: dict[str, set[str]] = {}
         self.jobs: dict[str, list[Command]] = {}
         for command in facts.of(Command):
-            self.written.setdefault(command.job, set()).update(_WRITES.findall(command.line), _build_trees(command))
+            self.written.setdefault(command.job, set()).update(_WRITES.findall(command.line), build_trees(command))
             self.jobs.setdefault(command.job, []).append(command)
         self.tracked = _Tracked(facts)
         from project_validator.facts.structure import Unit
 
-        # Nested Go modules, and the folders a go.work makes one workspace (where `./...` crosses modules).
-        self.go_modules = tuple(
-            unit.directory for unit in facts.of(Unit) if "Go modules" in unit.build_systems and unit.directory != "."
-        )
+        # Go modules (`stops` never names the one a command runs in, so the root's is none), and the folders a go.work
+        # makes one workspace (where `./...` crosses modules).
+        self.go_modules = tuple(unit.directory for unit in facts.of(Unit) if "Go modules" in unit.build_systems)
         self.go_workspaces = tuple(
             str(PurePosixPath(path).parent) for path in self.builds if PurePosixPath(path).name == "go.work"
         )

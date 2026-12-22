@@ -46,7 +46,7 @@ warnings`) counts as not enforced. `-D warnings` in `RUSTDOCFLAGS` does not coun
 package below it (docs/reading.md, "Where a build applies a setting"). The same holds for `warnings-as-errors`.
 
 Each `unsafe` block, fn, impl, trait and extern block in product code is a suppression of the compiler's checks
-([#661](https://github.com/cpp-best-practices/project_validator/issues/661)): without a reason it fails the check,
+([#661](https://github.com/found-empty/emptyproof/issues/661)): without a reason it fails the check,
 naming file and line. The reason is a `// SAFETY:` comment on its line, the lines above it or above the statement
 holding it (a multi-line `let`, a method chain; as clippy reads it; attributes between are fine) or inside the block;
 for a fn or trait also a doc comment's `# Safety` section. A clippy run before merge with

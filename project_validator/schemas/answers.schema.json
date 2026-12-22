@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://raw.githubusercontent.com/cpp-best-practices/project_validator/main/project_validator/schemas/answers.schema.json",
+  "$id": "https://raw.githubusercontent.com/found-empty/emptyproof/main/project_validator/schemas/answers.schema.json",
   "title": "project_validator --answers",
   "description": "For each question (by name), its answers for each language or format it is about: one per unit, with the question's own fields beside them.",
   "type": "object",

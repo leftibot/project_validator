@@ -21,8 +21,8 @@ from dataclasses import dataclass, field
 from project_validator import policy_tables
 from project_validator.build_systems import make_syntax
 from project_validator.core import Context
-from project_validator.facts import Command, Origin, Unknown, whole_environment
-from project_validator.facts.arguments import positional
+from project_validator.facts import Command, Origin, Unknown, resolved, whole_environment
+from project_validator.facts.arguments import positional, program
 from project_validator.facts.conditions import (
     ALWAYS,
     MOST_CHOICES,
@@ -598,7 +598,31 @@ def _recipe(expanded: str, origin: Origin, directory: str | None = None) -> Scri
     return Script(text=text, origin=origin, directory=directory, opaque=VARIABLE, shell=POSIX, advisory=ignored)
 
 
-_OPTIONS = frozenset({"-C", "--directory", "-f", "--file", "-j", "--jobs"})
+# GNU make's options that take a value (the next word, or joined: `-Cbuild`, `-Iinclude`).
+_OPTIONS = frozenset(
+    {"-C", "--directory", "-f", "--file", "--makefile", "-I", "--include-dir", "-o", "--old-file", "--assume-old"}
+    | {"-W", "--what-if", "--new-file", "--assume-new", "-E", "--eval"}
+)
+_JOINED = ("-C", "-f", "-I", "-o", "-W", "-E")
+# Options whose value is optional: they take the next word only when it is a number (`make -j check`).
+_NUMBERED = frozenset({"-j", "--jobs", "-l", "--load-average", "--max-load"})
+_NUMBER = re.compile(r"\d+(?:\.\d+)?")
+
+
+def make_words(command: Command) -> tuple[list[str], dict[str, str]] | None:
+    """A make command's goals and assignments, and the values of `_OPTIONS`; None for other commands (#848). `-j`
+    and `-l` take the next word only when it is a number: `make -j check` makes check."""
+    argv = resolved(command)
+    if not argv or program(argv) not in _PROGRAMS:
+        return None
+    split = [part for word in argv for part in _joined_value(word)]
+    kept = (word for at, word in enumerate(split) if not (split[at - 1] in _NUMBERED and _NUMBER.fullmatch(word)))
+    return positional(tuple(kept), _OPTIONS)
+
+
+def _joined_value(word: str) -> tuple[str, ...]:
+    """`-Cbuild` as `-C build`; any other word as it is."""
+    return (word[:2], word[2:]) if word.startswith(_JOINED) and len(word) > 2 else (word,)
 
 
 def _directory(command: Command, options: dict[str, str]) -> str:
@@ -613,17 +637,17 @@ def _makefile(context: Context, directory: str, options: dict[str, str]) -> str 
 
 def make_goals(command: Command) -> tuple[str, list[str]] | None:
     """Where a make command runs and its goals (none for the default); None for other commands."""
-    if not command.argv or command.argv[0] not in _PROGRAMS:
+    if (found := make_words(command)) is None:
         return None
-    words, options = positional(command.argv, _OPTIONS)
+    words, options = found
     return _directory(command, options), [word for word in words if "=" not in word]
 
 
 def _make_targets(command: Command, context: Context) -> Iterator[Expansion] | None:
     """`make`, `make check`, `make -C build test`: the recipes of the targets, after their prerequisites'."""
-    if not command.argv or command.argv[0] not in _PROGRAMS:
+    if (parsed := make_words(command)) is None:
         return None
-    words, options = positional(command.argv, _OPTIONS)
+    words, options = parsed
     if not inside(context, directory := _directory(command, options)):
         return None  # a generated build tree or another checkout
     goals = [word for word in words if "=" not in word]

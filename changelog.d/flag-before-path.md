@@ -1,5 +1,5 @@
 - **A flag before a path no longer hides it**
-  ([#574](https://github.com/cpp-best-practices/project_validator/issues/574)): the word after an option is taken
+  ([#574](https://github.com/found-empty/emptyproof/issues/574)): the word after an option is taken
   as that option's value only when the program takes one there, as the policy table `inert_commands.toml`'s
   `valued_options` lists them for shellcheck, shfmt, fprettify, ruff, mypy and pytest. So `shellcheck -x /dev/null`,
   `ruff check --fix nothing/` and `pytest --cov-branch gone/` check nothing, like their plain forms. For mypy,

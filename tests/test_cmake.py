@@ -20,6 +20,7 @@ from project_validator.facts.conditions import DIMENSIONS, either, requiring
 from project_validator.facts.dependencies import Declared
 from project_validator.facts.testing import NativeModule
 from project_validator.limits import CMAKE_NESTING
+from project_validator.parsing import Span
 from project_validator.runner import run_check
 from tests.support import github_job, make_context, temp_project
 
@@ -984,6 +985,14 @@ class CustomTargetTests(unittest.TestCase):
             ],
         )
 
+    def test_a_target_built_already_is_skipped_and_the_rest_still_run(self) -> None:
+        """`--target a all`: `a` is built once, and `b`, the other `ALL` target, still runs."""
+        lists = "project(app)\nadd_custom_target(a ALL COMMAND echo a)\nadd_custom_target(b ALL COMMAND echo b)\n"
+        files = {"CMakeLists.txt": lists, **github_job("build", "cmake --build build --target a all")}
+        with temp_project(files) as root:
+            facts = make_context(root).facts
+        self.assertEqual([fact.argv for fact in facts.of(Command) if fact.via], [("echo", "a"), ("echo", "b")])
+
     def test_a_target_depending_on_a_custom_commands_output_runs_its_commands(self) -> None:
         self.assertEqual(
             _expanded("cmake --build build --target generated"),
@@ -1023,6 +1032,24 @@ class CustomTargetTests(unittest.TestCase):
                     fact for fact in make_context(root).facts.of(Unknown) if fact.subject.startswith("the CMake script")
                 ]
             self.assertTrue(unknowns and unknowns[0].reason.startswith(reason), unknowns)
+
+    def test_a_cmake_script_run_in_its_folder_includes_its_neighbours(self) -> None:
+        files = {
+            "CMakeLists.txt": "project(app)\n",
+            "tools/run.cmake": "include(common.cmake)\nexecute_process(COMMAND run ${KIND})\n",
+            "tools/common.cmake": "set(KIND unit)\n",
+            **github_job("test", "cd tools && cmake -P run.cmake"),
+        }
+        with temp_project(files) as root:
+            facts = make_context(root).facts
+        self.assertEqual([fact.argv for fact in facts.of(Command) if fact.via], [("run", "unit")])
+
+    def test_a_cmake_script_s_problem_is_placed_where_it_is(self) -> None:
+        files = {"tools/bad.cmake": "set(A 1)\nif(A)\n", **github_job("test", "cmake -P tools/bad.cmake")}
+        with temp_project(files) as root:
+            facts = make_context(root).facts
+        (unknown,) = (fact for fact in facts.of(Unknown) if fact.subject == "the CMake script tools/bad.cmake")
+        self.assertEqual((unknown.origin.path, unknown.origin.span), ("tools/bad.cmake", Span(2)))
 
     def test_a_build_without_targets_builds_every_all_target(self) -> None:
         expected = [(("echo", "built"), None, "CMakeLists.txt:5:1 (add_custom_target)")]

@@ -34,10 +34,10 @@ all = ["rich>=13.0", "textual>=1.0"]
 coverage = ["coverage>=7.10"]
 
 [project.urls]
-Homepage = "https://cpp-best-practices.github.io/project_validator/"
-Repository = "https://github.com/cpp-best-practices/project_validator"
-Issues = "https://github.com/cpp-best-practices/project_validator/issues"
-Changelog = "https://github.com/cpp-best-practices/project_validator/blob/main/CHANGELOG.md"
+Homepage = "https://found-empty.github.io/emptyproof/"
+Repository = "https://github.com/found-empty/emptyproof"
+Issues = "https://github.com/found-empty/emptyproof/issues"
+Changelog = "https://github.com/found-empty/emptyproof/blob/main/CHANGELOG.md"
 
 [project.scripts]
 # One name everywhere: the repository, the import, the package and the command (upstream #337).

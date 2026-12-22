@@ -6,7 +6,7 @@ import json
 import unittest
 from typing import ClassVar
 
-from project_validator.build_systems.make import Makefile, parse_makefile
+from project_validator.build_systems.make import Makefile, make_goals, parse_makefile
 from project_validator.ecosystems.python.tox import braces
 from project_validator.facts import ActionStep, Command, Facts, Origin, Unknown, as_dict, resolved
 from project_validator.facts.arguments import given_options, positional
@@ -21,6 +21,7 @@ from project_validator.facts.expansion import (
 from project_validator.facts.tools import ToolRun
 from project_validator.parsing import Span
 from tests.support import GITHUB_WORKFLOW, github_job, github_steps, make_context, project_facts, temp_project
+from tests.support import command as shell_command
 
 
 def _expanded(facts: Facts) -> list[tuple[str, ...]]:
@@ -328,6 +329,48 @@ lint:
             _expanded(project_facts(files)),
             [("gcc", "-o", "app", "src/a.c"), ("./app", "--selftest"), ("make", "-C", "docs", "lint")],
         )
+
+    def test_make_named_by_its_path_or_with_a_bare_jobs_flag_runs_the_target(self) -> None:
+        """`-j` takes the next word only when it is a number (#848)."""
+        expected = [("gcc", "-o", "app", "src/a.c"), ("./app", "--selftest"), ("make", "-C", "docs", "lint")]
+        for line in ("/usr/bin/make check", "make -j check", "make -j 4 check", "make --jobs check"):
+            with self.subTest(line=line):
+                files = {"Makefile": self.MAKEFILE, **github_job("ubuntu-latest", line)}
+                self.assertEqual(_expanded(project_facts(files)), expected)
+
+    def test_make_s_goals_and_where_it_runs(self) -> None:
+        """Assignments are no goals, `-C` may be joined to its folder, options with a value take it, `-j` and `-l` take
+        only a number (#848)."""
+        goals = {
+            "make CC=gcc check": (".", ["check"]),
+            "/usr/bin/make check": (".", ["check"]),
+            "make -j 4 check": (".", ["check"]),
+            "make -j check": (".", ["check"]),
+            "make -j": (".", []),
+            "make --jobs 4 check": (".", ["check"]),
+            "make --jobs check": (".", ["check"]),
+            "make -l 2 check": (".", ["check"]),
+            "make --load-average 2.5 check": (".", ["check"]),
+            "make -o gen.h check": (".", ["check"]),
+            "make -W src/a.c -I include --eval x check": (".", ["check"]),
+            "make --old-file gen.h --what-if a.c --include-dir inc -E x check": (".", ["check"]),
+            "make -Cb check": ("b", ["check"]),
+            "make -C b check": ("b", ["check"]),
+            "cmake --build build": None,
+        }
+        for line, expected in goals.items():
+            with self.subTest(line=line):
+                self.assertEqual(make_goals(shell_command(line)), expected)
+
+    def test_an_automake_recipe_below_reads_the_goals_assignments_and_environment(self) -> None:
+        """`make -C sub` reads sub/Makefile.am, with the command line's MAKECMDGOALS, assignments and variables."""
+        files = {"sub/Makefile.am": "lint:\n\t$(TOOL) --mode $(MODE) $(MAKECMDGOALS)\n"}
+        found = project_facts({**files, **github_job("ubuntu-latest", "TOOL=ruff make -C sub lint check MODE=fast")})
+        self.assertEqual(_expanded(found), [("ruff", "--mode", "fast", "lint", "check")])
+
+    def test_a_makefile_named_joined_to_f_is_read(self) -> None:
+        named = {"build.mk": "test:\n\tctest\n", **github_job("ubuntu-latest", "make -fbuild.mk test")}
+        self.assertEqual(_expanded(project_facts(named)), [("ctest",)])
 
     def test_without_a_target_make_runs_the_default_goal(self) -> None:
         files = {"Makefile": self.MAKEFILE, **github_job("ubuntu-latest", "make -j4 CC=clang")}

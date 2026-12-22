@@ -59,8 +59,8 @@ class MetadataTests(unittest.TestCase):
         self.assertIn("Programming Language :: Python :: 3.12", project["classifiers"])
         self.assertIn("Development Status :: 3 - Alpha", project["classifiers"])
         urls = project["urls"]
-        self.assertEqual(urls["Repository"], "https://github.com/cpp-best-practices/project_validator")
-        self.assertEqual(urls["Issues"], "https://github.com/cpp-best-practices/project_validator/issues")
+        self.assertEqual(urls["Repository"], "https://github.com/found-empty/emptyproof")
+        self.assertEqual(urls["Issues"], "https://github.com/found-empty/emptyproof/issues")
 
 
 class JsonFormatTests(unittest.TestCase):

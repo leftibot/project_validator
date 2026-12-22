@@ -211,7 +211,7 @@ class BuildTests(unittest.TestCase):
 
     def test_the_readme_links_the_site(self) -> None:
         readme = (ROOT / "README.md").read_text(encoding="utf-8")
-        self.assertIn("https://cpp-best-practices.github.io/project_validator/", readme)
+        self.assertIn("https://found-empty.github.io/emptyproof/", readme)
 
 
 class MainTests(unittest.TestCase):

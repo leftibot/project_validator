@@ -12,9 +12,10 @@ from dataclasses import dataclass
 from pathlib import PurePosixPath
 
 from project_validator import policy_tables, yaml_support
+from project_validator.build_systems.make import make_goals
 from project_validator.core import Context
 from project_validator.facts import CiJob, Command, Fact, Facts, Origin, resolved
-from project_validator.facts.arguments import positional, program
+from project_validator.facts.arguments import program
 from project_validator.facts.manifests import nested, read_json
 from project_validator.facts.roles import fixture_data, role
 
@@ -77,33 +78,21 @@ def _make(context: Context, ran: list[Command]) -> Iterator[Command]:
     """Make targets that check code (by name) and that no CI command makes."""
     called: set[tuple[str | None, str]] = set()
     for command in ran:
-        argv = resolved(command)
-        if argv and program(argv) in ("make", "gmake"):
-            words, _ = positional(argv, frozenset({"-C", "-f", "-j"}))
-            directory = _make_directory(argv, command.directory)
-            called |= {(directory, word) for word in words if "=" not in word} or {(directory, "")}
+        if (ran_make := make_goals(command)) is not None:
+            folder, goals = ran_make
+            directory = None if folder == "." else folder
+            called |= {(directory, goal) for goal in goals} or {(directory, "")}
     names = re.compile(_TABLE["target_names"], re.IGNORECASE)
     for path in context.project.files():
         if PurePosixPath(path).name not in _MAKEFILES or not _own(path):
             continue
         directory = _folder(path)
         targets = dict.fromkeys(_TARGET.findall(context.project.read_text(path)))
-        first = next(iter(targets), "")
-        for target in targets:
-            made = (directory, target) in called or (target == first and (directory, "") in called)
+        for at, target in enumerate(targets):
+            made = (directory, target) in called or (at == 0 and (directory, "") in called)
             if names.fullmatch(target) and not made:
                 why = f"it runs only from make {target} ({path}), which CI never runs"
                 yield _command(path, ("targets", target), ("make", target), why, directory)
-
-
-def _make_directory(argv: tuple[str, ...], directory: str | None) -> str | None:
-    """Where make runs: the step's directory, or the one `-C` names under it."""
-    for at, word in enumerate(argv):
-        named = argv[at + 1] if word == "-C" and at + 1 < len(argv) else word[2:] if word.startswith("-C") else ""
-        if named:
-            joined = str(PurePosixPath(directory or ".", named))
-            return None if joined == "." else joined.removeprefix("./")
-    return directory
 
 
 def _runners(context: Context, ran: list[Command]) -> Iterator[Command]:

@@ -2,9 +2,9 @@
 
 Reports on an opt-in list of open-source projects, scored nightly by the latest validator ([the
 score](../docs/score.md)) and published on the [project
-site](https://cpp-best-practices.github.io/project_validator/project-reports/)
-([#295](https://github.com/cpp-best-practices/project_validator/issues/295),
-[#455](https://github.com/cpp-best-practices/project_validator/issues/455)):
+site](https://found-empty.github.io/emptyproof/project-reports/)
+([#295](https://github.com/found-empty/emptyproof/issues/295),
+[#455](https://github.com/found-empty/emptyproof/issues/455)):
 
 - a page per project: where it loses points, its next steps, its history, every gate and its full HTML report;
 - an index, sortable by any column and filtered by language, kind and size (the product's lines: small under 10,000,
@@ -20,7 +20,7 @@ Each project's page shows its badge's Markdown, `![project_validator score](http
 with the endpoint
 
 ```text
-https://cpp-best-practices.github.io/project_validator/project-reports/badges/OWNER--REPO.json
+https://found-empty.github.io/emptyproof/project-reports/badges/OWNER--REPO.json
 ```
 
 ## Adding your project's report
@@ -50,7 +50,7 @@ OSI-approved licence, at most 2 GB, a known language and kind, consent, not alre
 ## Removing your project's report
 
 Maintainers can remove their project at any time: [open a removal
-request](https://github.com/cpp-best-practices/project_validator/issues/new?template=project-report-removal.yml), or a
+request](https://github.com/found-empty/emptyproof/issues/new?template=project-report-removal.yml), or a
 pull request deleting the entry. Its pages, badge and history leave the site with the next run.
 
 ## Every night
