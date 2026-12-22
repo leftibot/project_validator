@@ -23,6 +23,7 @@ from project_validator.facts import (
     Fact,
     Location,
     Origin,
+    PartlyRead,
     Unknown,
 )
 from project_validator.facts.exit_status import BY_HAND, ERREXIT, STRICT, Shell, only_fails, shell_of
@@ -45,6 +46,7 @@ from project_validator.limits import COMPOSITE_ACTIONS, REUSABLE_WORKFLOWS
 from project_validator.platforms import detect_operating_systems, runner_architecture
 from project_validator.templates import SHELL, Reference, Syntax, known
 from project_validator.text import pattern
+from project_validator.yaml_support import YamlError
 
 if TYPE_CHECKING:
     from project_validator.core import Project
@@ -843,16 +845,17 @@ def _adds(step: object, label: str) -> bool:
 
 
 def _labelling(project: Project, label: str) -> tuple[bool, str]:
-    """(whether every pull request gets `label` automatically, the files that add it to some, joined, or "")."""
+    """(whether every pull request gets `label` automatically, the files that add it to some, joined, or ""). A file
+    that does not parse adds no label (`_unparsed_labellers` notes a labeler; the CI reader, a workflow)."""
     for path in _LABELLERS:
-        if project.exists(path) and isinstance(rules := yaml_support.load(project.read_text(path)), Mapping):
+        if project.exists(path) and isinstance(rules := yaml_support.loaded(project.read_text(path)), Mapping):
             found = rules.get(label)
             if found is not None:
                 return any(text.strip() in ("**", "**/*", "*") for text in _strings(found)), path
     adding = (
         path
         for path in project.files_in(".github/workflows", (".yml", ".yaml"))
-        if any(_adds(step, label) for step in _workflow_steps(yaml_support.load(project.read_text(path))))
+        if any(_adds(step, label) for step in _workflow_steps(yaml_support.loaded(project.read_text(path))))
     )
     return False, " and ".join(adding)
 
@@ -866,22 +869,37 @@ def _workflow_steps(document: object) -> Iterator[object]:
     return (step for found in lists if isinstance(found, list) for step in found)
 
 
+def _unparsed_labellers(project: Project) -> Iterator[PartlyRead]:
+    """A labeler file that does not parse: it adds no label (#834)."""
+    for path in _LABELLERS:
+        if project.exists(path) and isinstance(error := yaml_support.loaded(project.read_text(path)), YamlError):
+            yield PartlyRead(origin=Origin(path=path), subject=f"the labels {path} adds", reason=str(error))
+
+
 def relabelled(project: Project, facts: Iterable[Fact]) -> Iterator[Fact]:
     """`facts`, with runs only on a label that a labeler adds to every pull request counted as gating, and noting the
-    workflow or labeler that adds it to some."""
+    workflow or labeler that adds it to some, and a labeler that does not parse once one is looked in."""
     cache: dict[str, tuple[bool, str]] = {}
+    yield from _relabelled(project, facts, cache)
+    if cache:
+        yield from _unparsed_labellers(project)
+
+
+def _relabelled(project: Project, facts: Iterable[Fact], cache: dict[str, tuple[bool, str]]) -> Iterator[Fact]:
+    """`relabelled`'s facts, each label looked up once in `cache`."""
     for fact in facts:
-        advisory = getattr(fact, "advisory", "")
-        if not advisory.startswith(ON_LABEL) or "(" in advisory:
+        advisory = getattr(fact, "advisory", None)
+        if not isinstance(advisory, str) or not advisory.startswith(ON_LABEL):
             yield fact
             continue
+        advised = cast("Any", fact)  # pragma: no mutate (a cast only informs the types: a fact with an `advisory`)
         labels = re.findall(r"'([^']+)'", advisory)
         found = [cache.setdefault(label, _labelling(project, label)) for label in labels]
         if found and any(every for every, _ in found):
-            yield replace(cast("Any", fact), advisory="")  # labelled on every pull request: it gates
+            yield replace(advised, advisory="")  # labelled on every pull request: it gates
         elif files := sorted({path for _, path in found if path}):
             said = f"{advisory} (by hand, or by {' and '.join(files)} on its own pull requests)"
-            yield replace(cast("Any", fact), advisory=said)  # a fact with an `advisory` (see the start of the loop)
+            yield replace(advised, advisory=said)
         else:
             yield fact
 

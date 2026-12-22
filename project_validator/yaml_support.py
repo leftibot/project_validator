@@ -191,6 +191,14 @@ def load(text: str) -> object:
         raise YamlError(NESTED_MESSAGE) from error
 
 
+def loaded(text: str) -> object:
+    """`load`, with the `YamlError` returned instead of raised: for a reader that notes the file and goes on."""
+    try:
+        return load(text)
+    except YamlError as error:
+        return error
+
+
 def load_pairs(text: str) -> object:
     """`load`, but a top-level mapping is an ordered list of (key, value) pairs keeping repeated keys (Cirrus CI's
     `task:`)."""

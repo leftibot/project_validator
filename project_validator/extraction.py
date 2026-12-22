@@ -40,7 +40,7 @@ from project_validator.facts.suppressions import suppressions
 
 if TYPE_CHECKING:
     from project_validator.core import Context, Project
-    from project_validator.facts.expansion import Action, CommandExpander
+    from project_validator.facts.expansion import CommandExpander
 
 
 def _stage[T](context: Context, name: str, compute: Callable[[], T], before: Facts | None = None) -> T:
@@ -99,9 +99,7 @@ def extract_facts(context: Context) -> Facts:
     )
     found = _stage(context, "the CI jobs", lambda: found + ci.job_facts(found, project), before=found)
     found = _stage(context, "the units CI tests", lambda: structure.ci_test_units(project, found), before=found)
-    found = _stage(
-        context, "local automation", lambda: found + _local(context, found, expanders, actions), before=found
-    )
+    found = _stage(context, "local automation", lambda: found + _local(context, found, expanders), before=found)
     found = _configured(context, found)
     # Only tools of the project's languages and formats: another language's tool answers no question and would only
     # grow the facts.
@@ -112,12 +110,12 @@ def extract_facts(context: Context) -> Facts:
     return _stage(context, "what the tools turn off", lambda: found + suppressions(project, found), before=found)
 
 
-def _local(
-    context: Context, found: Facts, expanders: tuple[CommandExpander, ...], actions: tuple[Action, ...]
-) -> Facts:
-    """Local automation CI never runs, expanded, without what could not be read (`facts.local`)."""
+def _local(context: Context, found: Facts, expanders: tuple[CommandExpander, ...]) -> Facts:
+    """Local automation CI never runs, expanded, without what could not be read (`facts.local`); a file that does not
+    parse is noted."""
     commands = local.local_commands(context, found)
-    return Facts(tuple(local.local_runs(expansion.expanded(commands, context, expanders, actions), found)))
+    runs = local.local_runs(expansion.expanded(commands, context, expanders), found)  # commands only: no action steps
+    return Facts((*runs, *local.local_notes(context)))
 
 
 def _configured(context: Context, found: Facts) -> Facts:
