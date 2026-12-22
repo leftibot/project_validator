@@ -150,7 +150,8 @@ class BranchTests(unittest.TestCase):
         )
         self.assertEqual(_options(found), [("-g", None, _requiring("KEEP_GOING")), ("-fPIC", None, ANY)])
 
-    def test_deep_nesting_is_unknown_not_a_crash(self) -> None:
+    def test_deep_nesting_is_unknown_or_noted_not_a_crash(self) -> None:
+        """Too deep to parse or evaluate, the file says so, whichever Python's nesting stops."""
         for text in (
             "if(A)\n" * 5000 + "endif()\n" * 5000,
             "foreach(i 1)\n" * 5000 + "endforeach()\n" * 5000,
@@ -158,7 +159,17 @@ class BranchTests(unittest.TestCase):
         ):
             with self.subTest(text=text[:20]):
                 found = _facts({"CMakeLists.txt": "project(x)\n" + text})
-                self.assertTrue(any(isinstance(fact, Unknown) for fact in found))
+                reasons = [fact.reason for fact in found if isinstance(fact, Unknown | PartlyRead)]
+                self.assertEqual(reasons, ["nested too deeply to read"])
+
+    def test_too_deep_to_parse_is_unknown_and_too_deep_to_evaluate_noted(self) -> None:
+        """Too deep to parse, the file is unknown; too deep to evaluate, it is read in part: a note (#852). Raised
+        here: mutation testing raises the recursion limit, so no real depth is sure to reach it."""
+        files = {"CMakeLists.txt": "project(x)\n"}
+        for patched, kind in (("parse", Unknown), ("step", PartlyRead)):
+            with self.subTest(patched=patched), mock.patch.object(evaluation, patched, side_effect=RecursionError):
+                found = [(type(fact), fact.reason) for fact in _facts(files) if isinstance(fact, Unknown | PartlyRead)]
+            self.assertEqual(found, [(kind, "nested too deeply to read")])
 
     def test_a_deeply_nested_generator_expression_is_kept_as_written(self) -> None:
         expression = "$<$<BOOL:1>:" * 2000 + "-W" + ">" * 2000
@@ -457,12 +468,121 @@ class FileTests(unittest.TestCase):
             _options(_facts(files)), [("-top", None, ANY), ("-example", None, ANY), ("-unused", None, unused)]
         )
 
-    def test_a_file_nested_past_the_limit_is_unknown_where_it_goes_past(self) -> None:
+    def test_a_file_nested_past_the_limit_is_noted_where_it_goes_past(self) -> None:
+        """A limit hit reads the project in part: a note, as autotools' are (#852)."""
         files = {"CMakeLists.txt": _lines("project(x)", "include(a.cmake)"), "a.cmake": _lines("  include(b.cmake)")}
         files["b.cmake"] = "add_compile_options(-b)\n"
         with mock.patch.object(evaluation, "CMAKE_NESTING", replace(CMAKE_NESTING, most=1)):
-            unknowns = [str(fact.origin) for fact in _facts(files) if isinstance(fact, Unknown)]
-        self.assertEqual(unknowns, ["a.cmake:1:3"])
+            found = _facts(files)
+        self.assertEqual([str(fact.origin) for fact in found if isinstance(fact, PartlyRead)], ["a.cmake:1:3"])
+        self.assertEqual([fact for fact in found if isinstance(fact, Unknown)], [])
+
+    def test_an_include_a_subdirectory_or_a_call_past_the_limit_is_noted_where_it_is(self) -> None:
+        """Each in a file of its own: a file keeps its first note."""
+        files = {
+            "CMakeLists.txt": _lines(
+                "project(x)",
+                "function(g)",
+                "endfunction()",
+                "g()",
+                "include(a.cmake)",
+                "include(c.cmake)",
+                "include(d.cmake)",
+            ),
+            "a.cmake": "  include(b.cmake)\n",
+            "b.cmake": "",
+            "c.cmake": "add_subdirectory(sub)\n",
+            "sub/CMakeLists.txt": "",
+            "d.cmake": "g()\n",
+        }
+        with mock.patch.object(evaluation, "CMAKE_NESTING", replace(CMAKE_NESTING, most=1)):
+            found = _facts(files)
+        notes = [(str(fact.origin), fact.subject, fact.reason) for fact in found if isinstance(fact, PartlyRead)]
+        deep = "calls, includes or subdirectories nest more than 1 levels deep"
+        self.assertEqual(
+            notes,
+            [
+                (f"{path}:1:{column}", f"the CMake file {path}", deep)
+                for path, column in (("a.cmake", 3), ("c.cmake", 1), ("d.cmake", 1))
+            ],
+        )
+
+    def test_a_recursive_function_or_macro_runs_once_its_macro_body_where_it_is_written(self) -> None:
+        """A call to a function or macro already running is not followed, whatever its arguments; a macro's commands
+        are in its own file. Within a few commands: a skipped call still counts as a call, so the function is not
+        evaluated again as one nothing calls."""
+        files = {
+            "CMakeLists.txt": _lines(
+                "project(x)",
+                "function(f n)",
+                "  add_compile_options(-f${n})",
+                "  f(${n}x)",
+                "endfunction()",
+                "include(cmake/m.cmake)",
+                "f(a)",
+                "m(a)",
+            ),
+            "cmake/m.cmake": _lines("macro(m n)", "  add_compile_options(-m${n})", "  m(${n}x)", "endmacro()"),
+        }
+        with mock.patch.object(evaluation, "MOST_COMMANDS", 50):
+            found = _facts(files)
+        options = [(fact.option, str(fact.origin)) for fact in found if isinstance(fact, CompilerOption)]
+        written = "(add_compile_options)"
+        self.assertEqual(options, [("-fa", f"CMakeLists.txt:3:3 {written}"), ("-ma", f"cmake/m.cmake:2:3 {written}")])
+        self.assertEqual([fact for fact in found if isinstance(fact, PartlyRead)], [])
+
+    def test_a_function_a_macro_calls_sees_none_of_the_macro_s_arguments(self) -> None:
+        found = _listed(
+            "function(uses)",
+            "  add_compile_options(-u${flag})",
+            "endfunction()",
+            "macro(calls flag)",
+            "  uses()",
+            "endmacro()",
+            "calls(x)",
+        )
+        self.assertEqual([fact.option for fact in found if isinstance(fact, CompilerOption)], ["-u${flag}"])
+
+    def test_an_included_file_has_its_own_list_file_and_the_includer_s_come_back_after(self) -> None:
+        listed = "add_compile_options(-{d}${{CMAKE_CURRENT_LIST_DIR}} -{f}${{CMAKE_CURRENT_LIST_FILE}})"
+        files = {
+            "CMakeLists.txt": _lines(
+                "project(x)", "include(local.cmake)", "include(cmake/more.cmake)", listed.format(d="D", f="F")
+            ),
+            "local.cmake": listed.format(d="l", f="L") + "\n",
+            "cmake/more.cmake": listed.format(d="m", f="M") + "\n",
+        }
+        options = [fact.option for fact in _facts(files) if isinstance(fact, CompilerOption)]
+        self.assertEqual(options, ["-l.", "-Llocal.cmake", "-mcmake", "-Mcmake/more.cmake", "-D.", "-FCMakeLists.txt"])
+
+    def test_an_include_or_subdirectory_holds_in_the_builds_of_its_block_and_its_name(self) -> None:
+        """`include(${M})` inside `if(WIN32)`, `M` set under `if(MSVC)`: a.cmake is read for MSVC on Windows."""
+        files = {
+            "CMakeLists.txt": _lines(
+                "project(x)",
+                "if(MSVC)",
+                "  set(M a.cmake)",
+                "  set(D a)",
+                "endif()",
+                "if(WIN32)",
+                "  include(${M})",
+                "endif()",
+                "add_subdirectory(${D})",
+            ),
+            "a.cmake": "add_compile_options(-included)\n",
+            "a/CMakeLists.txt": "add_compile_options(-added)\n",
+        }
+        options = {fact.option: fact.applies for fact in _facts(files) if isinstance(fact, CompilerOption)}
+        self.assertEqual(options, {"-included": replace(MSVC, platforms=frozenset({"windows"})), "-added": MSVC})
+
+    def test_lists_nested_too_deeply_to_evaluate_are_noted_where_it_stops(self) -> None:
+        """Python's nesting stops the evaluation in deep.cmake's first command (raised here: mutation testing raises
+        the recursion limit, so no real depth is sure to reach it)."""
+        files = {"CMakeLists.txt": "project(x)\ninclude(deep.cmake)\n", "deep.cmake": "add_compile_options(-deep)\n"}
+        with mock.patch.object(evaluation, "step", side_effect=[None, None, RecursionError()]):
+            found = _facts(files)
+        notes = [(fact.subject, fact.reason) for fact in found if isinstance(fact, PartlyRead)]
+        self.assertEqual(notes, [("the CMake file deep.cmake", "nested too deeply to read")])
 
     def test_includes_that_would_never_end(self) -> None:
         files = {
@@ -480,10 +600,10 @@ class FileTests(unittest.TestCase):
         reason = "line 2: if() is never closed with endif()"
         self.assertEqual(unknowns, [("the CMake file CMakeLists.txt", reason, "CMakeLists.txt:2")])
         with mock.patch.object(evaluation, "MOST_COMMANDS", 3):
-            [unknown] = (fact for fact in _listed(*["set(A 1)"] * 5) if isinstance(fact, Unknown))
+            [note] = (fact for fact in _listed(*["set(A 1)"] * 5) if isinstance(fact, PartlyRead))
             # At the limit, every command is evaluated (upstream #303).
-            self.assertEqual([fact for fact in _listed(*["set(A 1)"] * 3) if isinstance(fact, Unknown)], [])
-        self.assertEqual(unknown.reason, "evaluation stopped after 3 commands")
+            self.assertEqual([fact for fact in _listed(*["set(A 1)"] * 3) if isinstance(fact, PartlyRead)], [])
+        self.assertEqual((str(note.origin), note.reason), ("CMakeLists.txt", "evaluation stopped after 3 commands"))
 
 
 PROPERTIES = (
@@ -1043,6 +1163,16 @@ class CustomTargetTests(unittest.TestCase):
                 facts = make_context(root).facts
                 self.assertEqual([fact.argv for fact in facts.of(Command) if fact.via], expected)
 
+    def test_a_cmake_script_has_its_own_directory_and_list_file(self) -> None:
+        script = (
+            "execute_process(COMMAND echo ${CMAKE_CURRENT_LIST_DIR} ${CMAKE_CURRENT_LIST_FILE} ${CMAKE_SOURCE_DIR})\n"
+        )
+        files = {"CMakeLists.txt": "project(app)\n", "run.cmake": script, **github_job("test", "cmake -P run.cmake")}
+        with temp_project(files) as root:
+            facts = make_context(root).facts
+        run = [(fact.argv, str(fact.origin)) for fact in facts.of(Command) if fact.via]
+        self.assertEqual(run, [(("echo", ".", "run.cmake", "."), "run.cmake:1:1 (execute_process)")])
+
     def test_a_cmake_script_that_cannot_be_evaluated_is_unknown(self) -> None:
         scripts = {
             "if(A)\n": "line 1: if() is never closed with endif()",
@@ -1059,6 +1189,13 @@ class CustomTargetTests(unittest.TestCase):
                     fact for fact in make_context(root).facts.of(Unknown) if fact.subject.startswith("the CMake script")
                 ]
             self.assertTrue(unknowns and unknowns[0].reason.startswith(reason), unknowns)
+
+    def test_a_cmake_script_nested_too_deeply_to_evaluate_is_unknown(self) -> None:
+        """Read in part, it hides commands: unknown, not a crash (#852)."""
+        files = {"run.cmake": "message(x)\n", **github_job("test", "cmake -P run.cmake")}
+        with temp_project(files) as root, mock.patch.object(evaluation, "step", side_effect=RecursionError):
+            unknowns = [(fact.subject, fact.reason) for fact in make_context(root).facts.of(Unknown)]
+        self.assertEqual(unknowns, [("the CMake script run.cmake", "nested too deeply to read")])
 
     def test_a_cmake_script_run_in_its_folder_includes_its_neighbours(self) -> None:
         files = {

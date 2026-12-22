@@ -177,7 +177,8 @@ class Evaluation:
     descriptions: dict[str, str] = field(default_factory=dict)
     reached: set[str] = field(default_factory=set)
     problems: dict[str, Problem] = field(default_factory=dict)
-    # Files read only in part: the first command whose conditions grew too complex.
+    # Files read only in part: the first command whose conditions grew too complex, or where a limit stopped the
+    # evaluation (#852).
     notes: dict[str, Problem] = field(default_factory=dict)
     # The command being evaluated, to locate an over-complex condition (see `conditions.bounded`).
     at: tuple[str, int] = (LISTS_FILE, 0)
@@ -198,13 +199,7 @@ class Evaluation:
 
     def evaluate(self) -> None:
         """Every top-level CMakeLists.txt, then the files, functions and macros none of them reaches."""
-        try:
-            with bounded(self._where):
-                self._evaluate_all()
-        except _TooMuch:
-            self.problems["CMakeLists.txt"] = Problem(f"evaluation stopped after {MOST_COMMANDS} commands")
-        except RecursionError:
-            self.problems["CMakeLists.txt"] = Problem("nested too deeply to read")
+        self._bounded(self._evaluate_all)
 
     def script(self, path: str, defines: Mapping[str, str]) -> None:
         """Run `path` as `cmake -D name=value... -P path` does."""
@@ -212,12 +207,24 @@ class Evaluation:
         scope = _root_scope(directory, path)
         for name, value in defines.items():
             scope.variables[name] = (Item(value),)
-        frame = Frame(scope=scope, condition=ALWAYS, directory=directory, path=path)
+        frame = Frame(
+            scope=scope,
+            condition=ALWAYS,
+            directory=directory,
+            path=path,  # pragma: no mutate (`_file` sets the path)
+        )
+        self._bounded(partial(self._file, path, frame))
+
+    def _bounded(self, evaluate: Callable[[], None]) -> None:
+        """Run `evaluate`, noting where a limit (the commands evaluated, Python's nesting) stops it: the files are read
+        in part (#852)."""
         try:
             with bounded(self._where):
-                self._file(path, frame)
+                evaluate()
         except _TooMuch:
-            self.problems[path] = Problem(f"evaluation stopped after {MOST_COMMANDS} commands")
+            self.notes.setdefault(self.at[0], Problem(f"evaluation stopped after {MOST_COMMANDS} commands"))
+        except RecursionError:
+            self.notes.setdefault(self.at[0], Problem("nested too deeply to read"))
 
     def _evaluate_all(self) -> None:
         lists = sorted((path for path in self.files if PurePosixPath(path).name == LISTS_FILE), key=_depth)
@@ -388,7 +395,7 @@ class Evaluation:
     def _call(self, definition: Definition, words: list[Value], frame: Frame, invocation: Invocation) -> None:
         arguments = tuple(word.text for word in words)
         if not CMAKE_NESTING.allows(len(frame.stack)):
-            self.problems.setdefault(frame.path, Problem(CMAKE_NESTING.reason, invocation.span))
+            self.notes.setdefault(frame.path, Problem(CMAKE_NESTING.reason, invocation.span))
         if arguments in definition.seen or definition.name in frame.stack or not CMAKE_NESTING.allows(len(frame.stack)):
             definition.calls = max(definition.calls, 1)
             return
@@ -503,7 +510,7 @@ class Evaluation:
         if not words or (path := self._module(frame, words[0].text)) is None or path in frame.stack:
             return
         if not CMAKE_NESTING.allows(len(frame.stack)):
-            self.problems.setdefault(frame.path, Problem(CMAKE_NESTING.reason, invocation.span))
+            self.notes.setdefault(frame.path, Problem(CMAKE_NESTING.reason, invocation.span))
             return
         if path in self.reached and self._guarded(path):
             return
@@ -531,7 +538,7 @@ class Evaluation:
         if not words:
             return
         if not CMAKE_NESTING.allows(len(frame.stack)):
-            self.problems.setdefault(frame.path, Problem(CMAKE_NESTING.reason, invocation.span))
+            self.notes.setdefault(frame.path, Problem(CMAKE_NESTING.reason, invocation.span))
             return
         path = _within(self.files, frame.directory, f"{words[0].text}/{LISTS_FILE}")
         if path is not None and path not in frame.stack:

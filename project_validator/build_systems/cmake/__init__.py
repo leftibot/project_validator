@@ -173,9 +173,10 @@ def _scripts_run(command: Command, context: Context) -> list[Expansion] | None:
     collector = Collector()
     evaluation = Evaluation(files=frozenset(files), read=files.__getitem__, observer=collector)
     evaluation.script(path, defines)
+    # A script read in part hides commands: unknown, as an expansion carries no note (#852).
     problems: list[Expansion] = [
         Unknown(origin=Origin(path=at, span=problem.span), subject=f"the CMake script {at}", reason=problem.reason)
-        for at, problem in evaluation.problems.items()
+        for at, problem in (*evaluation.problems.items(), *evaluation.notes.items())
     ]
     return [
         *problems,
