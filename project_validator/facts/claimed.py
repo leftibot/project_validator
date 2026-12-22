@@ -31,13 +31,16 @@ def _hook(command: Command) -> bool:
 
 
 def _commands(facts: Facts) -> Iterator[tuple[Command, str]]:
-    """Each command that may run a tool, with why it cannot fail CI (a pre-commit hook counts as one that can)."""
+    """Each command that may run a tool, with why it cannot fail CI: a pre-commit hook no CI runs runs only on
+    developers' machines (#809)."""
     for command in facts.of(Command):
-        if not runs_nothing(command) and not checks_nothing(command, facts) and not command.requires:
+        # Only a compiler's inputs are read in the facts, and no compiler provides an aspect.
+        idle = checks_nothing(command, facts)  # pragma: no mutate (see above)
+        if not runs_nothing(command) and not idle and not command.requires:
             yield command, advisory_of(command)
     for found in facts.of(LocalRun):
         if _hook(found.command) and not runs_nothing(found.command):
-            yield found.command, ""
+            yield found.command, advisory_of(found.command)
 
 
 def claimed(facts: Facts, aspect: str) -> tuple[Claimed, ...]:

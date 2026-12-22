@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 import unittest
 from collections.abc import Mapping
 
@@ -47,6 +48,30 @@ class SecretScanningTests(unittest.TestCase):
         local = _run({".pre-commit-config.yaml": hooks})
         self.assertEqual((local.status, local.causes), (Status.FAIL, ("by-hand",)))
         self.assertIn("run the local checks in CI (GitHub Actions, GitLab CI, ...) on every change", local.details)
+        # With CI that does not run them, the hooks still run only on developers' machines (#809).
+        beside = _run({".pre-commit-config.yaml": hooks, **github_steps("run: pytest")})
+        said = (
+            "gitleaks runs only from .pre-commit-config.yaml on developers' machines, which neither CI nor "
+            "pre-commit.ci runs"
+        )
+        self.assertEqual((beside.status, beside.message, beside.causes), (Status.FAIL, said, ("by-hand",)))
+
+    def test_what_checks_nothing_or_runs_only_sometimes_or_elsewhere_scans_nothing(self) -> None:
+        """A help text, a job its rules may not run, and a git hook of another hook manager than pre-commit (only
+        pre-commit.ci runs local hooks in CI)."""
+        gitlab = {
+            ".gitlab-ci.yml": json.dumps({"scan": {"rules": [{"if": "$RUN_SECRETS"}], "script": ["gitleaks detect"]}})
+        }
+        for files in (
+            github_steps("run: gitleaks --help"),
+            gitlab,
+            {
+                "lefthook.yml": "pre-commit:\n  commands:\n    s:\n      run: gitleaks protect\n",
+                **github_steps("run: pytest"),
+            },
+        ):
+            with self.subTest(files=list(files)):
+                self.assertEqual(_run(files).message, "no secret scanning found in what CI runs")
 
     def test_fails_when_a_configured_scanner_is_not_run(self) -> None:
         result = _run({".gitleaks.toml": "[allowlist]\n"})
