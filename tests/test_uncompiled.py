@@ -352,6 +352,13 @@ class UnlistedFactsTests(unittest.TestCase):
         found = self._unlisted({**_demo(), **self.OTHERS})
         self.assertEqual(found, [("CMake", "examples/orphan.cpp"), ("CMake", "tests/check.cpp")])
 
+    def test_a_name_counts_only_as_a_whole_path_word(self) -> None:
+        """`util.cpp` and `metadata.c` do not name `util.c` and `data.c` (#813)."""
+        build = "project(demo C CXX)\nadd_executable(a src/main.c src/util.cpp src/metadata.c src/my-data.c)\n"
+        names = ("main.c", "util.cpp", "metadata.c", "my-data.c", "util.c", "data.c")
+        files = {"CMakeLists.txt": build, **{f"src/{name}": "int x;\n" for name in names}}
+        self.assertEqual(self._unlisted(files), [("CMake", "src/data.c"), ("CMake", "src/util.c")])
+
     def test_a_build_directory_is_no_file_to_read(self) -> None:
         files = {**_demo(), "App.xcodeproj/project.pbxproj": "// !$*UTF8*$!\n"}
         self.assertEqual(self._unlisted(files), [("CMake", "examples/orphan.cpp")])

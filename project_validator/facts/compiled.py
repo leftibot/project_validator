@@ -57,7 +57,9 @@ def _unnamed(
     included = _included(project.read_text(source.path) for source in sources)
     for source in left:
         name = PurePosixPath(source.path).name
-        if not any(name in text for text in read) and name not in included:
+        # The name as a whole path word: `util.cpp` and `metadata.c` do not name `util.c` and `data.c` (#813).
+        named = re.compile(rf"(?<![\w.-]){re.escape(name)}(?![\w.-])")
+        if not any(named.search(text) for text in read) and name not in included:
             yield source
 
 
