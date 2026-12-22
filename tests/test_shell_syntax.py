@@ -191,6 +191,12 @@ class WordTests(unittest.TestCase):
         self.assertEqual(_argv(_command(line)), ("echo", "a b", "c d", "$"))
         self.assertEqual(_errors(line), [])
 
+    def test_a_number_before_a_redirection_is_its_descriptor(self) -> None:
+        command = _simple(_items(parse("cat 0<in.txt 2>err"))[0])
+        self.assertEqual(
+            (_argv(command), [redirection.descriptor for redirection in command.redirections]), (("cat",), ["0", "2"])
+        )
+
     def test_ansi_c_quoting_escapes_its_quote(self) -> None:
         self.assertEqual(_argv(_command("grep -- $'a\\'b' f")), ("grep", "--", "a'b", "f"))
 
@@ -222,6 +228,25 @@ class WordTests(unittest.TestCase):
                 [redirection] = _simple(inner).redirections
                 self.assertEqual(redirection.body, body)
                 self.assertEqual(_argv(_simple(second)), ("echo", "done"))
+
+    def test_only_the_end_word_alone_ends_a_here_document_and_only_tabs_after_a_dash(self) -> None:
+        """`<<-` strips leading tabs; an end word with blanks around it is a line of the body (#826)."""
+        scripts = {
+            "cat <<EOF\n  EOF\nmake test\nEOF\necho done": "  EOF\nmake test\n",
+            "cat <<EOF\nEOF \nmake test\nEOF\necho done": "EOF \nmake test\n",
+            "cat <<-EOF\n\tmake test\n\t\tEOF\necho done": "\tmake test\n",
+            "cat <<-EOF\n  EOF\nmake test\nEOF\necho done": "  EOF\nmake test\n",
+            "cat <<EOF\n\tEOF\nmake test\nEOF\necho done": "\tEOF\nmake test\n",
+        }
+        for script, body in scripts.items():
+            with self.subTest(script=script):
+                first, second = _items(parse(script))
+                [redirection] = _simple(first).redirections
+                self.assertEqual((redirection.body, _argv(_simple(second))), (body, ("echo", "done")))
+
+    def test_a_substitution_ends_after_the_end_word_alone(self) -> None:
+        script = "echo $(cat <<EOF\n  EOF\n)\nEOF\n) done"
+        self.assertEqual(_all_argvs(script), [("cat",), ("echo", "$(cat <<EOF\n  EOF\n)\nEOF\n)", "done")])
 
     def test_a_here_document_never_closed_runs_to_the_end(self) -> None:
         for script, body in (("cat <<EOF\nbody\n", "body\n"), ("cat <<EOF\nbody", "body")):
