@@ -225,8 +225,9 @@ def _inputs_before(action: str, earlier: Iterable[ActionStep]) -> dict[str, str]
 
 def _step_commands(step: ActionStep, runs: Iterable[tuple[str, ...] | Selected], advisory: str) -> Iterator[Command]:
     """An action's `runs` as commands, starting in the step's `working-directory`."""
-    directory = step.inputs.get("working-directory") or None
+    folders = _Folders(step.inputs.get("working-directory") or None)
     for run in runs:
+        directory = folders.current
         selected = run if isinstance(run, Selected) else Selected(run)
         yield Command(
             origin=step.origin,
@@ -241,7 +242,7 @@ def _step_commands(step: ActionStep, runs: Iterable[tuple[str, ...] | Selected],
             requires=step.requires,
             advisory=advisory,
         )
-        directory = _changed(directory, selected.argv)
+        folders = folders.after(selected.argv)
 
 
 def script_facts(
@@ -328,13 +329,14 @@ def _with_directories(
     job_env: _JobEnv,
 ) -> Iterator[tuple[ShellCommand, str, str | None]]:
     """Each command the job may run, with why it cannot fail the script and the directory it runs in."""
+    folders = _Folders(directory)
     for found, advisory in judged:
         if not isinstance(found, ShellCommand) or _ruled_out(found.guards, values, job_env.outside):
             continue  # in a branch a test the job settles rules out (`if [ -n "$UNSET" ]`)
-        here = _changed(directory, found.argv, contained=job_env.contained, unset=job_env.unset)
+        moved = folders.after(found.argv, job_env.contained, job_env.unset)
         # A `cd` in a command substitution (`$(cd "$DIR" && pwd)`) runs in a subshell: the script stays put.
-        directory = directory if found.nested else here
-        yield found, advisory, here
+        folders = folders if found.nested else moved
+        yield found, advisory, moved.current
 
 
 @functools.lru_cache(maxsize=256)
@@ -566,21 +568,12 @@ def _ruled_out(
     )
 
 
-def _changed(
-    directory: str | None,
-    argv: tuple[str, ...],
-    *,
-    contained: bool = False,
-    unset: Callable[[str], bool] = lambda _name: False,
-) -> str | None:
-    """The directory after `argv` runs: `cd` (or `pushd`) changes it for the rest of the script.
+def _changed(directory: str | None, target: str, *, contained: bool, unset: Callable[[str], bool]) -> str | None:
+    """The directory after `cd target` (or `pushd target`) runs, for the rest of the script.
 
     A variable directory (`cd $BUILD_DIR`) is kept as written; it is usually the project's build tree. Home paths are
     `OUTSIDE`, and absolute ones are kept, outside the project too (a build tree the project configures there is its,
     see `facts.tools`), except in a container (`contained`), where they are the container's (`IN_CONTAINER`)."""
-    if argv[:1] not in (("cd",), ("pushd",)) or len(argv) != 2:
-        return directory
-    target = argv[1]
     if (defaulted := _DEFAULTED.match(target)) and unset(defaulted[1]):
         target = defaulted[2] + target[defaulted.end() :]
     target = target.rstrip("/") or target[:1] or "."  # `cd /` is the root; `cd ""` stays
@@ -590,11 +583,44 @@ def _changed(
         return f"{container}{posixpath.normpath(target)}"
     if target.partition("/")[0] in WORKSPACES:
         return posixpath.normpath(target.partition("/")[2])
-    if target.startswith(("$HOME", "${HOME}", "~", "-")):
+    if target.startswith(("$HOME", "${HOME}", "~")):
         return OUTSIDE
     if target.startswith("$"):
         return target
     return posixpath.normpath(joined(directory, target))
+
+
+# `cd`'s options before its folder (`cd -P dir`).
+_CD_OPTION = re.compile(r"-[LPe@]+")
+
+
+@dataclass(frozen=True, slots=True)
+class _Folders:
+    """Where a script is: its folder, the one before it if any (`cd -`), and the folders `pushd` left (`popd`)."""
+
+    current: str | None
+    previous: tuple[str | None, ...] = ()
+    pushed: tuple[str | None, ...] = ()
+
+    def after(
+        self, argv: tuple[str, ...], contained: bool = False, unset: Callable[[str], bool] = lambda _name: False
+    ) -> _Folders:
+        """Where the script is after `argv` runs: `cd`, `pushd` and `popd` move it (#827)."""
+        if not argv:  # an assignment alone (`X=$(…)`)
+            return self
+        name, words = argv[0], list(argv[1:])
+        if name == "popd":
+            return _Folders(self.pushed[-1], (self.current,), self.pushed[:-1]) if self.pushed else self
+        while name == "cd" and words and _CD_OPTION.fullmatch(words[0]):
+            words.pop(0)
+        if name == "cd" and words == ["-"]:
+            return _Folders(self.previous[0], (self.current,), self.pushed) if self.previous else self
+        if words[:1] == ["--"]:
+            words.pop(0)
+        if name not in ("cd", "pushd") or len(words) != 1:
+            return self
+        moved = _changed(self.current, words[0], contained=contained, unset=unset)
+        return _Folders(moved, (self.current,), (*self.pushed, self.current) if name == "pushd" else self.pushed)
 
 
 # The directory of a command run outside the project (`cd /tmp`).

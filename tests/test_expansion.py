@@ -167,12 +167,49 @@ class EngineTests(unittest.TestCase):
             ("cd //", "/"),
             ("cd ${D:-/}", "/"),
             ("D=x\ncd ${D:-build}", "${D:-build}"),
-            # Home, and the folder before, are outside the project.
-            *((f"cd {home}", "/") for home in ("$HOME/x", "${HOME}", "~", "-")),
+            # Home is outside the project.
+            *((f"cd {home}", "/") for home in ("$HOME/x", "${HOME}", "~")),
         ):
             with self.subTest(script=script):
                 found = project_facts(github_job("ubuntu-latest", f"{script}\npwd")).of(Command)
                 self.assertEqual([command.directory for command in found if command.argv == ("pwd",)], [where])
+
+    def test_cd_back_and_popd_return_where_the_script_was(self) -> None:
+        """`cd -` goes back to the folder before, `popd` to the one before its `pushd` (back where the script started:
+        None); options come before the folder (#827)."""
+        for script, where in (
+            ("cd build && make && cd -", None),
+            ("cd a\ncd b\ncd -", "a"),
+            ("cd a\ncd -\ncd -", "a"),
+            ("cd -", None),
+            ("pushd build\nmake\npopd", None),
+            ("pushd a\npushd b\npopd", "a"),
+            ("cd a\npushd b\ncd -", "a"),
+            ("popd", None),
+            ("cd -- dir", "dir"),
+            ("cd -P dir", "dir"),
+            ("cd -L -P -e dir", "dir"),
+            ("cd -- -", "-"),
+            # Each popd takes one folder off the stack, and `cd -` after it goes back.
+            ("pushd a\npushd b\npushd c\npopd\npopd", "a"),
+            ("pushd a\npushd b\npopd\npopd", None),
+            ("pushd a\npopd\ncd -", "a"),
+            ("pushd a\ncd b\ncd -\npopd", None),
+            # `cd` pushes nothing; a cd with two folders, or another command, moves nothing.
+            ("cd a\npopd", "a"),
+            ("cd a b", None),
+            ("cd a\nls x\ncd -", None),
+        ):
+            with self.subTest(script=script):
+                found = project_facts(github_job("ubuntu-latest", f"{script}\npwd")).of(Command)
+                self.assertEqual([command.directory for command in found if command.argv == ("pwd",)], [where])
+
+    def test_an_absolute_folder_in_a_container_is_the_container_s(self) -> None:
+        contained = {
+            "jobs": {"b": {"runs-on": "ubuntu-latest", "container": "gcc", "steps": [{"run": "cd /opt\npwd"}]}}
+        }
+        found = project_facts({GITHUB_WORKFLOW: json.dumps(contained)}).of(Command)
+        self.assertEqual([command.directory for command in found if command.argv == ("pwd",)], ["$(container)/opt"])
 
     def test_a_directory_a_variable_names_is_unknown_not_elsewhere(self) -> None:
         files = {"CMakeLists.txt": "enable_testing()\n", **github_job("x", "cd $BUILD_DIR && ctest && make")}
@@ -242,6 +279,15 @@ class CustomShellTests(unittest.TestCase):
 
 
 class StepTests(unittest.TestCase):
+    def test_an_action_s_cd_moves_its_later_commands(self) -> None:
+        """`cd /opt` in an action's commands, in no container, goes to /opt (#827); each keeps the step's `if:`."""
+        pushed = "github.event_name == 'push'"
+        steps = [{"if": pushed, "uses": "coactions/setup-xvfb@v1", "with": {"run": "cd /opt\nmake"}}]
+        workflow = {"on": "push", "jobs": {"t": {"runs-on": "ubuntu-latest", "steps": steps}}}
+        facts = project_facts({GITHUB_WORKFLOW: json.dumps(workflow)})
+        found = [(command.directory, command.condition) for command in facts.of(Command)]
+        self.assertEqual(found, [(None, pushed), ("/opt", pushed)])
+
     def test_a_step_keeps_its_condition_expressions_and_advisory(self) -> None:
         """An action step's `if:`, a `${{ }}` expression as written, and a custom shell's `continue-on-error`."""
         steps = [
