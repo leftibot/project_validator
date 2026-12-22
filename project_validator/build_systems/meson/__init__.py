@@ -14,7 +14,7 @@ from pathlib import PurePosixPath
 from project_validator.build_systems.meson import syntax
 from project_validator.build_systems.meson.evaluation import BUILD_FILE, Evaluation, Found, Frame
 from project_validator.core import Context, Project
-from project_validator.facts import Command, Fact, Origin, Setting, Unknown, resolved
+from project_validator.facts import Command, Fact, Origin, PartlyRead, Setting, Unknown, resolved
 from project_validator.facts.arguments import positional, starts_with
 from project_validator.facts.build import (
     BuildSetting,
@@ -161,8 +161,12 @@ def _evaluated(files: Mapping[str, str]) -> MesonProject:
         )
         for path, problem in evaluation.problems.items()
     )
+    notes = (
+        PartlyRead(origin=Origin(path=path), subject=f"the Meson file {path}", reason=note.reason)
+        for path, note in evaluation.notes.items()
+    )
     targets = {name: tuple(found) for name, found in collector.targets.items()}
-    return MesonProject(facts=tuple(dict.fromkeys((*collector.scoped(), *problems))), targets=targets)
+    return MesonProject(facts=tuple(dict.fromkeys((*collector.scoped(), *problems, *notes))), targets=targets)
 
 
 def _files(project: Project) -> dict[str, str]:
