@@ -274,12 +274,30 @@ class GeneratorExpressionTests(unittest.TestCase):
             ("$<STREQUAL:a,a>", ALWAYS),
             ("$<STREQUAL:a,b>", NEVER),
             ("$<STREQUAL:${A},b>", requiring("$<STREQUAL:${A},b>")),
+            # A compiler's ID compared as text is the compiler (#819).
+            ("$<STREQUAL:$<CXX_COMPILER_ID>,MSVC>", MSVC),
+            ("$<STREQUAL:GNU,$<C_COMPILER_ID>>", GCC),
+            ("$<STREQUAL:$<CXX_COMPILER_ID>,PGI>", only("compilers", ["other"])),
+            ("$<STREQUAL:$<CXX_COMPILER_ID>,$<CONFIG>>", requiring("$<STREQUAL:$<CXX_COMPILER_ID>,$<CONFIG>>")),
+            ("$<STREQUAL:$<CXX_COMPILER_ID>,${ID}>", requiring("$<STREQUAL:$<CXX_COMPILER_ID>,${ID}>")),
             ("$<TARGET_EXISTS:x>", requiring("$<TARGET_EXISTS:x>")),
             ("plain", requiring("plain")),
             ("1", ALWAYS),
         ):
             with self.subTest(text=text):
                 self.assertEqual(test(text), expected)
+
+    def test_an_if_takes_its_first_argument_as_the_test(self) -> None:
+        values = [(value.text, value.when) for value in generated("$<IF:$<CXX_COMPILER_ID:MSVC>,/W4,-Wall>")]
+        self.assertEqual(values, [("/W4", MSVC), ("-Wall", negated(MSVC))])
+
+    def test_a_compiler_s_id_is_each_compiler_s_name(self) -> None:
+        """`$<CXX_COMPILER_ID>` is `MSVC` where MSVC compiles, as written for compilers not known by name (#819)."""
+        values = {value.text: value.when for value in generated("-D$<CXX_COMPILER_ID>")}
+        self.assertEqual(values["-DMSVC"], MSVC)
+        self.assertEqual(values["-DGNU"], GCC)
+        self.assertEqual(values["-D$<CXX_COMPILER_ID>"], only("compilers", ["other"]))
+        self.assertNotIn("-D0", values)
 
     def test_values(self) -> None:
         for text, expected in (
@@ -290,6 +308,9 @@ class GeneratorExpressionTests(unittest.TestCase):
             ("$<unclosed", ["$<unclosed"]),
             ("$<IF:$<CXX_COMPILER_ID:MSVC>,/W4,-Wall>", ["/W4", "-Wall"]),
             ("$<CONFIG:Debug>", ["1", "0"]),
+            ("$<NOT:$<CONFIG:Debug>>", ["1", "0"]),
+            ("$<AND:1,$<CONFIG:Debug>>", ["1", "0"]),
+            ("$<OR:0,$<CONFIG:Debug>>", ["1", "0"]),
         ):
             with self.subTest(text=text):
                 self.assertEqual([value.text for value in generated(text)], expected)

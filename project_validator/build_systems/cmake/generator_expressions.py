@@ -9,7 +9,17 @@ from collections.abc import Callable, Mapping
 from project_validator.build_systems.cmake.conditions import COMPILER, CONFIGURATION, LANGUAGE, PLATFORM, constant
 from project_validator.build_systems.cmake.generator_syntax import START, Expression, Template, parse, split, written
 from project_validator.build_systems.cmake.values import MOST_VALUES, Value, referenced
-from project_validator.facts.conditions import ALWAYS, NEVER, Condition, both, either, negated, requiring
+from project_validator.facts.conditions import (
+    ALWAYS,
+    NEVER,
+    OTHER,
+    Condition,
+    both,
+    either,
+    negated,
+    only,
+    requiring,
+)
 
 
 def _listed(evaluate: Callable[[list[str]], Condition]) -> Callable[[list[str]], Condition]:
@@ -63,9 +73,30 @@ def _holds(template: Template) -> Condition:
     return requiring(text) if found is None else found
 
 
+def _compiler_id(template: Template) -> bool:
+    """Whether `template` is a bare `$<CXX_COMPILER_ID>`, the compiler's ID as text."""
+    return (
+        len(template) == 1
+        and isinstance(expression := template[0], Expression)
+        and expression.rest is None
+        and _COMPILER_ID.fullmatch(written(expression.name)) is not None
+    )
+
+
+def _compared_id(parts: list[Template]) -> Condition | None:
+    """`$<STREQUAL:$<CXX_COMPILER_ID>,MSVC>`, either way round: the builds of the compiler so named (#819)."""
+    for symbol, other in (parts, parts[::-1]):
+        if _compiler_id(symbol) and START not in (text := written(other)) and "${" not in text:
+            return COMPILER.equal_to(text)
+    return None
+
+
 def _test(name: str, rest: Template) -> Condition | None:
     found: Condition | None
-    arguments = [written(argument) for argument in split(rest, ",")]
+    parts = split(rest, ",")
+    arguments = [written(argument) for argument in parts]
+    if name == "STREQUAL" and len(parts) == 2 and (compared := _compared_id(parts)) is not None:
+        return compared
     if name == "NOT":
         found = negated(_holds(rest))
     elif name in ("AND", "OR"):
@@ -104,11 +135,19 @@ def _expression(expression: Expression) -> list[Value]:
         return _generated(rest)
     if name in _CHARACTERS:
         return [Value(_CHARACTERS[name])]
+    if _compiler_id((expression,)):
+        return _identified(expression)
     tested = (expression.rest is not None and name in _TESTS) or name in ("NOT", "AND", "OR")
     if tested or _COMPILER_ID.fullmatch(name):
         when = _holds((expression,))
         return [Value("1", when), Value("0", negated(when))]
     return [Value(expression.written)]
+
+
+def _identified(expression: Expression) -> list[Value]:
+    """A bare `$<CXX_COMPILER_ID>`: each known compiler's ID where it compiles, kept as written for the others."""
+    known = [Value(identifier, COMPILER.equal_to(identifier)) for identifier in COMPILER.identifiers]
+    return [*known, Value(expression.written, only(COMPILER.name, [OTHER]))]
 
 
 def _generated(template: Template) -> list[Value]:
