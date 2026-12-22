@@ -5,6 +5,8 @@ from __future__ import annotations
 import unittest
 
 from project_validator.facts import Command, ConfigurationFile, Facts, Origin, Setting, Unknown
+from project_validator.facts.history import PackageVersion, package_version_reader
+from project_validator.facts.licenses import DeclaredLicense, declared_license_reader
 from project_validator.facts.roles import role
 from project_validator.facts.settings import (
     file_reader,
@@ -12,12 +14,14 @@ from project_validator.facts.settings import (
     json_settings,
     key_value_settings,
     known_settings_readers,
+    parsed_reader,
     settings_facts,
     toml_settings,
     yaml_settings,
 )
 from project_validator.facts.structure import SourceFile
 from project_validator.facts.tools import settings_read
+from project_validator.facts.versions import DeclaredVersion, declared_version_reader
 from project_validator.questions import known_questions
 from tests.support import github_job, make_context, temp_project
 
@@ -159,6 +163,47 @@ READ = (
 
 
 class ReaderTests(unittest.TestCase):
+    def test_a_parsed_reader_gives_nothing_from_a_file_that_does_not_parse(self) -> None:
+        """#862: one parse-or-nothing reader for versions, licenses and package versions."""
+        reader = parsed_reader(
+            name="n",
+            files=("n.txt",),
+            parse=int,
+            facts=lambda path, number: [_setting(path, "n", number)] * (number > 0),
+        )
+        self.assertEqual(list(reader.read("n.txt", "2")), [_setting("n.txt", "n", 2)])
+        self.assertEqual(list(reader.read("n.txt", "0")), [])
+        self.assertEqual(list(reader.read("n.txt", "two")), [])
+        self.assertEqual((reader.name, reader.files), ("n", ("n.txt",)))
+
+    def test_version_license_and_package_version_readers_skip_empty_values_and_unparsed_files(self) -> None:
+        """Each reads through `parsed_reader` (#862): `bad` does not parse, and empty values give no fact."""
+
+        def declares(text: str) -> list[tuple[str, bool]]:
+            if text == "bad":
+                raise ValueError(text)
+            return [(" 1.2 ", True), ("", False), ("3", False)]
+
+        here = Origin(path="m.toml")
+        versions = declared_version_reader(name="v", files=("m.toml",), language="L", declares=declares)
+        found = [DeclaredVersion(origin=here, language="L", version="1.2", pinned=True)]
+        found.append(DeclaredVersion(origin=here, language="L", version="3", pinned=False))
+        self.assertEqual(list(versions.read("m.toml", "ok")), found)
+        packages = package_version_reader(name="p", files=("m.toml",), declares=declares)
+        expected = [PackageVersion(origin=here, version=version) for version in (" 1.2 ", "3")]
+        self.assertEqual(list(packages.read("m.toml", "ok")), expected)
+        licenses = declared_license_reader(
+            name="l", files=("m.toml",), languages=frozenset({"L"}), declared=lambda text: declares(text)[0][0]
+        )
+        expected_license = [DeclaredLicense(origin=here, expression=" 1.2 ", languages=frozenset({"L"}))]
+        self.assertEqual(list(licenses.read("m.toml", "ok")), expected_license)
+        for reader, name in ((versions, "v"), (packages, "p"), (licenses, "l")):
+            with self.subTest(reader=name):
+                self.assertEqual(list(reader.read("m.toml", "bad")), [])
+                self.assertEqual((reader.name, reader.files), (name, ("m.toml",)))
+        empty = declared_license_reader(name="l", files=(), languages=frozenset(), declared=lambda _text: "")
+        self.assertEqual(list(empty.read("m.toml", "ok")), [])
+
     def test_readers_are_found_not_listed(self) -> None:
         names = {reader.name for reader in known_settings_readers()}
         self.assertLessEqual({"coverage.py", "pytest", "gcovr", "CMake", "MSBuild", "Maven", "Gradle"}, names)

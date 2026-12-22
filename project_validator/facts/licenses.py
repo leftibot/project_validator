@@ -8,7 +8,7 @@ from dataclasses import dataclass
 
 from project_validator.facts import Fact, Origin
 from project_validator.facts.manifests import load_toml, nested
-from project_validator.facts.settings import SettingsReader
+from project_validator.facts.settings import SettingsReader, parsed_reader
 
 # A REUSE-style header (`SPDX-License-Identifier: MIT`) in a license file or a source.
 SPDX_IDENTIFIER = re.compile(r"SPDX-License-Identifier:\s*([^\n*]+?)\s*(?:\*/|-->)?\s*$", re.MULTILINE)
@@ -65,15 +65,11 @@ def declared_license_reader(
     """A reader of the SPDX license expression in manifests `files`; None when there is none or the file does not
     parse (its package manager reports that)."""
 
-    def read(path: str, text: str) -> Iterator[Fact]:
-        try:
-            expression = declared(text)
-        except ValueError:  # TOML and JSON errors are ValueErrors
-            return
+    def facts(path: str, expression: str | None) -> Iterator[Fact]:
         if expression:
             yield DeclaredLicense(origin=Origin(path=path), expression=expression, languages=languages)
 
-    return SettingsReader(name=name, files=files, read=read)
+    return parsed_reader(name=name, files=files, parse=declared, facts=facts)
 
 
 def toml_license(table: str) -> Callable[[str], str | None]:

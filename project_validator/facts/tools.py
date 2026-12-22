@@ -1498,6 +1498,29 @@ def _advisory(command: Command, run: Run) -> str:
     return found or run.advisory
 
 
+# The level of an aspect a tool runs (tests, audits, mutation testing, fuzzing).
+RUNS = "runs"
+
+
+def aspect_tool(
+    aspect: str,
+    level: str,
+    *,
+    name: str,
+    languages: frozenset[str],
+    how: str,
+    claims: Claim,
+    reads: tuple[str, ...] = (),
+    definition: Definition | None = None,
+) -> Tool:
+    """A tool providing one `level` of one `aspect`: `how` to run it, and where its subject is defined, if anywhere
+    (#862)."""
+    definitions = NOTHING if definition is None else {aspect: definition}
+    return Tool(
+        name=name, languages=languages, can={aspect: {level: how}}, claims=claims, reads=reads, definitions=definitions
+    )
+
+
 def provided(aspect: str, *levels: str | None, read: Iterable[Setting | str] = (), heuristic: bool = False) -> Run:
     """A run providing the non-None `levels` of `aspect`, from the settings or files `read`."""
     read = tuple(read)
@@ -1523,6 +1546,7 @@ __all__ = [
     "NEW_FINDINGS_ONLY",
     "ON_LABEL",
     "REGEX",
+    "RUNS",
     "UNMAINTAINED",
     "WEAKER",
     "WEAKER_CAUSES",
@@ -1540,6 +1564,7 @@ __all__ = [
     "advisory_of",
     "all_of",
     "any_of",
+    "aspect_tool",
     "by_settings",
     "checks_nothing",
     "claimed_by",

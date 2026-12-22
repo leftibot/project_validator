@@ -22,10 +22,9 @@ from project_validator.facts import Command, Fact, Facts, Setting
 from project_validator.facts.arguments import before_separator, given_options, option_values, positional, starts_with
 from project_validator.facts.coverage import COVERAGE
 from project_validator.facts.roles import role
-from project_validator.facts.tools import Claim, Definition, Run, Tool, provided
+from project_validator.facts.tools import RUNS, Claim, Definition, Run, Tool, aspect_tool, provided
 
 TEST = "test"
-RUNS = "runs"
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -213,9 +212,7 @@ def test_runner(
     *, name: str, languages: frozenset[str], how: str, runs: Claim, tests: Definition, reads: tuple[str, ...] = ()
 ) -> Tool:
     """A test runner: `how` to run it, and `tests`, where the tests it runs are defined."""
-    return Tool(
-        name=name, languages=languages, can={TEST: {RUNS: how}}, claims=runs, reads=reads, definitions={TEST: tests}
-    )
+    return aspect_tool(TEST, RUNS, name=name, languages=languages, how=how, claims=runs, reads=reads, definition=tests)
 
 
 def of_the_compiled_code(runner: Tool, languages: frozenset[str]) -> Tool:

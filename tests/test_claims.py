@@ -3,11 +3,29 @@
 from __future__ import annotations
 
 import unittest
+from typing import Any
 
-from project_validator.facts import Facts
+from project_validator.facts import NOTHING, Facts
 from project_validator.facts.arguments import after_separator, starts_with, takes_value
-from project_validator.facts.testing import tested
-from project_validator.facts.tools import all_of, any_of, starts, when, with_option
+from project_validator.facts.audit import auditor
+from project_validator.facts.links import link_checker
+from project_validator.facts.migrations import MIGRATION_DEFINITION, migration_linter
+from project_validator.facts.schema import compatibility_checker, example_checker, validator
+from project_validator.facts.security import scanner
+from project_validator.facts.testing import test_runner, tested
+from project_validator.facts.tools import (
+    RUNS,
+    Definition,
+    Run,
+    Tool,
+    all_of,
+    any_of,
+    aspect_tool,
+    provided,
+    starts,
+    when,
+    with_option,
+)
 from tests.support import command
 
 
@@ -57,6 +75,50 @@ class ArgumentTests(unittest.TestCase):
         ):
             with self.subTest(argv=argv):
                 self.assertIs(takes_value(argv, before), takes)
+
+
+class AspectToolTests(unittest.TestCase):
+    def test_a_run_provides_its_levels_and_is_heuristic_only_when_told_or_a_setting_is(self) -> None:
+        self.assertEqual(
+            provided("audit", RUNS, None), Run(provides={"audit": frozenset({RUNS})}, read=(), heuristic=False)
+        )
+        self.assertTrue(provided("audit", heuristic=True).heuristic)
+
+    def test_a_tool_of_one_level_of_one_aspect(self) -> None:
+        """#862: the factories of audit, schema, links and the rest build their tools here."""
+        claims = when(starts(("t",)), lambda: provided("audit", RUNS))
+        tool = aspect_tool("audit", RUNS, name="t", languages=frozenset("C"), how="run t", claims=claims, reads=("u",))
+        self.assertEqual((tool.name, tool.languages, tool.claims, tool.reads), ("t", frozenset("C"), claims, ("u",)))
+        self.assertEqual((tool.can, dict(tool.definitions)), ({"audit": {RUNS: "run t"}}, {}))
+        definition = Definition(found=lambda _facts: iter(()), default=False, describe="d")
+        defined = aspect_tool("a", RUNS, name="t", languages=frozenset(), how="", claims=claims, definition=definition)
+        self.assertEqual(dict(defined.definitions), {"a": definition})
+
+    def test_each_factory_gives_the_tool_of_its_aspect_and_level(self) -> None:
+        """Each keeps its name and claim keyword and builds the tool `aspect_tool` does (#862)."""
+        claims = when(starts(("t",)), lambda: provided("audit", RUNS))
+        common: dict[str, Any] = {"name": "t", "languages": frozenset({"X"}), "how": "run t", "reads": ("other",)}
+        tests = Definition(found=lambda _facts: ["a_test.x"])
+        for tool, aspect, level, definitions in (
+            (auditor(**common, audits=claims), "audit", "runs", NOTHING),
+            (link_checker(**common, checks=claims), "links", "checked", NOTHING),
+            (validator(**common, validates=claims), "schema", "validates", NOTHING),
+            (example_checker(**common, checks=claims), "examples", "checked", NOTHING),
+            (compatibility_checker(**common, checks=claims), "compatibility", "breaking", NOTHING),
+            (scanner(**common, scans=claims), "security", "scans", NOTHING),
+            (migration_linter(**common, checks=claims), "migrations", "linted", {"migrations": MIGRATION_DEFINITION}),
+            (test_runner(**common, runs=claims, tests=tests), "test", "runs", {"test": tests}),
+        ):
+            with self.subTest(aspect=aspect):
+                expected = Tool(
+                    name="t",
+                    languages=frozenset({"X"}),
+                    can={aspect: {level: "run t"}},
+                    claims=claims,
+                    reads=("other",),
+                    definitions=definitions,
+                )
+                self.assertEqual(tool, expected)
 
 
 class ClaimTests(unittest.TestCase):

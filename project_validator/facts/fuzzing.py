@@ -15,11 +15,10 @@ from project_validator.components import known
 from project_validator.facts import Command, Fact, Facts, Setting, resolved
 from project_validator.facts.arguments import after_separator, program
 from project_validator.facts.testing import TestFile, TestFiles
-from project_validator.facts.tools import Claim, Definition, Run, Tool, provided
+from project_validator.facts.tools import RUNS, Claim, Definition, Run, Tool, provided
 from project_validator.yaml_support import turned_off
 
 FUZZ = "fuzz"
-RUNS = "runs"
 LIBFUZZER_OPTION = re.compile(r"-(?:max_total_time|runs|max_len|jobs)=\d+")
 
 
