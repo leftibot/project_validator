@@ -7,7 +7,7 @@ from project_validator.checks.action_pinning import action_pinning
 from project_validator.core import Context, Options, Project, Result, Status
 from project_validator.ecosystems.docker.tools import base_images
 from project_validator.facts.updates import BaseImage, Reused
-from project_validator.policy.pinning import HINT, IMAGE_HINT
+from project_validator.policy.pinning import DOCKER_HINT, HINT, IMAGE_HINT
 from project_validator.questions import Answer
 from project_validator.questions.pinning import (
     ARGUMENT,
@@ -45,6 +45,11 @@ class PinningTests(unittest.TestCase):
             "./.github/actions/setup": None,
             "docker://alpine@sha256:0123abcd": None,
             "docker://alpine:3.20": TAG,
+            "docker://ghcr.io/owner/tool:v1": TAG,
+            # No tag or `latest` fails, as for a base image (#891).
+            "docker://alpine": UNPINNED,
+            "docker://alpine:latest": UNPINNED,
+            "docker://localhost:5000/tool": UNPINNED,
             "actions/checkout@v4": TAG,
             "actions/checkout@v4.2.2": TAG,
             "rhysd/actionlint@1.7.12": TAG,
@@ -114,6 +119,18 @@ class ActionPinningTests(unittest.TestCase):
         self.assertEqual(result.message, "4 of 4 actions are pinned to a tag rather than a commit")
         self.assertIn(".github/actions/setup/action.yml: erlef/setup-beam@v1.24.1 (pinned to a tag)", result.details)
 
+    def test_a_docker_image_with_no_tag_or_latest_fails(self) -> None:
+        """As a base image does (docs/rules.md section 8; #891)."""
+        for uses in ("docker://alpine", "docker://alpine:latest"):
+            with self.subTest(uses=uses):
+                result = _run({GITHUB_WORKFLOW: _workflow(f"actions/checkout@{COMMIT}", uses)})
+                self.assertEqual(result.status, Status.FAIL)
+                self.assertEqual(result.message, "1 of 2 actions is not pinned to a commit or digest")
+                self.assertIn(f"{GITHUB_WORKFLOW}: {uses} (not pinned)", result.details)
+                # A digest pins an image: its hint, not the actions' (#891).
+                self.assertIn(DOCKER_HINT, result.details)
+                self.assertNotIn(HINT, result.details)
+
     def test_warns_listing_the_actions_pinned_to_tags(self) -> None:
         result = _run(
             {GITHUB_WORKFLOW: _workflow(f"actions/checkout@{COMMIT}", "actions/setup-python@v5", "x/y@abc1234")}
@@ -121,7 +138,7 @@ class ActionPinningTests(unittest.TestCase):
         self.assertEqual(
             result,
             Result.warned(
-                "2 of 3 actions are pinned to a tag rather than a commit",
+                "2 of 3 actions are not pinned to a full commit SHA",
                 f"{GITHUB_WORKFLOW}: actions/setup-python@v5 (pinned to a tag)",
                 f"{GITHUB_WORKFLOW}: x/y@abc1234 (pinned to an abbreviated commit)",
                 HINT,

@@ -12,6 +12,7 @@ from project_validator.questions.pinning import (
     ARGUMENT_TAG,
     BRANCH,
     MADE_UP,
+    SHORT,
     TAG,
     UNPINNED,
     PinningAnswer,
@@ -23,6 +24,7 @@ HINT = (
     "pin each action to the full commit of its release, e.g. actions/checkout@<40-character SHA> # v4.2.2; "
     "Dependabot and Renovate keep such pins up to date"
 )
+DOCKER_HINT = "pin each docker:// image to its digest, e.g. docker://alpine:3.20@sha256:<digest>"
 IMAGE_HINT = (
     "pin each base image to its digest, e.g. FROM ubuntu:24.04@sha256:<digest>; Dependabot's and Renovate's docker "
     "updates keep such pins up to date"
@@ -43,6 +45,9 @@ def judge_pinning(answer: PinningAnswer, *, allow_unknown: bool, allow_official_
     some = f"{share(len(loose), count, kind)} {'is' if len(loose) == 1 else 'are'}"
     if any(found.how in (UNPINNED, BRANCH, MADE_UP, ARGUMENT_TAG, ARGUMENT) for found in loose):
         return Result.failed(f"{some} not pinned to a {pin}", *listed, *hints)
+    if any(found.how == SHORT for found in loose):  # an abbreviated SHA is not immutable either (#891)
+        full = pin.replace("commit", "full commit SHA")
+        return Result.warned(f"{some} not pinned to a {full}", *listed, *hints, cause="core-only")
     if loose:
         return Result.warned(f"{some} pinned to a tag rather than a {pin}", *listed, *hints, cause="core-only")
     if not count:
@@ -62,18 +67,20 @@ def _steps(references: tuple[Reference, ...]) -> str:
 
 
 def _pin(references: tuple[Reference, ...]) -> str:
-    """What each is pinned to when pinned: a commit, or a base image's digest."""
-    images = {found.image for found in references}
-    return {frozenset({True}): "digest", frozenset({True, False}): "commit or digest"}.get(frozenset(images), "commit")
+    """What each is pinned to when pinned: a commit, or an image's digest."""
+    digests = {found.digest for found in references}
+    return {frozenset({True}): "digest", frozenset({True, False}): "commit or digest"}.get(frozenset(digests), "commit")
 
 
 def _hints(loose: list[Reference]) -> tuple[str, ...]:
-    """How to pin what is loose: actions to commits, base images to digests."""
-    images = {found.image for found in loose}
-    return (*((HINT,) if False in images else ()), *((IMAGE_HINT,) if True in images else ()))
+    """How to pin what is loose: actions to commits, images (`docker://` steps, base images) to digests."""
+    steps = any(not found.digest for found in loose)
+    docker = any(found.digest and not found.image for found in loose)
+    images = any(found.image for found in loose)
+    return (*((HINT,) if steps else ()), *((DOCKER_HINT,) if docker else ()), *((IMAGE_HINT,) if images else ()))
 
 
 _WORKFLOW = "/.github/workflows/"
 
 
-__all__ = ["HINT", "IMAGE_HINT", "judge_pinning"]
+__all__ = ["DOCKER_HINT", "HINT", "IMAGE_HINT", "judge_pinning"]
