@@ -124,9 +124,12 @@ class LandedFixTests(unittest.TestCase):
                 self.assertEqual(self._run(_fixed(on, step)), PASSED)
 
     def test_a_pull_request_judged_from_the_base_branch_checks_out_a_branch(self) -> None:
-        # `pull_request_target` checks out the base branch: what is pushed there is not judged.
+        # `pull_request_target` checks out the base branch: what is pushed there is not judged, and the run checks no
+        # change, so it cannot gate (#805).
         step = {"uses": ADD_AND_COMMIT.format("v9")}
-        self.assertEqual(self._run(_fixed(["pull_request_target"], step)).details, ())
+        found = self._run(_fixed(["pull_request_target"], step))
+        self.assertEqual(found.message, "clang-format runs on pull_request_target without the pull request's code")
+        self.assertFalse([detail for detail in found.details if "commit" in str(detail)])
 
     def test_autofix_ci_lands_the_fix(self) -> None:
         # Its app commits the fixes to the pull request, whatever is checked out (upstream #731).

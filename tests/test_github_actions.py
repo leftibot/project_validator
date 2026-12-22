@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import json
 import unittest
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 
 from project_validator.ci.github_actions import (
     Combination,
@@ -10,7 +10,7 @@ from project_validator.ci.github_actions import (
     expand_matrix,
     substitute_matrix,
 )
-from project_validator.facts import Command, Unknown
+from project_validator.facts import ActionStep, CiJob, Command, Unknown
 from project_validator.facts.jobs import Job
 from tests.support import GITHUB_WORKFLOW, ci_jobs, make_context, temp_project
 
@@ -132,6 +132,27 @@ class WorkflowJobTests(unittest.TestCase):
 
     def test_reusable_workflow_calls_are_not_jobs_here(self) -> None:
         self.assertEqual(self._jobs({"jobs": {"call": {"uses": "org/repo/.github/workflows/x.yml@v1"}}}), ())
+
+    def test_a_modelled_reusable_workflow_s_call_is_a_job_with_one_step(self) -> None:
+        uses = "ansible-community/antsibull-nox/.github/workflows/reusable-nox-matrix.yml@main"
+        workflow = {"on": "pull_request", "jobs": {"nox": {"name": "Nox", "uses": uses}}}
+        with temp_project({GITHUB_WORKFLOW: json.dumps(workflow)}) as root:
+            facts = make_context(root).facts
+        [job] = facts.of(CiJob)
+        identity = f"{GITHUB_WORKFLOW}:nox"
+        self.assertEqual((job.id, job.name, job.origin.at), (identity, "Nox", ("jobs", "nox")))
+        self.assertEqual(
+            [(step.job, step.uses) for step in facts.of(ActionStep) if "antsibull" in step.uses], [(identity, uses)]
+        )
+
+    def test_an_unread_reusable_workflow_is_unknown_where_it_is_called(self) -> None:
+        workflow = {"on": "pull_request", "jobs": {"b": {"uses": "octo/shared/.github/workflows/build.yml@v1"}}}
+        with temp_project({GITHUB_WORKFLOW: json.dumps(workflow)}) as root:
+            unknowns = make_context(root).facts.of(Unknown)
+        self.assertEqual(
+            [(found.origin.path, found.origin.at) for found in unknowns if found.subject == "job b"],
+            [(GITHUB_WORKFLOW, ("jobs", "b"))],
+        )
 
     def test_expression_matrix_is_reported_as_unknown(self) -> None:
         workflow = {"jobs": {"j": {"runs-on": "ubuntu-latest", "strategy": {"matrix": "${{ fromJSON(x) }}"}}}}
@@ -449,6 +470,61 @@ class CalledAndOwnRunsTests(unittest.TestCase):
         """Called only from a workflow run after merge, its jobs run after merge."""
         called = ".github/workflows/release.yml:ci → .github/workflows/ci.yml:test"
         self.assertEqual(self._jobs(None, {}), [(called, "it runs only after merge (on: push)")])
+
+
+class PullRequestTargetTests(unittest.TestCase):
+    """`pull_request_target` runs the base branch's code: a job counts only where it checks out the change (#805)."""
+
+    WITHOUT = "it runs on pull_request_target without the pull request's code"
+
+    def _advisories(self, on: object, steps: Sequence[object], *, called: bool = False) -> list[str]:
+        job = {"runs-on": "ubuntu-latest", "steps": [*steps, {"run": "make test"}]}
+        if called:
+            caller = {"on": on, "jobs": {"call": {"uses": "./.github/workflows/w.yml"}}}
+            called_workflow = {"on": {"workflow_call": None}, "jobs": {"t": job}}
+            files = {GITHUB_WORKFLOW: json.dumps(caller), ".github/workflows/w.yml": json.dumps(called_workflow)}
+        else:
+            files = {GITHUB_WORKFLOW: json.dumps({"on": on, "jobs": {"t": job}})}
+        with temp_project(files) as root:
+            facts = make_context(root).facts
+        return [command.advisory for command in facts.of(Command) if command.argv == ("make", "test")]
+
+    def test_a_job_without_the_change_cannot_gate(self) -> None:
+        for steps in (
+            [],
+            [{"uses": "actions/checkout@v4"}],
+            [{"uses": "actions/checkout@v4", "with": {"ref": "main"}}],
+            # Another action's `ref`, a run naming the change without fetching it, or a run that is no text.
+            [{"uses": "octo/setup@v1", "with": {"ref": "${{ github.head_ref }}"}}],
+            [{"run": "echo ${{ github.head_ref }}"}],
+            [{"run": ["git fetch", "${{ github.head_ref }}"]}],
+        ):
+            with self.subTest(steps=steps):
+                self.assertEqual(self._advisories(["pull_request_target"], steps), [self.WITHOUT])
+        self.assertEqual(self._advisories(["pull_request_target"], [], called=True), [self.WITHOUT])
+
+    def test_a_job_that_checks_out_the_change_gates(self) -> None:
+        refs = (
+            "${{ github.event.pull_request.head.sha }}",
+            "${{ github.event.pull_request.head.ref }}",
+            "${{ github.head_ref }}",
+            "refs/pull/${{ github.event.pull_request.number }}/merge",
+        )
+        for ref in refs:
+            with self.subTest(ref=ref):
+                checkout = {"uses": "actions/checkout@v4", "with": {"ref": ref}}
+                self.assertEqual(self._advisories(["pull_request_target"], [checkout]), [""])
+        fetch = {"run": "git fetch origin pull/${{ github.event.pull_request.number }}/head && git checkout FETCH_HEAD"}
+        self.assertEqual(self._advisories(["pull_request_target"], [fetch]), [""])
+        for run in ("gh pr checkout ${{ github.event.pull_request.number }}", 'gh pr checkout "$PR" --detach'):
+            with self.subTest(run=run):
+                self.assertEqual(self._advisories(["pull_request_target"], [{"run": run}]), [""])
+        self.assertEqual(self._advisories(["pull_request_target"], [{"run": "gh pr checkout"}]), [self.WITHOUT])
+        head = {"uses": "actions/checkout@v4", "with": {"ref": refs[0]}}
+        self.assertEqual(self._advisories(["pull_request_target"], [head], called=True), [""])
+
+    def test_another_trigger_before_merge_runs_the_change(self) -> None:
+        self.assertEqual(self._advisories(["pull_request", "pull_request_target"], []), [""])
 
 
 class UnreadWhereNothingGatesTests(unittest.TestCase):

@@ -1058,11 +1058,13 @@ def workflow_facts(
     inputs: Mapping[str, str] = NOTHING,
     chain: Chain | None = None,
     inherited: str = "",
+    base_only: bool = False,
 ) -> Iterator[Fact]:
     """The jobs of a workflow, one per matrix combination, with their commands and actions.
 
     A call to a local reusable workflow runs its jobs (via `load`) per calling combination, with the passed `inputs`;
-    a remote one is unknown. `caller` names the calling jobs and `chain` the workflows on the way here.
+    a remote one is unknown. `caller` names the calling jobs and `chain` the workflows on the way here; `base_only`,
+    that the caller runs before merge only on pull_request_target.
     """
     if not isinstance(document, Mapping) or not isinstance(jobs := document.get("jobs"), Mapping):
         return
@@ -1072,14 +1074,71 @@ def workflow_facts(
         yield from _trigger_facts(path, document)
     # A called workflow has no reason of its own: it names `workflow_call`, which each of the reasons rules out.
     advisory = inherited or _cannot_gate(document)
+    base_only = base_only or (not caller and _base_only(document))
+    called = _Called(load, caller, inputs, chain or Chain.start(path))
     for job_id, job in jobs.items():
-        if not isinstance(job, Mapping):
-            continue
-        if "uses" not in job:
-            found = _job_facts(path, str(job_id), job, document, caller, load, inputs, advisory)
-        else:
-            found = _reusable_facts(path, str(job_id), job, load, caller, inputs, chain or Chain.start(path), advisory)
-        yield from _gate_hiding_dropped(found, advisory, job, document)
+        if isinstance(job, Mapping):
+            yield from _jobs_facts(path, str(job_id), job, document, called, advisory, base_only=base_only)
+
+
+@dataclass(frozen=True, slots=True)
+class _Called:
+    """How a workflow is read: `load` for local actions and workflows, and, for a called one, the calling jobs, the
+    inputs they pass and the workflows on the way here."""
+
+    load: Load | None
+    caller: str
+    inputs: Mapping[str, str]
+    chain: Chain
+
+
+def _jobs_facts(
+    path: str,
+    job_id: str,
+    job: Mapping[Any, Any],
+    document: Mapping[Any, Any],
+    called: _Called,
+    advisory: str,
+    *,
+    base_only: bool,
+) -> Iterator[Fact]:
+    """The facts of one job of a workflow, or of the jobs it calls."""
+    load, caller, inputs = called.load, called.caller, called.inputs
+    if "uses" not in job:
+        own = _job_advisory(advisory, job, base_only=base_only)
+        found = _job_facts(path, job_id, job, document, caller, load, inputs, own)
+    else:
+        own = advisory
+        found = _reusable_facts(path, job_id, job, load, caller, inputs, called.chain, advisory, base_only=base_only)
+    yield from _gate_hiding_dropped(found, own, job, document)
+
+
+# Why a job run on pull_request_target alone checks no change, and what checks it out: `actions/checkout` with `ref:`
+# the head sha, head ref or a pull request ref, a `git fetch` of one, or `gh pr checkout` of one (rules §5).
+WITHOUT_CHANGE = "it runs on pull_request_target without the pull request's code"
+_CHANGE_REF = re.compile(
+    r"github\.event\.pull_request\.(?:head\.(?:sha|ref)|merge_commit_sha)|github\.head_ref"
+    r"|\bpull/(?:\$\{\{[^}]*\}\}|[\w.-]+)/(?:head|merge)\b"
+)
+_GH_PR_CHECKOUT = re.compile(r"\bgh\s+pr\s+checkout\s+[^\s;&|-]")
+
+
+def _fetches_change(step: Mapping[object, object]) -> bool:
+    """Whether a step checks out the pull request's code (see `WITHOUT_CHANGE`)."""
+    given, run = step.get("with"), step.get("run")
+    if str(step.get("uses")).startswith("actions/checkout@") and isinstance(given, Mapping):
+        return bool(_CHANGE_REF.search(str(given.get("ref"))))
+    fetched = isinstance(run, str) and "git fetch" in run and bool(_CHANGE_REF.search(run))
+    return fetched or (isinstance(run, str) and bool(_GH_PR_CHECKOUT.search(run)))
+
+
+def _job_advisory(advisory: str, job: Mapping[str, object], *, base_only: bool) -> str:
+    """Why a job's steps cannot gate: the workflow's reason, else, run before merge only on pull_request_target,
+    that it does not check out the change (#805)."""
+    steps = job.get("steps")
+    listed = steps if isinstance(steps, list) else ()
+    found = any(isinstance(step, Mapping) and _fetches_change(step) for step in listed)
+    return advisory or (WITHOUT_CHANGE if base_only and not found else "")
 
 
 def _cannot_gate(document: Mapping[object, object]) -> str:
@@ -1109,7 +1168,9 @@ def _reusable_facts(
     caller: str,
     inputs: Mapping[str, str],
     chain: Chain,
-    inherited: str = "",
+    inherited: str,
+    *,
+    base_only: bool,
 ) -> Iterator[Fact]:
     """The jobs of the reusable workflow `job_id` calls, per call (`_calls`); unknown if unread, unless a known action
     models it, making the call a step."""
@@ -1128,7 +1189,7 @@ def _reusable_facts(
         return  # the same jobs, read where they run before merge on their own
     for label, passed in _calls(job, target, inputs):
         identity = f"{caller}{path}:{job_id}{label} → "
-        yield from workflow_facts(reached.paths[-1], target, load, identity, passed, reached, inherited)
+        yield from workflow_facts(reached.paths[-1], target, load, identity, passed, reached, inherited, base_only)
 
 
 def _read_alone(path: str, called: object) -> bool:
