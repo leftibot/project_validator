@@ -815,8 +815,22 @@ def _first_word(argv: tuple[str, ...]) -> int:
         return 1
     options = 1
     while options < len(argv) and argv[options].startswith("-"):
-        options += 1 if "=" in argv[options] else 2
+        options += 2 if _global_value(argv, argv[options]) else 1
     return min(options + 1, len(argv))
+
+
+@functools.cache
+def global_valued_options() -> Mapping[str, frozenset[str]]:
+    """Each listed program's options before its subcommand that take a value (policy/command_lines.toml's
+    `global_valued_options`)."""
+    table = policy_tables.load("command_lines")["global_valued_options"]
+    return {name: frozenset(options) for name, options in table.items()}
+
+
+def _global_value(argv: tuple[str, ...], option: str) -> bool:
+    """Whether the word after `option`, before the subcommand, is its value (#829)."""
+    listed = global_valued_options().get(program(argv))
+    return option_value(argv, option) if listed is None else option in listed
 
 
 def _variable(word: str) -> bool:
