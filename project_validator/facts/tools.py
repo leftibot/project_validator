@@ -37,6 +37,7 @@ from project_validator.facts.arguments import (
     before_separator,
     given_options,
     has_option,
+    option_reason,
     option_values,
     positional,
     program,
@@ -429,8 +430,6 @@ def _inert(command: Command) -> str:
 
     See policy/inert_commands.toml.
     """
-    words = command.words
-    before = before_separator(words)
     every, programs = _inert_options()
     found = dict(every)
     argv = resolved(command)
@@ -438,10 +437,7 @@ def _inert(command: Command) -> str:
     for program_, options in programs:
         if starts_with(named, program_) is not None:
             found.update(options)
-    for word in before:
-        if word in found:
-            return found[word]
-    return _every_rule_off(argv)
+    return option_reason(command.words, found) or _every_rule_off(argv)
 
 
 def _every_rule_off(argv: tuple[str, ...]) -> str:

@@ -9,7 +9,7 @@ from typing import ClassVar
 from project_validator.build_systems.make import Makefile, make_goals, parse_makefile
 from project_validator.ecosystems.python.tox import braces
 from project_validator.facts import ActionStep, Command, Facts, Origin, Unknown, as_dict, resolved
-from project_validator.facts.arguments import given_options, positional
+from project_validator.facts.arguments import given_options, option_reason, positional
 from project_validator.facts.conditions import ALWAYS
 from project_validator.facts.expansion import (
     CommandExpander,
@@ -255,6 +255,14 @@ class EngineTests(unittest.TestCase):
         for argv, expected in cases.items():
             with self.subTest(argv=argv):
                 self.assertEqual(list(given_options(argv)), expected)
+
+    def test_the_reason_for_an_option_is_the_first_given_before_the_separator(self) -> None:
+        """#833: after `--` an option is the program's own argument; with none given the reason is ""."""
+        reasons = {"--version": "prints its version", "--help": "prints help"}
+        cases = {("cc", "--help", "--version"): "prints help", ("cc", "--", "--version"): "", ("cc", "x"): ""}
+        for words, expected in cases.items():
+            with self.subTest(words=words):
+                self.assertEqual(option_reason(words, reasons), expected)
 
 
 # A GitLab job running make: the project's settings may set variables its environment does not show.
@@ -1256,6 +1264,12 @@ class ArrayCommandTests(unittest.TestCase):
     def test_an_array_nothing_sets_is_unknown(self) -> None:
         said = "its program is the variable ${nothing[@]}, which nothing the job runs is seen to set"
         self.assertEqual(self._run('"${nothing[@]}" -j 2')[1], [said])
+
+    def test_only_an_option_before_the_separator_stops_an_unset_program(self) -> None:
+        """After `--` an option is the program's argument, as for tool runs (#833)."""
+        said = "its program is the variable $CC, which nothing the job runs is seen to set"
+        self.assertEqual(self._run('"$CC" --version')[1], [])
+        self.assertEqual(self._run('"$CC" -- --version')[1], [said])
 
     def test_an_array_set_to_what_is_not_known_is_no_unset_one(self) -> None:
         for script in ('cmd=($(which ctest))\n"${cmd[@]}" -j 2', 'cmd=("my prog" -x)\n"${cmd[@]}" -j 2'):

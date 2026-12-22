@@ -38,7 +38,7 @@ from project_validator.facts import (
     resolved,
     whole_environment,
 )
-from project_validator.facts.arguments import starts_with
+from project_validator.facts.arguments import option_reason, starts_with
 from project_validator.facts.build import disjuncts
 from project_validator.facts.conditions import ALWAYS, DIMENSIONS, NOT, Condition, both, only
 from project_validator.facts.exit_status import AFTER_MERGE, ON_LABEL, TESTED, Shell, masked
@@ -471,7 +471,7 @@ def _with_program(command: Command, assigned: frozenset[str] | None) -> Iterator
     if assigned is None or not argv:
         return
     # Whatever it is, an option that stops any tool (`"$CC" --version`) means it checks nothing.
-    if set(command.words) & set(policy_tables.load("inert_commands")["options"]):
+    if option_reason(command.words, policy_tables.load("inert_commands")["options"]):
         return
     # A variable the job sets counts even if its value is unreadable; `$0` is the script itself.
     name = PurePosixPath(argv[0]).name
