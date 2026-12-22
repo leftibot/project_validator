@@ -102,8 +102,9 @@ AUXILIARY = frozenset({"test", "example", "docs", "tooling", "benchmark", "ci"})
 # Roles auxiliary without a flag: none. Tests are auxiliary as test units; examples, docs, tooling, benchmarks and the
 # code of CI and dev-environment folders are product (docs/rules.md section 3).
 DEFAULT_AUXILIARY: frozenset[str] = frozenset()
-# Roles of units that are not the product's: tests and project templates (a generator's scaffold).
-AUXILIARY_UNITS = frozenset({"test", "template"})
+# Roles of units that are not the product's: tests. Project templates (a generator's scaffold) are product in their
+# target language (docs/rules.md section 4, #811).
+AUXILIARY_UNITS = frozenset({"test"})
 
 
 # Source root directories: below them, directory names are the code's own (`com/example/App.java`), except test

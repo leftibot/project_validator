@@ -171,8 +171,9 @@ class UnitTests(unittest.TestCase):
         files["fuzz/src/lib.rs"] = "#[test]\nfn t() { assert!(true); }\n"
         self.assertEqual([place.unit for place in _check("tests-run", files).places], [".", "fuzz"])
 
-    def test_a_benchmark_unit_is_product_and_a_template_unit_is_not_asked(self) -> None:
-        """Benchmark apps are product until named; generator templates need no tests or lock files (puma, fluentd)."""
+    def test_benchmark_and_template_units_are_product(self) -> None:
+        """Benchmark apps are product until named; a generator's template is product in its language, asked the
+        same (puma, fluentd; #811)."""
         files = {
             "Gemfile": "source 'https://rubygems.org'\ngem 'rake'\n",
             "Gemfile.lock": "GEM\n",
@@ -187,10 +188,11 @@ class UnitTests(unittest.TestCase):
         for name in ("tests-run", "dependency-management"):
             with self.subTest(name), temp_project(files) as root:
                 result = checks_named(name)[0].run(make_context(root))
-                self.assertEqual([place.unit for place in result.places], [".", "benchmarks/sinatra"], result)
+                places = [place.unit for place in result.places]
+                self.assertEqual(places, [".", "benchmarks/sinatra", "templates/new_gem"], result)
 
-    def test_a_templates_migrations_are_not_the_products(self) -> None:
-        """A project template's migrations are not checked beside the product's (koyo, upstream #188)."""
+    def test_a_templates_migrations_are_checked_beside_the_products(self) -> None:
+        """A project template's migrations are product in their language (koyo, upstream #188; #811)."""
         files = {
             "package.json": json.dumps({"name": "app"}),
             "migrations/0001-init.sql": "create table a (id int);\n",
@@ -199,7 +201,7 @@ class UnitTests(unittest.TestCase):
         }
         with temp_project(files) as root:
             result = checks_named("migration-safety")[0].run(make_context(root))
-            self.assertEqual([place.unit for place in result.places], ["."], result)
+            self.assertEqual([place.unit for place in result.places], [".", "blueprints/standard"], result)
 
     def test_a_nested_build_file_that_is_no_project_of_its_own_is_its_parents(self) -> None:
         """CMake subdirectories, `{"type": "module"}` package.json files and fixture manifests join the unit above."""

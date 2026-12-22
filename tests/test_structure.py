@@ -262,3 +262,15 @@ class HiddenFolderTests(unittest.TestCase):
         self.assertEqual(
             found, [".config/c.py", ".github/d.py", ".scripts/b.py", ".travis/a.py", "docs/.storybook/f.py", "src/e.py"]
         )
+
+
+class TemplateTests(unittest.TestCase):
+    def test_a_template_s_code_is_product_in_its_language(self) -> None:
+        """Rules §4: templates are product in their target language (#811)."""
+        from project_validator.facts.auxiliary import AuxiliaryCode
+
+        with temp_project({"src/a.c": "int main(void) { return 0; }\n", "templates/gen.py": "print(1)\n"}) as root:
+            context = make_context(root)
+            [auxiliary] = context.facts.of(AuxiliaryCode)
+            self.assertIn("Python", context.structure.languages)
+            self.assertEqual(auxiliary.implied, ())
