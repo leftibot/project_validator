@@ -76,3 +76,16 @@ class CloudBuildTests(unittest.TestCase):
 
     def test_a_document_that_is_not_a_mapping_has_no_jobs(self) -> None:  # duplicate: ok
         self.assertEqual(_facts(["a"]).of(CiJob), ())
+
+
+class SubstitutionTests(unittest.TestCase):
+    def test_an_entrypoint_and_env_lines_are_substituted_and_an_env_value_may_hold_an_equals_sign(self) -> None:
+        step = {"name": "gcr.io/x", "entrypoint": "${_TOOL}", "args": ["all"], "env": ["A=x=$_V", "B"]}
+        facts = _facts({"substitutions": {"_TOOL": "make", "_V": "2"}, "steps": [step]})
+        self.assertEqual(
+            [(found.argv, dict(found.env)) for found in facts.of(Command)], [(("make", "all"), {"A": "x=2"})]
+        )
+
+    def test_a_step_without_a_named_builder_runs_its_args(self) -> None:
+        facts = _facts({"steps": [{"args": ["echo", "x"]}, {"name": 5, "args": ["y"]}]})
+        self.assertEqual([found.argv for found in facts.of(Command)], [("echo", "x"), ("y",)])

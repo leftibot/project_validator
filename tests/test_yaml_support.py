@@ -49,6 +49,30 @@ class YamlSupportTests(unittest.TestCase):
                     yaml_support.check_documents(text)
 
 
+class ValueTests(unittest.TestCase):
+    """How CI readers take YAML values (#859)."""
+
+    def test_a_list_or_one_item(self) -> None:
+        self.assertEqual(yaml_support.one_or_many(["a", "b"]), ["a", "b"])
+        self.assertEqual(yaml_support.one_or_many("a"), ["a"])
+        self.assertEqual(yaml_support.one_or_many(None), [])
+        self.assertEqual(yaml_support.items(["a"]), ["a"])
+        self.assertEqual(yaml_support.items("a"), [])
+
+    def test_a_scalar_as_written(self) -> None:
+        for value, written in ((True, "true"), (False, "false"), (3, "3"), ("Yes", "Yes")):
+            with self.subTest(value=value):
+                self.assertEqual(yaml_support.scalar(value), written)
+
+    def test_text_that_turns_a_setting_off(self) -> None:
+        for value in ("", " 0", "false", "No", "OFF "):
+            with self.subTest(value=value):
+                self.assertTrue(yaml_support.turned_off(value))
+        for value in ("1", "true", "on", "yes", "x"):
+            with self.subTest(value=value):
+                self.assertFalse(yaml_support.turned_off(value))
+
+
 class PlacesTests(unittest.TestCase):
     TEXT = (
         "defaults: &defaults\n"

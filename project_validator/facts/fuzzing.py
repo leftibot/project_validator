@@ -16,6 +16,7 @@ from project_validator.facts import Command, Fact, Facts, Setting, resolved
 from project_validator.facts.arguments import program
 from project_validator.facts.testing import TestFile, TestFiles
 from project_validator.facts.tools import Claim, Definition, Run, Tool, provided
+from project_validator.yaml_support import turned_off
 
 FUZZ = "fuzz"
 RUNS = "runs"
@@ -100,12 +101,9 @@ def fuzzer(
     )
 
 
-_FALSE = frozenset({"", "0", "false", "no", "off"})
-
-
 def env_enabled(command: Command, name: str) -> bool:
     """Whether the command's environment sets `name` to a true value."""
-    return command.env.get(name, "0").strip().lower() not in _FALSE
+    return not turned_off(command.env.get(name, "0"))
 
 
 def dotnet_target(command: Command) -> bool:

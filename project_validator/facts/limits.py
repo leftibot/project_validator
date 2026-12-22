@@ -13,6 +13,7 @@ from project_validator import policy_tables
 from project_validator.facts import Command, Facts, Setting
 from project_validator.facts.numbers import not_numbers, number
 from project_validator.facts.tools import Claim, Definition, Run, Tool, provided
+from project_validator.yaml_support import scalar
 
 FUNCTION_LENGTH = "function-length"
 # `measures`: the run measures but cannot fail (limit off). `limits`: it fails on a function over its limit.
@@ -105,7 +106,7 @@ def _written(value: object) -> str:
     """A setting's value as its file writes it: `false`, `[a, b]`."""
     if isinstance(value, tuple):
         return f"[{', '.join(map(_written, value))}]"
-    return str(value).lower() if isinstance(value, bool) else str(value)
+    return scalar(value)
 
 
 def _definition(name: str, rule: Rule) -> Definition:

@@ -36,6 +36,7 @@ from project_validator.facts.expansion import (
 )
 from project_validator.facts.shell import command_line
 from project_validator.tools.linter_files import MEGALINTER_FILES, selection
+from project_validator.yaml_support import scalar
 
 _TABLE = policy_tables.load("megalinter")
 # MegaLinter's linters that a tool here knows, by MegaLinter's name, with the command each runs.
@@ -74,7 +75,7 @@ type _Settings = Mapping[str, object]
 
 def _text(settings: _Settings, name: str, default: str = "") -> str:
     value = settings.get(name, default)
-    return str(value).lower() if isinstance(value, bool) else str(value)
+    return scalar(value)
 
 
 def _names(settings: _Settings, name: str) -> list[str]:

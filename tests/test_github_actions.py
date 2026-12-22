@@ -4,15 +4,16 @@ import json
 import unittest
 from collections.abc import Mapping, Sequence
 
+from project_validator import policy_tables
 from project_validator.ci.github_actions import (
     Combination,
-    action_references,
+    action_references_at,
     expand_matrix,
     substitute_matrix,
 )
 from project_validator.facts import ActionStep, CiJob, Command, Unknown
 from project_validator.facts.jobs import Job
-from tests.support import GITHUB_WORKFLOW, ci_jobs, make_context, temp_project
+from tests.support import GITHUB_WORKFLOW, ci_jobs, make_context, project_facts, temp_project
 
 
 class ExpandMatrixTests(unittest.TestCase):
@@ -213,7 +214,7 @@ class ActionReferencesTests(unittest.TestCase):
             }
         }
         self.assertEqual(
-            action_references(workflow),
+            [reference for reference, _ in action_references_at(workflow)],
             ["octo/workflows/.github/workflows/release.yml@main", "actions/checkout@v4", "./.github/actions/x"],
         )
 
@@ -221,7 +222,7 @@ class ActionReferencesTests(unittest.TestCase):
         documents: tuple[object, ...] = (None, [], {"jobs": []}, {"on": "push"})
         for document in documents:
             with self.subTest(document=document):
-                self.assertEqual(action_references(document), [])
+                self.assertEqual(action_references_at(document), [])
 
 
 class ConditionalExportTests(unittest.TestCase):
@@ -312,6 +313,19 @@ class AdvisoryStepTests(unittest.TestCase):
             self._triggered(["issue_comment", "pull_request_review_comment"]),
             ["on: issue_comment, pull_request_review_comment"],
         )
+
+    def test_pull_request_activity_that_changes_no_code_gates_nothing(self) -> None:
+        every = sorted(policy_tables.load("ci_triggers")["codeless_activity"])
+        labelled = "it runs only when a pull request is labelled"
+        self.assertEqual(self._triggered({"pull_request": {"types": every}}), [labelled])
+        self.assertEqual(self._triggered({"pull_request": {"types": ["assigned"]}}), ["on: pull_request"])
+
+    def test_a_workflow_run_on_a_label_names_each_label_its_jobs_test(self) -> None:
+        tested = "contains(github.event.pull_request.labels.*.name, 'ci') || github.event.label.name == 'full'"
+        job = {"if": tested, "runs-on": "ubuntu-latest", "steps": [{"run": "make test"}]}
+        workflow = {"on": {"pull_request": {"types": ["labeled"]}}, "jobs": {"t": job}}
+        advice = [found.advisory for found in project_facts({GITHUB_WORKFLOW: json.dumps(workflow)}).of(Command)]
+        self.assertEqual(advice, ["it runs only when a pull request is labelled 'ci' or 'full'"])
 
     def test_a_workflow_that_also_runs_on_pushes_is_a_gate(self) -> None:
         for on in (["issue_comment", "push"], {"pull_request": None, "issue_comment": None}, "push"):
@@ -560,3 +574,56 @@ class ContainerImageInputTests(unittest.TestCase):
         }
         files = {GITHUB_WORKFLOW: json.dumps(caller), ".github/workflows/w.yml": json.dumps(called)}
         self.assertEqual(sorted(job.os for job in ci_jobs(files)), ["linux", "windows"])
+
+
+def _workflows(**workflows: object) -> list[tuple[str, tuple[str, ...]]]:
+    """The commands of a project of `workflows` (`ci` is the caller), with the jobs running them."""
+    files = {f".github/workflows/{name}.yml": json.dumps(document) for name, document in workflows.items()}
+    return [(found.job, found.argv) for found in project_facts(files).of(Command)]
+
+
+def _reusable(inputs: str, run: str, on: object = None) -> dict[str, object]:
+    """A reusable workflow declaring `inputs` (each defaulting to `def`), or run on `on`, whose one job runs `run`."""
+    declared = {"workflow_call": {"inputs": {name: {"type": "string", "default": "def"} for name in inputs}}}
+    steps = [{"run": run}]
+    return {"on": declared if on is None else on, "jobs": {"c": {"runs-on": "ubuntu-latest", "steps": steps}}}
+
+
+class ReusableCallTests(unittest.TestCase):
+    def test_each_matrix_combination_calls_with_its_evaluated_inputs_over_the_defaults(self) -> None:
+        """An expression that cannot be evaluated is passed as written; a nested call passes its inputs on."""
+        passed = {
+            "a": "${{ inputs.v }}",
+            "b": "${{ env.E }}",
+            "c": "${{ runner.os }}",
+            "d": "${{ matrix.m == 'x' && 'yes' || 'no' }}",
+        }
+        one = {"uses": "./.github/workflows/called.yml", "with": passed, "strategy": {"matrix": {"m": ["x", "y"]}}}
+        top = {"uses": "./.github/workflows/mid.yml", "with": {"v": "vee"}}
+        mid = _reusable("v", "echo")
+        mid["jobs"] = {"m": {"uses": "./.github/workflows/called.yml", "with": {"a": "${{ inputs.v }}"}}}
+        caller = {"on": "push", "jobs": {"one": one, "top": top, "listed": {"uses": "./.github/workflows/listed.yml"}}}
+        called = _reusable("abcd", "echo ${{ inputs.a }} ${{ inputs.b }} ${{ inputs.c }} ${{ inputs.d }}")
+        here, there = ".github/workflows/ci.yml", ".github/workflows/called.yml:c"
+        unread = ("echo", "${{ inputs.a }}", "${{ inputs.c }}")
+        self.assertEqual(
+            _workflows(ci=caller, mid=mid, called=called, listed=["not a workflow"]),
+            [
+                (f"{here}:one[0] → {there}", (*unread, "yes")),
+                (f"{here}:one[1] → {there}", (*unread, "no")),
+                (f"{here}:top → .github/workflows/mid.yml:m → {there}", ("echo", "vee", "def", "def", "def")),
+            ],
+        )
+
+    def test_a_call_without_inputs_of_a_workflow_run_on_its_own_too_adds_no_jobs(self) -> None:
+        ons = {"both": ["push", "workflow_call"], "list": ["workflow_call"], "word": "workflow_call"}
+        caller = {"on": "push", "jobs": {name: {"uses": f"./.github/workflows/{name}.yml"} for name in ons}}
+        called = {name: _reusable("", f"echo {name}", on) for name, on in ons.items()}
+        self.assertEqual(
+            _workflows(ci=caller, **called),
+            [
+                (".github/workflows/both.yml:c", ("echo", "both")),
+                (".github/workflows/ci.yml:list → .github/workflows/list.yml:c", ("echo", "list")),
+                (".github/workflows/ci.yml:word → .github/workflows/word.yml:c", ("echo", "word")),
+            ],
+        )

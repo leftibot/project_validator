@@ -47,7 +47,7 @@ from project_validator.limits import COMPOSITE_ACTIONS, REUSABLE_WORKFLOWS
 from project_validator.platforms import detect_operating_systems, runner_architecture
 from project_validator.templates import SHELL, Reference, Syntax, known
 from project_validator.text import pattern
-from project_validator.yaml_support import YamlError
+from project_validator.yaml_support import YamlError, items, one_or_many, scalar
 
 if TYPE_CHECKING:
     from project_validator.core import Project
@@ -382,9 +382,8 @@ class _Combination:
 
     def substituted(self, value: object) -> dict[str, str]:
         """A mapping's values substituted; a mapping the matrix holds (`env: ${{ matrix.platform.env }}`) too."""
-        if isinstance(value, str) and (named := _MATRIX_VALUE.fullmatch(value.strip())):
-            found = nested(self.combination, *named[1].split("."))
-            value = found if isinstance(found, Mapping) else value
+        if isinstance(value, str) and (named := _MATRIX.pattern.fullmatch(value.strip())):
+            value = nested(self.combination, *named["name"].split("."))  # `strings` reads only a mapping
         return {key: self.substitute(text) for key, text in strings(value).items()}
 
     def optional(self, value: object) -> str | None:
@@ -628,8 +627,6 @@ class _Combination:
         return None
 
 
-# A whole value naming a matrix entry (`${{ matrix.platform.env }}`).
-_MATRIX_VALUE = re.compile(r"\$\{\{\s*matrix\.([\w.-]+)\s*\}\}")
 _INPUTS = Syntax(re.compile(r"\$\{\{\s*inputs\.(?P<name>[\w-]+)\s*\}\}"))
 
 
@@ -648,11 +645,7 @@ def _input_defaults(inputs: object) -> dict[str, str]:
     if not isinstance(inputs, Mapping):
         return {}
     found = ((name, spec.get("default")) for name, spec in inputs.items() if isinstance(spec, Mapping))
-    return {
-        str(name): str(default).lower() if isinstance(default, bool) else str(default)
-        for name, default in found
-        if default is not None
-    }
+    return {str(name): scalar(default) for name, default in found if default is not None}
 
 
 # An expression using a composite action's inputs (`${{ inputs.shell != '' && inputs.shell || 'bash' }}`).
@@ -683,9 +676,14 @@ def _with_inputs[T](value: T, inputs: Mapping[str, str], known: Known | None = N
     return value
 
 
+def _on(document: Mapping[object, object]) -> object:
+    """A workflow's `on:` (YAML 1.1 reads a bare `on` as true)."""
+    return document.get("on", document.get(True))
+
+
 def _triggers(document: Mapping[object, object]) -> list[str]:
     """The events a workflow runs on."""
-    triggers = document.get("on", document.get(True))  # YAML 1.1 reads a bare `on` as true
+    triggers = _on(document)
     names = [triggers] if isinstance(triggers, str) else list(triggers) if isinstance(triggers, (list, Mapping)) else []
     return [str(name) for name in names]
 
@@ -714,7 +712,7 @@ def _branches_merged(push: object) -> bool:
     branches = push.get("branches")
     if branches is None:
         return "tags" in push and "branches-ignore" not in push
-    listed = [branches] if isinstance(branches, str) else branches if isinstance(branches, list) else []
+    listed = [branches] if isinstance(branches, str) else items(branches)  # a mapping names no branch
     # An entry that takes branches away (`!name`) adds none.
     names = [name for name in (str(entry).strip() for entry in listed) if not name.startswith("!")]
     return named_branches(names)
@@ -722,7 +720,7 @@ def _branches_merged(push: object) -> bool:
 
 def _any_branch_pushed(document: Mapping[object, object]) -> bool:
     """Whether a push to any branch runs the workflow, not only one to named branches or of tags."""
-    triggers = document.get("on", document.get(True))
+    triggers = _on(document)
     pushed = triggers.get("push") if isinstance(triggers, Mapping) else None
     return "push" in _triggers(document) and not _branches_merged(pushed)
 
@@ -748,12 +746,10 @@ _CODELESS_ACTIVITY = frozenset(_TRIGGERS["codeless_activity"])
 
 def _codeless(name: str, triggers: object) -> bool:
     """Whether trigger `name` fires only on activity that changes no code (`pull_request_target: types: [labeled]`)."""
-    if name not in _PULL_REQUEST_EVENTS or not isinstance(triggers, Mapping):
+    if name not in _PULL_REQUEST_EVENTS:
         return False
-    found = triggers.get(name)
-    types = found.get("types") if isinstance(found, Mapping) else None
-    listed = [types] if isinstance(types, str) else types if isinstance(types, list) else []
-    return bool(listed) and {str(kind) for kind in listed} <= _CODELESS_ACTIVITY
+    listed = _types(name, triggers)
+    return bool(listed) and listed <= _CODELESS_ACTIVITY
 
 
 # A workflow run only when a pull request is labelled runs before merge, but only on the pull requests someone labels:
@@ -767,7 +763,7 @@ _LABEL_TESTS = (
 def _types(name: str, triggers: object) -> set[str]:
     found = triggers.get(name) if isinstance(triggers, Mapping) else None
     types = found.get("types") if isinstance(found, Mapping) else None
-    return {str(kind) for kind in ([types] if isinstance(types, str) else types if isinstance(types, list) else [])}
+    return {str(kind) for kind in one_or_many(types)}
 
 
 def _strings(value: object) -> Iterator[str]:
@@ -790,7 +786,7 @@ def _base_only(document: Mapping[object, object]) -> bool:
 
 def labelled(document: Mapping[object, object]) -> str:
     """`ON_LABEL` with the labels its jobs test, when the workflow runs only as pull requests are labelled, else ""."""
-    names, triggers = _triggers(document), document.get("on", document.get(True))
+    names, triggers = _triggers(document), _on(document)
     if not names or not all(_codeless(name, triggers) and "labeled" in _types(name, triggers) for name in names):
         return ""
     texts = list(_strings(document.get("jobs")))
@@ -983,7 +979,7 @@ def _at_root(fact: Command, moved: tuple[str, ...]) -> Command:
 def _conversational(document: Mapping[object, object]) -> str:
     """Why no step can fail a push or pull request when the workflow runs only on comments, issues, or pull request
     activity that changes no code, else ""."""
-    names, triggers = _triggers(document), document.get("on", document.get(True))
+    names, triggers = _triggers(document), _on(document)
     quiet = names and all(name in _CONVERSATION_EVENTS or _codeless(name, triggers) for name in names)
     return f"on: {', '.join(names)}" if quiet else ""
 
@@ -1169,12 +1165,12 @@ def _read_alone(path: str, called: object) -> bool:
     no inputs then runs the same jobs again."""
     if remote.is_remote(path) or not isinstance(called, Mapping):
         return False
-    triggers = called.get("on", called.get(True))
+    triggers = _on(called)
     if isinstance(triggers, Mapping):
         triggers = {name: value for name, value in triggers.items() if name != "workflow_call"}
     elif isinstance(triggers, (str, list)):
-        triggers = [name for name in ([triggers] if isinstance(triggers, str) else triggers) if name != "workflow_call"]
-    alone = {**{key: value for key, value in called.items() if key not in ("on", True)}, "on": triggers}
+        triggers = [name for name in one_or_many(triggers) if name != "workflow_call"]
+    alone = {**called, "on": triggers}  # `_on` reads `on` before YAML 1.1's `True`
     return bool(_triggers(alone)) and not _cannot_gate(alone)
 
 
@@ -1218,12 +1214,21 @@ def _calls(
     its evaluated `with:` inputs over the declared defaults. A computed matrix makes one call."""
     strategy = job.get("strategy")
     combinations = expand_matrix(strategy.get("matrix") if isinstance(strategy, Mapping) else None) or [{}]
-    triggers = called.get("on", called.get(True)) if isinstance(called, Mapping) else None
+    triggers = _on(called) if isinstance(called, Mapping) else None
     declared = triggers.get("workflow_call") if isinstance(triggers, Mapping) else None
     defaults = _input_defaults(declared.get("inputs") if isinstance(declared, Mapping) else None)
     for index, combination in enumerate(combinations):
+        known = Known(
+            os="unknown",  # pragma: no mutate (no runner is known: any name but an OS's reads the same)
+            matrix=combination,
+            env={},
+            inputs=inputs,
+        )
         context = _Combination(
-            Origin(path=""), "", combination, known=Known(os="unknown", matrix=combination, env={}, inputs=inputs)
+            Origin(path=""),  # pragma: no mutate (only `substituted` is used)
+            "",  # pragma: no mutate (only `substituted` is used)
+            combination,
+            known=known,
         )
         label = "" if len(combinations) == 1 else f"[{index}]"
         passed = context.substituted(job.get("with"))
@@ -1270,10 +1275,6 @@ def _uses_at(steps: object, at: Location) -> list[tuple[str, Location]]:
     ]
 
 
-def _uses(steps: object) -> list[str]:
-    return [reference for reference, _ in _uses_at(steps, ())]
-
-
 def action_references_at(document: object) -> list[tuple[str, Location]]:
     """Every reusable workflow (`jobs.<id>.uses`) and action (`jobs.<id>.steps[*].uses`) a workflow uses, with its
     location."""
@@ -1283,11 +1284,6 @@ def action_references_at(document: object) -> list[tuple[str, Location]]:
     calls = [(str(job["uses"]).strip(), ("jobs", job_id, "uses")) for job_id, job in found.items() if "uses" in job]
     steps = [step for job_id, job in found.items() for step in _uses_at(job.get("steps"), ("jobs", job_id, "steps"))]
     return [*calls, *steps]
-
-
-def action_references(document: object) -> list[str]:
-    """Every reusable workflow (`jobs.<id>.uses`) and action (`jobs.<id>.steps[*].uses`) a workflow uses."""
-    return [reference for reference, _ in action_references_at(document)]
 
 
 ACTIONLINT = ci_linter(

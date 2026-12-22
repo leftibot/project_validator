@@ -443,3 +443,96 @@ class CircleCiOrbTests(unittest.TestCase):
         self.assertEqual([job.image for job in facts.of(CiJob)], ["cimg/python:3.13"])
         self.assertEqual(argvs(facts), [("pytest",)])
         self.assertEqual(facts.of(Unknown), ())
+
+
+ENTRIES = {
+    "version": 2.1,
+    "parameters": {"p": {"type": "string", "default": "pv"}},
+    "executors": {"win": {"machine": {"image": "windows-server-2022-gui:current"}, "environment": {"X": "x"}}},
+    "jobs": {
+        "other": {"executor": "win", "environment": {"O": "o"}, "steps": [{"run": "echo a\\ b"}]},
+        "build": {
+            "parameters": {"v": {"type": "string", "default": "1"}, "w": {"type": "string"}, "x": "junk"},
+            "docker": [{"image": "cimg/base:<< parameters.v >>"}],
+            "environment": {"E": "e"},
+            "steps": [
+                {"run": "echo v<< parameters.v >> << pipeline.parameters.p >>"},
+                {"when": {"condition": {"and": [True, {"equal": ["a", "a"]}]}, "steps": [{"run": "and-yes"}]}},
+                {"when": {"condition": {"and": [True, False]}, "steps": [{"run": "and-no"}]}},
+                {"when": {"condition": {"and": [True, "<< pipeline.git.branch >>"]}, "steps": [{"run": "and-maybe"}]}},
+                {"when": {"condition": {"or": [False, 0]}, "steps": [{"run": "or-no"}]}},
+                {"unless": {"condition": {"not": "true"}, "steps": [{"run": "not"}]}},
+                {"when": {"condition": [1], "steps": [{"run": "list"}]}},
+                {"unless": {"condition": "<< pipeline.git.branch >>", "steps": [{"run": "unless-unknown"}]}},
+                {
+                    "unless": {
+                        "condition": {"and": [True, "<< pipeline.git.branch >>"]},
+                        "steps": [{"run": "unless-and"}],
+                    }
+                },
+                {"unless": {"condition": {"and": [True, {"equal": ["a", "a"]}]}, "steps": [{"run": "unless-true"}]}},
+            ],
+        },
+    },
+    "workflows": {
+        "w": {
+            "jobs": [
+                "build",
+                {
+                    "build": {
+                        "name": "m",
+                        "pre-steps": [{"run": "pre"}],
+                        "post-steps": [{"run": "post"}],
+                        "matrix": {"parameters": {"v": ["2", "3"], "z": "only"}, "exclude": [{"v": "3", "z": "only"}]},
+                    }
+                },
+                {"a": {}, "b": {}},
+                {"missing": {}},
+                {"other": "not a mapping"},
+            ]
+        },
+        "bad": "x",
+    },
+}
+
+
+class WorkflowEntryTests(unittest.TestCase):
+    def test_each_entry_runs_its_job_with_its_executor_matrix_and_pipeline_parameters(self) -> None:
+        """A parameter without a default stays unset; a matrix value may be one scalar; an entry naming two jobs is
+        skipped, one whose configuration is no mapping runs as it is; a Windows executor's lines are PowerShell."""
+        facts = _facts(ENTRIES)
+        jobs = [(job.id, dict(job.matrix), job.image, dict(job.env), job.origin.at) for job in facts.of(CiJob)]
+        here, build = f"{CONFIG}:w:", ("jobs", "build")
+        self.assertEqual(
+            jobs,
+            [
+                (f"{here}build", {}, "cimg/base:1", {"E": "e"}, build),
+                (f"{here}m", {"v": "2", "z": "only"}, "cimg/base:2", {"E": "e"}, build),
+                (f"{here}other", {}, None, {"X": "x", "O": "o"}, ("jobs", "other")),
+            ],
+        )
+        self.assertEqual([job.os for job in facts.of(CiJob)], ["linux", "linux", "windows"])
+        other = [(found.argv, found.origin.at) for found in facts.of(Command) if found.job == f"{here}other"]
+        self.assertEqual(other, [(("echo", "a\\", "b"), ("jobs", "other", "steps", 0, "run"))])
+        unknown = [(found.subject, found.origin.at) for found in facts.of(Unknown)]
+        self.assertEqual(unknown, [("the job missing", ("workflows", "w", "jobs", 3))])
+
+    def test_a_condition_runs_its_steps_unless_known_otherwise(self) -> None:
+        """`and` is false if any operand is, unknown if any is unknown (a pipeline value); a list is unknown."""
+        facts = _facts(ENTRIES)
+        here = f"{CONFIG}:w:"
+        ran = ["and-yes", "and-maybe", "not", "list", "unless-unknown", "unless-and"]
+        commands = [(found.job, " ".join(found.argv)) for found in facts.of(Command) if not found.job.endswith("other")]
+        expected = [(f"{here}build", line) for line in ("echo v1 pv", *ran)]
+        expected += [(f"{here}m", line) for line in ("pre", "echo v2 pv", *ran, "post")]
+        self.assertEqual(commands, expected)
+        steps = [found.origin.at for found in facts.of(Command) if found.job == f"{here}m"]
+        self.assertEqual(
+            (steps[0], steps[-1]), (("jobs", "build", "steps", 0, "run"), ("jobs", "build", "steps", 11, "run"))
+        )
+
+    def test_workflows_that_are_no_mapping_are_as_none(self) -> None:
+        config = {"version": 2.1, "jobs": {"b": {"docker": [{"image": "x"}], "steps": [{"run": "echo"}]}}}
+        alone = _facts(config)
+        self.assertEqual([job.name for job in alone.of(CiJob)], ["b"])
+        self.assertEqual(_facts({**config, "workflows": "x"}).as_dicts(), alone.as_dicts())
