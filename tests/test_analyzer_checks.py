@@ -5,9 +5,10 @@ from __future__ import annotations
 import unittest
 from collections.abc import Mapping
 
+from project_validator.c_family.clang_tidy import _command_options
 from project_validator.checks.static_analysis import static_analysis
 from project_validator.core import Result, Status
-from tests.support import ci, make_context, temp_project
+from tests.support import ci, command, make_context, temp_project
 
 CXX = {"src/a.cpp": "int main() { return 0; }\n"}
 CMAKE = "cmake_minimum_required(VERSION 3.21)\nproject(app CXX)\n{tidy}add_executable(app src/a.cpp)\n"
@@ -20,6 +21,17 @@ def _judged(files: Mapping[str, str]) -> Result:
     with temp_project({**CXX, **files}) as root:
         result = static_analysis.run(make_context(root))
     return next((place.result for place in result.places if place.ecosystem == "C++"), result)
+
+
+class ClangTidyCommandTests(unittest.TestCase):
+    def test_a_clang_tidy_command_gives_it_the_words_before_the_separator(self) -> None:
+        for line, words in (
+            ("clang-tidy-18 --checks=* a.cpp -- -Iinc", ("clang-tidy-18", "--checks=*", "a.cpp")),
+            ("/usr/bin/clang-tidy a.cpp", ("/usr/bin/clang-tidy", "a.cpp")),
+            ("echo --checks=* a.cpp", ()),  # another program gives clang-tidy nothing
+        ):
+            with self.subTest(line=line):
+                self.assertEqual(_command_options(command(line)), words)
 
 
 class ClangTidyChecksTests(unittest.TestCase):

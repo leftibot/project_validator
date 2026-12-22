@@ -161,6 +161,11 @@ class Selected:
     excluded: Selection = ()
 
 
+def fixed_runs(*commands: tuple[str, ...]) -> Callable[[Mapping[str, str]], tuple[tuple[str, ...], ...]]:
+    """An action's `runs` when its inputs change nothing: always `commands` (#860)."""
+    return lambda _inputs: commands
+
+
 @dataclass(frozen=True, slots=True, kw_only=True)
 class Action:
     """A reusable CI step that runs known commands, which `runs` derives from the step's inputs (see `Selected`).
@@ -1041,6 +1046,7 @@ __all__ = [
     "advised",
     "expand_command",
     "expanded",
+    "fixed_runs",
     "found_at",
     "from_hook",
     "joined",

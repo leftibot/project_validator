@@ -15,7 +15,7 @@ from project_validator.facts import Command, Facts, resolved
 from project_validator.facts.analysis import analysed, analyzer
 from project_validator.facts.arguments import before_separator, option_values, program
 from project_validator.facts.build import BuildSetting
-from project_validator.facts.expansion import Action
+from project_validator.facts.expansion import Action, fixed_runs
 from project_validator.facts.scopes import Reached, joined
 from project_validator.facts.tools import Claim, Run, defined_by, starts, when
 from project_validator.tools.scanners import multi_language_scanners
@@ -116,14 +116,10 @@ COVERITY_SCAN = analyzer(
 )
 
 
-def _runs_clang_tidy(inputs: object) -> tuple[tuple[str, ...], ...]:
-    return (("clang-tidy",),)
-
-
 # cpp-linter runs clang-tidy and clang-format (with the project's .clang-tidy); clang-tidy-review runs clang-tidy.
-CPP_LINTER_ACTION = Action(name="cpp-linter/cpp-linter-action", runs=_runs_clang_tidy)
-CLANG_TIDY_REVIEW_ACTION = Action(name="ZedThree/clang-tidy-review", runs=_runs_clang_tidy)
-CPPCHECK_ACTION = Action(name="deep5050/cppcheck-action", runs=lambda _inputs: (("cppcheck",),))
+CPP_LINTER_ACTION = Action(name="cpp-linter/cpp-linter-action", runs=fixed_runs(("clang-tidy",)))
+CLANG_TIDY_REVIEW_ACTION = Action(name="ZedThree/clang-tidy-review", runs=fixed_runs(("clang-tidy",)))
+CPPCHECK_ACTION = Action(name="deep5050/cppcheck-action", runs=fixed_runs(("cppcheck",)))
 
 # No C/C++-specific security linters here: CodeQL, GitLab SAST or semgrep scan them.
 SECURITY_SCANNERS = multi_language_scanners(C_FAMILY)

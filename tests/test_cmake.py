@@ -10,11 +10,11 @@ from unittest import mock
 
 from project_validator.build_systems import cmake
 from project_validator.build_systems.cmake import evaluation
-from project_validator.build_systems.cmake.presets import preset_facts
+from project_validator.build_systems.cmake.presets import preset_facts, whole_build_settings
 from project_validator.build_systems.cmake.values import Item
 from project_validator.checks.tests_run import tests_run
 from project_validator.core import Result, Status
-from project_validator.facts import Command, Fact, Origin, PartlyRead, Setting, Unknown, conditions
+from project_validator.facts import Command, Fact, Facts, Origin, PartlyRead, Setting, Unknown, conditions
 from project_validator.facts.build import Applies, BuildSetting, BuildTarget, BuildUse, CompilerOption
 from project_validator.facts.conditions import DIMENSIONS, either, requiring
 from project_validator.facts.dependencies import Declared
@@ -22,7 +22,7 @@ from project_validator.facts.testing import NativeModule
 from project_validator.limits import CMAKE_NESTING
 from project_validator.parsing import Span
 from project_validator.runner import run_check
-from tests.support import github_job, make_context, temp_project
+from tests.support import build_setting, github_job, make_context, project_facts, temp_project
 
 # Every value of a dimension, as the profiles have extended it.
 COMPILERS, PLATFORMS = DIMENSIONS["compilers"], DIMENSIONS["platforms"]
@@ -1032,6 +1032,28 @@ class ScopeTests(unittest.TestCase):
 
 
 class PresetTests(unittest.TestCase):
+    def test_whole_build_settings_in_a_preset_or_not(self) -> None:
+        """A variable set for the whole build: in a preset, outside one, or either (#860)."""
+        preset = '{"configurePresets": [{"name": "ci", "cacheVariables": {"CMAKE_C_EXTENSIONS": "ON"}}]}'
+        build = "set(CMAKE_C_EXTENSIONS OFF)\n"
+        facts = project_facts({"CMakeLists.txt": build, "CMakePresets.json": preset})
+        for preset_only, paths in ((True, ["CMakePresets.json"]), (False, ["CMakeLists.txt"]), (None, None)):
+            with self.subTest(preset=preset_only):
+                found = sorted(
+                    each.origin.path for each in whole_build_settings(facts, "CMAKE_C_EXTENSIONS", preset=preset_only)
+                )
+                self.assertEqual(found, paths or ["CMakeLists.txt", "CMakePresets.json"])
+
+    def test_whole_build_settings_are_cmake_s_own_of_that_name_on_no_target(self) -> None:
+        name = "CMAKE_C_EXTENSIONS"
+        kept = build_setting(name, "OFF")
+        others = (
+            build_setting(name, "OFF", build_system="Meson", path="meson.build"),
+            build_setting("CMAKE_CXX_EXTENSIONS", "OFF"),
+            build_setting(name, "OFF", target="app"),
+        )
+        self.assertEqual(list(whole_build_settings(Facts([kept, *others]), name, preset=None)), [kept])
+
     def test_visible_presets_set_their_cache_variables_and_those_they_inherit(self) -> None:
         windows = frozenset({"windows"})
         self.assertEqual(

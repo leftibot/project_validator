@@ -14,7 +14,7 @@ from project_validator import policy_tables
 from project_validator.core import Context
 from project_validator.facts import ActionStep, CiTriggers, Command, Facts, Origin, Unknown, resolved
 from project_validator.facts.arguments import starts_with
-from project_validator.facts.expansion import Action, CommandExpander, Expansion, Script, action_repository
+from project_validator.facts.expansion import Action, CommandExpander, Expansion, Script, action_repository, fixed_runs
 from project_validator.facts.security import scanned, scanner
 from project_validator.facts.shell import split_words
 from project_validator.facts.tools import CODE_SCANNING, Claim, Condition, Only, Run, Tool, any_of, starts, with_option
@@ -180,8 +180,8 @@ def multi_language_scanners(languages: frozenset[str]) -> tuple[Tool, ...]:
     return tuple(make(read) for reads, make in _SCANNERS if (read := languages & reads))
 
 
-DEVSKIM_ACTION = Action(name="microsoft/DevSkim-Action", runs=lambda _inputs: (("devskim", "analyze"),))
-CODEQL_ACTION = Action(name="github/codeql-action/analyze", runs=lambda _inputs: (("codeql", "database", "analyze"),))
+DEVSKIM_ACTION = Action(name="microsoft/DevSkim-Action", runs=fixed_runs(("devskim", "analyze")))
+CODEQL_ACTION = Action(name="github/codeql-action/analyze", runs=fixed_runs(("codeql", "database", "analyze")))
 # CodeQL's autobuild: a placeholder command, followed by the names its job's `init` step gives `languages`, that the
 # expander below reads as the builds it would pick (docs/rules.md).
 _AUTOBUILD = "codeql-autobuild"

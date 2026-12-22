@@ -6,13 +6,15 @@ from project_validator.c_family.extensions import _practice
 from project_validator.checks.compiler_extensions import compiler_extensions
 from project_validator.core import Result, Status
 from project_validator.ecosystems import C_FAMILY
-from project_validator.facts.practices import Practice, PracticeName, Wording
+from project_validator.facts import Facts
+from project_validator.facts.practices import Evidence, Practice, PracticeName, Wording
 from tests.support import (
     BARE_PROJECT,
     CI_FILES,
     OUTSIDE_TRIGGER,
     UNSTRUCTURED_CI_FILES,
     WELL_CONFIGURED,
+    build_setting,
     c_family_layouts_built_with,
     ci_running,
     github_job,
@@ -166,6 +168,23 @@ class MesonCxxExtensionsTests(unittest.TestCase):
         self.assertEqual(self._run("project('app', 'cpp')\n", {"CMakePresets.json": preset}).status, Status.PASS)
 
 
+_OPTION = frozenset({"ENABLE_STRICT"})
+# Each whole-build setting false (outside a preset, in one), a target's own, and Meson's standard.
+_SETTINGS = (
+    build_setting("CMAKE_C_EXTENSIONS", "OFF", requires=_OPTION),
+    build_setting("CMAKE_C_EXTENSIONS", "ON", path="sub/CMakeLists.txt"),
+    build_setting("CMAKE_C_EXTENSIONS", "OFF", path="CMakePresets.json"),
+    build_setting("C_EXTENSIONS", "OFF", target="app"),
+    build_setting("C_EXTENSIONS", "OFF", path="whole/CMakeLists.txt"),  # not a target's own
+    build_setting("C_EXTENSIONS", "ON", path="lib/CMakeLists.txt", target="lib"),
+    build_setting("c_std", "c17", build_system="Meson", path="meson.build"),
+    build_setting("c_std", "gnu17", build_system="Meson", path="meson.build"),
+    build_setting("c_std", "c11", build_system="Meson", path="sub/meson.build", target="lib"),
+    build_setting("c_std", "c17", path="cmake/CMakeLists.txt"),  # CMake's, not Meson's
+    build_setting("OTHER_EXTENSIONS", "OFF", path="other/CMakeLists.txt", target="other"),
+)
+
+
 class PracticeBuiltTests(unittest.TestCase):
     """`_practice` runs when its module loads, before any test: built here, it gives C's practice."""
 
@@ -214,6 +233,25 @@ class PracticeBuiltTests(unittest.TestCase):
         self.assertEqual(
             [bool(meson and meson.search(line)) for line in ("-Dc_std=c11", "-Dc_std=gnu11")], [True, False]
         )
+
+    def test_what_each_requirement_finds(self) -> None:
+        """Each whole-build setting false (outside a preset, in one), a target's own, and Meson's standard."""
+        facts = Facts(_SETTINGS)
+        requirements = self._built().requirements(facts, None)
+        found = [list(requirement.found(facts, None)) for requirement in requirements]
+        self.assertEqual(
+            found,
+            [
+                [Evidence("CMakeLists.txt", _OPTION)],
+                [],  # only on the command line
+                [Evidence("CMakePresets.json")],
+                [Evidence("CMakeLists.txt")],
+                [Evidence("meson.build", frozenset(), "c_std=c17")],
+            ],
+        )
+        cmake = requirements[1].runs
+        lines = ("-DCMAKE_C_EXTENSIONS=OFF", "-DCMAKE_C_EXTENSIONS:BOOL=no", "-DCMAKE_C_EXTENSIONS=ON")
+        self.assertEqual([bool(cmake and cmake.search(line)) for line in lines], [True, True, False])
 
     def test_it_is_skipped_without_c_sources(self) -> None:
         built = self._built()

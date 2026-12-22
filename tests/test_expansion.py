@@ -19,6 +19,7 @@ from project_validator.facts.expansion import (
     CommandExpander,
     advised,
     expanded,
+    fixed_runs,
     joined,
     known_actions,
     known_expanders,
@@ -45,6 +46,14 @@ def _value(makefile: Makefile, name: str) -> str:
     if when != ALWAYS:
         raise AssertionError(f"{name} is set in only some builds")
     return setting.text
+
+
+class FixedRunsTests(unittest.TestCase):
+    def test_an_action_s_fixed_runs_ignore_its_inputs(self) -> None:
+        runs = fixed_runs(("clang-tidy",), ("cppcheck", "."))
+        self.assertEqual(runs({}), (("clang-tidy",), ("cppcheck", ".")))
+        self.assertEqual(runs({"args": "x"}), runs({}))
+        self.assertEqual(fixed_runs()({}), ())
 
 
 class JoinedTests(unittest.TestCase):

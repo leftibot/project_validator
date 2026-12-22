@@ -8,10 +8,9 @@ from __future__ import annotations
 
 import re
 from collections.abc import Callable, Iterator
-from pathlib import PurePosixPath
 
 from project_validator.build_systems.cmake.conditions import constant
-from project_validator.build_systems.cmake.presets import PRESET_FILES
+from project_validator.build_systems.cmake.presets import whole_build_settings
 from project_validator.ecosystems.model import C_FAMILY
 from project_validator.facts import Facts
 from project_validator.facts.build import BuildSetting
@@ -21,18 +20,28 @@ from project_validator.facts.structure import SourceFile
 _FALSE = r"(?i:OFF|FALSE|NO|N|0)\b"
 
 
-def _settings(build_system: str, name: str, *, target: bool, preset: bool | None = None, value: str = "") -> Found:
-    """`build_system` settings called `name`, on a target or the whole build (in a preset or not), whose value is false
-    or, if given, matches `value`."""
+def _settings(build_system: str, name: str, *, target: bool, value: str = "") -> Found:
+    """`build_system` settings called `name`, on a target or the whole build, whose value is false or, if given,
+    matches `value`."""
 
     def found(facts: Facts, _compiler: str | None) -> Iterator[Evidence]:
         for setting in facts.where(BuildSetting, build_system=build_system, name=name):
-            in_preset = PurePosixPath(setting.origin.path).name in PRESET_FILES
             off = re.fullmatch(value, setting.value) if value else constant(setting.value) is False
-            if off and (setting.target is not None) == target and preset in (None, in_preset):
+            if off and (setting.target is not None) == target:
                 yield Evidence(
                     setting.origin.path, setting.applies.requires, f"{name}={setting.value}" if value else None
                 )
+
+    return found
+
+
+def _build_off(name: str, *, preset: bool) -> Found:
+    """CMake variable `name` set false for the whole build, in a preset or not."""
+
+    def found(facts: Facts, _compiler: str | None) -> Iterator[Evidence]:
+        for setting in whole_build_settings(facts, name, preset=preset):
+            if constant(setting.value) is False:
+                yield Evidence(setting.origin.path, setting.applies.requires)
 
     return found
 
@@ -52,14 +61,14 @@ def _requirements(cmake: str, std: str, standard: str, example: str) -> tuple[Re
     return (
         Requirement(
             name=f"set(CMAKE_{cmake}_EXTENSIONS OFF)",
-            found=_settings("CMake", f"CMAKE_{cmake}_EXTENSIONS", target=False, preset=False),
+            found=_build_off(f"CMAKE_{cmake}_EXTENSIONS", preset=False),
         ),
         Requirement(
             name=f"-DCMAKE_{cmake}_EXTENSIONS=OFF", runs=re.compile(rf"-DCMAKE_{cmake}_EXTENSIONS(?::BOOL)?={_FALSE}")
         ),
         Requirement(
             name=f"CMAKE_{cmake}_EXTENSIONS OFF in a preset",
-            found=_settings("CMake", f"CMAKE_{cmake}_EXTENSIONS", target=False, preset=True),
+            found=_build_off(f"CMAKE_{cmake}_EXTENSIONS", preset=True),
         ),
         Requirement(name=f"{cmake}_EXTENSIONS OFF", found=_settings("CMake", f"{cmake}_EXTENSIONS", target=True)),
         Requirement(

@@ -27,13 +27,16 @@ def _read_clang_tidy(path: str, text: str) -> Iterator[Fact]:
     return yaml_settings("clang-tidy", path, text)
 
 
+def _command_options(command: Command) -> tuple[str, ...]:
+    """The words a clang-tidy command line gives clang-tidy, before `--`; none for another program."""
+    argv = resolved(command)
+    return before_separator(argv) if CLANG_TIDY_PROGRAM.fullmatch(program(argv)) else ()
+
+
 def _given(command: Command) -> Iterator[Fact]:
     """The settings a clang-tidy command line gives (upstream #792), with the command as their origin: `--config=`'s
     replace a `.clang-tidy`'s, and `-checks=` is added to the checks of whichever applies (see `_function_size`)."""
-    argv = resolved(command)
-    if not CLANG_TIDY_PROGRAM.fullmatch(program(argv)):
-        return
-    argv = before_separator(argv)
+    argv = _command_options(command)
     found = _configured(command.origin, option_values(argv, "-config", "--config"))
     given = next((fact for fact in found if isinstance(fact, Setting) and fact.key == "Checks"), None)
     globs = (str(given.value) if given else "", *option_values(argv, "-checks", "--checks"))
@@ -58,10 +61,7 @@ def _configured(origin: Origin, configs: list[str]) -> list[Fact]:
 
 def _config_file(command: Command) -> list[str]:
     """The settings file a clang-tidy command line names (`--config-file=`), read in place of a `.clang-tidy`."""
-    argv = resolved(command)
-    if not CLANG_TIDY_PROGRAM.fullmatch(program(argv)):
-        return []
-    named = option_values(before_separator(argv), "-config-file", "--config-file")
+    named = option_values(_command_options(command), "-config-file", "--config-file")
     return [joined(command.directory, named[-1])] if named else []
 
 

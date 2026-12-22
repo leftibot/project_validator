@@ -26,6 +26,7 @@ from project_validator.ecosystems.c import C
 from project_validator.ecosystems.cpp import CXX
 from project_validator.ecosystems.file_formats import BINARY
 from project_validator.facts import Command, Facts, Origin, Unknown, resolved
+from project_validator.facts.build import Applies, BuildSetting
 from project_validator.facts.expansion import script_facts
 from project_validator.facts.jobs import Job
 from project_validator.facts.tools import known_tools
@@ -319,6 +320,26 @@ class LayoutTestCase(unittest.TestCase):
 
     def _run(self, selected: Check, files: Mapping[str, str]) -> Result:
         return run_in_layout(self, self.layout, selected, files)
+
+
+def build_setting(
+    name: str,
+    value: str,
+    *,
+    path: str = "CMakeLists.txt",
+    build_system: str = "CMake",
+    target: str | None = None,
+    requires: frozenset[str] = frozenset(),
+) -> BuildSetting:
+    """A build setting read from `path`, as the build files' readers give it."""
+    return BuildSetting(
+        origin=Origin(path=path),
+        build_system=build_system,
+        name=name,
+        value=value,
+        applies=Applies(requires=requires),
+        target=target,
+    )
 
 
 def command(line: str, env: Mapping[str, str] = NO_FILES) -> Command:

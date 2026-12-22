@@ -8,13 +8,11 @@ from __future__ import annotations
 
 import re
 from collections.abc import Iterator
-from pathlib import PurePosixPath
 
 from project_validator.build_systems.cmake.conditions import TRUE_CONSTANT, constant
-from project_validator.build_systems.cmake.presets import PRESET_FILES
+from project_validator.build_systems.cmake.presets import whole_build_settings
 from project_validator.ecosystems.model import C_FAMILY
 from project_validator.facts import Facts, Setting
-from project_validator.facts.build import BuildSetting
 from project_validator.facts.practices import Evidence, Found, Practice, PracticeName, Requirement, Wording, always
 from project_validator.facts.structure import BuildFile
 
@@ -53,9 +51,8 @@ def _on(name: str, *, preset: bool | None = None) -> Found:
     """CMake variable `name` set true for the whole build, in a preset or not."""
 
     def found(facts: Facts, _compiler: str | None) -> Iterator[Evidence]:
-        for setting in facts.where(BuildSetting, build_system="CMake", name=name, target=None):
-            in_preset = PurePosixPath(setting.origin.path).name in PRESET_FILES
-            if constant(setting.value) and preset in (None, in_preset):
+        for setting in whole_build_settings(facts, name, preset=preset):
+            if constant(setting.value):
                 yield Evidence(setting.origin.path, setting.applies.requires)
 
     return found
