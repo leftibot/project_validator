@@ -100,7 +100,13 @@ class FormatTests(unittest.TestCase):
     def test_a_test_fixture_that_does_not_parse_hides_nothing(self) -> None:
         """An unparsable test fixture (vite's BOM package.json) hides no settings (#184); the project's own does."""
         broken = '﻿{"name": "bom"}\n'
-        for path, unknown in (("playground/resolve/utf8-bom-package/package.json", False), ("package.json", True)):
+        # A real configuration under tests/, not a fixture, is the project's (#841).
+        for path, unknown in (
+            ("playground/resolve/utf8-bom-package/package.json", False),
+            ("tests/fixtures/bom/package.json", False),
+            ("package.json", True),
+            ("tests/package.json", True),
+        ):
             with self.subTest(path=path), temp_project({path: broken, "index.js": ""}) as root:
                 found = make_context(root).facts.of(Unknown)
                 unknowns = [fact.origin.path for fact in found if fact.origin.path == path]

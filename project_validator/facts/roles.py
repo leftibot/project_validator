@@ -130,8 +130,10 @@ _TESTS_BELOW_SOURCE_ROOTS = frozenset(
 )
 
 
-# Test data directories: projects in them are test inputs, not the repository's projects.
-_FIXTURE_DIRECTORIES = frozenset({"fixtures", "__fixtures__", "testdata", "test-data", "test_data", "inputs", "corpus"})
+# Test data directories: projects in them are test inputs, not the repository's projects (vite's playground/).
+_FIXTURE_DIRECTORIES = frozenset(
+    {"fixtures", "__fixtures__", "testdata", "test-data", "test_data", "inputs", "corpus", "playground", "playgrounds"}
+)
 
 
 def fixture_data(path: str) -> bool:
