@@ -68,6 +68,7 @@ class CompilesNothingTests(unittest.TestCase):
             (("g++", "-o", "app", "-I", "include", "-x", "c++", "main.cpp", "-lfoo"), ("main.cpp",)),
             (("clang++-18", "-include", "pch.h", "-c", "a.cc", "b.cc"), ("a.cc", "b.cc")),
             (("cl", "/W4", "/EHsc", "main.cpp"), ("main.cpp",)),
+            (("cl", "/Foobj", "main.cpp"), ("main.cpp",)),  # a capital, then lower case
             (("gcc", "-"), ()),
         ):
             with self.subTest(argv=argv):

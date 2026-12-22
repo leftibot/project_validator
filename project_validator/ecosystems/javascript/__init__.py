@@ -32,7 +32,15 @@ from project_validator.ecosystems.model import (
 from project_validator.evidence import json_value
 from project_validator.facts import Command, Fact, Facts, Origin, Unknown, resolved
 from project_validator.facts.analysis import ANALYSIS
-from project_validator.facts.arguments import has_option, option_values, positional, program, starts_with
+from project_validator.facts.arguments import (
+    after_separator,
+    before_separator,
+    has_option,
+    option_values,
+    positional,
+    program,
+    starts_with,
+)
 from project_validator.facts.audit import audited, auditor
 from project_validator.facts.axes import versions_axis
 from project_validator.facts.coverage import Granularity, coverage_tool, gated_by, measured, reported
@@ -233,8 +241,7 @@ def _given(argv: tuple[str, ...], named: int) -> tuple[str, ...]:
     after = argv[name + 1 :]
     if argv[0] != "npm":
         return after
-    cut = after.index("--") if "--" in after else len(after)
-    return (*positional(argv[:1] + after[:cut], _VALUE_OPTIONS)[0], *after[cut + 1 :])
+    return (*positional(argv[:1] + before_separator(after), _VALUE_OPTIONS)[0], *after_separator(after))
 
 
 def _script_named(argv: tuple[str, ...]) -> _ScriptRun | None:

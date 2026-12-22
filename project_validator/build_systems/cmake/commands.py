@@ -23,6 +23,7 @@ from project_validator.build_systems.cmake.generator_expressions import generate
 from project_validator.build_systems.cmake.syntax import Invocation
 from project_validator.build_systems.cmake.values import Item, Value, elements
 from project_validator.facts import Fact, Origin, Setting
+from project_validator.facts.arguments import program
 from project_validator.facts.build import (
     BuildSetting,
     BuildTarget,
@@ -189,10 +190,10 @@ def _registered_test(words: list[str]) -> tuple[str, ...]:
 
 def _no_op(command: tuple[str, ...]) -> bool:
     """Whether a test's command cannot fail: `true`, `echo`, `cmake -E echo` (upstream #480)."""
-    program = PurePosixPath(command[0]).name if command else ""
-    if program == "cmake" and command[1:2] == ("-E",):
-        return command[2:3] != () and command[2] in _NO_OP["cmake_modes"]
-    return program in policy_tables.load("inert_commands")["programs_that_do_nothing"]
+    name = program(command)
+    if name == "cmake" and command[1:2] == ("-E",):
+        return len(command) > 2 and command[2] in _NO_OP["cmake_modes"]
+    return name in policy_tables.load("inert_commands")["programs_that_do_nothing"]
 
 
 @dataclass(slots=True)

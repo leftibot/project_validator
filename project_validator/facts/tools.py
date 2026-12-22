@@ -42,6 +42,7 @@ from project_validator.facts.arguments import (
     positional,
     program,
     starts_with,
+    takes_value,
 )
 from project_validator.facts.exit_status import AFTER_MERGE, ON_LABEL
 from project_validator.facts.file_lists import Listed, listed, substituted
@@ -842,7 +843,7 @@ def global_valued_options() -> Mapping[str, frozenset[str]]:
 def _global_value(argv: tuple[str, ...], option: str) -> bool:
     """Whether the word after `option`, before the subcommand, is its value (#829)."""
     listed = global_valued_options().get(program(argv))
-    return option_value(argv, option) if listed is None else option in listed
+    return takes_value(argv, option) if listed is None else option in listed
 
 
 def _variable(word: str) -> bool:
@@ -855,30 +856,6 @@ def _path_options() -> Mapping[str, frozenset[str]]:
     """The options that give each program the files it checks (policy/command_lines.toml)."""
     table = policy_tables.load("command_lines")["path_options"]
     return {found["program"]: frozenset(found["options"]) for found in table}
-
-
-@functools.cache
-def _valued_options() -> Mapping[str, frozenset[str]]:
-    """The options of each program that take a value (policy/inert_commands.toml's `valued_options`)."""
-    table = policy_tables.load("inert_commands")["valued_options"]
-    return {name: frozenset(options) for name, options in table.items()}
-
-
-def option_value(argv: tuple[str, ...], before: str) -> bool:
-    """Whether the word after option `before` is its value (upstream #574).
-
-    True for the program's valued options (or their prefixes, where it accepts them), or, for an unlisted program,
-    any option written without `=`.
-    """
-    if not before.startswith("-") or "=" in before:
-        return False
-    name = program(argv)
-    options = _valued_options().get(name)
-    if options is None or before in options:
-        return True
-    # An unambiguous prefix of a long option is that option, where the program's parser says so.
-    abbreviates = name in policy_tables.load("inert_commands")["abbreviated_options"]["programs"]
-    return abbreviates and before.startswith("--") and any(found.startswith(before) for found in options)
 
 
 def _candidates(argv: tuple[str, ...]) -> Iterator[tuple[str, str]]:
@@ -928,7 +905,7 @@ def _judged_words(argv: tuple[str, ...], directory: str, listings: list[Listed])
     none is judged there."""
     unknown_folder = _LONE_VARIABLE.fullmatch(directory) is not None
     for before, word in _candidates(argv):
-        valued = option_value(argv, before)
+        valued = takes_value(argv, before)
         if _variable(word) and not _OUTSIDE.match(word):
             listings.extend(_listing(valued, word, directory))
         elif not unknown_folder:
@@ -1008,7 +985,7 @@ def path_words(argv: tuple[str, ...]) -> tuple[str, ...]:
     """The words of a command that may name what it reads: after its program, subcommand or filter, no option nor an
     option's value (see `_given`)."""
     return tuple(
-        word for before, word in _candidates(argv) if not word.startswith("-") and not option_value(argv, before)
+        word for before, word in _candidates(argv) if not word.startswith("-") and not takes_value(argv, before)
     )
 
 
@@ -1353,14 +1330,9 @@ def checks_nothing(command: Command, facts: Facts) -> str:
 def _compiler_inputs(argv: tuple[str, ...]) -> tuple[str, ...]:
     """A C/C++ compiler's input words: neither options nor their values (policy/inert_commands.toml)."""
     valued = frozenset(policy_tables.load("inert_commands")["compiler_valued_options"]["options"])
-    inputs: list[str] = []
-    words = iter(argv[1:])
-    for word in words:
-        if word in valued:
-            next(words, None)
-        elif not word.startswith("-") and not (word.startswith("/") and len(word) > 1 and word[1:2].isupper()):
-            inputs.append(word)
-    return tuple(inputs)
+    words, _ = positional(argv, valued)
+    # MSVC's options start with `/` and a capital (`/Fo`, `/W4`); a path does not.
+    return tuple(word for word in words if not (word.startswith("/") and word[1:2].isupper()))
 
 
 def tool_runs(facts: Facts, tools: Iterable[Tool]) -> Iterator[ToolRun | InertRun | Unknown]:
@@ -1577,6 +1549,7 @@ __all__ = [
     "handling",
     "known_tools",
     "owner",
+    "path_words",
     "pattern_matches",
     "provided",
     "reports_only",

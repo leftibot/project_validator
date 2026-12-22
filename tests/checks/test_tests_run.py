@@ -99,8 +99,11 @@ class CtestRunsTests(unittest.TestCase):
                     f"{NO_C_TESTS}; not counted: CMakeLists.txt:2:1 (add_test): the CTest test fake runs `{shown}`, "
                     "which tests nothing",
                 )
-        real = {"CMakeLists.txt": "enable_testing()\nadd_test(NAME t COMMAND ${CMAKE_COMMAND} -E env X=1 t)\n"}
-        self.assertEqual(self._run({**real, **github_job("ubuntu-latest", "ctest")}).status, Status.PASS)
+        # Another cmake mode, cmake with no mode, and another program's `-E`: real tests.
+        for command in ("${CMAKE_COMMAND} -E env X=1 t", "${CMAKE_COMMAND} -E", "t -E echo"):
+            with self.subTest(command=command):
+                real = {"CMakeLists.txt": f"enable_testing()\nadd_test(NAME t COMMAND {command})\n"}
+                self.assertEqual(self._run({**real, **github_job("ubuntu-latest", "ctest")}).status, Status.PASS)
 
     def test_fails_when_ci_never_runs_ctest(self) -> None:
         cmake = {"CMakeLists.txt": "include(CTest)\ncatch_discover_tests(tests)\n"}

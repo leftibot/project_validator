@@ -6,14 +6,15 @@ import posixpath
 import unittest
 from dataclasses import replace
 
-from project_validator.build_systems.make import Includes, Makefile, _directory, parse_makefile, read_makefile
+from project_validator.build_systems.make import Includes, Makefile, _directory, _recipe, parse_makefile, read_makefile
 from project_validator.build_systems.model import C_FAMILY
+from project_validator.build_systems.plain_make import _program
 from project_validator.c_family.test_scripts import script
 from project_validator.checks.compiler_warnings import compiler_warnings
 from project_validator.checks.tests_run import tests_run
 from project_validator.checks.vcs_ignore import vcs_ignore
 from project_validator.core import Result, Status
-from project_validator.facts import Command, Origin, PartlyRead
+from project_validator.facts import Command, Origin, PartlyRead, Unknown
 from project_validator.facts.build import Applies, CompilerOption
 from project_validator.facts.conditions import ALWAYS
 from project_validator.facts.structure import Unit
@@ -69,6 +70,27 @@ def _options(found: tuple[object, ...]) -> dict[tuple[str, str | None], list[App
 def _units(files: dict[str, str]) -> list[tuple[str, tuple[str, ...]]]:
     with temp_project(files) as root:
         return [(unit.directory, unit.build_systems) for unit in make_context(root).facts.of(Unit)]
+
+
+class WindowsProgramTests(unittest.TestCase):
+    """A program named with a Windows folder or suffix is the program (#857: `facts.arguments.program`)."""
+
+    def test_a_recipe_line_s_compiler_by_its_name(self) -> None:
+        for line in (
+            "@gcc -c a.c",
+            "-gcc -c a.c",
+            "gcc -c a.c",
+            "gcc.exe -c a.c",
+            "C:\\mingw\\bin\\gcc -c a.c",
+            "@$(Q)/usr/bin/gcc -c a.c",
+        ):
+            with self.subTest(line=line):
+                self.assertEqual(_program(line), "gcc")
+
+    def test_a_variable_only_in_the_program_s_windows_folder_still_names_it(self) -> None:
+        origin = Origin(path="Makefile")
+        self.assertNotIsInstance(_recipe("$(TOOLS)\\bin\\gen.exe x", origin), Unknown)
+        self.assertIsInstance(_recipe("$(GEN) x", origin), Unknown)
 
 
 class MakefileReadingTests(unittest.TestCase):

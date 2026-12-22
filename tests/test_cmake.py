@@ -10,6 +10,7 @@ from unittest import mock
 
 from project_validator.build_systems import cmake
 from project_validator.build_systems.cmake import evaluation
+from project_validator.build_systems.cmake.commands import _no_op
 from project_validator.build_systems.cmake.presets import preset_facts, whole_build_settings
 from project_validator.build_systems.cmake.values import Item
 from project_validator.checks.tests_run import tests_run
@@ -73,6 +74,21 @@ def _settings(found: tuple[Fact, ...], name: str) -> list[tuple[str, Applies, bo
 
 def _requiring(*requirements: str, compilers: frozenset[str] | None = None) -> Applies:
     return Applies(compilers=compilers, requires=frozenset(requirements))
+
+
+class NoOpTests(unittest.TestCase):
+    def test_a_program_that_does_nothing_under_any_of_its_names(self) -> None:
+        """`true.exe` is `true` (#857: `facts.arguments.program`)."""
+        for command, expected in (
+            (("true",), True),
+            (("true.exe",), True),
+            (("C:\\bin\\true.exe",), True),
+            (("cmake", "-E", "echo", "x"), True),
+            (("cmake", "-E"), False),
+            (("ctest",), False),
+        ):
+            with self.subTest(command=command):
+                self.assertEqual(_no_op(command), expected)
 
 
 class BranchTests(unittest.TestCase):

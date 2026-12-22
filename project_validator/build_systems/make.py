@@ -629,10 +629,6 @@ def _without_eval(text: str) -> str:
     return text
 
 
-# The name of the program a recipe line starts with, without the directory it is in.
-_PROGRAM = re.compile(r"\s*(?:\S*/)?(\S*)")
-
-
 def _recipe(expanded: str, origin: Origin, directory: str | None = None) -> Script | Unknown:
     """An expanded recipe line: its shell script, or unknown if its program is still a variable. A variable only in
     the program's directory (`$(HOME)/go/bin/x`, upstream #486) still names it."""
@@ -640,12 +636,12 @@ def _recipe(expanded: str, origin: Origin, directory: str | None = None) -> Scri
     unprefixed = expanded.lstrip("@-+ ")
     text = unprefixed.replace(_ESCAPED_DOLLAR, "$")
     ignored = _IGNORED if "-" in expanded[: len(expanded) - len(unprefixed)] else ""
-    name = _PROGRAM.findall(text)[0]
-    if (program := _REFERENCE.parse(name).leading) is not None:
+    name = program(tuple(text.split()))
+    if (variable := _REFERENCE.parse(name).leading) is not None:
         return Unknown(
             origin=origin,
             subject=f"the recipe {text!r}",
-            reason=f"its program is the variable {program.name}, which neither the makefile nor the command line sets",
+            reason=f"its program is the variable {variable.name}, which neither the makefile nor the command line sets",
         )
     # Each recipe line is its own `sh -c` script.
     return Script(text=text, origin=origin, directory=directory, opaque=VARIABLE, shell=POSIX, advisory=ignored)

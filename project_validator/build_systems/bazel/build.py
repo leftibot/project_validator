@@ -17,7 +17,7 @@ from typing import cast
 from project_validator.build_systems.bazel.syntax import Rule, rules
 from project_validator.build_systems.model import BuildSystem
 from project_validator.facts import Command, Fact, Facts, Origin, PartlyRead, Setting, Unknown, resolved
-from project_validator.facts.arguments import option_values
+from project_validator.facts.arguments import option_values, program
 from project_validator.facts.build import BuildUse, CompilerOption, disjuncts
 from project_validator.facts.conditions import only
 from project_validator.facts.settings import SettingsReader, unreadable
@@ -35,7 +35,7 @@ _MODES = {"dbg": "debug", "opt": "release"}
 
 def bazel_command(argv: tuple[str, ...]) -> tuple[str, tuple[str, ...]] | None:
     """A bazel (or bazelisk) command's subcommand and later words, past startup options; None if there is none."""
-    if not argv or Path(argv[0]).name not in _PROGRAMS:
+    if program(argv) not in _PROGRAMS:
         return None
     for index, word in enumerate(argv[1:], start=1):
         if not word.startswith("-"):

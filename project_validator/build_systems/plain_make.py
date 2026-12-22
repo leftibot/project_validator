@@ -21,6 +21,7 @@ from project_validator.build_systems.model import C_FAMILY, BuildSystem
 from project_validator.c_family.test_scripts import of_tests, script, test_script
 from project_validator.core import Context
 from project_validator.facts import Command, Fact, Facts, Origin, PartlyRead
+from project_validator.facts.arguments import program
 from project_validator.facts.build import CompilerOption, disjuncts
 from project_validator.facts.conditions import NEVER, Choices, Condition, both, either, only
 from project_validator.facts.outputs import BuildOutput, ignored_at_top_level
@@ -51,7 +52,7 @@ _NOT_BUILD_OPTIONS = frozenset({"-o", "-c"})
 def _program(text: str) -> str:
     """The program a recipe line runs, by its name: `gcc` of `@$(Q)/usr/bin/gcc -c a.c`."""
     words = _PREFIXES.sub("", text).split()
-    return posixpath.basename(words[0]) if words else ""
+    return program(tuple(words))
 
 
 def _compiler_lines(makefile: Makefile) -> Iterator[tuple[str, Condition, str]]:

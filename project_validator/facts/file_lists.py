@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, replace
 
-from project_validator.facts.arguments import program
+from project_validator.facts.arguments import after_separator, program
 from project_validator.facts.paths import joined
 from project_validator.facts.shell import ShellCommand, split_script
 
@@ -137,7 +137,7 @@ def _changed(argv: tuple[str, ...], directory: str) -> Listed:
     """
     words = argv[2:]
     if "--" in words:
-        paths = list(words[words.index("--") + 1 :])
+        paths = list(after_separator(words))
     else:
         first = next((at for at, word in enumerate(words) if word.endswith("/")), len(words))
         paths = [word for word in words[first:] if not word.startswith("-")]

@@ -5,7 +5,7 @@ from __future__ import annotations
 import unittest
 
 from project_validator.facts import Facts
-from project_validator.facts.arguments import starts_with
+from project_validator.facts.arguments import after_separator, starts_with, takes_value
 from project_validator.facts.testing import tested
 from project_validator.facts.tools import all_of, any_of, starts, when, with_option
 from tests.support import command
@@ -35,6 +35,28 @@ class StartsWithTests(unittest.TestCase):
         self.assertIsNone(starts_with(("go", "-C", "x", "test"), ("go", "test")))
         self.assertIsNone(starts_with(("go",), ("go", "test")))
         self.assertIsNone(starts_with((), ("go",)))
+
+
+class ArgumentTests(unittest.TestCase):
+    def test_the_words_after_the_separator(self) -> None:
+        """#857: a wrapped command's words, or none without `--`."""
+        self.assertEqual(after_separator(("nix", "run", ".#a", "--", "-v", "x")), ("-v", "x"))
+        self.assertEqual(after_separator(("a", "--")), ())
+        self.assertEqual(after_separator(("a", "b")), ())
+
+    def test_whether_an_option_takes_the_next_word(self) -> None:
+        """#857: a listed program's valued options and their prefixes where it allows them; any option of another."""
+        for argv, before, takes in (
+            (("shellcheck", "-x", "a.sh"), "-x", False),
+            (("shellcheck", "-e", "SC1", "a.sh"), "-e", True),
+            (("mypy", "--config", "m.ini"), "--config", True),
+            (("pytest", "--cov-con", "x"), "--cov-con", False),
+            (("tool", "-x", "a"), "-x", True),
+            (("tool", "--a=1", "b"), "--a=1", False),
+            (("tool", "a", "b"), "a", False),
+        ):
+            with self.subTest(argv=argv):
+                self.assertIs(takes_value(argv, before), takes)
 
 
 class ClaimTests(unittest.TestCase):

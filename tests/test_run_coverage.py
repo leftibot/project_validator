@@ -119,6 +119,7 @@ class FileListTests(unittest.TestCase):
             ("git ls-files '*.py' | xargs ruff check", ("*.py",)),
             ("git ls-files -z -- 'app/*.py' | xargs -0 ruff check", ("app/*.py",)),
             ("ruff check $(git ls-files '*.py')", ("*.py",)),
+            ("cd app && ruff check $(git ls-files '*.py')", ("app/*.py",)),  # listed in the folder it runs in
             ("find app plugins -name '*.py' | xargs ruff check", ("app/*.py", "plugins/*.py")),
             ("find . -type f -name '*.py' -print0 | xargs -0 -n 50 ruff check", ("*.py",)),
             ("find . \\( -name '*.py' -o -name '*.pyi' \\) | xargs ruff check", ("*.py", "*.pyi")),
