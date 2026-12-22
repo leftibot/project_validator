@@ -15,7 +15,7 @@ from __future__ import annotations
 
 import re
 from collections.abc import Callable, Iterable, Iterator, Mapping
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, fields, is_dataclass
 from itertools import product
 from typing import Literal
 
@@ -570,17 +570,46 @@ def _replaced(values: Values, found: re.Match[str]) -> Values:
 # An expansion that sets a variable: `${X:=default}`.
 _ASSIGNING = re.compile(r"\$\{([A-Za-z_]\w*):?=")
 _ARITHMETIC = re.compile(r"([A-Za-z_]\w*)\s*(?:(?:[-+*/%&|^]|<<|>>)?=(?!=)|\+\+|--)|(?:\+\+|--)\s*([A-Za-z_]\w*)")
-# What sets a shell variable in a script: an assignment (`export NAME=`), a loop (`for NAME in`), `read NAME`.
-_ASSIGNED = re.compile(
-    r"(?:^|[;&|(\s])(?:(?:export|local|readonly|declare|typeset)\s+(?:-\w+\s+)*)?(\w+)\+?="
-    r"|\bfor\s+(\w+)\s+in\b|\bread\s+(?:-\w+\s+)*(\w+)",
-    re.MULTILINE,
-)
 
 
 def assigned(script: str) -> frozenset[str]:
-    """The variables a script's text may set, as it is written."""
-    return frozenset(name for match in _ASSIGNED.finditer(script) for name in match.groups() if name)
+    """The variables a script may set, wherever it may (in a function or subshell too): assignments, declarations
+    (`export NAME=`), readers (`read NAME`), loop variables, `${NAME:=…}` and arithmetic. Not assignments given to a
+    command (`CC=gcc make`) or as its arguments (`make CC=gcc`, `echo foo=bar`) (#831)."""
+    return frozenset(_set_names(parse(script), script))
+
+
+def _set_names(node: object, text: str) -> Iterator[str]:
+    """The variables `node` and what it holds may set (see `assigned`)."""
+    if isinstance(node, Simple):
+        yield from _simple_names(node)
+    elif isinstance(node, For):
+        yield node.variable
+    elif isinstance(node, Arithmetic):
+        yield from _arithmetic_names(text[node.start : node.end])
+    elif isinstance(node, Word):
+        yield from _ASSIGNING.findall(node.value)
+    children = node if isinstance(node, tuple) else (getattr(node, name) for name in _fields(node))
+    for child in children:
+        yield from _set_names(child, text)
+
+
+def _fields(node: object) -> tuple[str, ...]:
+    """The fields of a syntax node; none for text."""
+    return tuple(found.name for found in fields(node)) if is_dataclass(node) else ()
+
+
+def _simple_names(command: Simple) -> Iterator[str]:
+    """The variables a simple command sets: its assignments when it is only those, or what a declaration or reader
+    names."""
+    if not command.words:
+        yield from (assignment.name for assignment in command.assignments)
+        return
+    name, *rest = (word.value for word in command.words)
+    if name in _DECLARES:
+        yield from (target for word in rest if (target := word.partition("=")[0]) != word and _NAME.fullmatch(target))
+    elif name in _READERS - {"unset"}:
+        yield from _read_names(name, tuple(rest))
 
 
 _DECLARES = frozenset({"export", "readonly", "local", "declare", "typeset"})

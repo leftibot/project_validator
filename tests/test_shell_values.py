@@ -5,7 +5,7 @@ from __future__ import annotations
 import unittest
 
 from project_validator.facts import shell_values
-from project_validator.facts.shell_values import values_at
+from project_validator.facts.shell_values import assigned, values_at
 
 
 def _at(script: str, name: str, *, line: int = -1, given: dict[str, str] | None = None) -> object:
@@ -229,3 +229,28 @@ class ShellValuesPathTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class AssignedTests(unittest.TestCase):
+    def test_what_a_script_may_set_is_read_from_its_commands(self) -> None:
+        """Assignments, declarations, readers, loop variables, `${X:=…}` and arithmetic, in functions and subshells
+        too; not a command's arguments (`make CC=gcc`, `echo foo=bar`) nor `unset` (#831)."""
+        script = """\
+A=1 B+=2
+export C=3 D
+declare -a E=(x)
+read -r F G
+printf -v H '%s' x
+getopts ab I
+for J in a b; do :; done
+echo ${K:=k}
+(( L = 1 ))
+f() { local M=1; }
+( N=1 )
+make CC=gcc
+echo foo=bar
+CFLAGS=-O2 make
+unset O
+"""
+        self.assertEqual(assigned(script), frozenset({"A", "B", "C", "E", "F", "G", "H", "I", "J", "K", "L", "M", "N"}))
+        self.assertEqual(assigned("declare X=a=b"), frozenset({"X"}))
