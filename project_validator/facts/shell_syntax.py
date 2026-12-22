@@ -47,6 +47,12 @@ class Dialect:
     comments_start_commands: bool = False
     blocks: bool = False
 
+    @property
+    def escaped_in_quotes(self) -> str:
+        """What an escape in double quotes stands for alone: the quote and the escape, and in POSIX `$` and `` ` ``
+        too (#832); before anything else the escape is kept."""
+        return '"' + self.escape + ("$`" if self.posix_quoting else "")
+
 
 POSIX = Dialect("sh", "\\", compounds=True, posix_quoting=True)
 POWERSHELL = Dialect("PowerShell", "`")
@@ -668,10 +674,10 @@ class _WordReader:
         if position + 1 >= self.lexer.end:
             self.lexer.errors.append(self.source.error("No escaped character", position))
             self.literal.append(self.text[position])
-            self.lexer.position += 1
+            self.lexer.position = self.lexer.end
             return
         following = self.text[position + 1]
-        if quote and following not in (quote, self.source.escape):
+        if quote and following not in self.source.dialect.escaped_in_quotes:
             self.literal.append(self.text[position : position + 2])  # in double quotes an escape is mostly text
         else:
             self.literal.append(following)

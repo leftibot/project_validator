@@ -180,6 +180,17 @@ class WordTests(unittest.TestCase):
     def test_quotes_and_escapes_are_removed(self) -> None:
         self.assertEqual(_argv(_command("""echo 'a b' "c \\"d\\"" e\\ f""")), ("echo", "a b", 'c "d"', "e f"))
 
+    def test_in_double_quotes_a_backslash_escapes_dollar_backquote_quote_and_itself(self) -> None:
+        """Other escapes keep their backslash (#832)."""
+        line = 'echo "\\$HOME" "\\`date\\`" "a\\"b" "c\\\\d" "e\\nf" "\\X"'
+        self.assertEqual(_argv(_command(line)), ("echo", "$HOME", "`date`", 'a"b', "c\\d", "e\\nf", "\\X"))
+
+    def test_a_continuation_joins_lines_with_a_space_and_a_last_escape_is_its_character(self) -> None:
+        """In double quotes too: the lines join with one space (`\\` then a newline, or CRLF), not nothing."""
+        line = 'echo "a\\\nb" "c\\\r\nd" \\$'
+        self.assertEqual(_argv(_command(line)), ("echo", "a b", "c d", "$"))
+        self.assertEqual(_errors(line), [])
+
     def test_ansi_c_quoting_escapes_its_quote(self) -> None:
         self.assertEqual(_argv(_command("grep -- $'a\\'b' f")), ("grep", "--", "a'b", "f"))
 
