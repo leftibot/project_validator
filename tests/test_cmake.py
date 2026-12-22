@@ -971,6 +971,44 @@ class ScopeTests(unittest.TestCase):
         self.assertEqual(_reaches(found, "-Wall"), {"early", "late"})
         self.assertEqual(_reaches(found, "-Wextra"), {"late"})
 
+    def test_an_option_reaches_by_its_scope_through_an_alias_and_below_its_directory(self) -> None:
+        """An INTERFACE option misses its own target; one set through an alias reaches the target; a subdirectory's
+        `add_compile_options` reaches its own targets, not the parent's defined after it."""
+        files = {
+            "CMakeLists.txt": _lines(
+                "project(x C)",
+                "add_library(lib l.c)",
+                "add_library(ns::lib ALIAS lib)",
+                "target_compile_options(lib INTERFACE -Wiface)",
+                "target_compile_options(ns::lib PRIVATE -Walias)",
+                "add_subdirectory(sub)",
+                "add_executable(root r.c)",
+            ),
+            "sub/CMakeLists.txt": _lines("add_compile_options(-Wsub)", "add_library(sublib s.c)"),
+        }
+        found = _facts(files)
+        reached = {option: _reaches(found, option) for option in ("-Wiface", "-Walias", "-Wsub")}
+        self.assertEqual(reached, {"-Wiface": frozenset(), "-Walias": {"lib"}, "-Wsub": {"sublib"}})
+
+    def test_a_subdirectory_has_the_flags_set_before_it_is_added(self) -> None:
+        """A subdirectory copies its parent's variables when added (#818): `-Wall` set after misses `sublib`, `-g` set
+        before reaches it, and the parent's own targets have its last value whenever defined."""
+        files = {
+            "CMakeLists.txt": _lines(
+                "project(x C)",
+                'set(CMAKE_C_FLAGS "-g")',
+                "add_subdirectory(sub)",
+                "add_executable(early early.c)",
+                'set(CMAKE_C_FLAGS "-Wall")',
+                "add_subdirectory(late)",
+            ),
+            "sub/CMakeLists.txt": "add_library(sublib s.c)\n",
+            "late/CMakeLists.txt": "add_library(latelib l.c)\n",
+        }
+        found = _facts(files)
+        self.assertEqual(_reaches(found, "-g"), {"sublib"})
+        self.assertEqual(_reaches(found, "-Wall"), {"early", "latelib"})
+
     def test_targets_count_only_where_the_build_defines_them(self) -> None:
         """Not in a lone `cmake -P` script, a function nothing calls, or a command not read (`qt_add_executable`)."""
         found = _facts(

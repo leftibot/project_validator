@@ -18,7 +18,7 @@ from typing import cast
 
 from project_validator import policy_tables
 from project_validator.build_systems.cmake.conditions import CONFIGURATION, LANGUAGE, constant
-from project_validator.build_systems.cmake.evaluation import Frame
+from project_validator.build_systems.cmake.evaluation import Frame, Scope
 from project_validator.build_systems.cmake.generator_expressions import generated
 from project_validator.build_systems.cmake.syntax import Invocation
 from project_validator.build_systems.cmake.values import Item, Value, elements
@@ -140,6 +140,12 @@ class _Placed:
     directory: str
     order: int
     scope: str = "PRIVATE"
+    # A directory's last values reach its own targets only: a subdirectory has those it saw when added (#818).
+    here_only: bool = False
+
+    def covers(self, directory: str) -> bool:
+        """Whether a target defined in `directory` is where the option applies."""
+        return directory == self.directory if self.here_only else within(directory, self.directory)
 
 
 @dataclass(frozen=True, slots=True)
@@ -238,16 +244,16 @@ class Collector:
             self.facts.append(Declared(origin=frame.origin(invocation), manager=manager))
 
     def finished(self, frame: Frame) -> None:
-        """The CMake variables a directory set last, as settings; those that hold flags, as options too, reaching
-        every target of the directory."""
+        """The CMake variables a directory has last, its own or as its parents had them when it was added, as
+        settings; those that hold flags, as options too, reaching every target of the directory itself."""
         start = len(self.facts)
-        for name, items in frame.scope.variables.items():
+        for name, items in _visible(frame.scope).items():
             if items is None or not name.startswith("CMAKE_"):
                 continue
             for item in items:
                 if item.origin is not None:
                     self._variable(frame, name, item, item.origin)
-        self._place(start, _Placed(frame.directory, -1))
+        self._place(start, _Placed(frame.directory, -1, here_only=True))  # pragma: no mutate (orders start at 1)
 
     def _place(self, start: int, placed: _Placed) -> None:
         """Record where the facts from `start` on were set: the callers add only options and settings."""
@@ -311,7 +317,8 @@ class Collector:
             return frozenset(
                 found
                 for found, target in targets.items()
-                if target.order > placed.order and within(target.directory, placed.directory)
+                if target.order > placed.order  # pragma: no mutate (one order per command)
+                and placed.covers(target.directory)
             )
         name = self.aliases.get(name, name)
         own = {name} if placed.scope != "INTERFACE" and name in targets else set()
@@ -693,6 +700,17 @@ def _add_custom_command(collector: Collector, frame: Frame, invocation: Invocati
     for output in texts[1 : ends[0]]:
         target = CustomTarget(name=output, all=False, commands=commands, depends=depends, directory=frame.directory)
         collector.targets.setdefault(output, []).append(target)
+
+
+def _visible(scope: Scope) -> dict[str, tuple[Item, ...] | None]:
+    """Each variable `scope` sees: its own, else its nearest parent's."""
+    visible: dict[str, tuple[Item, ...] | None] = {}
+    found: Scope | None = scope
+    while found is not None:
+        for name, items in found.variables.items():
+            visible.setdefault(name, items)
+        found = found.parent
+    return visible
 
 
 def _following(texts: list[str], keyword: str, keywords: frozenset[str] = _CUSTOM_COMMAND_KEYWORDS) -> tuple[str, ...]:
