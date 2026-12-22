@@ -73,7 +73,7 @@ def _requirements(cmake: str, std: str, standard: str, example: str) -> tuple[Re
 def _practice(language: str, cmake: str, std: str, standard: str, example: str) -> Practice:
     """The practice for `language`, given CMake's language name (CXX), Meson's `std` option (cpp_std), a regex of its
     `standard` values without extensions, and an `example` value."""
-    global_setting = f"set(CMAKE_{cmake}_EXTENSIONS OFF)"
+    global_setting, target_setting = f"set(CMAKE_{cmake}_EXTENSIONS OFF)", f"{cmake}_EXTENSIONS OFF"
     requirements = _requirements(cmake, std, standard, example)
     return Practice(
         name=PracticeName.EXTENSIONS,
@@ -89,7 +89,8 @@ def _practice(language: str, cmake: str, std: str, standard: str, example: str) 
             passed=f"{language} compiler extensions are disabled with {{found}}",
             failed=f"{language} compiler extensions are never disabled",
             question=f"whether {language} compiler extensions are disabled",
-            preferred=tuple(requirement.name for requirement in requirements if not requirement.name.startswith(cmake)),
+            # Each whole-build setting: a target's own (`C_EXTENSIONS OFF`) gets the advice (#838).
+            preferred=tuple(requirement.name for requirement in requirements if requirement.name != target_setting),
             preference=f"consider {global_setting} so that every target has extensions disabled",
         ),
     )

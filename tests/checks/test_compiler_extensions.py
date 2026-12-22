@@ -2,9 +2,11 @@ from __future__ import annotations
 
 import unittest
 
+from project_validator.c_family.extensions import _practice
 from project_validator.checks.compiler_extensions import compiler_extensions
 from project_validator.core import Result, Status
 from project_validator.ecosystems import C_FAMILY
+from project_validator.facts.practices import Practice, PracticeName, Wording
 from tests.support import (
     BARE_PROJECT,
     CI_FILES,
@@ -16,6 +18,7 @@ from tests.support import (
     github_job,
     layout_project,
     make_context,
+    project_facts,
     run_in_layout,
     temp_project,
 )
@@ -71,6 +74,15 @@ class CxxExtensionsTests(unittest.TestCase):
         result = _cxx({"CMakeLists.txt": "project(p LANGUAGES CXX)\n", "CMakePresets.json": preset}, self)
         self.assertEqual(
             result.message, "C++ compiler extensions are disabled with CMAKE_CXX_EXTENSIONS OFF in a preset"
+        )
+
+    def test_a_c_preset_passes_with_no_advice_as_a_cxx_one_does(self) -> None:
+        """C's preset counts as C++'s does: the advice is only for a target's own setting (#838)."""
+        preset = '{"configurePresets": [{"name": "ci", "cacheVariables": {"CMAKE_C_EXTENSIONS": false}}]}'
+        files = {"CMakeLists.txt": "project(p LANGUAGES C)\n", "CMakePresets.json": preset}
+        result = run_in_layout(self, "CMake C", compiler_extensions, files)
+        self.assertEqual(
+            result, Result.passed("C compiler extensions are disabled with CMAKE_C_EXTENSIONS OFF in a preset")
         )
 
     def test_per_target_property_passes_and_suggests_the_global_setting(self) -> None:
@@ -152,3 +164,58 @@ class MesonCxxExtensionsTests(unittest.TestCase):
     def test_cmake_settings_count_wherever_they_are_set(self) -> None:
         preset = '{"configurePresets": [{"name": "ci", "cacheVariables": {"CMAKE_CXX_EXTENSIONS": false}}]}'
         self.assertEqual(self._run("project('app', 'cpp')\n", {"CMakePresets.json": preset}).status, Status.PASS)
+
+
+class PracticeBuiltTests(unittest.TestCase):
+    """`_practice` runs when its module loads, before any test: built here, it gives C's practice."""
+
+    @staticmethod
+    def _built() -> Practice:
+        return _practice("C", "C", "c_std", r"c\d\w*", "c17")
+
+    def test_its_name_languages_and_wording(self) -> None:
+        built, global_setting = self._built(), "set(CMAKE_C_EXTENSIONS OFF)"
+        self.assertEqual(
+            (built.name, built.languages, built.any_one, built.reads),
+            (PracticeName.EXTENSIONS, frozenset({"C"}), True, ("CMake", "Meson")),
+        )
+        self.assertEqual(
+            built.words,
+            Wording(
+                kind="C standard settings",
+                hint=C_HINT,
+                passed="C compiler extensions are disabled with {found}",
+                failed="C compiler extensions are never disabled",
+                question="whether C compiler extensions are disabled",
+                preferred=(
+                    global_setting,
+                    "-DCMAKE_C_EXTENSIONS=OFF",
+                    "CMAKE_C_EXTENSIONS OFF in a preset",
+                    "c_std=c17",
+                ),
+                preference=f"consider {global_setting} so that every target has extensions disabled",
+            ),
+        )
+
+    def test_its_requirements(self) -> None:
+        requirements = self._built().requirements(project_facts({}), None)
+        names = [requirement.name for requirement in requirements]
+        self.assertEqual(
+            names,
+            [
+                "set(CMAKE_C_EXTENSIONS OFF)",
+                "-DCMAKE_C_EXTENSIONS=OFF",
+                "CMAKE_C_EXTENSIONS OFF in a preset",
+                "C_EXTENSIONS OFF",
+                "c_std=c17",
+            ],
+        )
+        meson = requirements[-1].runs
+        self.assertEqual(
+            [bool(meson and meson.search(line)) for line in ("-Dc_std=c11", "-Dc_std=gnu11")], [True, False]
+        )
+
+    def test_it_is_skipped_without_c_sources(self) -> None:
+        built = self._built()
+        self.assertEqual(built.skipped(project_facts({"src/a.cpp": "int main() {}\n"})), "no C sources are compiled")
+        self.assertIsNone(built.skipped(project_facts({"src/a.c": "int main(void) { return 0; }\n"})))
