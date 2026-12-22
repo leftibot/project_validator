@@ -17,7 +17,7 @@ from project_validator.facts import Fact, Origin
 from project_validator.facts.roles import role
 from project_validator.facts.settings import SettingsReader
 from project_validator.facts.structure import CONFIGURATION_DIRECTORIES, PRODUCT_HIDDEN
-from project_validator.tools.shell_scripts import interpreter
+from project_validator.tools.shell_scripts import shebang
 
 # What each shell needs set: bash and zsh need pipefail too; POSIX sh has none to set.
 _NEEDS = {"bash": "euo pipefail", "zsh": "euo pipefail", "ksh": "euo pipefail", "sh": "eu", "dash": "eu"}
@@ -26,7 +26,6 @@ _SET = re.compile(r"^[ \t]*set[ \t]+((?:[-+][A-Za-z]+(?:[ \t]+(?:pipefail|errexi
 _STRICT_MODE = re.compile(r"^\s*Set-StrictMode\s+-Version\s+(Latest|[3-9])", re.I | re.M)  # pragma: no mutate
 # Case-insensitive too.
 _STOP = re.compile(r"^\s*\$ErrorActionPreference\s*=\s*['\"]Stop['\"]", re.I | re.M)  # pragma: no mutate
-_SHEBANG_FLAGS = re.compile(r"\A#!.*?[ \t](-[A-Za-z]+)")
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -39,10 +38,11 @@ class StrictMode(Fact):
     rest_only: bool = False
 
 
-def _posix_lacks(text: str, shell: str) -> list[str]:
+def _posix_lacks(text: str, shell: str, flags: list[str]) -> list[str]:
+    """What of strict mode a script run by `shell` lacks, with the shebang's `flags`."""
     needs = _NEEDS[shell]
-    flags = _SHEBANG_FLAGS.match(text)
-    on = set(flags[1][1:]) if flags else set()
+    on: set[str] = set()
+    _set(flags, on)
     for found in _SET.finditer(text):
         _set(found[1].split(), on)
     missing = [f"-{flag}" for flag in ("e", "u") if flag in needs and flag not in on]
@@ -101,11 +101,11 @@ def _read(context: Context) -> Iterator[Fact]:
         if suffix not in ("", ".sh", ".bash", ".zsh", ".ksh"):
             continue
         head = project.read_head(path, 160)  # pragma: no mutate: any length holding the shebang line
-        shell = interpreter(head)
-        if shell not in _NEEDS:
+        found = shebang(head)
+        if not found or found[0] not in _NEEDS:
             continue
         text = project.read_text(path)
-        yield _strict_mode(path, SHELL, _posix_lacks(text, shell))
+        yield _strict_mode(path, SHELL, _posix_lacks(text, *found))
 
 
 STRICT_MODE_READER = SettingsReader(name="shell strict mode", files=(), read_project=_read)

@@ -292,6 +292,26 @@ class StrictModeTests(unittest.TestCase):
         lax_ones = dict.fromkeys(("a.bash", "b.zsh", "c.ksh", "d.SH", "run", "zz.sh"), "-e -u -o pipefail")
         self.assertEqual(found, {**lax_ones, "x.ps1": "", "y.sh": ""})
 
+    def test_the_shell_s_flags_are_read_past_env_s_options(self) -> None:
+        """`env -S` splits the rest into words: its own options are not the shell's (#909)."""
+        cases = {
+            "#!/usr/bin/env -S bash -eu\n": "-o pipefail",
+            "#!/usr/bin/env -S bash -euo pipefail\n": "",
+            "#!/usr/bin/env -S bash -e -u\n": "-o pipefail",
+            "#!/usr/bin/env -S -i bash -e\n": "-u -o pipefail",
+            "#!/usr/bin/env -S bash\n": "-e -u -o pipefail",
+            "#!/usr/bin/env -u HOME -S bash -eu\n": "-o pipefail",
+            "#!/usr/bin/env -C /srv --unset=HOME -S bash -eu\n": "-o pipefail",
+            "#!/usr/bin/env --chdir /srv --unset HOME -S bash -eu\n": "-o pipefail",
+            "#!/usr/bin/env --split-string=bash -euo pipefail\n": "",
+            "#!/bin/bash -eu\n": "-o pipefail",
+            "#!/bin/sh -eu\n": "",
+        }
+        for shebang, lacks in cases.items():
+            with self.subTest(shebang=shebang), temp_project({"a.sh": f"{shebang}make\n"}) as root:
+                [found] = make_context(root).facts.of(StrictMode)
+                self.assertEqual(found.lacks, lacks)
+
     def test_only_a_script_that_stops_on_the_first_failure_has_the_core(self) -> None:
         """The core rule (docs/rules.md section 2): `-e` is the core; `-u` and pipefail, the rest."""
         files = {
