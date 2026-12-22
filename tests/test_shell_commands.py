@@ -20,6 +20,11 @@ def _argvs(script: str) -> list[tuple[str, ...]]:
     return [command.argv for command in _commands(script)]
 
 
+def _powershell_argvs(script: str) -> list[tuple[str, ...]]:
+    """The words of each command a PowerShell script runs."""
+    return [command.argv for command in split_script(script, dialect=POWERSHELL) if isinstance(command, ShellCommand)]
+
+
 class StructureTests(unittest.TestCase):
     def test_case_patterns_are_not_commands(self) -> None:
         script = 'case "$x" in\n  OWNER|MEMBER)\n    echo ok\n    ;;\n  *)\n    echo no\n    ;;\nesac\n'
@@ -28,6 +33,9 @@ class StructureTests(unittest.TestCase):
     def test_an_array_over_several_lines_is_an_assignment(self) -> None:
         script = 'args=(\n  --dist out\n  --title "$V"\n)\npython build.py "${args[@]}"\n'
         self.assertEqual(_argvs(script), [("python", "build.py", "${args[@]}")])
+
+    def test_a_function_s_body_may_be_one_plain_command(self) -> None:
+        self.assertEqual(_commands("f() make"), [ShellCommand(argv=("make",), env=(), line="f() make")])
 
     def test_an_appending_assignment_is_no_command(self) -> None:
         self.assertEqual(_argvs('archives+=("$a")\nX+=1 make\n'), [("make",)])
@@ -105,6 +113,90 @@ class PowerShellTests(unittest.TestCase):
         script = '$workspace = "C:\\" + (Split-Path $env:X -Leaf)\n$n = 3\n$r = gh issue create -t x\n$a += "b"\n'
         found = [found.argv for found in split_script(script, dialect=POWERSHELL) if isinstance(found, ShellCommand)]
         self.assertEqual(found, [("gh", "issue", "create", "-t", "x")])
+
+    def test_each_block_s_commands_run_after_its_header(self) -> None:
+        """`if ($x) { make }` runs make, its body; a loop's header runs nothing (#828)."""
+        scripts = {
+            "if ($x) { make }": [("$x",), ("make",)],
+            "if (Test-Path x) { make test; ctest } else { ninja }": [
+                ("Test-Path", "x"),
+                ("make", "test"),
+                ("ctest",),
+                ("ninja",),
+            ],
+            "if ($x) {\n  make\n} elseif ($y) {\n  ninja\n}": [("$x",), ("make",), ("$y",), ("ninja",)],
+            "foreach ($f in $files) { lint $f }": [("lint", "$f")],
+            "try { make } catch { exit 1 } finally { clean }": [("make",), ("exit", "1"), ("clean",)],
+            "do { make } while ($x)": [("make",), ("$x",)],
+        }
+        for script, expected in scripts.items():
+            with self.subTest(script=script):
+                self.assertEqual(_powershell_argvs(script), expected)
+
+    def test_keywords_in_any_case_and_headers_and_labels_that_run_nothing(self) -> None:
+        """Definitions' and blocks' headers run nothing; nor do a switch's labels (#828)."""
+        scripts = {
+            "If ($x) { make } ElseIf ($y) { ninja }": [("$x",), ("make",), ("$y",), ("ninja",)],
+            "If($x) { make }": [("$x",), ("make",)],
+            "ForEach ($f in $files) { lint $f }": [("lint", "$f")],
+            "function Build { make }\nFilter F { ninja }": [("make",), ("ninja",)],
+            "param($a)\nbegin { a } process { b } end { c }": [("a",), ("b",), ("c",)],
+            "class C { }\nmake": [("make",)],
+            "switch ($x) { 'a' { make } default { ninja } }": [("make",), ("ninja",)],
+            "Switch -Regex ($x) {\n  'a' { make }\n  default {\n    ninja\n  }\n}\nctest": [
+                ("make",),
+                ("ninja",),
+                ("ctest",),
+            ],
+        }
+        for script, expected in scripts.items():
+            with self.subTest(script=script):
+                self.assertEqual(_powershell_argvs(script), expected)
+
+    def test_a_command_after_a_block_is_no_condition(self) -> None:
+        """Nor is one after an empty block (`{}`), which runs nothing (#828)."""
+        for script in ("while ($x) {}; make", "if ($x) { }; make", "if ($x) { a }; make"):
+            with self.subTest(script=script):
+                found = [found for found in split_script(script, dialect=POWERSHELL) if isinstance(found, ShellCommand)]
+                self.assertEqual([(command.argv, command.condition) for command in found][-1], (("make",), ""))
+                self.assertNotIn(("$x", "{}"), [command.argv for command in found])
+
+    def test_a_block_s_parts_keep_their_place_and_what_they_read(self) -> None:
+        """Each part's span is its own; the first keeps the assignments, the last the redirections (#828)."""
+        found = list(split_script("X=1 make { a > $(Get-Name) }\nif ($x) {\n  ninja\n}", dialect=POWERSHELL))
+        commands = {command.argv[0]: command for command in found if isinstance(command, ShellCommand)}
+        self.assertEqual(commands["make"].env, (("X", "1"),))
+        self.assertEqual(commands["a"].env, ())
+        self.assertTrue(commands["Get-Name"].nested)
+        self.assertEqual(commands["ninja"].span, Span(3, 3, 3, 8))
+        line = [
+            (command.argv[0], command.span)
+            for command in found
+            if isinstance(command, ShellCommand) and command.span is not None and command.span.line == 1
+        ]
+        # The redirection's substitution runs once, before the line's commands.
+        expected = [("Get-Name", Span(1, 18, 1, 26)), ("make", Span(1, 5, 1, 9)), ("a", Span(1, 12, 1, 13))]
+        self.assertEqual(line, expected)
+
+    def test_the_operator_after_a_block_is_its_last_command_s(self) -> None:
+        """`if ($x) { make } || echo skipped`: make's failure is what `||` catches, not the test's (#828)."""
+        found = split_script("if ($x) { make } || echo skipped\nif ($y)\n{\n  ninja\n}", dialect=POWERSHELL)
+        commands = [(found.argv, found.operator, found.fallback) for found in found if isinstance(found, ShellCommand)]
+        expected = [("$x",), "", ""], [("make",), "||", "echo skipped"], [("echo", "skipped"), "", ""]
+        self.assertEqual(commands[:3], [tuple(row) for row in expected])
+        self.assertEqual(commands[3:], [(("$y",), "", ""), (("ninja",), "", "")])
+
+    def test_what_is_piped_into_a_block_reaches_each_part(self) -> None:
+        found = split_script("Get-ChildItem | ForEach-Object { make }", dialect=POWERSHELL)
+        piped = [(command.argv, command.piped) for command in found if isinstance(command, ShellCommand)]
+        into = (("Get-ChildItem",),)
+        self.assertEqual(piped, [(("Get-ChildItem",), ()), (("ForEach-Object",), into), (("make",), into)])
+
+    def test_a_block_s_body_is_no_condition(self) -> None:
+        found = [
+            found for found in split_script("if ($x) { make }", dialect=POWERSHELL) if isinstance(found, ShellCommand)
+        ]
+        self.assertEqual([(command.argv, command.condition) for command in found], [(("$x",), "if"), (("make",), "")])
 
 
 class CmdTests(unittest.TestCase):

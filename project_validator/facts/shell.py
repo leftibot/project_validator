@@ -29,6 +29,7 @@ from project_validator.facts.shell_syntax import (
     Item,
     Loop,
     Pipeline,
+    Redirection,
     Script,
     ShellSyntaxError,
     Simple,
@@ -141,11 +142,14 @@ def quoted(word: str) -> str:
 READS_STATUS = re.compile(r"\$\?|\$\{\?\}|PIPESTATUS")
 # The longest fallback named whole; a longer one is named by its program.
 _FALLBACK_SHOWN = 24
-# PowerShell has no compound commands in the tree: its keywords and braces are plain words, handled here.
-_KEYWORDS = frozenset({"then", "do", "else", "elif", "if", "while", "until", "!", "{", "}"})
-_CLOSING = frozenset({"fi", "done", "esac"})
-_CONDITIONS = frozenset({"if", "elif", "while", "until"})
-_BODIES = frozenset({"then", "do"})
+# PowerShell has no compound commands in the tree: its keywords and braces are plain words, handled here (#828).
+# Its keywords before a block, in any case: those whose test is a condition, those whose header runs nothing (a
+# loop's, a handler's, a definition's, a named block's), and the rest. A switch's labels run nothing either.
+_POWERSHELL_CONDITIONS = frozenset({"if", "elseif", "while", "until"})
+_POWERSHELL_HEADERS = frozenset(
+    {"foreach", "for", "catch", "trap", "function", "filter", "switch", "param", "begin", "process", "end", "class"}
+)
+_POWERSHELL_KEYWORDS = _POWERSHELL_CONDITIONS | _POWERSHELL_HEADERS | {"else", "do", "try", "finally"}
 
 
 def _fails(argv: tuple[str, ...]) -> bool:
@@ -195,6 +199,7 @@ class _Level:
     substitutions: list[Word] = field(default_factory=list)  # the words that hold them, in order
     guards: tuple[Guard, ...] = ()  # the tests the branch being walked runs under
     tail: bool = False  # whether what is walked ends the script: nothing after it runs
+    braces: list[bool] = field(default_factory=list)  # PowerShell's open blocks: whether each is a switch's body
 
     def line(self, offset: int) -> int:
         return self.root.line_of(offset)
@@ -244,6 +249,13 @@ class _Level:
         rest: tuple[Pipeline, ...] = (),
         piped: tuple[tuple[str, ...], ...] = (),
     ) -> None:
+        if self.dialect is POWERSHELL and any(map(_brace, command.words)):
+            blocks = _blocks(command, self.braces)
+            # A PowerShell block's body is its own commands (`if ($x) { make }`; #828); the last part has the operator.
+            for index, block in enumerate(blocks):
+                last = index == len(blocks) - 1
+                self.simple(block, operator if last else "", condition, rest if last else (), piped)
+            return
         self.substitutions.extend(_words_of(command))
         argv = tuple(word.value for word in command.words)
         if self.dialect is POWERSHELL:
@@ -260,22 +272,19 @@ class _Level:
             )
             self.found.append(found)
 
-    def powershell_words(self, command: Simple, argv: tuple[str, ...], condition: str) -> tuple[tuple[str, ...], str]:
-        """PowerShell words with leading keywords dropped (a condition keyword applies up to `then`/`do` on its line);
-        a closing word drops the command."""
-        keywords = 0
-        line = self.line(command.start)
-        previous = self.found[-1] if self.found else None
-        if previous is not None and self.line(previous.command.start) == line and previous.condition in _CONDITIONS:
-            condition = condition or previous.condition
-        while keywords < len(argv) and argv[keywords] in _KEYWORDS:
-            keyword = argv[keywords]
-            condition = keyword if keyword in _CONDITIONS else "" if keyword in _BODIES else condition
-            keywords += 1
-        argv = argv[keywords:]
-        if argv[:1] in (("for",), ("select",)) or (argv and argv[0] in _CLOSING):
+    @staticmethod
+    def powershell_words(command: Simple, argv: tuple[str, ...], condition: str) -> tuple[tuple[str, ...], str]:
+        """PowerShell words with a leading keyword dropped (braces part keywords: `_blocks`): a condition keyword's
+        test is a condition, never an assignment; a loop's or handler's header or a block's keyword runs nothing
+        (#828)."""
+        if not argv:
+            return argv, condition
+        keyword = argv[0].lower()  # keywords are written in any case
+        if keyword not in _POWERSHELL_KEYWORDS:
+            return _powershell_assigned(command.words, argv), condition
+        if keyword not in _POWERSHELL_CONDITIONS:
             return (), condition
-        return _powershell_assigned(command.words[keywords:], argv), condition
+        return argv[1:], argv[0]
 
     def compound(
         self, command: Compounded, operator: str = "", condition: str = "", rest: tuple[Pipeline, ...] = ()
@@ -479,6 +488,46 @@ def _after_cmd_test(words: tuple[str, ...]) -> tuple[str, ...]:
     if len(words) > 1 and words[1].lower() in _CMD_COMPARISONS:
         return words[3:]
     return words[1:]
+
+
+def _brace(word: Word) -> bool:
+    return not word.quoted and word.value in ("{", "}", "{}")
+
+
+def _blocks(command: Simple, braces: list[bool]) -> list[Simple]:
+    """A PowerShell command with braces split at them (`if ($x) { make } else { ninja }`, `{}` empty): each part, but a
+    switch's labels (`'a' { make }`). The first part keeps the assignments and the redirections (whose substitutions
+    run before the line's commands). `braces` are the blocks open before it, updated: whether each is a switch's."""
+    parts: list[tuple[list[Word], bool]] = [([], bool(braces) and braces[-1])]
+    for word in command.words:
+        if not _brace(word):
+            parts[-1][0].append(word)
+            continue
+        if word.value != "}":  # `{` or `{}`
+            header = parts[-1][0]
+            braces.append(bool(header) and header[0].value.lower() == "switch")
+        if word.value != "{" and braces:  # `}` or `{}`
+            braces.pop()
+        parts.append(([], bool(braces) and braces[-1]))
+    found = [(words, label) for words, label in parts if words]
+    if not found:
+        return []  # braces alone (`}`)
+    (first, first_label), *rest = found
+    kept = [] if first_label else [_part(first, command.assignments, command.redirections)]
+    return [*kept, *(_part(words, (), ()) for words, label in rest if not label)]
+
+
+def _part(words: list[Word], assignments: tuple[Assignment, ...], redirections: tuple[Redirection, ...]) -> Simple:
+    """One part of a command split at its braces, spanning its words."""
+    start, end = words[0].span, words[-1].span
+    return Simple(
+        assignments,
+        tuple(words),
+        redirections,
+        words[0].start,
+        words[-1].end,
+        Span(start.line, start.column, end.end_line, end.end_column),
+    )
 
 
 # PowerShell assignment operators, and a command name that may start the assigned value (`$r = gh …`).
