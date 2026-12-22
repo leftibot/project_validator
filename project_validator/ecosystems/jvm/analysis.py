@@ -300,3 +300,9 @@ SUPPRESS_WARNINGS = Marker(
     languages=frozenset({JAVA}),
     pattern=re.compile(r"@SuppressWarnings\s*\((?P<codes>[^)]*)\)(?:[^\n]*?//(?P<reason>[^\n]*))?"),
 )
+# Kotlin's `@Suppress("MagicNumber")` and `@file:Suppress(…)`, which detekt and the compiler honour (#821).
+KOTLIN_SUPPRESS = Marker(
+    tool="detekt",
+    languages=frozenset({KOTLIN}),
+    pattern=re.compile(r"@(?:file:)?Suppress\s*\((?P<codes>[^)]*)\)(?:[^\n]*?//(?P<reason>[^\n]*))?"),
+)

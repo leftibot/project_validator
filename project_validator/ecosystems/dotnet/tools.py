@@ -28,6 +28,7 @@ from project_validator.facts.expansion import joined
 from project_validator.facts.formatting import Enforcement, flagged, format_tool
 from project_validator.facts.security import scanned, scanner
 from project_validator.facts.settings import SettingsReader, file_reader, matched_settings, settings, xml_root
+from project_validator.facts.suppressions import Marker
 from project_validator.facts.testing import TestFile, TestFiles, test_runner, tested
 from project_validator.facts.tools import Definition, Run, defined_by, starts, unless_off
 from project_validator.tools.audits import multi_ecosystem_audits
@@ -415,4 +416,13 @@ FSHARPLINT = analyzer(
     analyses=lambda command, _facts: (
         analysed() if command.argv[:2] in (("fsharplint", "lint"), ("dotnet", "fsharplint")) else None
     ),
+)
+
+
+# C#'s `#pragma warning disable CS0168, CS0219`: the codes are the compiler's (and its analyzers'); none is every
+# warning to the end of the file (#821).
+PRAGMA_WARNING_DISABLE = Marker(
+    tool="compiler",
+    languages=frozenset({CSHARP}),
+    pattern=re.compile(r"#\s*pragma\s+warning\s+disable\b(?P<codes>[^/\n]*)(?://(?P<reason>[^\n]*))?"),
 )
