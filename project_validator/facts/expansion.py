@@ -36,7 +36,6 @@ from project_validator.facts import (
     Selection,
     Unknown,
     resolved,
-    whole_environment,
 )
 from project_validator.facts.arguments import option_reason, starts_with
 from project_validator.facts.build import disjuncts
@@ -309,14 +308,7 @@ class _JobEnv:
 
     def outside(self, name: str) -> bool:
         """Whether the job leaves `name` unset when the script has not set it."""
-        # A GitHub job's environment is all it sets, so a variable it and the script never set is unset (upstream
-        # #361); a container's image may set any.
-        return (
-            self.job.startswith(GITHUB_WORKFLOWS)
-            and not self.contained
-            and name not in self.env
-            and not _from_runner(name)
-        )
+        return _leaves_unset(self.job, self.contained, self.env, name)
 
     def unset(self, name: str) -> bool:
         """Whether `name` is unset: the job leaves it so, and the script never sets it."""
@@ -530,14 +522,25 @@ def _from_runner(name: str) -> bool:
 UNSET, UNSETTLED = None, object()
 
 
+def _leaves_unset(job: str, contained: bool, env: Mapping[str, str], name: str) -> bool:
+    """Whether job `job` leaves `name` unset when its script does not set it: a GitHub job's environment is all it
+    sets (upstream #361), but not in a container, whose image may set any (#830)."""
+    return job.startswith(GITHUB_WORKFLOWS) and not contained and name not in env and not _from_runner(name)
+
+
 def variable(command: Command, name: str, facts: Facts) -> object:
     """`name`'s value where `command` runs: as its job and script set it, or as its CI provider documents it always
-    (`CI`); `UNSET` when a job's whole environment leaves it unset (see `whole_environment`), else `UNSETTLED`."""
-    provider = next((job.provider for job in facts.where(CiJob, id=command.job)), "")
-    value = command.env.get(name, _RUNNER["providers"].get(provider, {}).get("values", {}).get(name))
+    (`CI`); `UNSET` when the job leaves it unset (see `_leaves_unset`), else `UNSETTLED`."""
+    jobs = list(facts.where(CiJob, id=command.job))
+    providers = _RUNNER["providers"]
+    documented: Mapping[str, str] = next(
+        (providers[job.provider]["values"] for job in jobs if job.provider in providers), {}
+    )
+    value = command.env.get(name, documented.get(name))
     if value is not None:
         return UNSETTLED if "$" in value else value
-    return UNSET if whole_environment(command) and not _from_runner(name) else UNSETTLED
+    contained = CONTAINER in command.env or any(job.image is not None for job in jobs)
+    return UNSET if _leaves_unset(command.job, contained, command.env, name) else UNSETTLED
 
 
 def _ruled_out(

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import unittest
+from dataclasses import replace
 from typing import ClassVar
 
 from project_validator.build_systems.make import Makefile, make_goals, parse_makefile
@@ -12,11 +13,14 @@ from project_validator.facts import ActionStep, Command, Facts, Origin, Unknown,
 from project_validator.facts.arguments import given_options, option_reason, positional
 from project_validator.facts.conditions import ALWAYS
 from project_validator.facts.expansion import (
+    UNSET,
+    UNSETTLED,
     CommandExpander,
     expanded,
     known_actions,
     known_expanders,
     script_facts,
+    variable,
 )
 from project_validator.facts.tools import ToolRun
 from project_validator.parsing import Span
@@ -1246,6 +1250,37 @@ class ShellScriptTests(unittest.TestCase):
         ):
             with self.subTest(line=line):
                 self.assertNotIn(("ruff", "check", "."), _tox(files, line))
+
+
+class KnownUnsetTests(unittest.TestCase):
+    def test_a_job_in_a_container_leaves_no_variable_known_unset(self) -> None:
+        """Its image may set any; the shell's tests and the other readers agree (#830)."""
+        for container, expected in ((None, UNSET), ("ruby:3.3", UNSETTLED)):
+            job = {"runs-on": "ubuntu-latest", "steps": [{"run": "make"}]}
+            workflow = {"jobs": {"build": job if container is None else {**job, "container": container}}}
+            with self.subTest(container=container):
+                facts = project_facts({GITHUB_WORKFLOW: json.dumps(workflow)})
+                [make] = (found for found in facts.of(Command) if found.argv == ("make",))
+                self.assertIs(variable(make, "COVERAGE", facts), expected)
+
+    def test_a_variable_is_as_the_command_s_own_job_and_provider_set_it(self) -> None:
+        """Another job's container does not reach it; a provider documents `CI`, one unlisted (AppVeyor) leaves it
+        unsettled, as it is for a command in no job."""
+        workflow = {
+            "jobs": {
+                "plain": {"runs-on": "ubuntu-latest", "steps": [{"run": "make"}]},
+                "boxed": {"runs-on": "ubuntu-latest", "container": "gcc", "steps": [{"run": "ninja"}]},
+            }
+        }
+        facts = project_facts({GITHUB_WORKFLOW: json.dumps(workflow), "appveyor.yml": "test_script:\n  - ctest\n"})
+        commands = {found.argv[0]: found for found in facts.of(Command)}
+        self.assertEqual(
+            [variable(commands["make"], "COVERAGE", facts), variable(commands["make"], "CI", facts)], [UNSET, "true"]
+        )
+        self.assertIs(variable(commands["ninja"], "COVERAGE", facts), UNSETTLED)
+        self.assertIs(variable(commands["ctest"], "CI", facts), UNSETTLED)
+        alone = replace(commands["make"], job="none")
+        self.assertIs(variable(alone, "CI", facts), UNSETTLED)
 
 
 class ArrayCommandTests(unittest.TestCase):
