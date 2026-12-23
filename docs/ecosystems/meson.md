@@ -17,8 +17,9 @@ muon analyze.
 
 ## `warnings-as-errors`
 
-Meson's own warnings fail CI: `meson setup --fatal-meson-warnings`, or `muon analyze -Werror` (without it, muon fails
-only on errors). `werror=true` is the compilers' `-Werror`, judged for the language Meson builds.
+Meson's own warnings fail CI: `meson setup --fatal-meson-warnings`, or `muon analyze -Werror` or `-W error`
+(without it, muon fails only on errors). `werror=true` is the compilers' `-Werror`, judged for the language Meson
+builds.
 
 ## Not judged
 

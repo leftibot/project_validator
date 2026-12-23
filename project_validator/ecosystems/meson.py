@@ -30,7 +30,7 @@ MESON_ECOSYSTEM = Ecosystem(
 # --- formatting -----------------------------------------------------------------------------------------------------
 
 # meson format (Meson 1.5; `fmt` is its alias): `-q`/`--check-only` and `-d`/`--check-diff` check, `-i` rewrites, no
-# option prints. It reads a `meson.format` beside the build file.
+# option prints (https://mesonbuild.com/Commands.html#format). It reads a `meson.format` beside the build file.
 MESON_FORMAT_SETTINGS = file_reader("meson format", ("meson.format",))
 MESON_FORMAT = format_tool(
     name="meson format",
@@ -74,7 +74,8 @@ WARNINGS_AS_ERRORS = Practice(
             pattern("meson --fatal-meson-warnings", r"(?<![\w-])meson\b[^\n]*\s--fatal-meson-warnings\b"),
             in_files=False,
         ),
-        required(pattern("muon analyze -Werror", r"(?<![\w-])muon\s+analyze\b[^\n]*\s-Werror\b"), in_files=False),
+        # getopt takes `-Werror` and `-W error` alike.
+        required(pattern("muon analyze -Werror", r"(?<![\w-])muon\s+analyze\b[^\n]*\s-W\s*error\b"), in_files=False),
     ),
     any_one=True,
     words=Wording(

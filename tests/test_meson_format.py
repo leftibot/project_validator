@@ -74,13 +74,19 @@ class AnalysisTests(LayoutTestCase, layout="Meson build files"):
             ("meson setup --fatal-meson-warnings build", "meson --fatal-meson-warnings"),
             ("meson build --fatal-meson-warnings", "meson --fatal-meson-warnings"),
             ("muon analyze -Werror", "muon analyze -Werror"),
+            ("muon analyze -W error", "muon analyze -Werror"),
         ):
             with self.subTest(line=line):
                 self.assertEqual(
                     self._run(warnings_as_errors, ci(line)),
                     Result.passed(f"warnings are treated as errors with {how}"),
                 )
-        for line in ("meson setup build", "muon analyze", "meson setup -Dwerror=true build"):
+        for line in (
+            "meson setup build",
+            "muon analyze",
+            "muon analyze -W no-unused-variable",
+            "meson setup -Dwerror=true build",
+        ):
             with self.subTest(line=line):
                 self.assertEqual(self._run(warnings_as_errors, ci(line)).status, Status.FAIL)
 
