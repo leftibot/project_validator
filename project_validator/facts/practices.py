@@ -124,6 +124,9 @@ class Requirement:
     # Whether it meets only the core of the practice, not the rest (docs/rules.md section 2): standard fails on its
     # errors, not on the rules it only warns on (#907). Found alone, the practice is not met: it warns.
     core_only: bool = False
+    # Aspects whose tools' runs meet nothing on their command line: a compiler flag given to a formatter or analyzer
+    # (`clang-format -Werror`) is not the compiler's (#958).
+    not_by: frozenset[str] = frozenset()
 
     @property
     def in_files(self) -> re.Pattern[str] | None:
@@ -387,12 +390,17 @@ def met_reaching(
 def _ci_commands(requirement: Requirement, facts: Facts, texts: Texts, at: Place | None) -> tuple[Evidence, ...]:
     """The CI commands and steps among `texts` meeting `requirement`, reaching `at` if given."""
     matched = texts.matching(requirement.runs, requirement.hints) if requirement.runs is not None else ()
-    # A tool run that checks nothing (eslint ignoring every file) meets nothing.
+    # A tool run that checks nothing (eslint ignoring every file) meets nothing, nor a run `not_by` names (the command
+    # a launcher such as scan-build runs is its own).
     inert = {(run.origin, run.job) for run in facts.of(InertRun) if run.tool in requirement.tools}
+    theirs = {(run.origin, run.job, run.via) for run in facts.of(ToolRun) if requirement.not_by & run.provides.keys()}
     return tuple(
         Evidence(f"CI ({fact.origin.path})")
         for fact in matched
-        if (not isinstance(fact, Command) or (fact.origin, fact.job) not in inert)
+        if (
+            not isinstance(fact, Command)
+            or ((fact.origin, fact.job) not in inert and (fact.origin, fact.job, fact.via) not in theirs)
+        )
         and (at is None or _command_reaches(fact, requirement, at, facts))
     )
 

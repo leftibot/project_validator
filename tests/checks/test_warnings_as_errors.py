@@ -109,6 +109,23 @@ class WarningsAsErrorsTests(unittest.TestCase):
                     self.assertEqual(result.status, Status.PASS)
                     self.assertEqual(result.message, "warnings are treated as errors with -Werror")
 
+    def test_werror_given_to_a_formatter_or_analyzer_is_not_the_compilers(self) -> None:
+        """#958: a flag on a tool's own command line is that tool's; the build a launcher runs is the compiler's."""
+        files = {
+            "CMakeLists.txt": "project(app C)\nadd_executable(app main.c)\n",
+            "main.c": "int main(void) { return 0; }\n",
+            ".clang-format": "BasedOnStyle: LLVM\n",
+        }
+        for step, treated in (
+            ("clang-format --dry-run -Werror main.c", False),
+            ("clang-tidy main.c -- -Werror", False),
+            ("scan-build make CFLAGS=-Werror", True),
+            ("gcc -Werror -c main.c", True),
+        ):
+            with self.subTest(step=step), temp_project({**files, **github_job("ubuntu-latest", step)}) as root:
+                result = warnings_as_errors.run(make_context(root))
+                self.assertEqual("C: warnings are treated as errors with -Werror" in result.message, treated, result)
+
     def test_passes_with_the_cmake_variable_in_a_preset(self) -> None:
         for value in ('"ON"', "true", '{"type": "BOOL", "value": "ON"}'):
             with self.subTest(value=value):
