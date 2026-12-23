@@ -84,6 +84,13 @@ def _reaches(pattern: str, directory: str, *, exact: bool) -> bool:
     return any(fnmatchcase("/".join(parts[:end]) or ".", pattern) for end in ends)
 
 
+def _entry_for(entry: Updates, subject: str, directory: str) -> bool:
+    """Whether a Dependabot entry is for `subject` and reaches `directory`, switched on or not."""
+    exact = _exact(subject)
+    reached = any(_reaches(pattern, directory, exact=exact) for pattern in entry.directories)
+    return entry.ecosystem in updated_by(subject).get(DEPENDABOT, ()) and reached
+
+
 @dataclass(frozen=True, slots=True)
 class Updater:
     """One configured updater: a Dependabot entry, a Renovate configuration, Scala Steward or pre-commit.ci."""
@@ -105,9 +112,7 @@ class Updater:
         """Whether it updates `subject` in `directory`."""
         names = updated_by(subject).get(self.name, ())
         if self.name == DEPENDABOT and self.fact is not None:
-            exact = _exact(subject)
-            reached = any(_reaches(pattern, directory, exact=exact) for pattern in self.fact.directories)
-            return self.fact.ecosystem in names and reached
+            return self.fact.enabled and _entry_for(self.fact, subject, directory)
         if self.name == RENOVATE:
             return any(self._runs(name) for name in names)
         return bool(names)
@@ -162,6 +167,19 @@ class Configured:
                 if updater.fact is not None and updater.fact.cooldown
                 else f"{updater.label}: no cooldown"
                 for updater in able
+            )
+        )
+
+    def switched_off(self, subject: str, directories: Iterable[str]) -> tuple[str, ...]:
+        """The Dependabot entries for `subject` in `directories` that a setting switches off (#867), each once, with
+        the setting: "`pip` entry (it has `open-pull-requests-limit: 0`)"."""
+        return tuple(
+            dict.fromkeys(
+                f"`{updater.fact.ecosystem}` entry (it has {updater.fact.switched_off})"
+                for updater in self.updaters
+                if updater.fact is not None
+                and updater.fact.switched_off
+                and any(_entry_for(updater.fact, subject, directory) for directory in directories)
             )
         )
 

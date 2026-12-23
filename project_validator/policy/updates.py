@@ -40,6 +40,9 @@ def _ways(subject: str, directories: tuple[str, ...], found: Configured) -> Iter
     if names := can.get(DEPENDABOT):
         where = both(f"`{_dependabot_directory(directory)}`" for directory in directories)
         entry = f"an entry for {_quoted(names)} in {where}"
+        if switched := found.switched_off(subject, directories):
+            yield DEPENDABOT, f"switch on Dependabot's {both(switched)}"
+            return
         yield (
             DEPENDABOT,
             (

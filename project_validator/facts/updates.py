@@ -42,8 +42,9 @@ def versioned_image(reference: str) -> bool:
 class Updates(Fact):
     """An update bot's configuration of what it updates.
 
-    Dependabot gives one per `updates` entry: its `ecosystem` and `directories` ("." for the root, or globs). Other
-    updaters (Renovate) give one per file, with managers turned `on`, `off`, `only` those, or none (not `enabled`).
+    Dependabot gives one per `updates` entry: its `ecosystem` and `directories` ("." for the root, or globs), not
+    `enabled` when `switched_off` by a setting. Other updaters (Renovate) give one per file, with managers turned
+    `on`, `off`, `only` those, or none (not `enabled`).
     """
 
     updater: str
@@ -53,6 +54,8 @@ class Updates(Fact):
     off: tuple[str, ...] = ()
     only: tuple[str, ...] | None = None
     enabled: bool = True
+    # The setting that switches a Dependabot entry off (`open-pull-requests-limit: 0`), as written (#867).
+    switched_off: str = ""
     # A wait before adopting a release (Dependabot `cooldown`, Renovate `minimumReleaseAge`): "yes", "" for none,
     # or what it depends on (a preset from another repository).
     cooldown: str = ""

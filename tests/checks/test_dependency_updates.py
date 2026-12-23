@@ -6,7 +6,7 @@ from collections.abc import Mapping
 
 from project_validator.checks.dependency_updates import dependency_updates
 from project_validator.core import Options, Result, Status
-from project_validator.facts import PartlyRead
+from project_validator.facts import Origin, PartlyRead, Unknown
 from project_validator.facts.dependencies import known_package_managers
 from project_validator.facts.updates import (
     AZURE_IMAGES,
@@ -22,10 +22,13 @@ from project_validator.facts.updates import (
     GITLAB_IMAGES,
     GITLAB_PROJECT_INCLUDES,
     PRE_COMMIT_HOOKS,
+    UpdatesNothing,
     versioned_image,
 )
+from project_validator.parsing import Span
 from project_validator.policy_tables import load
 from project_validator.questions.updates import reused_answers, updated_by
+from project_validator.tools.updaters import _dependabot
 from tests.support import GITHUB_WORKFLOW, github_action, make_context, temp_project
 
 PYTHON = {"pyproject.toml": "[project]\nname = 'a'\ndependencies = ['requests']\n", "a.py": "import requests\n"}
@@ -84,11 +87,20 @@ PRE_COMMIT = {
 }
 
 
-def dependabot(*entries: tuple[str, str], cooldown: bool = True) -> dict[str, str]:
-    """A Dependabot configuration with an entry per (ecosystem, directory), each with a cooldown unless not wanted."""
+def dependabot(
+    *entries: tuple[str, str], cooldown: bool = True, settings: Mapping[str, object] | None = None
+) -> dict[str, str]:
+    """A Dependabot configuration with an entry per (ecosystem, directory), each with a cooldown unless not wanted,
+    and `settings`."""
     wait = {"cooldown": {"default-days": 7}} if cooldown else {}
     updates = [
-        {"package-ecosystem": ecosystem, "directory": directory, "schedule": {"interval": "weekly"}, **wait}
+        {
+            "package-ecosystem": ecosystem,
+            "directory": directory,
+            "schedule": {"interval": "weekly"},
+            **wait,
+            **(settings or {}),
+        }
         for ecosystem, directory in entries
     ]
     return {".github/dependabot.yml": json.dumps({"version": 2, "updates": updates})}
@@ -282,6 +294,90 @@ class ReusedTests(unittest.TestCase):
     def test_renovate_turned_off_updates_nothing(self) -> None:
         self.assertEqual(run({**PYTHON, **renovate(enabled=False)}).status, Status.FAIL)
         self.assertEqual(run({**PYTHON, **renovate(enabledManagers=["npm"])}).status, Status.FAIL)
+
+    def test_dependabot_switched_off_updates_nothing_and_the_setting_is_named(self) -> None:
+        ignore_all = {"ignore": [{"dependency-name": "*"}]}
+        for settings, setting in (
+            ({"open-pull-requests-limit": 0}, "`open-pull-requests-limit: 0`"),
+            ({"open-pull-requests-limit": "0"}, "`open-pull-requests-limit: 0`"),
+            (ignore_all, "an `ignore` of every dependency, `dependency-name: *`"),
+            ({"ignore": [{"dependency-name": "**"}]}, "an `ignore` of every dependency, `dependency-name: **`"),
+        ):
+            with self.subTest(settings=settings):
+                result = run({**PYTHON, **dependabot(("pip", "/"), settings=settings)})
+                self.assertEqual(
+                    (result.status, result.message, result.details),
+                    (
+                        Status.FAIL,
+                        "the dependencies in pyproject.toml (Python packages) are not updated",
+                        (f"switch on Dependabot's `pip` entry (it has {setting})", ".github/dependabot.yml"),
+                    ),
+                )
+
+    def test_dependabot_ignoring_some_updates_or_another_manager_s_still_updates(self) -> None:
+        for rule in (
+            {"dependency-name": "*", "update-types": ["version-update:semver-major"]},
+            {"dependency-name": "*", "versions": [">=2"]},
+            {"dependency-name": "requests*"},
+            "*",
+        ):
+            with self.subTest(rule=rule):
+                files = {
+                    **PYTHON,
+                    **dependabot(("pip", "/"), settings={"ignore": [rule], "open-pull-requests-limit": 5}),
+                }
+                self.assertEqual(run(files).status, Status.PASS)
+        # An entry switched off for another manager leaves this one updated.
+        weekly = {"directory": "/", "schedule": {"interval": "weekly"}, "cooldown": {"default-days": 7}}
+        ignore_all = {"ignore": [{"dependency-name": "*"}]}
+        updates = [{"package-ecosystem": "pip", **weekly}, {"package-ecosystem": "npm", **weekly, **ignore_all}]
+        config = {".github/dependabot.yml": json.dumps({"version": 2, "updates": updates})}
+        self.assertEqual(run({**PYTHON, **config}).status, Status.PASS)
+        # A switched-off entry for another directory is not the one to switch on.
+        elsewhere = dependabot(("pip", "/docs"), settings={"open-pull-requests-limit": 0})
+        self.assertEqual(
+            run({**PYTHON, **elsewhere}).details,
+            ("add an entry for `pip` or `uv` in `/` to the Dependabot configuration", ".github/dependabot.yml"),
+        )
+
+    def test_with_no_updater_the_hint_names_each_that_could_update(self) -> None:
+        self.assertEqual(
+            run(AZURE).details,
+            ("add a Renovate configuration (renovate.json) and turn on Renovate's `azure-pipelines` manager",),
+        )
+        self.assertEqual(
+            run(PRE_COMMIT).details,
+            (
+                "add .github/dependabot.yml with an entry for `pre-commit` in `/`; or add a Renovate configuration "
+                "(renovate.json) and turn on Renovate's `pre-commit` manager; or run pre-commit.ci, whose autoupdate "
+                "updates the hooks",
+            ),
+        )
+        # Renovate configured cannot update vcpkg: Dependabot is the way.
+        vcpkg = {"vcpkg.json": json.dumps({"dependencies": ["fmt"]}), "a.cpp": "int main() {}\n", **renovate()}
+        self.assertEqual(
+            run(vcpkg).details, ("add .github/dependabot.yml with an entry for `vcpkg` in `/`", "renovate.json")
+        )
+
+    def test_each_dependabot_entry_is_placed_where_it_is_written(self) -> None:
+        entries = "  - package-ecosystem: pip\n    directory: /\n  - package-ecosystem: npm\n    directory: /web\n"
+        path = ".github/dependabot.yml"
+        self.assertEqual(
+            [fact.origin for fact in _dependabot(path, f"version: 2\nupdates:\n{entries}")],
+            [
+                Origin(path=path, at=("updates", 0), span=Span(3, 5, 5, 3)),
+                Origin(path=path, at=("updates", 1), span=Span(5, 5, 7, 1)),
+            ],
+        )
+
+    def test_a_dependabot_file_that_is_not_a_configuration_updates_nothing(self) -> None:
+        [unread] = _dependabot(".github/dependabot.yml", "updates: [\n")
+        self.assertIsInstance(unread, Unknown)
+        self.assertIn("expected the node content", unread.reason if isinstance(unread, Unknown) else "")
+        self.assertEqual(
+            list(_dependabot(".github/dependabot.yml", "- a list\n")),
+            [UpdatesNothing(origin=Origin(path=".github/dependabot.yml"), updater="Dependabot")],
+        )
 
     def test_renovate_settings_it_cannot_read_take_its_defaults(self) -> None:
         files = {**PYTHON, "renovate.json5": "{ extends: ['config:recommended'] }\n"}
