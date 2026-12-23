@@ -206,7 +206,8 @@ def _pre_commit_hooks(command: Command, context: Context) -> Iterator[Expansion]
     path, document, frozen = found
     stage = options.get("--hook-stage")
     # pre-commit skips the hooks its SKIP variable names.
-    skipped = {name.strip() for name in command.env.get("SKIP", "").split(",")}
+    listed = command.env.get("SKIP")
+    skipped = {name.strip() for name in listed.split(",")} if listed else set()
     if path.endswith(DEVENV) and isinstance(document, dict):
         return _devenv_run(path, document, words, skipped)
     return (
@@ -215,7 +216,7 @@ def _pre_commit_hooks(command: Command, context: Context) -> Iterator[Expansion]
             ("repos", repo_index, "hooks", hook_index),
             repo,
             hook,
-            document if isinstance(document, Mapping) else {},
+            document if isinstance(document, Mapping) else {},  # pragma: no mutate (only a mapping has hooks)
             (rev, frozen),
         )
         for repo_index, hook_index, repo, hook, rev in _hooks(document)

@@ -9,8 +9,9 @@ from project_validator.ecosystems import C_FAMILY
 from project_validator.ecosystems.cpp import CXX
 from project_validator.ecosystems.go import GO
 from project_validator.ecosystems.python import PYTHON
+from project_validator.ecosystems.python.analysis import ruff_check
 from project_validator.ecosystems.rust import RUST
-from project_validator.facts import Facts
+from project_validator.facts import Facts, Origin
 from project_validator.facts.analysis import ANALYSIS, CHECKS, TYPE_CHECK, Strictness
 from project_validator.facts.tools import known_tools
 from project_validator.policy.analysis import judge_analysis, judge_type_checking
@@ -33,6 +34,7 @@ from tests.support import (
     run_in_every_layout,
     temp_project,
 )
+from tests.support import command as ci_command
 from tests.test_uncompiled import _demo
 
 C_HINT = (
@@ -293,6 +295,19 @@ class PythonTests(unittest.TestCase):
             "      - id: ruff-check\n"
         )
         self.assertEqual(self._run({".pre-commit-config.yaml": hooks}), Result.passed("ruff check runs"))
+
+    def test_ruff_lints_by_check_or_a_hook_running_ruff_but_not_ruff_format(self) -> None:
+        hook = Origin(path=".pre-commit-config.yaml", at=("repos", 0, "hooks", 0))
+        for line, from_hook, lints in (
+            ("ruff check src", False, True),
+            ("ruff --version", False, False),
+            ("ruff --fix", True, True),
+            ("ruff format --check", True, False),
+            ("ruff-check", False, True),
+        ):
+            with self.subTest(line=line, from_hook=from_hook):
+                found = ci_command(line)
+                self.assertIs(ruff_check(replace(found, origin=hook) if from_hook else found), lints)
 
     def test_ruff_format_is_not_linting(self) -> None:
         result = self._run(github_job("ubuntu-latest", "ruff format --check"))

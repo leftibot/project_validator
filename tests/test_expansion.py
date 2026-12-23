@@ -827,6 +827,13 @@ class PreCommitTests(unittest.TestCase):
                 )
                 self.assertEqual(_expanded(facts), expected)
 
+    def test_skip_names_the_hooks_left_out_and_a_configuration_without_repos_runs_none(self) -> None:
+        files = {".pre-commit-config.yaml": self.CONFIG, **github_job("ubuntu-latest", "SKIP=ruff,mypy pre-commit run")}
+        self.assertEqual(_expanded(project_facts(files)), [("ruff-format",)])
+        for config in ("- a list\n", "repos:\n"):
+            with self.subTest(config=config):
+                self.assertEqual(_hooks_run(config), [])
+
     def test_pre_commit_run_runs_each_hook(self) -> None:
         files = {".pre-commit-config.yaml": self.CONFIG, **github_job("ubuntu-latest", "pre-commit run --all-files")}
         facts = project_facts(files)
@@ -870,13 +877,14 @@ class PreCommitTests(unittest.TestCase):
     def test_a_hook_s_own_types_decide_whether_it_reads_notebooks(self) -> None:
         listed = [("types", "[python]"), ("exclude_types", "[jupyter]"), ("types", "[text]"), ("types_or", "[jupyter]")]
         listed.append(("types_or", "[]"))  # filters nothing
+        listed.append(("files", "^src/"))
         hooks = "".join(
             f"      - id: h{index}\n        entry: ruff check\n        language: system\n        {key}: {tags}\n"
             for index, (key, tags) in enumerate(listed)
         )
         self.assertEqual(
-            [found.excluded for found in _hooks_run(f"repos:\n  - repo: local\n    hooks:\n{hooks}")],
-            [_NOTEBOOKS, _NOTEBOOKS, (), (), ()],
+            [(found.included, found.excluded) for found in _hooks_run(f"repos:\n  - repo: local\n    hooks:\n{hooks}")],
+            [*(((), unread) for unread in (_NOTEBOOKS, _NOTEBOOKS, (), (), ())), (((".", "^src/", REGEX),), ())],
         )
 
     def test_a_named_hook_or_stage_runs_only_those_hooks(self) -> None:
