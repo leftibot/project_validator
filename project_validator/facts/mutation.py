@@ -192,7 +192,7 @@ def _checks(check: Mapping[str, Any], command: Command, run: tuple[str, ...]) ->
     if "program" in check:
         if starts_with(argv, tuple(check["program"])) is None:
             return False
-        gates = check.get("gates", {})
+        gates = check["gates"]  # a program checks by its gates
         return any(_gates(value, gates[name]) for name, value, _ in _options_given(argv, gates))
     if "fed_by" in check:
         fed = tuple(check["fed_by"])
@@ -203,7 +203,7 @@ def _checks(check: Mapping[str, Any], command: Command, run: tuple[str, ...]) ->
     if "reads_output" in check:
         reports = {report for report in option_values(run, *check["reads_output"]) if report}
         return any(word in reports or word.endswith(tuple(f"/{report}" for report in reports)) for word in argv[1:])
-    return any(check["reads"] in word for word in command.argv)
+    return any(check["reads"] in word for word in argv)
 
 
 __all__ = [

@@ -75,8 +75,22 @@ class CuratedListTests(unittest.TestCase):
             calls("execSync('git rev-parse HEAD', {encoding: 'utf8'})"), [(("git", "rev-parse", "HEAD"), True)]
         )
         self.assertEqual(calls("await exec.exec('make', [], {ignoreReturnCode: true})"), [(("make",), False)])
+        # A nested call in the options does not end them (#835).
+        nested = "exec.exec('make', ['test'], { cwd: path.join('a', 'b'), ignoreReturnCode: true })"
+        self.assertEqual(calls(nested), [(("make", "test"), False)])
+        self.assertEqual(calls("exec.exec('make', [], { cwd: f('}'), env: {A: '1'} })"), [(("make",), True)])
         self.assertEqual(calls("spawnSync('ls', [\n  '-l',\n])"), [(("ls", "-l"), False)])
         self.assertEqual(calls("execSync('echo \\'hi\\'')"), [(("echo", "hi"), True)])
+        # The options end at their own closing brace, whatever follows; with no spaces; or at the script's end.
+        for options in ("{}", "{cwd: 'x'}", "{env: {A: '}'}}"):
+            with self.subTest(options=options):
+                after = "ignoreReturnCode = 1; exec.exec('lint', [], {ignoreReturnCode: true})"
+                script = f"exec.exec('make', [], {options}); {after}"
+                self.assertEqual(calls(script), [(("make",), True), (("lint",), False)])
+        self.assertEqual(calls("exec.exec('make',['x'],{ignoreReturnCode:true})"), [(("make", "x"), False)])
+        self.assertEqual(calls("exec.exec('make', [], {cwd: 'x'"), [(("make",), True)])
+        self.assertEqual(calls("execSync('make',{encoding:'utf8'})"), [(("make",), True)])
+        self.assertEqual(calls("exec.exec('make', ['x'], options)"), [(("make", "x"), False)])  # may ignore the code
 
 
 if __name__ == "__main__":

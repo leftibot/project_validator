@@ -18,7 +18,7 @@ from project_validator.components import known
 from project_validator.core import Context, Project
 from project_validator.facts import Command, ConfigurationFile, Fact, Facts, Origin, Setting, Unknown
 from project_validator.facts.manifests import load_json, load_toml, nested
-from project_validator.facts.roles import role
+from project_validator.facts.roles import fixture_data, role
 from project_validator.parsing import ParseError
 
 type Read = Callable[[str, str], Iterable[Fact]]
@@ -134,8 +134,9 @@ def settings_facts(context: Context, readers: Iterable[SettingsReader], commands
     for reader, path in dict.fromkeys(wanted):
         yield ConfigurationFile(origin=Origin(path=path), reader=reader.name)
         found = reader.read(path, project.read_text(path))
-        # A test fixture may not parse on purpose: it hides none of the project's settings.
-        yield from (fact for fact in found if not isinstance(fact, Unknown)) if role(path) == "test" else found
+        # Test data may not parse on purpose: it hides none of the project's settings. A real configuration under
+        # tests/ does (#841).
+        yield from (fact for fact in found if not isinstance(fact, Unknown)) if fixture_data(path) else found
     for reader in readers:
         if reader.given_by is not None:
             yield from (fact for command in commands.of(Command) for fact in reader.given_by(command))

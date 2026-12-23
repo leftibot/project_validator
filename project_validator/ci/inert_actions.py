@@ -105,14 +105,13 @@ def _literal_words(script: str, at: int) -> tuple[tuple[str, ...], str] | None:
     if first is None:
         return None
     at = _skip(script, at)
-    listed = False
     after = _skip(script, at + 1)
     argv: tuple[str, ...] | None
-    if script.startswith(",", at) and script.startswith("[", after):
+    if listed := script.startswith(",", at) and script.startswith("[", after):
         if (array := _literal_array(script, _skip(script, after + 1))) is None:
             return None
         rest, at = array
-        argv, listed = (first, *rest), True
+        argv = (first, *rest)
     elif (argv := _command_line(first)) is None:
         return None
     after = _skip(script, at + 1)
@@ -122,7 +121,22 @@ def _literal_words(script: str, at: int) -> tuple[tuple[str, ...], str] | None:
         return argv, ""
     if not listed and not script.startswith("{", after):
         return None  # a computed second argument may be the arguments
-    return argv, script[after : script.find(")", after)]
+    return argv, _object(script, after)
+
+
+# A string literal, or a brace: what an object literal's extent rests on.
+_OBJECT_TOKENS = re.compile(r"""'(?:\\.|[^'\\])*'|"(?:\\.|[^"\\])*"|`(?:\\.|[^`\\])*`|[{}]""")
+
+
+def _object(script: str, at: int) -> str:
+    """The text of the object literal opening at `at`, to its closing brace: nested calls, objects and strings inside
+    it do not end it (#835); to the end of the script when it never closes."""
+    depth = 0
+    for token in _OBJECT_TOKENS.finditer(script, at):
+        depth += {"{": 1, "}": -1}.get(token[0], 0)  # pragma: no mutate (`-=` counts the same braces to 0)
+        if depth == 0:
+            return script[at : token.end()]  # pragma: no mutate (`start()` leaves out only the closing brace)
+    return script[at:]
 
 
 def _literal_array(script: str, at: int) -> tuple[list[str], int] | None:

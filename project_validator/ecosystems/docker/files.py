@@ -8,12 +8,12 @@ from collections.abc import Iterator
 from project_validator.core import Context
 from project_validator.ecosystems.docker import DOCKERFILE
 from project_validator.facts.roles import role
-from project_validator.facts.structure import CONFIGURATION_DIRECTORIES, PRODUCT_HIDDEN, source_languages
+from project_validator.facts.structure import PRODUCT_HIDDEN, source_languages
 
 
 def dockerfiles(context: Context) -> Iterator[str]:
     language = source_languages()
-    for path in context.project.files(hidden=CONFIGURATION_DIRECTORIES | PRODUCT_HIDDEN):
+    for path in context.project.files(hidden=PRODUCT_HIDDEN):
         if language(path) == DOCKERFILE and role(path) != "vendored":
             yield path
 

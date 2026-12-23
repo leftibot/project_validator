@@ -107,7 +107,84 @@ class PipelineSourceTests(unittest.TestCase):
     def test_a_merge_request_or_push_rule_runs_before_merge(self) -> None:
         rules = [{"if": '$CI_PIPELINE_SOURCE == "merge_request_event"'}, {"if": '$CI_PIPELINE_SOURCE == "schedule"'}]
         self.assertEqual(after_merge({"rules": rules}, {}), "")
-        self.assertEqual(after_merge({"rules": [{"if": "$CI_COMMIT_TAG"}]}, {}), "")
+
+    def test_a_job_limited_to_the_default_branch_tags_or_a_schedule_runs_after_merge(self) -> None:
+        """Rules on the branch, named refs, and `workflow:` rules narrow it as rules on the source do (#807)."""
+        default = {"if": "$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH"}
+        scheduled = [{"if": '$CI_PIPELINE_SOURCE == "schedule"'}]
+        for job, workflow, expected in (
+            ({"rules": [default]}, None, "it runs only after merge (on: push)"),
+            ({"only": ["main"]}, None, "it runs only after merge (on: push)"),
+            ({"only": {"refs": ["/^release-/"]}}, None, "it runs only after merge (on: push)"),
+            ({"only": ["schedules"]}, None, "it runs only after merge (on: schedule)"),
+            ({"rules": [{"if": "$CI_COMMIT_TAG"}]}, None, "it runs only after merge (on: tag)"),
+            ({}, scheduled, "it runs only after merge (on: schedule)"),
+            ({"only": ["web"]}, None, "it runs only by hand"),
+            # Before merge: a merge request, or a push to the change's branch.
+            ({}, None, ""),
+            ({"only": ["merge_requests"]}, None, ""),
+            ({"only": ["branches"]}, None, ""),
+            ({"only": ["/^feature/"]}, None, ""),  # every feature… work branch
+            ({"rules": [{"if": "$CI_COMMIT_BRANCH =~ /^feature/"}]}, None, ""),
+            ({"only": ["/^release-.*/"]}, None, "it runs only after merge (on: push)"),
+            ({"only": ["/-fix$/"]}, None, ""),
+            ({"except": ["main"]}, None, ""),
+            ({"rules": [{"if": "$CI_COMMIT_BRANCH"}]}, None, ""),
+            ({"rules": [{"if": "$RUN_TESTS"}]}, None, ""),
+            ({}, [{"if": "$CI_MERGE_REQUEST_IID"}, default], ""),
+        ):
+            with self.subTest(job=job, workflow=workflow):
+                self.assertEqual(after_merge(job, {}, workflow), expected)
+
+    def test_the_default_branch_may_have_any_name_the_job_gives(self) -> None:
+        """Its name is not known: a rule or ref naming one branch runs after merge, on a push to it."""
+        for job in (
+            {"rules": [{"if": '$CI_COMMIT_BRANCH == "master"'}]},
+            {"rules": [{"if": '$CI_DEFAULT_BRANCH == "trunk" && $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'}]},
+            {"only": ["/^main$/", "/^stable$/"]},
+            {"only": {"variables": ['$CI_COMMIT_BRANCH == "master"']}},
+            {"except": {"variables": ['$CI_COMMIT_BRANCH != "master"']}},
+        ):
+            with self.subTest(job=job):
+                self.assertEqual(after_merge(job, {}), "it runs only after merge (on: push)")
+
+    def test_refs_by_keyword_name_or_regex(self) -> None:
+        """`only:`/`except:` refs: keywords, names, `/regex/` with flags, and what only looks like one (#807)."""
+        push, tag, schedule = (f"it runs only after merge (on: {run})" for run in ("push", "tag", "schedule"))
+        for job, expected in (
+            ({"only": ["/^feature-/i"]}, ""),  # work branches, `i` ignored
+            ({"only": ["/a-change/imsx"]}, ""),  # every flag
+            ({"only": ["/a-change/q"]}, push),  # no flag: a name
+            ({"only": ["//"]}, ""),  # an empty pattern matches every branch
+            ({"only": ["/(/"]}, ""),  # a pattern Python cannot read is taken to match
+            ({"only": ["/x/"]}, ""),  # any name with an x
+            ({"only": ["/main/"]}, push),  # the default branch's name in another: a default or release branch
+            ({"only": ["/"]}, push),  # a name: the change's branch is not called that
+            ({"only": ["/x"]}, push),
+            ({"only": "merge_requests"}, ""),
+            ({"only": {"refs": "tags"}}, tag),
+            ({"only": {"variables": ["$X"]}}, ""),  # no refs: branches and tags
+            ({"except": ["branches"]}, tag),
+            ({"except": ["/./"]}, push),  # some named branch may not match
+            ({"except": ["/^feature/"]}, ""),  # the change's branch may have another name
+            ({"except": ["/[a]-change/"]}, push),
+            ({"except": ["/(/"]}, push),  # a pattern Python cannot read is taken to match
+            ({"only": ["branches", "schedules"], "except": ["pushes"]}, schedule),
+        ):
+            with self.subTest(job=job):
+                self.assertEqual(after_merge(job, {}), expected)
+
+    def test_rules_allowed_to_fail_or_never_and_workflow_rules(self) -> None:
+        scheduled = {"if": '$CI_PIPELINE_SOURCE == "schedule"'}
+        for job, workflow, expected in (
+            ({"rules": [scheduled, {"allow_failure": True}]}, None, "it runs only after merge (on: schedule)"),
+            ({"rules": [scheduled, {"allow_failure": False}]}, None, ""),
+            ({"rules": [{"when": "never"}]}, None, "it runs only by hand"),
+            ({}, [scheduled, {"when": "manual"}], "it runs only after merge (on: schedule)"),
+            ({"rules": "not a list", "only": ["schedules"]}, None, "it runs only after merge (on: schedule)"),
+        ):
+            with self.subTest(job=job, workflow=workflow):
+                self.assertEqual(after_merge(job, {}, workflow), expected)
 
     def test_a_job_only_started_by_hand_or_the_web_runs_by_hand(self) -> None:
         rules = [{"if": '$CI_PIPELINE_SOURCE == "web"'}]

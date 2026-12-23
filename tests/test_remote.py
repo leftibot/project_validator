@@ -120,6 +120,20 @@ class RemoteReadingTests(unittest.TestCase):
             result = ci_present.run(make_context(root))
         self.assertEqual(result.status, Status.PASS)
 
+    def test_a_remote_workflow_called_through_a_local_one_is_read_as_the_call_runs_it(self) -> None:
+        """Run on its own repository's pull requests, not this one's: the call is what runs it here."""
+        name = remote.reference("org/shared", ".github/workflows/check.yml", _SHA)
+        shared = {**_WORKFLOW, "on": {"workflow_call": {}, "pull_request": {}}}
+        caller = {"on": {"pull_request": {}}, "jobs": {"call": {"uses": "./.github/workflows/a.yml"}}}
+        middle = {
+            "on": {"workflow_call": {}},
+            "jobs": {"check": {"uses": f"org/shared/.github/workflows/check.yml@{_SHA}"}},
+        }
+        files = {GITHUB_WORKFLOW: json.dumps(caller), ".github/workflows/a.yml": json.dumps(middle)}
+        with _Cache({name: json.dumps(shared)}), temp_project(files) as root:
+            [command] = make_context(root).facts.of(Command)
+        self.assertEqual((command.line, command.job.rpartition(" → ")[2]), ("pytest", f"{name}:test"))
+
     def test_dot_paths_in_a_remote_file_are_in_its_repository(self) -> None:
         name = remote.reference("org/shared", ".github/workflows/check.yml", _SHA)
         self.assertEqual(

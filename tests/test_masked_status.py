@@ -177,6 +177,30 @@ class ConditionTests(unittest.TestCase):
         self.assertEqual(_reason("! pytest", STRICT), "negated by !")
         self.assertEqual(_reason("if [ -f x ]; then echo; elif pytest; then :; fi", STRICT), "an elif condition")
 
+    def test_a_condition_whose_failure_takes_a_branch_that_only_fails_can_fail_the_script(self) -> None:
+        """`if ! git diff --exit-code; then echo …; exit 1; fi` (#808)."""
+        for script, expected in (
+            ("if ! pytest; then echo failed; exit 1; fi\necho done", ""),
+            ("if pytest; then :; else echo failed >&2; false; fi\necho done", ""),
+            ("if [ -n x ]; then :; elif ! pytest; then exit 2; fi\necho done", ""),
+            # Its failure takes no branch, a branch that goes on, or its success fails.
+            ("if ! pytest; then echo failed; fi\necho done", "an if condition"),
+            ("if ! pytest; then exit 1; make; fi\necho done", "an if condition"),
+            ("if pytest; then exit 1; fi\necho done", "an if condition"),
+            ("if pytest; then :; elif true; then :; else exit 1; fi\necho done", "an if condition"),
+            ("if ! pytest | tee log; then exit 1; fi\necho done", "an if condition"),
+            ("if ! pytest && mypy; then exit 1; fi\necho done", "an if condition"),
+        ):
+            with self.subTest(script=script):
+                self.assertEqual(_reason(script, POSIX), expected)
+        # Piped or compound, the condition is no lone command: none in it is marked.
+        for script, program in (
+            ("if ! pytest | tee log; then exit 1; fi", "tee"),
+            ("if { pytest; }; then :; else exit 1; fi", "pytest"),
+        ):
+            with self.subTest(script=script):
+                self.assertEqual(_reason(script + "\necho done", POSIX, program), "an if condition")
+
     def test_every_command_of_a_condition_list_is_a_condition(self) -> None:
         self.assertEqual(
             _reasons("if mypy . && pytest; then :; fi", STRICT),

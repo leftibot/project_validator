@@ -177,8 +177,8 @@ Bars that are not flags:
   no automatic "main language".
 - **Reduced tier:** its FAIL is a FAIL, scored at half weight (`policy/score.toml` `[tiers]`: each tier's weight and
   the checks it is asked); `--require-tier core` leaves it out of the exit (#934). Three ways in:
-  - **Tests,** automatically: identified by test directories, test file names, test frameworks; a unit of tests (or
-    of templates) is auxiliary as a whole. Fuzz harnesses
+  - **Tests,** automatically: identified by test directories, test file names, test frameworks; a unit of tests is
+    auxiliary as a whole (a unit of templates is product, below). Fuzz harnesses
     (by their entry point or framework) are tests; whether they run is `fuzz-testing`'s question, not `tests-run`'s.
   - **The documentation site,** automatically: identified by its configuration (Sphinx, MkDocs, Jekyll, VitePress,
     ...; plain Markdown by a root `docs/` folder) and judged by its own page, which lists each generator met. Code the

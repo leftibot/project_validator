@@ -93,8 +93,9 @@ class GitlabLimitTests(LimitTestCase):
         )
 
     def test_references_past_the_limit_say_so(self) -> None:
-        reasons = _reasons(project_facts(self._references(GITLAB_REFERENCES.most + 1)))
-        self.assertEqual(reasons, ["its !reference tags nest more than 10 levels deep"])
+        unknowns = project_facts(self._references(GITLAB_REFERENCES.most + 1)).of(Unknown)
+        said = [(unknown.subject, unknown.reason) for unknown in unknowns]
+        self.assertEqual(said, [("job job", "its !reference tags nest more than 10 levels deep")])
 
 
 class BazelLimitTests(LimitTestCase):

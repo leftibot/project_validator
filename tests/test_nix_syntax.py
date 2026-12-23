@@ -22,6 +22,29 @@ class AttributeTests(unittest.TestCase):
         )
         self.assertEqual(_found(text), {("git-hooks", "hooks", "x", "enable"): "true"})
 
+    def test_a_rec_set_and_a_with_before_a_value_are_passed_over(self) -> None:
+        """`rec { … }` and `with pkgs; { … }` are read as the set (#814)."""
+        for text in (
+            "{ git-hooks = rec { hooks.rustfmt.enable = true; }; }",
+            "{ pkgs, ... }: with pkgs; { git-hooks.hooks = with lib; { rustfmt.enable = true; }; }",
+            "rec { git-hooks.hooks.rustfmt.enable = true; }",
+        ):
+            with self.subTest(text=text):
+                self.assertEqual(_found(text), {("git-hooks", "hooks", "rustfmt", "enable"): "true"})
+
+    def test_each_let_and_with_ends_where_its_own_in_or_semicolon_does(self) -> None:
+        for text in (
+            "let in { a.b = 1; }",
+            "with let x = 1; in x; { a.b = 1; }",
+            "let x = let in 1; in { a.b = 1; }",
+            "let x = with let y = 1; in y; y; in { a.b = 1; }",
+            "pkgs: { a.b = 1; }",
+            "{ pkgs, ... }: { a.b = 1; }",
+        ):
+            with self.subTest(text=text):
+                self.assertEqual(_found(text), {("a", "b"): "1"})
+        self.assertEqual(_found("let x = 1;"), {})  # no `in`: nothing after it
+
     def test_strings_and_comments_hide_their_braces_and_semicolons(self) -> None:
         text = (
             '{\n  # a comment; with { braces\n  a = "${b}.*\\\\.nix$; }";\n  /* c = { ; */\n'

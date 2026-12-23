@@ -20,6 +20,7 @@ from dataclasses import dataclass, replace
 
 from project_validator import policy_tables
 from project_validator.ci import CiProvider, Load, ci_linter, strings
+from project_validator.ci.merge_timing import one_branch, regex_takes_work_branch, timing
 from project_validator.facts import CiJob, Fact, Origin, Unknown
 from project_validator.facts.exit_status import STRICT, Shell, shell_of
 from project_validator.facts.expansion import advised, script_facts
@@ -376,10 +377,51 @@ def _workflow_facts(config: _Config, document: Mapping[str, object]) -> Iterator
                 origin=Origin(path=config.path, at=at), subject=f"the job {name}", reason=reason, hides="jobs"
             )
             continue
+        when = _timing(_mapping(_mapping(document.get("workflows")).get(workflow)), entry)
         for combination in _combinations(entry):
             shown = str(entry.get("name") or "-".join((name, *combination.values())))
             run = _Run(identity=f"{config.path}:{workflow}:{shown}", shown=shown, matrix=combination)
-            yield from _job_facts(config, name, entry, at, run)
+            yield from advised(_job_facts(config, name, entry, at, run), when)
+
+
+def _filter(filters: Mapping[str, object], kind: str, key: str) -> list[str] | None:
+    """A filter's branch or tag names (None: not written)."""
+    listed = _mapping(filters.get(kind)).get(key)
+    return None if listed is None else [str(name) for name in (listed if isinstance(listed, list) else [listed])]
+
+
+def _pattern(entry: str) -> str | None:
+    """The regex of a filter's `/regex/` entry; None for a branch name."""
+    return entry[1:-1] if entry.startswith("/") and entry.endswith("/") else None
+
+
+def _one_branch(entry: str) -> bool:
+    """Whether a filter's entry takes no work branch (`one_branch`): a name, or a `/regex/` matching only one name."""
+    pattern = _pattern(entry)
+    return one_branch(entry) if pattern is None else not regex_takes_work_branch(pattern, whole=True)
+
+
+def _matches(entry: str, branch: str) -> bool:
+    """Whether a filter's entry (a name, or a `/regex/` matching the whole name) takes `branch`."""
+    pattern = _pattern(entry)
+    if pattern is None:
+        return entry == branch
+    try:
+        return re.fullmatch(pattern, branch) is not None
+    except re.error:
+        return False
+
+
+def _timing(workflow: Mapping[str, object], entry: Mapping[str, object]) -> str:
+    """When a workflow's job runs (#806): a pull request is a push to the change's branch, which its `filters` may
+    leave out (`branches: only:` named branches, or `ignore:` every branch); a scheduled workflow runs only so."""
+    if any("schedule" in _mapping(trigger) for trigger in _list(workflow.get("triggers"))):
+        return timing((False,), (("schedule", True),))
+    filters = _mapping(entry.get("filters"))
+    only, ignored = _filter(filters, "branches", "only"), _filter(filters, "branches", "ignore") or []
+    work = not (only and all(map(_one_branch, only))) and not any(_matches(branch, "a-change") for branch in ignored)
+    pushed = work or bool(only)
+    return timing((work,), (("push", pushed), ("tag", _filter(filters, "tags", "only") is not None)))
 
 
 def _mapping(value: object) -> Mapping[str, object]:

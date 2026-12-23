@@ -9,7 +9,9 @@
 # line, a blank one too, ends it.
 
 [[comments]]
-languages = ["C", "C#", "C++", "Go", "Java", "JavaScript", "Objective-C", "Objective-C++", "Rust", "TypeScript"]
+languages = [
+  "C", "C#", "C++", "Go", "Java", "JavaScript", "Kotlin", "Objective-C", "Objective-C++", "Rust", "TypeScript",
+]
 line = ['//']
 block = [['/\*+', '\*/']]
 
@@ -35,7 +37,7 @@ languages = ["C", "C++", "Objective-C", "Objective-C++"]
 starts = ['#\s*(?:pragma|if|ifdef|ifndef|elif|elifdef|elifndef|else)\b']
 
 [[runs]]
-languages = ["Java"]
+languages = ["Java", "Kotlin"]
 starts = ['@\w']
 
 [[runs]]

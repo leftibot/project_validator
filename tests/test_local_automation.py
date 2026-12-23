@@ -11,6 +11,7 @@ from project_validator.checks.compiler_warnings import compiler_warnings
 from project_validator.checks.link_check import link_check
 from project_validator.checks.static_analysis import static_analysis
 from project_validator.core import Check, Result, Status
+from project_validator.facts import PartlyRead
 from project_validator.facts.local import LocalRun, local_commands
 from project_validator.facts.practices import Requirement, advised
 from project_validator.facts.tools import InertRun
@@ -23,6 +24,21 @@ _FILES = {"src/a.js": "export const a = 1\n", ".prettierrc": "{}\n"}
 
 def _package(**extra: object) -> dict[str, str]:
     return {"package.json": json.dumps({**_PACKAGE, **extra})}
+
+
+# A husky hook beside files that are none, and lefthook hooks in every shape: only `pre-commit: lint` runs.
+_HOOK_SHAPES = {
+    "lefthook.yml": (
+        "pre-commit:\n  commands:\n    lint:\n      run: make lint\n    bad: just-a-word\n"
+        "pre-push:\n  parallel: true\n"
+        "commit-msg: [a]\n"
+        "post-checkout:\n  commands: [a]\n"
+    ),
+    ".lefthook.yml": "- a list\n",
+    ".husky/pre-push": "npm test\n",
+    ".husky/README": "x\n",
+    "hooks/pre-commit": "x\n",
+}
 
 
 class LocalAutomationTests(unittest.TestCase):
@@ -81,6 +97,30 @@ class LocalAutomationTests(unittest.TestCase):
         }
         self.assertLessEqual(expected, local)
         self.assertNotIn(("lefthook.yml", "sh -c npm ci"), local)  # not a git hook it knows
+
+    def test_each_git_hook_command_says_where_it_is_and_why(self) -> None:
+        """Only a husky file named for a hook, and a lefthook hook's commands with a `run`; other shapes give none."""
+        with temp_project(_HOOK_SHAPES) as root:
+            context = make_context(root)
+            found = [
+                (command.origin.path, command.origin.at, command.argv, command.advisory)
+                for command in local_commands(context, context.facts)
+            ]
+        why = "it runs only in a git hook ({}), on developers' machines"
+        husky = (".husky/pre-push", ("local", "hook"), ("sh", ".husky/pre-push"), why.format(".husky/pre-push"))
+        lint = ("local", "pre-commit", "lint")
+        lefthook = ("lefthook.yml", lint, ("sh", "-c", "make lint"), why.format("lefthook.yml: pre-commit"))
+        self.assertEqual(found, [husky, lefthook])
+
+    def test_a_lefthook_file_that_does_not_parse_is_skipped_and_noted(self) -> None:
+        """No crash (#834): its hooks are not read, the other local automation is."""
+        for name in ("lefthook.yml", "lefthook.yaml", ".lefthook.yml"):
+            files = {name: "pre-commit: [\n", ".husky/pre-push": "npm test\n", **github_job("ubuntu-latest", "true")}
+            with self.subTest(name=name), temp_project(files) as root:
+                facts = make_context(root).facts
+                self.assertEqual([run.command.origin.path for run in facts.of(LocalRun)], [".husky/pre-push"])
+                notes = [(fact.origin.path, fact.subject, fact.reason[:16]) for fact in facts.of(PartlyRead)]
+                self.assertEqual(notes, [(name, f"the git hooks of {name}", "while parsing a ")])
 
     def test_pre_commit_that_pre_commit_ci_runs_is_not_local(self) -> None:
         config = "ci:\n  autofix_prs: false\nrepos: []\n"

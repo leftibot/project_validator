@@ -400,7 +400,8 @@ CLIPPY_DISABLED = Disabler(tool="clippy", settings="clippy", disabled=_clippy_di
 ALLOW_ATTRIBUTE = Marker(
     tool="clippy",
     languages=RUST_LANGUAGE,
-    pattern=re.compile(r"#!?\[allow\((?P<codes>[^)]*)\)\](?:[^\n]*?//(?P<reason>[^\n]*))?"),
+    # `#[allow(…)]`, or under a condition: `#[cfg_attr(not(test), allow(…))]` (#821).
+    pattern=re.compile(r"#!?\[(?:cfg_attr\(.*?,\s*)?allow\((?P<codes>[^)]*)\)\)?\](?:[^\n]*?//(?P<reason>[^\n]*))?"),
     blanket=re.compile(r"#!\[allow\(\s*warnings\s*\)\]"),
     prefix="clippy::",
     unprefixed="rustc",

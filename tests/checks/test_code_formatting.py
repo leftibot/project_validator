@@ -116,6 +116,8 @@ class CodeFormattingTests(unittest.TestCase):
         self.assertEqual(result, Result.failed(REWRITES.format("clang-format"), self.HINT))
         for files in (
             github_job("ubuntu-latest", rewrite, "git diff --exit-code"),
+            # A tested diff whose failure exits non-zero (#808).
+            github_job("ubuntu-latest", rewrite, "if ! git diff --exit-code; then echo 'run clang-format'; exit 1; fi"),
             github_job("ubuntu-latest", rewrite, "git commit -am 'Format' && git push"),
             _uses({"run": rewrite}, {"uses": "stefanzweifel/git-auto-commit-action@v5"}),
             # A pre-commit hook fails when it changes a file.

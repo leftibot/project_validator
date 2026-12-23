@@ -94,12 +94,29 @@ class TravisJobTests(unittest.TestCase):
         self.assertEqual(advisories["make"], "in after_script, whose failure Travis CI ignores")
 
     def test_a_job_with_the_default_script_of_its_language_is_unknown(self) -> None:
-        unknowns = _facts({"language": "ruby", "rvm": "3.3"}).of(Unknown)
+        unknowns = _facts({"jobs": {"include": [{"language": "ruby", "rvm": "3.3"}]}}).of(Unknown)
         self.assertEqual(
-            [(unknown.subject, unknown.reason) for unknown in unknowns],
-            [("the commands of job 3.3", "it runs the default script of language ruby, which is not read")],
+            [(unknown.subject, unknown.reason, unknown.origin.path, unknown.origin.at) for unknown in unknowns],
+            [
+                (
+                    "the commands of job 3.3",
+                    "it runs the default script of language ruby, which is not read",
+                    ".travis.yml",
+                    ("jobs", "include", 0),
+                )
+            ],
         )
-        self.assertEqual(_facts({"language": "generic", "os": "linux"}).of(Unknown), ())
+        for travis in ({"language": "generic", "os": "linux"}, {"language": "ruby", "script": "rake"}, {"os": "linux"}):
+            with self.subTest(travis=travis):
+                self.assertEqual(_facts(travis).of(Unknown), ())
+
+    def test_a_job_s_provider_place_and_services(self) -> None:
+        included = {"services": ["docker", "postgresql"], "script": "make"}
+        [job] = _facts({"jobs": {"include": [included]}}).of(CiJob)
+        self.assertEqual(
+            (job.provider, job.origin.path, job.origin.at, job.services),
+            ("Travis CI", ".travis.yml", ("jobs", "include", 0), ("docker", "postgresql")),
+        )
 
     def test_words_elsewhere_in_the_file_name_no_os_or_ecosystem(self) -> None:
         """A Windows release asset name is no Windows job, and `gem install fpm` is no Fortran (golang-migrate)."""

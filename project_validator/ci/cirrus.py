@@ -17,9 +17,11 @@ from collections.abc import Iterator, Mapping
 
 from project_validator import yaml_support
 from project_validator.ci import CiProvider, Load, strings
+from project_validator.ci.gitlab_rules import holds
+from project_validator.ci.merge_timing import NAMED, WORK, for_some_name, requirement, timing
 from project_validator.facts import CiJob, Fact, Origin
-from project_validator.facts.exit_status import STRICT
-from project_validator.facts.expansion import advised, script_facts
+from project_validator.facts.exit_status import BY_HAND, STRICT
+from project_validator.facts.expansion import advised, required, script_facts
 from project_validator.facts.shell import CMD, POSIX
 from project_validator.text import pattern
 
@@ -97,6 +99,44 @@ def _task_facts(
         yield from advised(facts, _BACKGROUND if key.endswith("_background_script") else failing)
 
 
+# The runs of a change and those after merge, as Cirrus's variables: a pull request, a push to the change's branch; a
+# push to a named branch (which one is not known), a tag, a cron build.
+_RUNS = {"CIRRUS_PR": "", "CIRRUS_TAG": "", "CIRRUS_CRON": "", "CIRRUS_DEFAULT_BRANCH": NAMED}
+_BEFORE_MERGE = (
+    {**_RUNS, "CIRRUS_PR": "1", "CIRRUS_BRANCH": "pull/1", "CIRRUS_BASE_BRANCH": NAMED},
+    {**_RUNS, "CIRRUS_BRANCH": WORK},
+)
+_AFTER_MERGE = (
+    ("push", {**_RUNS, "CIRRUS_BRANCH": NAMED}),
+    ("tag", {**_RUNS, "CIRRUS_TAG": "v1", "CIRRUS_BRANCH": ""}),
+    ("schedule", {**_RUNS, "CIRRUS_CRON": "nightly", "CIRRUS_BRANCH": NAMED}),
+)
+# Cirrus matches `=~ 'regex'` against the whole value.
+_MATCHED = re.compile(r"=~\s*(['\"])(.*?)\1")
+
+
+# Whether a change touches some files holds in some runs.
+_CHANGES = re.compile(r"changesInclude(?:Only)?\([^)]*\)")
+
+
+def _timing(task: Mapping[str, object]) -> tuple[str, str]:
+    """When a task runs (#806): by hand with `trigger_type: manual`, else as its `only_if` holds in each run; and what
+    it requires before merge, when that is not known."""
+    if task.get("trigger_type") == "manual":
+        return BY_HAND, ""
+    condition = task.get("only_if")
+    if not isinstance(condition, str):
+        return "", ""
+    text = _MATCHED.sub(lambda found: "=~ /^(?:" + found[2].replace("/", "\\/") + ")$/", condition)
+    text = _CHANGES.sub("'changed'", text)  # pragma: no mutate (any word stands for it: not known)
+
+    def runs(run: Mapping[str, str]) -> bool | None:
+        return for_some_name(condition, run, lambda named: holds(text, named))
+
+    before = [runs(run) for run in _BEFORE_MERGE]
+    return timing(before, ((name, runs(run)) for name, run in _AFTER_MERGE)), requirement(before, condition)
+
+
 def _pairs(document: object) -> list[tuple[str, object]]:
     found = document.items() if isinstance(document, Mapping) else document if isinstance(document, list) else ()
     return [(str(pair[0]), pair[1]) for pair in found if isinstance(pair, tuple) and len(pair) == 2]
@@ -118,7 +158,8 @@ def cirrus_facts(path: str, document: object, _load: Load) -> Iterator[Fact]:
             env = {**strings(top.get("env")), **strings(leg.get("env"))}
             origin = Origin(path=path, at=(key,))
             yield CiJob(origin=origin, id=identity, provider=CIRRUS_CI.name, name=name, os=os, image=image, env=env)
-            yield from _task_facts(path, key, identity, leg, env, os)
+            when, requires = _timing(leg)
+            yield from required(advised(_task_facts(path, key, identity, leg, env, os), when), requires)
 
 
 CIRRUS_CI = CiProvider(

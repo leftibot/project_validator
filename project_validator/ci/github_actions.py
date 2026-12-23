@@ -14,6 +14,7 @@ from typing import TYPE_CHECKING, Any, cast
 from project_validator import policy_tables, remote, yaml_support
 from project_validator.ci import REPOSITORY, CiProvider, Load, ci_linter, step_references, strings
 from project_validator.ci.github_expressions import Known, evaluate, rendered, requirement
+from project_validator.ci.merge_timing import named_branches
 from project_validator.facts import (
     NOTHING,
     ActionStep,
@@ -23,6 +24,7 @@ from project_validator.facts import (
     Fact,
     Location,
     Origin,
+    PartlyRead,
     Unknown,
 )
 from project_validator.facts.exit_status import BY_HAND, ERREXIT, STRICT, Shell, only_fails, shell_of
@@ -45,6 +47,7 @@ from project_validator.limits import COMPOSITE_ACTIONS, REUSABLE_WORKFLOWS
 from project_validator.platforms import detect_operating_systems, runner_architecture
 from project_validator.templates import SHELL, Reference, Syntax, known
 from project_validator.text import pattern
+from project_validator.yaml_support import YamlError
 
 if TYPE_CHECKING:
     from project_validator.core import Project
@@ -702,20 +705,6 @@ _CONVERSATION_EVENTS = frozenset(
 # counts for nothing.
 _BEFORE_MERGE_EVENTS = frozenset({"pull_request", "pull_request_target", "merge_group"})
 _BY_HAND_EVENTS = frozenset({"workflow_dispatch", "repository_dispatch"})
-# Branch names that are the default or a release line: a push only to them runs after merge.
-_MERGED_BRANCH = re.compile(
-    r"^(main|master|trunk|develop|development|dev|stable|next|default|gh-pages|"
-    r"(release|releases|rel|support|maint|maintenance|hotfix|v?\d)[\w./*-]*)$"
-)
-
-
-# What makes an entry of a branch filter a pattern (GitHub's filter syntax). An entry with none names one branch.
-_BRANCH_PATTERN = re.compile(r"[*?+\[]")
-
-
-def _one_branch(name: str) -> bool:
-    """Whether a branch filter's entry takes no work branches: a default or release branch, or one branch by name."""
-    return bool(_MERGED_BRANCH.match(name)) or not _BRANCH_PATTERN.search(name)
 
 
 def _branches_merged(push: object) -> bool:
@@ -729,7 +718,7 @@ def _branches_merged(push: object) -> bool:
     listed = [branches] if isinstance(branches, str) else branches if isinstance(branches, list) else []
     # An entry that takes branches away (`!name`) adds none.
     names = [name for name in (str(entry).strip() for entry in listed) if not name.startswith("!")]
-    return bool(names) and all(map(_one_branch, names))
+    return named_branches(names)
 
 
 def _any_branch_pushed(document: Mapping[object, object]) -> bool:
@@ -843,16 +832,17 @@ def _adds(step: object, label: str) -> bool:
 
 
 def _labelling(project: Project, label: str) -> tuple[bool, str]:
-    """(whether every pull request gets `label` automatically, the files that add it to some, joined, or "")."""
+    """(whether every pull request gets `label` automatically, the files that add it to some, joined, or ""). A file
+    that does not parse adds no label (`_unparsed_labellers` notes a labeler; the CI reader, a workflow)."""
     for path in _LABELLERS:
-        if project.exists(path) and isinstance(rules := yaml_support.load(project.read_text(path)), Mapping):
+        if project.exists(path) and isinstance(rules := yaml_support.loaded(project.read_text(path)), Mapping):
             found = rules.get(label)
             if found is not None:
                 return any(text.strip() in ("**", "**/*", "*") for text in _strings(found)), path
     adding = (
         path
         for path in project.files_in(".github/workflows", (".yml", ".yaml"))
-        if any(_adds(step, label) for step in _workflow_steps(yaml_support.load(project.read_text(path))))
+        if any(_adds(step, label) for step in _workflow_steps(yaml_support.loaded(project.read_text(path))))
     )
     return False, " and ".join(adding)
 
@@ -866,22 +856,37 @@ def _workflow_steps(document: object) -> Iterator[object]:
     return (step for found in lists if isinstance(found, list) for step in found)
 
 
+def _unparsed_labellers(project: Project) -> Iterator[PartlyRead]:
+    """A labeler file that does not parse: it adds no label (#834)."""
+    for path in _LABELLERS:
+        if project.exists(path) and isinstance(error := yaml_support.loaded(project.read_text(path)), YamlError):
+            yield PartlyRead(origin=Origin(path=path), subject=f"the labels {path} adds", reason=str(error))
+
+
 def relabelled(project: Project, facts: Iterable[Fact]) -> Iterator[Fact]:
     """`facts`, with runs only on a label that a labeler adds to every pull request counted as gating, and noting the
-    workflow or labeler that adds it to some."""
+    workflow or labeler that adds it to some, and a labeler that does not parse once one is looked in."""
     cache: dict[str, tuple[bool, str]] = {}
+    yield from _relabelled(project, facts, cache)
+    if cache:
+        yield from _unparsed_labellers(project)
+
+
+def _relabelled(project: Project, facts: Iterable[Fact], cache: dict[str, tuple[bool, str]]) -> Iterator[Fact]:
+    """`relabelled`'s facts, each label looked up once in `cache`."""
     for fact in facts:
-        advisory = getattr(fact, "advisory", "")
-        if not advisory.startswith(ON_LABEL) or "(" in advisory:
+        advisory = getattr(fact, "advisory", None)
+        if not isinstance(advisory, str) or not advisory.startswith(ON_LABEL):
             yield fact
             continue
+        advised = cast("Any", fact)  # pragma: no mutate (a cast only informs the types: a fact with an `advisory`)
         labels = re.findall(r"'([^']+)'", advisory)
         found = [cache.setdefault(label, _labelling(project, label)) for label in labels]
         if found and any(every for every, _ in found):
-            yield replace(cast("Any", fact), advisory="")  # labelled on every pull request: it gates
+            yield replace(advised, advisory="")  # labelled on every pull request: it gates
         elif files := sorted({path for _, path in found if path}):
             said = f"{advisory} (by hand, or by {' and '.join(files)} on its own pull requests)"
-            yield replace(cast("Any", fact), advisory=said)  # a fact with an `advisory` (see the start of the loop)
+            yield replace(advised, advisory=said)
         else:
             yield fact
 
@@ -1040,11 +1045,13 @@ def workflow_facts(
     inputs: Mapping[str, str] = NOTHING,
     chain: Chain | None = None,
     inherited: str = "",
+    base_only: bool = False,
 ) -> Iterator[Fact]:
     """The jobs of a workflow, one per matrix combination, with their commands and actions.
 
     A call to a local reusable workflow runs its jobs (via `load`) per calling combination, with the passed `inputs`;
-    a remote one is unknown. `caller` names the calling jobs and `chain` the workflows on the way here.
+    a remote one is unknown. `caller` names the calling jobs and `chain` the workflows on the way here; `base_only`,
+    that the caller runs before merge only on pull_request_target.
     """
     if not isinstance(document, Mapping) or not isinstance(jobs := document.get("jobs"), Mapping):
         return
@@ -1054,14 +1061,71 @@ def workflow_facts(
         yield from _trigger_facts(path, document)
     # A called workflow has no reason of its own: it names `workflow_call`, which each of the reasons rules out.
     advisory = inherited or _cannot_gate(document)
+    base_only = base_only or (not caller and _base_only(document))
+    called = _Called(load, caller, inputs, chain or Chain.start(path))
     for job_id, job in jobs.items():
-        if not isinstance(job, Mapping):
-            continue
-        if "uses" not in job:
-            found = _job_facts(path, str(job_id), job, document, caller, load, inputs, advisory)
-        else:
-            found = _reusable_facts(path, str(job_id), job, load, caller, inputs, chain or Chain.start(path), advisory)
-        yield from _gate_hiding_dropped(found, advisory, job, document)
+        if isinstance(job, Mapping):
+            yield from _jobs_facts(path, str(job_id), job, document, called, advisory, base_only=base_only)
+
+
+@dataclass(frozen=True, slots=True)
+class _Called:
+    """How a workflow is read: `load` for local actions and workflows, and, for a called one, the calling jobs, the
+    inputs they pass and the workflows on the way here."""
+
+    load: Load | None
+    caller: str
+    inputs: Mapping[str, str]
+    chain: Chain
+
+
+def _jobs_facts(
+    path: str,
+    job_id: str,
+    job: Mapping[Any, Any],
+    document: Mapping[Any, Any],
+    called: _Called,
+    advisory: str,
+    *,
+    base_only: bool,
+) -> Iterator[Fact]:
+    """The facts of one job of a workflow, or of the jobs it calls."""
+    load, caller, inputs = called.load, called.caller, called.inputs
+    if "uses" not in job:
+        own = _job_advisory(advisory, job, base_only=base_only)
+        found = _job_facts(path, job_id, job, document, caller, load, inputs, own)
+    else:
+        own = advisory
+        found = _reusable_facts(path, job_id, job, load, caller, inputs, called.chain, advisory, base_only=base_only)
+    yield from _gate_hiding_dropped(found, own, job, document)
+
+
+# Why a job run on pull_request_target alone checks no change, and what checks it out: `actions/checkout` with `ref:`
+# the head sha, head ref or a pull request ref, a `git fetch` of one, or `gh pr checkout` of one (rules §5).
+WITHOUT_CHANGE = "it runs on pull_request_target without the pull request's code"
+_CHANGE_REF = re.compile(
+    r"github\.event\.pull_request\.(?:head\.(?:sha|ref)|merge_commit_sha)|github\.head_ref"
+    r"|\bpull/(?:\$\{\{[^}]*\}\}|[\w.-]+)/(?:head|merge)\b"
+)
+_GH_PR_CHECKOUT = re.compile(r"\bgh\s+pr\s+checkout\s+[^\s;&|-]")
+
+
+def _fetches_change(step: Mapping[object, object]) -> bool:
+    """Whether a step checks out the pull request's code (see `WITHOUT_CHANGE`)."""
+    given, run = step.get("with"), step.get("run")
+    if str(step.get("uses")).startswith("actions/checkout@") and isinstance(given, Mapping):
+        return bool(_CHANGE_REF.search(str(given.get("ref"))))
+    fetched = isinstance(run, str) and "git fetch" in run and bool(_CHANGE_REF.search(run))
+    return fetched or (isinstance(run, str) and bool(_GH_PR_CHECKOUT.search(run)))
+
+
+def _job_advisory(advisory: str, job: Mapping[str, object], *, base_only: bool) -> str:
+    """Why a job's steps cannot gate: the workflow's reason, else, run before merge only on pull_request_target,
+    that it does not check out the change (#805)."""
+    steps = job.get("steps")
+    listed = steps if isinstance(steps, list) else ()
+    found = any(isinstance(step, Mapping) and _fetches_change(step) for step in listed)
+    return advisory or (WITHOUT_CHANGE if base_only and not found else "")
 
 
 def _cannot_gate(document: Mapping[object, object]) -> str:
@@ -1091,7 +1155,9 @@ def _reusable_facts(
     caller: str,
     inputs: Mapping[str, str],
     chain: Chain,
-    inherited: str = "",
+    inherited: str,
+    *,
+    base_only: bool,
 ) -> Iterator[Fact]:
     """The jobs of the reusable workflow `job_id` calls, per call (`_calls`); unknown if unread, unless a known action
     models it, making the call a step."""
@@ -1110,7 +1176,7 @@ def _reusable_facts(
         return  # the same jobs, read where they run before merge on their own
     for label, passed in _calls(job, target, inputs):
         identity = f"{caller}{path}:{job_id}{label} → "
-        yield from workflow_facts(reached.paths[-1], target, load, identity, passed, reached, inherited)
+        yield from workflow_facts(reached.paths[-1], target, load, identity, passed, reached, inherited, base_only)
 
 
 def _read_alone(path: str, called: object) -> bool:

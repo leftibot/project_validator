@@ -461,6 +461,8 @@ class SurvivorGateTests(unittest.TestCase):
             "! mutmut results | grep -q survived",
             "if mutmut results | grep -q survived; then exit 1; fi",
             "mutmut export-cicd-stats\njq -e '.survived == 0' mutants/mutmut-cicd-stats.json",
+            # The report given by a variable (#843).
+            "STATS=mutants/mutmut-cicd-stats.json\nmutmut export-cicd-stats\njq -e '.survived == 0' $STATS",
         ):
             self.assertEqual(_job_advisory("mutmut", python, "mutmut run", check), "", check)
         for check in (
@@ -479,6 +481,7 @@ class SurvivorGateTests(unittest.TestCase):
         for run, test in (
             ("muter --format json --output muter.json", f"{check} muter.json"),
             ("muter --format json -o reports/muter.json", f"{check} reports/muter.json"),
+            ("muter --format json -o muter.json", "./check-muter muter.json"),
             ("set -o pipefail\nmuter --format json | " + check, None),
         ):
             steps = (run,) if test is None else (run, test)
@@ -522,7 +525,7 @@ class SurvivorGateTests(unittest.TestCase):
         run = "cosmic-ray exec cr.toml session.sqlite"
         check = "cr-rate --fail-over 0 session.sqlite"
         self.assertEqual(_job_advisory("cosmic-ray", python, "pip install cosmic-ray", run, check), "")
-        for check in ("cr-rate --fail-over 100 session.sqlite", "cr-rate session.sqlite"):
+        for check in ("cr-rate --fail-over 100 session.sqlite", "cr-rate session.sqlite", "./check session.sqlite"):
             self.assertTrue(_job_advisory("cosmic-ray", python, run, check).startswith(REPORTS), check)
 
     def test_a_masked_run_cannot_fail_whatever_its_gate(self) -> None:

@@ -7,14 +7,13 @@ is ignored cannot fail CI: it is advisory (see `Command.advisory`).
 
 from __future__ import annotations
 
-import re
 from collections.abc import Sequence
 from dataclasses import dataclass, replace
 from pathlib import PurePosixPath
 
-from project_validator import policy_tables
+from project_validator.facts.failing import ends_in_failure
 from project_validator.facts.shell import ShellCommand
-from project_validator.facts.shell_syntax import Pipeline, Simple, parse
+from project_validator.facts.shell_syntax import parse
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -146,11 +145,16 @@ def _waited(recorded: Sequence[str], waits: Sequence[tuple[ShellCommand, str]]) 
     )
 
 
+def _tested(command: ShellCommand) -> str:
+    """Why a condition's status fails nothing: none, when its failure takes a branch that only fails (#808)."""
+    return "" if command.fails_branch else _CONDITIONS[command.condition]
+
+
 def _reason(commands: Sequence[ShellCommand], index: int, shell: Shell, last: int, *, background: bool = True) -> str:
     command = commands[index]
     pipeline, listed = _end(commands, index, _PIPES), _end(commands, index, _JOINS)
     if command.condition:
-        return _CONDITIONS[command.condition]
+        return _tested(command)
     if background and commands[listed].operator == "&":
         return _BACKGROUND
     if command.operator in _PIPES and not shell.pipefail and not commands[pipeline].checked:
@@ -167,34 +171,10 @@ def _reason(commands: Sequence[ShellCommand], index: int, shell: Shell, last: in
     return _BEFORE_AND if commands[pipeline].operator == "&&" else ""
 
 
-_TABLE = policy_tables.load("inert_commands")
-_PRINTS = frozenset((name,) for name in _TABLE["programs_that_do_nothing"])
-_ONLY_FAIL = frozenset((name,) for name in _TABLE["programs_that_only_fail"])
-_NOT_ZERO = re.compile(r"[1-9]\d*")
-
-
-def _alone(pipeline: Pipeline) -> tuple[str, ...] | None:
-    """The words of a pipeline's one plain command; None if it is negated, piped or compound."""
-    if pipeline.negated or len(pipeline.commands) != 1 or not isinstance(pipeline.commands[0], Simple):
-        return None
-    return tuple(word.value for word in pipeline.commands[0].words)
-
-
-def _fails(words: tuple[str, ...]) -> bool:
-    """Whether a command only fails: `false`, or `exit` with a status that is not 0."""
-    return words in _ONLY_FAIL or (words[:1] == ("exit",) and len(words) == 2 and bool(_NOT_ZERO.fullmatch(words[1])))
-
-
 def only_fails(script: str) -> bool:
     """Whether `script` can only end in failure: commands that only print (`echo …`), then `exit 1` or `false`
     (upstream #783)."""
-    tree = parse(script)
-    run = [_alone(pipeline) for item in tree.items for pipeline in item.list.pipelines]
-    # After `||` the last command does not run: a print before it succeeds.
-    if tree.errors or not run or None in run or "||" in tree.items[-1].list.operators:
-        return False
-    *before, last = (words for words in run if words is not None)
-    return all(words[:1] in _PRINTS for words in before) and _fails(last)
+    return ends_in_failure(parse(script))
 
 
 __all__ = [

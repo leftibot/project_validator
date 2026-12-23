@@ -15,6 +15,7 @@ import re
 from collections.abc import Iterator, Mapping
 
 from project_validator.ci import CiProvider, Load, strings
+from project_validator.ci.merge_timing import timing
 from project_validator.facts import CiJob, Fact, Origin, Unknown
 from project_validator.facts.exit_status import POSIX as POSIX_SHELL
 from project_validator.facts.expansion import advised, script_facts
@@ -165,7 +166,9 @@ def appveyor_facts(path: str, document: object, _load: Load) -> Iterator[Fact]:
         facts = _phase_facts(path, job, env, identity, os == "windows")
         if os == "windows":
             facts = itertools.chain(facts, _build_facts(path, job, identity, name))
-        yield from advised(facts, advisory)
+        # `branches: only:` limits a pull request by the branch it goes into: only `skip_non_tags` waits for merge.
+        tags_only = job.get("skip_non_tags") is True
+        yield from advised(facts, advisory or timing((not tags_only,), (("tag", True),)))
 
 
 APPVEYOR = CiProvider(

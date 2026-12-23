@@ -280,6 +280,13 @@ class DisabledTests(unittest.TestCase):
         files = {"main.go": "", **github_job("ubuntu-latest", 'go build -ldflags "-s -w" .', "grep -w main main.go")}
         self.assertEqual(_disabled(files), [])
 
+    def test_a_compiler_given_by_a_variable_is_read_with_its_value(self) -> None:
+        """`$CC -w` with `CC=gcc` turns warnings off (#843)."""
+        files = {"main.c": "", **github_job("ubuntu-latest", "echo start", "CC=gcc\n$CC -w main.c")}
+        self.assertEqual(_disabled(files), [("compiler", "-w", BLANKET, GLOBAL, False)])
+        [found] = project_facts(files).of(Disabled)
+        self.assertEqual(found.origin.path, ".github/workflows/ci.yml")
+
     def test_compiler_warnings_turned_off_on_a_command_line(self) -> None:
         files = {
             "main.c": "",
@@ -361,6 +368,20 @@ class SuppressionTests(unittest.TestCase):
         found = {(fact.origin.path, fact.tool): fact.found for fact in project_facts(files).of(Suppressions)}
         said = [(each.rules, each.justified) for each in found["lib.cpp", "compiler"]]
         self.assertEqual(said, [(("4723",), False), (("4244", "4267"), True)])
+
+    def test_csharp_pragmas_kotlin_suppress_and_rust_cfg_attr_allow_name_their_rules(self) -> None:
+        """C#'s `#pragma warning disable`, Kotlin's `@Suppress` and Rust's `#[cfg_attr(…, allow(…))]` (#821)."""
+        files = {
+            "src/A.cs": "#pragma warning disable CS0168, CS0219 // generated\n#pragma warning disable\nclass A {}\n",
+            "src/A.kt": '@file:Suppress("MagicNumber")\n@Suppress("UNUSED_VARIABLE") // kept for the API\nfun f() {}\n',
+            "src/lib.rs": "#[cfg_attr(not(test), allow(clippy::unwrap_used))]\nfn f() {}\n",
+            "Cargo.toml": '[package]\nname = "a"\n',
+        }
+        found = {(fact.origin.path, fact.tool): fact.found for fact in project_facts(files).of(Suppressions)}
+        said = {key: [(each.rules, each.justified) for each in value] for key, value in found.items()}
+        self.assertEqual(said[("src/A.cs", "compiler")], [(("CS0168", "CS0219"), True), ((), False)])
+        self.assertEqual(said[("src/A.kt", "detekt")], [(("MagicNumber",), False), (("UNUSED_VARIABLE",), True)])
+        self.assertEqual(said[("src/lib.rs", "clippy")], [(("unwrap_used",), False)])
 
     def test_a_tool_the_policy_does_not_classify_finds_bugs_with_every_rule(self) -> None:
         files = {"src/A.java": '@SuppressWarnings("unused")\nclass A {}\n', "pom.xml": "<project/>\n"}

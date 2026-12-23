@@ -491,10 +491,11 @@ class AuxiliaryUnitTests(unittest.TestCase):
         def unit(directory: str, role: str, *languages: str) -> Unit:
             return Unit(origin=Origin(path=directory), build_systems=(), languages=frozenset(languages), role=role)
 
-        tests, templates = unit("tests", "test", "Python"), unit("templates", "template")
-        # A product with code: every unit of tests or templates is auxiliary, code or not.
+        tests, templates = unit("tests", "test", "Python"), unit("templates", "template", "Python")
+        # A product with code: every unit of tests is auxiliary, code or not; a template is product in its language
+        # (#811).
         self.assertEqual(
-            auxiliary_unit_roles(Facts([unit(".", "product", "C++"), templates])), {"templates": "template"}
+            auxiliary_unit_roles(Facts([unit(".", "product", "C++"), tests, templates])), {"tests": "test"}
         )
         # A product with no code of its own: the tests are the code, not auxiliary.
         self.assertEqual(auxiliary_unit_roles(Facts([unit(".", "product"), tests])), {})
@@ -506,13 +507,14 @@ class AuxiliaryUnitTests(unittest.TestCase):
         self.assertFalse(any("auxiliary code" in detail for detail in result.details), result)
         self.assertFalse(any("benches is benchmark code" in detail for detail in result.details), result)
 
-    def test_a_template_units_failure_beside_a_passing_product_fails_labelled(self) -> None:
+    def test_a_template_units_failure_beside_a_passing_product_fails_as_product(self) -> None:
+        """A template is product in its target language (#811)."""
         template = {"template/Cargo.toml": "[package]\nname = 'new'\nversion = '0.1.0'\n", "template/src/lib.rs": ""}
         result = self._result({**PRODUCT, **template})
         self.assertEqual(result.status, Status.FAIL, result)
-        self.assertIn("Rust (templates only): no static analyzer runs", result.message)
+        self.assertIn("Rust: no static analyzer runs", result.message)
         [rust] = [place for place in result.places if place.ecosystem == "Rust"]
-        self.assertEqual(rust.auxiliary, ("only in template code",))
+        self.assertEqual(rust.auxiliary, ())
 
     def test_a_benchmark_unit_alone_is_judged_as_it_is(self) -> None:
         result = self._result(BENCHMARK)

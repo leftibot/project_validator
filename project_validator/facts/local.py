@@ -14,10 +14,11 @@ from pathlib import PurePosixPath
 from project_validator import policy_tables, yaml_support
 from project_validator.build_systems.make import make_goals
 from project_validator.core import Context
-from project_validator.facts import CiJob, Command, Fact, Facts, Origin, resolved
+from project_validator.facts import CiJob, Command, Fact, Facts, Origin, PartlyRead, resolved
 from project_validator.facts.arguments import program
 from project_validator.facts.manifests import nested, read_json
 from project_validator.facts.roles import fixture_data, role
+from project_validator.yaml_support import YamlError
 
 # The job local commands run in: no CI job.
 LOCAL = "(local)"
@@ -124,17 +125,32 @@ def _hooks(context: Context) -> Iterator[Command]:
         if path.startswith(".husky/") and PurePosixPath(path).name in hooks:
             why = f"it runs only in a git hook ({path}), on developers' machines"
             yield _command(path, ("hook",), ("sh", path), why, None)
-    for path in ("lefthook.yml", "lefthook.yaml", ".lefthook.yml"):
-        if context.project.exists(path):
-            document = yaml_support.load(context.project.read_text(path))
+    for path, document in _lefthook(context):
+        if not isinstance(document, YamlError):  # noted by `local_notes`
             for hook, body in document.items() if isinstance(document, dict) else ():
-                commands = body.get("commands", {}) if isinstance(body, dict) else {}
+                commands = body.get("commands") if isinstance(body, dict) else None
                 for name, found in commands.items() if isinstance(commands, dict) else ():
                     run = found.get("run") if isinstance(found, dict) else None
                     if isinstance(run, str) and str(hook) in hooks:
                         why = f"it runs only in a git hook ({path}: {hook}), on developers' machines"
                         yield _command(path, (str(hook), str(name)), ("sh", "-c", run), why, None)
     yield from _lint_staged(context)
+
+
+def _lefthook(context: Context) -> Iterator[tuple[str, object]]:
+    """Each lefthook file, with its document or why it does not parse."""
+    for path in ("lefthook.yml", "lefthook.yaml", ".lefthook.yml"):
+        if context.project.exists(path):
+            yield path, yaml_support.loaded(context.project.read_text(path))
+
+
+def local_notes(context: Context) -> list[PartlyRead]:
+    """Local automation that does not parse: its commands are not read (#834)."""
+    return [
+        PartlyRead(origin=Origin(path=path), subject=f"the git hooks of {path}", reason=str(document))
+        for path, document in _lefthook(context)
+        if isinstance(document, YamlError)
+    ]
 
 
 def _lint_staged(context: Context) -> Iterator[Command]:
@@ -179,4 +195,4 @@ def local_runs(found: Iterable[Fact], facts: Facts) -> Iterator[LocalRun]:
             yield LocalRun(origin=fact.origin, command=fact)
 
 
-__all__ = ["LOCAL", "LocalRun", "local_commands", "local_runs"]
+__all__ = ["LOCAL", "LocalRun", "local_commands", "local_notes", "local_runs"]

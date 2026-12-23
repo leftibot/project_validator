@@ -110,3 +110,50 @@ class AppVeyorTests(unittest.TestCase):
 
     def test_a_document_that_is_not_a_mapping_has_no_jobs(self) -> None:  # duplicate: ok
         self.assertEqual(_facts(["a"]).of(CiJob), ())
+
+
+TWO_IMAGES = {
+    "image": ["Visual Studio 2019", "Ubuntu"],
+    "platform": "x64",
+    "configuration": "Release",
+    "environment": {"matrix": [{"A": "1", "B": "2"}]},
+    "test_script": ["echo 'a b'"],
+    "build": {"project": "app.sln"},
+}
+
+
+class JobFactsTests(unittest.TestCase):
+    def test_each_job_s_identity_name_matrix_and_commands(self) -> None:
+        """Two images: a job each, named by up to four of its values, the Windows one's lines read by cmd and built
+        with MSBuild; one job is the file itself."""
+        facts = _facts(TWO_IMAGES, "appveyor.yml")
+        matrix = {"platform": "x64", "configuration": "Release", "A": "1", "B": "2"}
+        self.assertEqual(
+            [(job.id, job.provider, job.name, job.os, job.matrix, job.origin.path) for job in facts.of(CiJob)],
+            [
+                (
+                    "appveyor.yml[0]",
+                    "AppVeyor",
+                    "Visual Studio 2019, x64, Release, 1",
+                    "windows",
+                    matrix,
+                    "appveyor.yml",
+                ),
+                ("appveyor.yml[1]", "AppVeyor", "Ubuntu, x64, Release, 1", "linux", matrix, "appveyor.yml"),
+            ],
+        )
+        self.assertEqual(
+            [(command.job, command.argv) for command in facts.of(Command)],
+            [
+                ("appveyor.yml[0]", ("echo", "'a", "b'")),
+                ("appveyor.yml[0]", ("msbuild", "app.sln", "/p:Configuration=Release")),
+                ("appveyor.yml[1]", ("echo", "a b")),
+            ],
+        )
+
+    def test_one_job_is_the_file_and_an_empty_list_no_value(self) -> None:
+        [alone] = _facts({"image": "Ubuntu"}, "appveyor.yml").of(CiJob)
+        self.assertEqual((alone.id, alone.name, alone.matrix), ("appveyor.yml", "Ubuntu", {}))
+        # An empty list is no value: the default image runs the job, and the name leaves it out.
+        [default] = _facts({"image": [], "platform": "x64"}, "appveyor.yml").of(CiJob)
+        self.assertEqual((default.name, default.os), ("x64", "windows"))

@@ -249,6 +249,24 @@ class TestScriptTests(unittest.TestCase):
                 self.assertEqual(script(command(line)), path)
         self.assertIsNone(script(Command(origin=Origin(path="ci.yml"), job="job", argv=(), line="")))
 
+    def test_an_interpreter_s_option_value_is_not_its_script(self) -> None:
+        """`bash -o pipefail tests/run.sh` runs tests/run.sh, not `pipefail` (#837)."""
+        for line, path in (
+            ("bash -o pipefail tests/run.sh", "tests/run.sh"),
+            ("sh -eo pipefail tests/run.sh", "tests/run.sh"),
+            ("python3 -W error tests/t.py", "tests/t.py"),
+            ("python3 -X dev -Werror tests/t.py", "tests/t.py"),
+            ("perl -I lib t/a.t", "t/a.t"),
+            ("ruby -I lib -r helper test/a.rb", "test/a.rb"),
+            ("node --require ts-node/register test/a.js", "test/a.js"),
+            ("bash -O extglob tests/run.sh", "tests/run.sh"),
+            ("perl -Ilib t/a.t", "t/a.t"),
+            ("node --require=ts-node/register test/a.js", "test/a.js"),
+            ("tclsh -o tests/a.tcl", "tests/a.tcl"),
+        ):
+            with self.subTest(line=line):
+                self.assertEqual(script(command(line)), path)
+
     def test_a_script_that_is_not_the_tests_runs_none(self) -> None:
         files = {**KILO, "scripts/build.sh": "", "tests/data.txt": ""}
         for line in ("./scripts/build.sh", "python3 -m tests", "sh -e", "cat tests/data.txt", "./tests/missing.sh"):
