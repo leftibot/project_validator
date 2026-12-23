@@ -18,7 +18,7 @@ from typing import cast
 
 from project_validator import policy_tables
 from project_validator.build_systems.cmake.conditions import CONFIGURATION, LANGUAGE, constant
-from project_validator.build_systems.cmake.evaluation import Frame
+from project_validator.build_systems.cmake.evaluation import Frame, Scope
 from project_validator.build_systems.cmake.generator_expressions import generated
 from project_validator.build_systems.cmake.syntax import Invocation
 from project_validator.build_systems.cmake.values import Item, Value, elements
@@ -140,6 +140,12 @@ class _Placed:
     directory: str
     order: int
     scope: str = "PRIVATE"
+    # A directory's last values reach its own targets only: a subdirectory has those it saw when added (#818).
+    here_only: bool = False
+
+    def covers(self, directory: str) -> bool:
+        """Whether a target defined in `directory` is where the option applies."""
+        return directory == self.directory if self.here_only else within(directory, self.directory)
 
 
 @dataclass(frozen=True, slots=True)
@@ -238,16 +244,16 @@ class Collector:
             self.facts.append(Declared(origin=frame.origin(invocation), manager=manager))
 
     def finished(self, frame: Frame) -> None:
-        """The CMake variables a directory set last, as settings; those that hold flags, as options too, reaching
-        every target of the directory."""
+        """The CMake variables a directory has last, its own or as its parents had them when it was added, as
+        settings; those that hold flags, as options too, reaching every target of the directory itself."""
         start = len(self.facts)
-        for name, items in frame.scope.variables.items():
+        for name, items in _visible(frame.scope).items():
             if items is None or not name.startswith("CMAKE_"):
                 continue
             for item in items:
                 if item.origin is not None:
                     self._variable(frame, name, item, item.origin)
-        self._place(start, _Placed(frame.directory, -1))
+        self._place(start, _Placed(frame.directory, -1, here_only=True))  # pragma: no mutate (orders start at 1)
 
     def _place(self, start: int, placed: _Placed) -> None:
         """Record where the facts from `start` on were set: the callers add only options and settings."""
@@ -311,7 +317,8 @@ class Collector:
             return frozenset(
                 found
                 for found, target in targets.items()
-                if target.order > placed.order and within(target.directory, placed.directory)
+                if target.order > placed.order  # pragma: no mutate (one order per command)
+                and placed.covers(target.directory)
             )
         name = self.aliases.get(name, name)
         own = {name} if placed.scope != "INTERFACE" and name in targets else set()
@@ -672,12 +679,11 @@ def _add_custom_target(collector: Collector, frame: Frame, invocation: Invocatio
     texts = [word.text for word in words]
     built_by_all = texts[1:2] == ["ALL"]
     rest = words[2 if built_by_all else 1 :]
-    depends = texts[texts.index("DEPENDS") + 1 :] if "DEPENDS" in texts else []
     target = CustomTarget(
         name=texts[0],
         all=built_by_all,
         commands=tuple(_commands(rest, frame.origin(invocation))),
-        depends=tuple(name for name in depends if name not in _CUSTOM_TARGET_KEYWORDS),
+        depends=_following(texts[1:], "DEPENDS", _CUSTOM_TARGET_KEYWORDS),  # up to the next keyword (#847)
         directory=frame.directory,
     )
     collector.targets.setdefault(target.name, []).append(target)
@@ -696,10 +702,21 @@ def _add_custom_command(collector: Collector, frame: Frame, invocation: Invocati
         collector.targets.setdefault(output, []).append(target)
 
 
-def _following(texts: list[str], keyword: str) -> tuple[str, ...]:
-    """The words after `keyword`, up to the next keyword of `add_custom_command`."""
+def _visible(scope: Scope) -> dict[str, tuple[Item, ...] | None]:
+    """Each variable `scope` sees: its own, else its nearest parent's."""
+    visible: dict[str, tuple[Item, ...] | None] = {}
+    found: Scope | None = scope
+    while found is not None:
+        for name, items in found.variables.items():
+            visible.setdefault(name, items)
+        found = found.parent
+    return visible
+
+
+def _following(texts: list[str], keyword: str, keywords: frozenset[str] = _CUSTOM_COMMAND_KEYWORDS) -> tuple[str, ...]:
+    """The words after `keyword`, up to the next of the command's `keywords` (`add_custom_command`'s by default)."""
     rest = texts[texts.index(keyword) + 1 :] if keyword in texts else []
-    return tuple(takewhile(lambda text: text not in _CUSTOM_COMMAND_KEYWORDS, rest))
+    return tuple(takewhile(lambda text: text not in keywords, rest))
 
 
 def target_of(program: str) -> str:

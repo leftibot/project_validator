@@ -439,6 +439,17 @@ class MakeCheckTests(unittest.TestCase):
         recipes = [fact.argv[:2] for fact in facts.of(Command) if fact.via and fact.origin.path == "Makefile.am"]
         self.assertIn(("cd", "${abs_srcdir}/docs"), recipes)
 
+    def test_both_branches_of_an_automake_conditional_may_run(self) -> None:
+        """`if DEBUG` holds where configure says (#845): its recipe runs behind that, the `else` one behind its
+        negation."""
+        makefile_am = "if DEBUG\nlint:\n\techo debug\nelse\nlint:\n\techo plain\nendif\n"
+        files = {"configure.ac": "AC_PROG_CC\nAM_CONDITIONAL([DEBUG], [test x$d = xyes])\n", "Makefile.am": makefile_am}
+        files.update(github_job("ubuntu-latest", "./configure", "make lint"))
+        with temp_project({**files, "a.c": ""}) as root:
+            facts = make_context(root).facts
+        echoed = sorted(fact.argv for fact in facts.of(Command) if fact.argv[:1] == ("echo",))
+        self.assertEqual(echoed, [("echo", "debug"), ("echo", "plain")])
+
     def test_a_partly_read_configure_is_noted(self) -> None:
         files = {**JQ, "configure.ac": "AC_INIT([jq]\n"}
         notes = [(fact.subject, fact.reason) for fact in _facts(files) if isinstance(fact, PartlyRead)]

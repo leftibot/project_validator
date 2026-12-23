@@ -45,7 +45,17 @@ from project_validator.build_systems.meson.values import (
     strings,
 )
 from project_validator.facts import Origin
-from project_validator.facts.conditions import ALWAYS, Condition, Dimension, assigned, both, combined, either, negated
+from project_validator.facts.conditions import (
+    ALWAYS,
+    Condition,
+    Dimension,
+    assigned,
+    both,
+    combined,
+    either,
+    extend,
+    negated,
+)
 from project_validator.parsing import Problem, Span
 
 BUILD_FILE = "meson.build"
@@ -53,8 +63,10 @@ _LIMITS = policy_tables.load("limits")["meson"]
 MOST_ITERATIONS: int = _LIMITS["most_iterations"]
 MOST_STATEMENTS: int = _LIMITS["most_statements"]
 
+# Each language Meson names, for `project()`, `language:` and `<name>_args` (one table, #850).
 LANGUAGES = {"c": "C", "cpp": "C++", "cuda": "CUDA", "objc": "Objective-C", "objcpp": "Objective-C++"}
-LANGUAGES |= {"fortran": "Fortran", "nasm": "Assembly", "masm": "Assembly"}
+LANGUAGES |= {"fortran": "Fortran", "nasm": "Assembly", "masm": "Assembly", "rust": "Rust"}
+extend("languages", "Rust")
 LANGUAGE = Dimension("languages", LANGUAGES)
 # A target's arguments for one language: `cpp_args`.
 TARGET_ARGUMENTS = {f"{name}_args": name for name in LANGUAGES}
@@ -129,34 +141,37 @@ class Evaluation:
     variables: dict[str, Choices] = field(default_factory=dict)
     reached: set[str] = field(default_factory=set)
     problems: dict[str, Problem] = field(default_factory=dict)
+    # Files read in part: where a limit stopped the evaluation.
+    notes: dict[str, Problem] = field(default_factory=dict)
     _statements: int = 0
 
     def evaluate(self) -> None:
         """Every top-level meson.build: those no `subdir()` reaches."""
         builds = sorted((path for path in self.files if PurePosixPath(path).name == BUILD_FILE), key=_depth)
-        path = ""
-        try:
-            for path in builds:
-                if path not in self.reached:
-                    self.evaluate_alone(path)
-        except _TooMuch:
-            self.problems[builds[0]] = Problem(f"evaluation stopped after {MOST_STATEMENTS} statements")
-        except RecursionError:
-            self.problems[path] = Problem("nested too deeply to read")
+        for path in builds:
+            if path not in self.reached:
+                self.evaluate_alone(path)
 
     def evaluate_alone(self, path: str) -> None:
-        """A file evaluated on its own (a top-level meson.build, or meson.options), with no variables."""
+        """A file evaluated on its own (a top-level meson.build, or meson.options), with no variables and its own
+        statement count; a limit that stops it is filed under it (#849)."""
         self.variables = {}
-        self._file(path, Frame(condition=ALWAYS, directory=posixpath.dirname(path) or ".", path=path))
+        self._statements = 0
+        try:
+            self._file(path, ALWAYS)
+        except _TooMuch:
+            self.notes[path] = Problem(f"evaluation stopped after {MOST_STATEMENTS} statements")
+        except RecursionError:
+            self.notes[path] = Problem("nested too deeply to read")
 
-    def _file(self, path: str, frame: Frame) -> None:
+    def _file(self, path: str, condition: Condition) -> None:
         self.reached.add(path)
         try:
             nodes = syntax.parse(self.files[path])
         except syntax.MesonSyntaxError as error:
             self.problems[path] = Problem(str(error), error.span)
             return
-        self.run(nodes, replace(frame, path=path, directory=posixpath.dirname(path) or "."))
+        self.run(nodes, Frame(condition=condition, directory=posixpath.dirname(path) or ".", path=path))
 
     def run(self, nodes: list[syntax.Node], frame: Frame) -> None:
         for node in nodes:
@@ -328,11 +343,11 @@ class Evaluation:
         return single(Object("test"))
 
     def subdir(self, call: syntax.Call, frame: Frame) -> Choices:
-        for directory, when in strings(self.positional(call, frame)):
+        for directory, when in strings(self.positional(call, frame)):  # pragma: no mutate (no fact names a directory)
             path = posixpath.normpath(posixpath.join(frame.directory, directory, BUILD_FILE))
             if path in self.files and path not in self.reached and (held := both(frame.condition, when)):
-                self._file(path, replace(frame, condition=held))
-        return single(Object("subdir"))
+                self._file(path, held)
+        return single(Object("subdir"))  # pragma: no mutate (nothing can use what subdir() returns)
 
     def get_option(self, call: syntax.Call, frame: Frame) -> Choices:
         if self.names(call, frame) == ["buildtype"]:

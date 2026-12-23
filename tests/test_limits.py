@@ -11,7 +11,7 @@ from collections.abc import Callable
 
 from project_validator.build_systems import cmake
 from project_validator.ecosystems.javascript.analysis import _strict_settings
-from project_validator.facts import Command, Fact, Facts, Unknown
+from project_validator.facts import Command, Fact, Facts, PartlyRead, Unknown
 from project_validator.facts.build import CompilerOption
 from project_validator.limits import (
     AZURE_TEMPLATES,
@@ -233,13 +233,16 @@ class CmakeLimitTests(LimitTestCase):
         self.assertIn("-deep", [fact.option for fact in found if isinstance(fact, CompilerOption)])
         self.assertEqual(_reasons(found), [])
 
-    def test_calls_past_the_limit_say_so(self) -> None:
+    def test_calls_past_the_limit_are_noted(self) -> None:
+        """The project is read in part: a note, not an unknown (#852)."""
         for levels in (CMAKE_NESTING.most + 1, CMAKE_NESTING.most + 2):
             with self.subTest(levels=levels):
+                found = self._evaluated(self._calls(levels))
                 self.assertEqual(
-                    _reasons(self._evaluated(self._calls(levels))),
+                    [fact.reason for fact in found if isinstance(fact, PartlyRead)],
                     ["calls, includes or subdirectories nest more than 24 levels deep"],
                 )
+                self.assertEqual(_reasons(found), [])
 
 
 class LimitTests(unittest.TestCase):

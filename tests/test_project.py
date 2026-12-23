@@ -10,7 +10,7 @@ from unittest import mock
 
 from project_validator.checks.data_wellformed import data_wellformed
 from project_validator.core import Project, Status
-from project_validator.facts import Unknown
+from project_validator.facts import PartlyRead, Unknown
 from tests.support import PROJECT_LAYOUTS, layout_project, make_context, temp_project
 
 
@@ -132,7 +132,10 @@ class TrackedFilesTests(unittest.TestCase):
         """The data-wellformed status of a project of one deeply nested file, and whether its facts say so."""
         with temp_project({path: text}) as root:
             context = make_context(root)
-            unknown = any(isinstance(fact, Unknown) and "nested too deeply" in fact.reason for fact in context.facts)
+            # Unknown where it could not be read, noted where reading stopped part-way (#852).
+            unknown = any(
+                isinstance(fact, Unknown | PartlyRead) and "nested too deeply" in fact.reason for fact in context.facts
+            )
             return data_wellformed.run(context).status, unknown
 
     def test_deeply_nested_files_do_not_crash_the_extraction(self) -> None:

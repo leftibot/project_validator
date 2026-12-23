@@ -62,6 +62,22 @@ class TreeTests(unittest.TestCase):
             ],
         )
 
+    def test_each_node_keeps_its_span_modifiers_and_the_recipe_after_the_first_semicolon(self) -> None:
+        text = (
+            "override CC := gcc\nall:: build ;\techo a; echo b\nsinclude a.mk  \nvpath %.c src   \nx: export Y ?= 1\n"
+        )
+        self.assertEqual(
+            parse(text).nodes,
+            (
+                Assignment("CC", ":=", "gcc", Span(1, 1, 1, 19), override=True),
+                Rule(("all",), ("build",), "echo a; echo b", Span(2, 1, 2, 29), double_colon=True),
+                Include("a.mk", True, Span(3, 1, 3, 16)),
+                Directive("vpath %.c src", Span(4, 1, 4, 17)),
+                TargetAssignment(("x",), Assignment("Y", "?=", "1", Span(5, 1, 5, 17), export=True)),
+            ),
+        )
+        self.assertEqual(parse("all: ; echo\n").nodes, (Rule(("all",), (), "echo", Span(1, 1, 1, 12)),))
+
     def test_every_assignment_operator_and_its_modifiers(self) -> None:
         text = "A = 1\nB ::= 2\nC ?= 3\nD += 4\nE != date\noverride F = 5\nexport G := 6\nH = a b # note\n"
         self.assertEqual(
@@ -146,6 +162,28 @@ class TreeTests(unittest.TestCase):
         self.assertEqual(
             _tree("# note\n\nvpath %.c src\n.PHONY: all\n"),
             [("directive", "vpath %.c src"), ("rule", (".PHONY",), ("all",), "")],
+        )
+
+    def test_a_comment_starts_at_any_unescaped_hash_but_not_in_a_recipe(self) -> None:
+        """`\\#` is a `#`; a recipe, after a tab or a rule's `;`, keeps its `#` for the shell (#851)."""
+        text = (
+            "CFLAGS = -O2\t# add -Werror later\nLIBS = -lm#-fsanitize=address\nX = a\\#b\n"
+            "-include local.mk# generated\nall: dep # c ; not a recipe\n\techo # kept\nrun: ; echo hi # kept too\n"
+            "usan: CFLAGS = -g#x\nifdef CI# comment\nY = 1\nendif\n"
+        )
+        self.assertEqual(
+            _tree(text),
+            [
+                ("=", "CFLAGS", "=", "-O2"),
+                ("=", "LIBS", "=", "-lm"),
+                ("=", "X", "=", "a#b"),
+                ("include", "local.mk", True),
+                ("rule", ("all",), ("dep",), ""),
+                ("recipe", "echo # kept"),
+                ("rule", ("run",), (), "echo hi # kept too"),
+                ("target =", ("usan",), "CFLAGS", "=", "-g"),
+                ("if", (("ifdef", "CI", (("=", "Y", "=", "1"),)),), None),
+            ],
         )
 
     def test_a_conditional_spans_to_its_endif(self) -> None:

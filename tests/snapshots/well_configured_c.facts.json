@@ -5767,6 +5767,32 @@
       ]
     },
     {
+      "applies": {},
+      "build_system": "CMake",
+      "default": false,
+      "kind": "BuildSetting",
+      "name": "CMAKE_C_EXTENSIONS",
+      "origin": "CMakeLists.txt:8:1 (set)",
+      "reaches": [
+        "tests"
+      ],
+      "target": null,
+      "value": "OFF"
+    },
+    {
+      "applies": {},
+      "build_system": "CMake",
+      "default": false,
+      "kind": "BuildSetting",
+      "name": "CMAKE_EXPORT_COMPILE_COMMANDS",
+      "origin": "CMakeLists.txt:9:1 (set)",
+      "reaches": [
+        "tests"
+      ],
+      "target": null,
+      "value": "ON"
+    },
+    {
       "heuristic": false,
       "key": "guard",
       "kind": "Setting",
@@ -5832,29 +5858,31 @@
       ]
     },
     {
-      "applies": {},
+      "applies": {
+        "compilers": "all but msvc"
+      },
       "build_system": "CMake",
       "default": false,
       "kind": "BuildSetting",
       "name": "CMAKE_C_EXTENSIONS",
       "origin": "CMakeLists.txt:8:1 (set)",
       "reaches": [
-        "fuzz_tester",
-        "tests"
+        "fuzz_tester"
       ],
       "target": null,
       "value": "OFF"
     },
     {
-      "applies": {},
+      "applies": {
+        "compilers": "all but msvc"
+      },
       "build_system": "CMake",
       "default": false,
       "kind": "BuildSetting",
       "name": "CMAKE_EXPORT_COMPILE_COMMANDS",
       "origin": "CMakeLists.txt:9:1 (set)",
       "reaches": [
-        "fuzz_tester",
-        "tests"
+        "fuzz_tester"
       ],
       "target": null,
       "value": "ON"

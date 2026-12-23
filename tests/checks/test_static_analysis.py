@@ -403,7 +403,10 @@ class UnreadSettingsTests(unittest.TestCase):
     def test_an_analyzer_whose_settings_are_not_all_read_is_unknown(self) -> None:
         """clang-tidy runs through CMake, one of whose files is not read (docs/rules.md section 1, rule 3)."""
         files = {path: text for path, text in _demo("ON").items() if path != "examples/orphan.cpp"}
-        files["CMakeLists.txt"] += "set(CMAKE_CXX_CLANG_TIDY clang-tidy)\n"
+        # Before `add_subdirectory(examples)`, which copies the variables it has then (#818).
+        files["CMakeLists.txt"] = files["CMakeLists.txt"].replace(
+            "project(demo CXX)\n", "project(demo CXX)\nset(CMAKE_CXX_CLANG_TIDY clang-tidy)\n"
+        )
         files = {**files, **CLANG_TIDY_CONFIG}
         [cpp] = (place for place in run_check(static_analysis, files).places if place.ecosystem == "C++")
         self.assertEqual(cpp.result.status, Status.PASS)

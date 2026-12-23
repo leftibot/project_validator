@@ -16,7 +16,6 @@ import re
 from collections.abc import Iterable, Iterator
 
 from project_validator import policy_tables
-from project_validator.build_systems import make_syntax
 from project_validator.build_systems.make import MAKEFILES, Makefile, make_goals, parse_makefile, read_makefile, values
 from project_validator.build_systems.model import C_FAMILY, BuildSystem
 from project_validator.c_family.test_scripts import of_tests, script, test_script
@@ -139,8 +138,9 @@ def _option_facts(path: str, makefile: Makefile) -> Iterator[Fact]:
         yield from _options(origin, [(text, when)], frozenset({language}))
 
 
-def _partly(path: str, text: str) -> Iterator[Fact]:
-    for error in make_syntax.parse(text).errors:
+def _partly(makefile: Makefile) -> Iterator[Fact]:
+    """What make rejects in the makefile and the files it includes (#855), each noted against its file."""
+    for path, error in makefile.errors:
         yield PartlyRead(origin=Origin(path=path, span=error.span), subject=f"the file {path}", reason=error.message)
 
 
@@ -150,9 +150,10 @@ def _read_make(context: Context) -> Iterator[Fact]:
         if posixpath.basename(path) not in MAKEFILES or role(path) == "vendored":
             continue
         text = project.read_text(path)
-        if builds_c_or_cxx(path, text):
-            yield from dict.fromkeys(_option_facts(path, read_makefile(context, path)))
-            yield from _partly(path, text)
+        if builds_c_or_cxx(path, text):  # pragma: no mutate (the path is unused: the callback's signature)
+            makefile = read_makefile(context, path)
+            yield from dict.fromkeys(_option_facts(path, makefile))
+            yield from _partly(makefile)
 
 
 MAKE_READER = SettingsReader(name=BUILD_SYSTEM, files=MAKEFILES, read_project=_read_make)
