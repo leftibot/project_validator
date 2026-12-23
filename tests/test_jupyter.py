@@ -96,6 +96,16 @@ class JupyterTests(LayoutTestCase, layout=LAYOUT):
             with self.subTest(rev=rev):
                 self.assertEqual(self._run(code_formatting, hooks(rev, "ruff-format")).status, Status.FAIL)
                 self.assertEqual(self._run(static_analysis, hooks(rev, "ruff", "ruff-check")).status, Status.FAIL)
+        # A hook's own types decide: ruff-pre-commit's README added `jupyter` before v0.6.0, and leaves it out after.
+        for rev, types, status in (
+            ("v0.5.7", "[python, pyi, jupyter]", Status.PASS),
+            ("v0.5.7", "[]", Status.PASS),  # an empty `types_or` filters nothing
+            ("v0.6.0", "[python, pyi]", Status.FAIL),
+        ):
+            with self.subTest(rev=rev, types=types):
+                typed = hooks(rev, "ruff")
+                typed[".pre-commit-config.yaml"] += f"        types_or: {types}\n"
+                self.assertEqual(self._run(static_analysis, typed).status, status)
 
     def test_the_checkpoints_are_ignored_and_never_committed(self) -> None:
         self.assertEqual(self._run(vcs_ignore, {".gitignore": ".ipynb_checkpoints/\n"}).status, Status.PASS)

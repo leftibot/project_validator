@@ -21,7 +21,9 @@ ruff-pre-commit v0.6.0, the first whose hooks read notebooks.
 ## `static-analysis`
 
 `ruff check`, or nbQA running ruff, flake8, pylint or mypy; ruff's `ruff` and `ruff-check` pre-commit hooks from
-ruff-pre-commit v0.6.0. A commit `rev:` counts as current unless its `# frozen:` tag is older.
+ruff-pre-commit v0.6.0. A commit `rev:` counts as current unless its `# frozen:` tag is older. A hook's own `types`,
+`types_or` or `exclude_types` decide when set: `types_or: [python, pyi, jupyter]` reads notebooks at any version,
+`types_or: [python, pyi]` none.
 
 ## `vcs-ignore`
 

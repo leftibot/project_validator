@@ -1,7 +1,8 @@
 """pre-commit and prek (same configuration): the hooks `pre-commit run` runs.
 
 A local hook runs its `entry` with its `args`. A remote hook's entry is not read; it runs as its id (which by
-convention names its tool) with its args, on the files its types select where that is known (`_NOTEBOOKS_FROM`).
+convention names its tool) with its args. A hook whose types leave notebooks out runs on none
+(`policy/pre_commit_hooks.toml`).
 
 devenv generates an uncommitted configuration from the hooks `devenv.nix` enables; with no committed configuration,
 those hooks are what `pre-commit run` runs.
@@ -13,7 +14,7 @@ import re
 from collections.abc import Iterator, Mapping
 from dataclasses import replace
 
-from project_validator import yaml_support
+from project_validator import policy_tables, yaml_support
 from project_validator.core import Context
 from project_validator.evidence import DEVENV, DEVENV_HOOKS, PRE_COMMIT_CONFIGURATION
 from project_validator.facts import Command, Fact, Origin, Selection, Setting, Unknown
@@ -60,11 +61,11 @@ def _expansion(
     args = hook.get("args")
     words = tuple(str(arg) for arg in args) if isinstance(args, list) else ()
     excluded, included = _selection(document, hook)
+    excluded += _unread_types(repo, hook, *pinned)
     if repo == "local" and isinstance(entry := hook.get("entry"), str):
         text = " ".join((entry, *(f"'{word}'" for word in words)))
         return Script(text=text, origin=origin, excluded=excluded, included=included)
-    unread = _unread_types(repo, *pinned)
-    return replace(_invocation(str(hook["id"]), words, repo, origin), excluded=(*excluded, *unread), included=included)
+    return replace(_invocation(str(hook["id"]), words, repo, origin), excluded=excluded, included=included)
 
 
 def _selection(document: Mapping[str, object], hook: Mapping[str, object]) -> tuple[Selection, Selection]:
@@ -91,16 +92,31 @@ def _invocation(hook: str, words: tuple[str, ...], repo: str, origin: Origin) ->
     return Invocation(argv=(*command, *words), line=f"the {hook} hook of {repo}", origin=origin)
 
 
-# Hook repositories whose hooks read notebooks only from a release: ruff-pre-commit's from v0.6.0 (#908).
-_NOTEBOOKS_FROM = {"https://github.com/astral-sh/ruff-pre-commit": (0, 6, 0)}
+_HOOK_TYPES = policy_tables.load("pre_commit_hooks")
+_NOTEBOOK_TAGS = frozenset(_HOOK_TYPES["notebook_tags"])
+_NOTEBOOKS_FROM = {
+    repo: tuple(int(number) for number in release.split(".")) for repo, release in _HOOK_TYPES["notebooks_from"].items()
+}
 _NOTEBOOKS = (".", r"\.ipynb$", REGEX)
 
 
-def _unread_types(repo: str, rev: object, frozen: dict[str, str]) -> Selection:
-    """The files a remote hook's types leave out at its `rev:`: notebooks, before its repository's hooks read them. A
-    commit with no `# frozen:` tag reads as current."""
-    release = _NOTEBOOKS_FROM.get(repo.removesuffix(".git").lower())
-    return (_NOTEBOOKS,) if release is not None and older_than(hook_version(rev, frozen), release) else ()
+def _unread_types(repo: str, hook: Mapping[str, object], rev: object, frozen: dict[str, str]) -> Selection:
+    """The files a hook's types leave out: notebooks, if its own `types`, `types_or` or `exclude_types` do, or, with no
+    `types_or`, if its repository's hooks read them only from a later release than its `rev:` (#908). A commit with no
+    `# frozen:` tag reads as current."""
+    types, types_or, excluded = (_tags(hook.get(key)) for key in ("types", "types_or", "exclude_types"))
+    if types_or is None:
+        release = _NOTEBOOKS_FROM.get(repo.removesuffix("/").removesuffix(".git").lower())
+        reads = release is None or not older_than(hook_version(rev, frozen), release)
+    else:
+        reads = not types_or or bool(types_or & _NOTEBOOK_TAGS)  # `[]` filters nothing, as pre-commit reads it
+    reads = reads and (types or set()).issubset(_NOTEBOOK_TAGS) and not (excluded or set()) & _NOTEBOOK_TAGS
+    return () if reads else (_NOTEBOOKS,)
+
+
+def _tags(listed: object) -> set[str] | None:
+    """A hook's `types`, `types_or` or `exclude_types` list; None if it does not set it."""
+    return {str(tag) for tag in listed} if isinstance(listed, list) else None
 
 
 # Hooks whose id is not the command they run.

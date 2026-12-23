@@ -785,6 +785,15 @@ lint:
         )
 
 
+_NOTEBOOKS = ((".", r"\.ipynb$", REGEX),)
+
+
+def _hooks_run(config: str) -> list[Command]:
+    """The commands `pre-commit run` runs from `config`."""
+    files = {".pre-commit-config.yaml": config, **github_job("ubuntu-latest", "pre-commit run")}
+    return [found for found in project_facts(files).of(Command) if found.origin.path == ".pre-commit-config.yaml"]
+
+
 class PreCommitTests(unittest.TestCase):
     CONFIG = """\
         repos:
@@ -831,7 +840,7 @@ class PreCommitTests(unittest.TestCase):
             ),
         )
 
-    def test_a_remote_hook_runs_on_its_files_and_ruff_s_before_v0_6_0_on_no_notebook(self) -> None:
+    def test_a_hook_runs_on_its_files_and_on_no_notebook_its_types_leave_out(self) -> None:
         config = """\
             repos:
               - repo: https://github.com/Astral-sh/ruff-pre-commit.git
@@ -839,21 +848,35 @@ class PreCommitTests(unittest.TestCase):
                 hooks:
                   - id: ruff
                     files: ^src/
+                    exclude: ^src/generated/
               - repo: https://github.com/astral-sh/ruff-pre-commit
                 rev: 0123abcd  # frozen: v0.6.1
                 hooks:
                   - id: ruff-format
-              - repo: https://github.com/astral-sh/ruff-pre-commit
+              - repo: https://github.com/astral-sh/ruff-pre-commit/
                 rev: 4567cdef  # frozen: v0.5.0
                 hooks:
                   - id: ruff-check
             """
-        files = {".pre-commit-config.yaml": config, **github_job("ubuntu-latest", "pre-commit run")}
-        hooks = (found for found in project_facts(files).of(Command) if found.origin.path == ".pre-commit-config.yaml")
-        notebooks = ((".", r"\.ipynb$", REGEX),)
         self.assertEqual(
-            [(found.argv[0], found.included, found.excluded) for found in hooks],
-            [("ruff", ((".", "^src/", REGEX),), notebooks), ("ruff-format", (), ()), ("ruff-check", (), notebooks)],
+            [(found.argv[0], found.included, found.excluded) for found in _hooks_run(config)],
+            [
+                ("ruff", ((".", "^src/", REGEX),), ((".", "^src/generated/", REGEX), *_NOTEBOOKS)),
+                ("ruff-format", (), ()),
+                ("ruff-check", (), _NOTEBOOKS),
+            ],
+        )
+
+    def test_a_hook_s_own_types_decide_whether_it_reads_notebooks(self) -> None:
+        listed = [("types", "[python]"), ("exclude_types", "[jupyter]"), ("types", "[text]"), ("types_or", "[jupyter]")]
+        listed.append(("types_or", "[]"))  # filters nothing
+        hooks = "".join(
+            f"      - id: h{index}\n        entry: ruff check\n        language: system\n        {key}: {tags}\n"
+            for index, (key, tags) in enumerate(listed)
+        )
+        self.assertEqual(
+            [found.excluded for found in _hooks_run(f"repos:\n  - repo: local\n    hooks:\n{hooks}")],
+            [_NOTEBOOKS, _NOTEBOOKS, (), (), ()],
         )
 
     def test_a_named_hook_or_stage_runs_only_those_hooks(self) -> None:
