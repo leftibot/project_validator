@@ -29,6 +29,7 @@ from project_validator.facts.tools import (
     ToolRun,
     advisory_of,
     checks_nothing,
+    known_tools,
     owner,
     runs_nothing,
     undone,
@@ -390,19 +391,26 @@ def met_reaching(
 def _ci_commands(requirement: Requirement, facts: Facts, texts: Texts, at: Place | None) -> tuple[Evidence, ...]:
     """The CI commands and steps among `texts` meeting `requirement`, reaching `at` if given."""
     matched = texts.matching(requirement.runs, requirement.hints) if requirement.runs is not None else ()
-    # A tool run that checks nothing (eslint ignoring every file) meets nothing, nor a run `not_by` names (the command
-    # a launcher such as scan-build runs is its own).
+    # A tool run that checks nothing (eslint ignoring every file) meets nothing, nor a command `not_by` claims.
     inert = {(run.origin, run.job) for run in facts.of(InertRun) if run.tool in requirement.tools}
-    theirs = {(run.origin, run.job, run.via) for run in facts.of(ToolRun) if requirement.not_by & run.provides.keys()}
     return tuple(
         Evidence(f"CI ({fact.origin.path})")
         for fact in matched
         if (
             not isinstance(fact, Command)
-            or ((fact.origin, fact.job) not in inert and (fact.origin, fact.job, fact.via) not in theirs)
+            or ((fact.origin, fact.job) not in inert and not _theirs(fact, requirement, facts))
         )
         and (at is None or _command_reaches(fact, requirement, at, facts))
     )
+
+
+def _theirs(command: Command, requirement: Requirement, facts: Facts) -> bool:
+    """Whether a tool providing an aspect `requirement.not_by` names claims `command`: the flags on it are that
+    tool's. The command a launcher such as scan-build runs is its own."""
+    if not requirement.not_by:  # pragma: no mutate (only spares claiming every command)
+        return False
+    claims = (tool.claims(command, facts) for tool in known_tools())
+    return any(requirement.not_by & run.provides.keys() for run in claims if run is not None)
 
 
 def _ci_runs(requirement: Requirement, facts: Facts, at: Place | None) -> tuple[Evidence, ...]:

@@ -121,6 +121,11 @@ class WarningsAsErrorsTests(unittest.TestCase):
             ("clang-tidy main.c -- -Werror", False),
             ("scan-build make CFLAGS=-Werror", True),
             ("gcc -Werror -c main.c", True),
+            ("make check CFLAGS=-Werror", True),  # a test run builds
+            # One step: each command is judged on its own.
+            ("gcc -Werror -c main.c && clang-format --dry-run -Werror main.c", True),
+            ("gcc -c main.c\nclang-format --dry-run -Werror main.c", False),
+            ("shellcheck -Werror build.sh", False),
         ):
             with self.subTest(step=step), temp_project({**files, **github_job("ubuntu-latest", step)}) as root:
                 result = warnings_as_errors.run(make_context(root))
