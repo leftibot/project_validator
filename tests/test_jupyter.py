@@ -81,6 +81,22 @@ class JupyterTests(LayoutTestCase, layout=LAYOUT):
             with self.subTest(line=line):
                 self.assertEqual(self._run(static_analysis, ci(line)).status, Status.FAIL)
 
+    def test_ruff_s_pre_commit_hooks_read_notebooks_from_v0_6_0(self) -> None:
+        def hooks(rev: str, *ids: str) -> dict[str, str]:
+            listed = "".join(f"      - id: {hook}\n" for hook in ids)
+            repo = f"  - repo: https://github.com/astral-sh/ruff-pre-commit\n    rev: {rev}\n    hooks:\n{listed}"
+            return {".pre-commit-config.yaml": f"repos:\n{repo}", **ci("pre-commit run --all-files")}
+
+        for rev in ("v0.6.0", "v0.14.0", "0.6.0", "abc1234"):
+            with self.subTest(rev=rev):
+                self.assertEqual(self._run(code_formatting, hooks(rev, "ruff-format")).status, Status.PASS)
+                for hook in ("ruff", "ruff-check"):
+                    self.assertEqual(self._run(static_analysis, hooks(rev, hook)), Result.passed("ruff check runs"))
+        for rev in ("v0.5.7", "v0.1.0"):  # ruff-pre-commit's hooks read notebooks from v0.6.0
+            with self.subTest(rev=rev):
+                self.assertEqual(self._run(code_formatting, hooks(rev, "ruff-format")).status, Status.FAIL)
+                self.assertEqual(self._run(static_analysis, hooks(rev, "ruff", "ruff-check")).status, Status.FAIL)
+
     def test_the_checkpoints_are_ignored_and_never_committed(self) -> None:
         self.assertEqual(self._run(vcs_ignore, {".gitignore": ".ipynb_checkpoints/\n"}).status, Status.PASS)
         self.assertEqual(self._run(vcs_ignore, {".gitignore": "**/.ipynb_checkpoints\n"}).status, Status.PASS)

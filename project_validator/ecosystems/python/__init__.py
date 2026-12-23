@@ -73,15 +73,16 @@ BLACK_SETTINGS = SettingsReader(
 )
 
 
+# `ruff format`, and the ruff-format pre-commit hook, which applies it.
+RUFF_FORMATS = either(
+    flagged(("ruff", "format"), checks=("--check", "--diff", "--exit-non-zero-on-format")),
+    flagged(("ruff-format",), checks=()),
+)
 RUFF_FORMAT = format_tool(
     name="ruff format",
     languages=PYTHON_ONLY,
     can={Enforcement.CHECK: "ruff format --check", Enforcement.APPLY: "ruff format"},
-    # The ruff-format pre-commit hook applies it.
-    formats=either(
-        flagged(("ruff", "format"), checks=("--check", "--diff", "--exit-non-zero-on-format")),
-        flagged(("ruff-format",), checks=()),
-    ),
+    formats=RUFF_FORMATS,
     style=defined_by(settings=("ruff",)),
     reads=("ruff",),
 )

@@ -18,6 +18,8 @@ from project_validator.facts.arguments import positional, program
 _CARGO_INSTALL_VALUED = frozenset(policy_tables.load("command_lines")["cargo_install_options_with_a_value"])
 # An exact version: `v0.6.9`, `1.0.0-rc.1`. Not a range, nor a major alone.
 EXACT = re.compile(r"v?(?P<version>\d+(?:\.\d+)+(?:[-+][\w.]+)?)")
+# `rev: 0123abcd...  # frozen: v1.2.3`: a commit, and the tag it is.
+_FROZEN = re.compile(r"rev:\s*['\"]?(?P<rev>[0-9a-f]{7,40})['\"]?\s*#\s*frozen:\s*(?P<version>\S+)")
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -32,6 +34,23 @@ def exact(text: str) -> str:
     """The exact version in `text` without a leading `v`; "" for a range or anything else."""
     found = EXACT.fullmatch(text.strip())
     return found["version"] if found else ""
+
+
+def frozen_tags(text: str) -> dict[str, str]:
+    """The tag each commit `rev:` in a pre-commit configuration's `text` is, as its `# frozen:` comment says."""
+    return {found["rev"]: found["version"] for found in _FROZEN.finditer(text)}
+
+
+def hook_version(rev: object, frozen: dict[str, str]) -> str:
+    """The exact version a pre-commit repository's `rev:` pins, or the tag its commit is; "" if neither."""
+    written = str(rev)  # no `rev:` (None) is no version
+    return exact(frozen.get(written, written))
+
+
+def older_than(version: str, release: tuple[int, ...]) -> bool:
+    """Whether the exact `version` (`0.5.7`, `1.0.0-rc.1`) comes before `release`."""
+    numbers = re.match(r"\d+(?:\.\d+)*", version)
+    return numbers is not None and tuple(int(number) for number in numbers[0].split(".")) < release
 
 
 _PYTHON_PIN = re.compile(r"(?P<package>[A-Za-z0-9][\w.-]*)(?:\[[^\]]*\])?==(?P<version>[^\s;,]+)")

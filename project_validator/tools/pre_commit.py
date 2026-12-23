@@ -1,7 +1,7 @@
 """pre-commit and prek (same configuration): the hooks `pre-commit run` runs.
 
 A local hook runs its `entry` with its `args`. A remote hook's entry is not read; it runs as its id (which by
-convention names its tool) with its args.
+convention names its tool) with its args, on the files its types select where that is known (`_NOTEBOOKS_FROM`).
 
 devenv generates an uncommitted configuration from the hooks `devenv.nix` enables; with no committed configuration,
 those hooks are what `pre-commit run` runs.
@@ -20,6 +20,7 @@ from project_validator.facts import Command, Fact, Origin, Selection, Setting, U
 from project_validator.facts.arguments import positional
 from project_validator.facts.expansion import Action, CommandExpander, Expansion, Invocation, Script, found_at
 from project_validator.facts.nix_syntax import attributes
+from project_validator.facts.pins import frozen_tags, hook_version, older_than
 from project_validator.facts.settings import SettingsReader
 from project_validator.facts.shell import split_words
 from project_validator.facts.tools import REGEX
@@ -29,14 +30,14 @@ _PROGRAMS = frozenset({"pre-commit", "prek"})
 _DEFAULT_STAGES = frozenset({"pre-commit", "commit"})
 
 
-def _hooks(document: object) -> Iterator[tuple[int, int, str, Mapping[str, object]]]:
-    """(repo index, hook index, repo, hook) for each hook in a configuration document."""
+def _hooks(document: object) -> Iterator[tuple[int, int, str, Mapping[str, object], object]]:
+    """(repo index, hook index, repo, hook, the repo's `rev:`) for each hook in a configuration document."""
     repos = document.get("repos") if isinstance(document, Mapping) else None
     for repo_index, repo in enumerate(repos if isinstance(repos, list) else []):
         hooks = repo.get("hooks") if isinstance(repo, Mapping) else None
         for hook_index, hook in enumerate(hooks if isinstance(hooks, list) else []):
             if isinstance(hook, Mapping) and isinstance(hook.get("id"), str):
-                yield repo_index, hook_index, str(repo.get("repo", "")), hook
+                yield repo_index, hook_index, str(repo.get("repo", "")), hook, repo.get("rev")
 
 
 def _runs_in(hook: Mapping[str, object], stage: str | None) -> bool:
@@ -47,8 +48,14 @@ def _runs_in(hook: Mapping[str, object], stage: str | None) -> bool:
 
 
 def _expansion(
-    path: str, at: tuple[str | int, ...], repo: str, hook: Mapping[str, object], document: Mapping[str, object]
+    path: str,
+    at: tuple[str | int, ...],
+    repo: str,
+    hook: Mapping[str, object],
+    document: Mapping[str, object],
+    pinned: tuple[object, dict[str, str]],
 ) -> Expansion:
+    """What a hook of `repo` runs; `pinned` is the repo's `rev:` and the configuration's `# frozen:` tags."""
     origin = Origin(path=path, at=at)
     args = hook.get("args")
     words = tuple(str(arg) for arg in args) if isinstance(args, list) else ()
@@ -56,7 +63,8 @@ def _expansion(
     if repo == "local" and isinstance(entry := hook.get("entry"), str):
         text = " ".join((entry, *(f"'{word}'" for word in words)))
         return Script(text=text, origin=origin, excluded=excluded, included=included)
-    return replace(_invocation(str(hook["id"]), words, repo, origin), excluded=excluded, included=included)
+    unread = _unread_types(repo, *pinned)
+    return replace(_invocation(str(hook["id"]), words, repo, origin), excluded=(*excluded, *unread), included=included)
 
 
 def _selection(document: Mapping[str, object], hook: Mapping[str, object]) -> tuple[Selection, Selection]:
@@ -81,6 +89,18 @@ def _set(pattern: object) -> bool:
 def _invocation(hook: str, words: tuple[str, ...], repo: str, origin: Origin) -> Invocation:
     command = _COMMANDS_OF_HOOKS.get(hook, (hook,))
     return Invocation(argv=(*command, *words), line=f"the {hook} hook of {repo}", origin=origin)
+
+
+# Hook repositories whose hooks read notebooks only from a release: ruff-pre-commit's from v0.6.0 (#908).
+_NOTEBOOKS_FROM = {"https://github.com/astral-sh/ruff-pre-commit": (0, 6, 0)}
+_NOTEBOOKS = (".", r"\.ipynb$", REGEX)
+
+
+def _unread_types(repo: str, rev: object, frozen: dict[str, str]) -> Selection:
+    """The files a remote hook's types leave out at its `rev:`: notebooks, before its repository's hooks read them. A
+    commit with no `# frozen:` tag reads as current."""
+    release = _NOTEBOOKS_FROM.get(repo.removesuffix(".git").lower())
+    return (_NOTEBOOKS,) if release is not None and older_than(hook_version(rev, frozen), release) else ()
 
 
 # Hooks whose id is not the command they run.
@@ -138,19 +158,23 @@ def _devenv_run(path: str, enabled: dict[str, Origin], words: list[str], skipped
             yield _invocation(hook, (), path, origin)
 
 
-def _configuration(command: Command, context: Context, options: dict[str, str]) -> tuple[str, object] | Unknown:
-    """The configuration `pre-commit run` reads (else devenv's enabled hooks), parsed, or why it cannot be read."""
+def _configuration(
+    command: Command, context: Context, options: dict[str, str]
+) -> tuple[str, object, dict[str, str]] | Unknown:
+    """The configuration `pre-commit run` reads (else devenv's enabled hooks), parsed, with its commits' `# frozen:`
+    tags; or why it cannot be read."""
     named = options.get("--config") or options.get("-c")
     path = found_at(context, command.directory, [named] if named else PRE_COMMIT_CONFIGURATION)
     if path is None and not named and (devenv := found_at(context, command.directory, [DEVENV])) is not None:
         if _hooks_unread(devenv, context):
             reason = f"the hooks {devenv} enables are set in a way that is not read"
             return Unknown(origin=command.origin, subject="the hooks", reason=reason)
-        return devenv, _devenv_hooks(devenv, context)
+        return devenv, _devenv_hooks(devenv, context), {}
     if path is None:
         return Unknown(origin=command.origin, subject="the hooks", reason="no pre-commit configuration is found")
     try:
-        return path, yaml_support.load(context.project.read_text(path))
+        text = context.project.read_text(path)
+        return path, yaml_support.load(text), frozen_tags(text)
     except yaml_support.YamlError as error:
         return Unknown(origin=command.origin, subject="the hooks", reason=f"{path} does not parse ({error})")
 
@@ -163,7 +187,7 @@ def _pre_commit_hooks(command: Command, context: Context) -> Iterator[Expansion]
     found = _configuration(command, context, options)
     if isinstance(found, Unknown):
         return iter((found,))
-    path, document = found
+    path, document, frozen = found
     stage = options.get("--hook-stage")
     # pre-commit skips the hooks its SKIP variable names.
     skipped = {name.strip() for name in command.env.get("SKIP", "").split(",")}
@@ -176,8 +200,9 @@ def _pre_commit_hooks(command: Command, context: Context) -> Iterator[Expansion]
             repo,
             hook,
             document if isinstance(document, Mapping) else {},
+            (rev, frozen),
         )
-        for repo_index, hook_index, repo, hook in _hooks(document)
+        for repo_index, hook_index, repo, hook, rev in _hooks(document)
         if (not words or hook["id"] in words) and _runs_in(hook, stage) and hook["id"] not in skipped
     )
 
@@ -227,7 +252,7 @@ def _read_hooks(path: str, text: str) -> Iterator[Fact]:
     except yaml_support.YamlError as error:
         yield Unknown(origin=Origin(path=path), subject="the pre-commit hooks", reason=str(error), hides="settings")
         return
-    for repo_index, hook_index, repo, hook in _hooks(document):
+    for repo_index, hook_index, repo, hook, _rev in _hooks(document):
         args = hook.get("args")
         words = [str(hook["id"]), str(hook.get("entry", "")), *(map(str, args) if isinstance(args, list) else ())]
         origin = Origin(path=path, at=("repos", repo_index, "hooks", hook_index))

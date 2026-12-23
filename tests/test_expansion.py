@@ -22,7 +22,7 @@ from project_validator.facts.expansion import (
     script_facts,
     variable,
 )
-from project_validator.facts.tools import ToolRun
+from project_validator.facts.tools import REGEX, ToolRun
 from project_validator.parsing import Span
 from tests.support import GITHUB_WORKFLOW, github_job, github_steps, make_context, project_facts, temp_project
 from tests.support import command as shell_command
@@ -829,6 +829,31 @@ class PreCommitTests(unittest.TestCase):
                 "the ruff hook of https://github.com/astral-sh/ruff-pre-commit",
                 Origin(path=".pre-commit-config.yaml", at=("repos", 0, "hooks", 0), span=Span(5, 9, 7, 7)),
             ),
+        )
+
+    def test_a_remote_hook_runs_on_its_files_and_ruff_s_before_v0_6_0_on_no_notebook(self) -> None:
+        config = """\
+            repos:
+              - repo: https://github.com/Astral-sh/ruff-pre-commit.git
+                rev: v0.5.7
+                hooks:
+                  - id: ruff
+                    files: ^src/
+              - repo: https://github.com/astral-sh/ruff-pre-commit
+                rev: 0123abcd  # frozen: v0.6.1
+                hooks:
+                  - id: ruff-format
+              - repo: https://github.com/astral-sh/ruff-pre-commit
+                rev: 4567cdef  # frozen: v0.5.0
+                hooks:
+                  - id: ruff-check
+            """
+        files = {".pre-commit-config.yaml": config, **github_job("ubuntu-latest", "pre-commit run")}
+        hooks = (found for found in project_facts(files).of(Command) if found.origin.path == ".pre-commit-config.yaml")
+        notebooks = ((".", r"\.ipynb$", REGEX),)
+        self.assertEqual(
+            [(found.argv[0], found.included, found.excluded) for found in hooks],
+            [("ruff", ((".", "^src/", REGEX),), notebooks), ("ruff-format", (), ()), ("ruff-check", (), notebooks)],
         )
 
     def test_a_named_hook_or_stage_runs_only_those_hooks(self) -> None:

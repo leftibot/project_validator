@@ -341,6 +341,11 @@ class PreCommitHookTests(unittest.TestCase):
             _settings(".pre-commit-config.yaml", {".pre-commit-config.yaml": hooks}),
             [("pre-commit", "hook", "local lint lizard -L 30")],
         )
+        nameless = "repos:\n  - hooks:\n      - id: lint\n"  # a repo with no `repo:` names none
+        self.assertEqual(
+            _settings(".pre-commit-config.yaml", {".pre-commit-config.yaml": nameless}),
+            [("pre-commit", "hook", "lint")],
+        )
         with temp_project({".pre-commit-config.yaml": "repos: [\n"}) as root:
             subjects = {unknown.subject for unknown in make_context(root).facts.of(Unknown)}
         self.assertIn("the pre-commit hooks", subjects)

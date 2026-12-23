@@ -137,7 +137,7 @@ def _analyses(runs: Callable[[Command], bool]) -> Callable[[Command, Facts], Run
     return lambda command, _facts: analysed() if runs(command) else None
 
 
-def _ruff_check(command: Command) -> bool:
+def ruff_check(command: Command) -> bool:
     """`ruff check`, and ruff's lint hooks (`ruff`, `ruff-check`); `ruff-format` only formats."""
     argv = resolved(command)
     if program(argv) == "ruff-check":
@@ -149,7 +149,7 @@ RUFF_CHECK = analyzer(
     name="ruff check",
     languages=PYTHON,
     how="ruff check",
-    analyses=_analyses(_ruff_check),
+    analyses=_analyses(ruff_check),
     rules=defined_by(named=("ruff.toml", ".ruff.toml"), settings=("ruff",)),
     reads=("ruff",),
 )
