@@ -1324,6 +1324,7 @@
       "on": [],
       "only": null,
       "origin": "renovate.json",
+      "switched_off": "",
       "updater": "Renovate"
     },
     {

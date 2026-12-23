@@ -6,7 +6,7 @@ Readers match these names in any directory; the question counts only the places 
 
 from __future__ import annotations
 
-from collections.abc import Iterator, Mapping
+from collections.abc import Callable, Iterator, Mapping
 
 from project_validator import yaml_support
 from project_validator.ecosystems.model import ACTION_FILES
@@ -22,6 +22,8 @@ from project_validator.facts.updates import (
     UpdatesNothing,
     versioned_image,
 )
+from project_validator.parsing import Span
+from project_validator.yaml_support import Place
 
 DEPENDABOT = "Dependabot"
 RENOVATE = "Renovate"
@@ -58,6 +60,29 @@ def _directories(entry: Mapping[object, object]) -> tuple[str, ...]:
     return (_directory(entry.get("directory", "/")),)
 
 
+def _switched_off(entry: Mapping[object, object]) -> str:
+    """The setting that keeps a Dependabot entry from opening any update (#867), as written; "" if none does.
+
+    An `ignore` of every dependency switches it off unless it is limited to some `versions` or `update-types`."""
+    if str(entry.get("open-pull-requests-limit")).strip() == "0":
+        return "`open-pull-requests-limit: 0`"
+    ignored = entry.get("ignore")
+    for rule in ignored if isinstance(ignored, list) else ():
+        if _ignores_all(rule):
+            return f"an `ignore` of every dependency, `dependency-name: {rule['dependency-name']}`"
+    return ""
+
+
+def _ignores_all(rule: object) -> bool:
+    """Whether a Dependabot `ignore` rule names every dependency (`*`) at every version and update type."""
+    return (
+        isinstance(rule, Mapping)
+        and set(str(rule.get("dependency-name"))) == {"*"}
+        and not rule.get("versions")
+        and not rule.get("update-types")
+    )
+
+
 def _dependabot(path: str, text: str) -> Iterator[Fact]:
     """One `Updates` per entry of `updates` that names its ecosystem; `UpdatesNothing` when there is none."""
     try:
@@ -67,21 +92,29 @@ def _dependabot(path: str, text: str) -> Iterator[Fact]:
         return
     entries = document.get("updates") if isinstance(document, Mapping) else None
     places = yaml_support.places(text)
-    found = False
-    for index, entry in enumerate(entries if isinstance(entries, list) else ()):
-        if isinstance(entry, Mapping) and (ecosystem := entry.get("package-ecosystem")):
-            found = True
-            origin = Origin(path=path, at=("updates", index), span=places(("updates", index)))
-            cooldown = "yes" if isinstance(entry.get("cooldown"), Mapping) and entry["cooldown"] else ""
-            yield Updates(
-                origin=origin,
-                updater=DEPENDABOT,
-                ecosystem=str(ecosystem),
-                directories=_directories(entry),
-                cooldown=cooldown,
-            )
+    listed = enumerate(entries if isinstance(entries, list) else ())
+    found = [updates for index, entry in listed if (updates := _entry(path, index, entry, places)) is not None]
+    yield from found
     if not found:
         yield UpdatesNothing(origin=Origin(path=path), updater=DEPENDABOT)
+
+
+def _entry(path: str, index: int, entry: object, places: Callable[[Place], Span | None]) -> Updates | None:
+    """What a Dependabot `updates` entry updates; None if it names no ecosystem."""
+    if not isinstance(entry, Mapping) or not (ecosystem := entry.get("package-ecosystem")):
+        return None
+    origin = Origin(path=path, at=("updates", index), span=places(("updates", index)))
+    cooldown = "yes" if isinstance(entry.get("cooldown"), Mapping) and entry["cooldown"] else ""
+    off = _switched_off(entry)
+    return Updates(
+        origin=origin,
+        updater=DEPENDABOT,
+        ecosystem=str(ecosystem),
+        directories=_directories(entry),
+        cooldown=cooldown,
+        enabled=not off,
+        switched_off=off,
+    )
 
 
 def _renovate(path: str, text: str) -> Iterator[Fact]:

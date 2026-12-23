@@ -2675,6 +2675,7 @@
       "on": [],
       "only": null,
       "origin": ".github/dependabot.yml:3:5 (updates[0])",
+      "switched_off": "",
       "updater": "Dependabot"
     },
     {
@@ -2689,6 +2690,7 @@
       "on": [],
       "only": null,
       "origin": ".github/dependabot.yml:9:5 (updates[1])",
+      "switched_off": "",
       "updater": "Dependabot"
     },
     {
