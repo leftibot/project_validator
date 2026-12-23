@@ -5742,6 +5742,20 @@
     },
     {
       "can": {
+        "format": {
+          "apply": "meson format -i -r",
+          "check": "meson format -q -r"
+        }
+      },
+      "languages": [
+        "Meson"
+      ],
+      "name": "meson format",
+      "reads": [],
+      "required": []
+    },
+    {
+      "can": {
         "test": {
           "runs": "meson test"
         }
@@ -5889,6 +5903,23 @@
         "mdBook"
       ],
       "name": "muffet",
+      "reads": [],
+      "required": []
+    },
+    {
+      "can": {
+        "analysis": {
+          "checks": "muon analyze -Werror"
+        },
+        "format": {
+          "apply": "muon fmt -i meson.build",
+          "check": "muon fmt -q meson.build"
+        }
+      },
+      "languages": [
+        "Meson"
+      ],
+      "name": "muon",
       "reads": [],
       "required": []
     },

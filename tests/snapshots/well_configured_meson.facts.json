@@ -1,0 +1,922 @@
+{
+  "facts": [
+    {
+      "build_system": "Meson",
+      "kind": "BuildFile",
+      "languages": [],
+      "origin": "data/meson.build"
+    },
+    {
+      "build_system": "Meson",
+      "kind": "BuildFile",
+      "languages": [],
+      "origin": "meson.build"
+    },
+    {
+      "ambiguous": false,
+      "generator": "",
+      "kind": "SourceFile",
+      "language": "YAML",
+      "license": "",
+      "lines": 8,
+      "origin": ".github/dependabot.yml",
+      "role": "ci"
+    },
+    {
+      "ambiguous": false,
+      "generator": "",
+      "kind": "SourceFile",
+      "language": "YAML",
+      "license": "",
+      "lines": 10,
+      "origin": ".github/workflows/ci-lint.yml",
+      "role": "ci"
+    },
+    {
+      "ambiguous": false,
+      "generator": "",
+      "kind": "SourceFile",
+      "language": "YAML",
+      "license": "",
+      "lines": 10,
+      "origin": ".github/workflows/ci.yml",
+      "role": "ci"
+    },
+    {
+      "ambiguous": false,
+      "generator": "",
+      "kind": "SourceFile",
+      "language": "YAML",
+      "license": "",
+      "lines": 6,
+      "origin": ".github/workflows/copy-paste-detection.yml",
+      "role": "ci"
+    },
+    {
+      "ambiguous": false,
+      "generator": "",
+      "kind": "SourceFile",
+      "language": "Meson",
+      "license": "",
+      "lines": 1,
+      "origin": "data/meson.build",
+      "role": "product"
+    },
+    {
+      "ambiguous": false,
+      "generator": "",
+      "kind": "SourceFile",
+      "language": "Meson",
+      "license": "",
+      "lines": 2,
+      "origin": "meson.build",
+      "role": "product"
+    },
+    {
+      "ambiguous": true,
+      "generator": "",
+      "kind": "SourceFile",
+      "language": null,
+      "license": "",
+      "lines": 1,
+      "origin": "meson.format",
+      "role": "product"
+    },
+    {
+      "implied": [],
+      "kind": "AuxiliaryCode",
+      "named": [],
+      "origin": ".",
+      "primary": [],
+      "stray": []
+    },
+    {
+      "build_systems": [
+        "Meson"
+      ],
+      "formats": [
+        "Meson",
+        "YAML"
+      ],
+      "kind": "Unit",
+      "languages": [],
+      "origin": ".",
+      "role": "product",
+      "tests": []
+    },
+    {
+      "column": null,
+      "format": "YAML",
+      "kind": "DataFile",
+      "line": null,
+      "origin": ".github/dependabot.yml",
+      "problem": null,
+      "role": "ci",
+      "unread": null
+    },
+    {
+      "column": null,
+      "format": "YAML",
+      "kind": "DataFile",
+      "line": null,
+      "origin": ".github/workflows/ci-lint.yml",
+      "problem": null,
+      "role": "ci",
+      "unread": null
+    },
+    {
+      "column": null,
+      "format": "YAML",
+      "kind": "DataFile",
+      "line": null,
+      "origin": ".github/workflows/ci.yml",
+      "problem": null,
+      "role": "ci",
+      "unread": null
+    },
+    {
+      "column": null,
+      "format": "YAML",
+      "kind": "DataFile",
+      "line": null,
+      "origin": ".github/workflows/copy-paste-detection.yml",
+      "problem": null,
+      "role": "ci",
+      "unread": null
+    },
+    {
+      "kind": "RepositoryFiles",
+      "origin": ".",
+      "paths": [
+        ".github/dependabot.yml",
+        ".github/workflows/ci-lint.yml",
+        ".github/workflows/ci.yml",
+        ".github/workflows/copy-paste-detection.yml",
+        "LICENSE",
+        "README.md",
+        "SECURITY.md",
+        "data/meson.build",
+        "data/prices.txt",
+        "meson.build",
+        "meson.format"
+      ]
+    },
+    {
+      "kind": "CiConfiguration",
+      "origin": ".github/workflows/ci-lint.yml",
+      "provider": "GitHub Actions"
+    },
+    {
+      "kind": "CiConfiguration",
+      "origin": ".github/workflows/ci.yml",
+      "provider": "GitHub Actions"
+    },
+    {
+      "kind": "CiConfiguration",
+      "origin": ".github/workflows/copy-paste-detection.yml",
+      "provider": "GitHub Actions"
+    },
+    {
+      "any_branch": true,
+      "events": [
+        "push",
+        "pull_request"
+      ],
+      "kind": "CiTriggers",
+      "origin": ".github/workflows/ci-lint.yml:1:1 (on)",
+      "provider": "GitHub Actions"
+    },
+    {
+      "arch": "x64",
+      "builds": true,
+      "env": {},
+      "heuristic": false,
+      "id": ".github/workflows/ci-lint.yml:ci-lint",
+      "image": null,
+      "kind": "CiJob",
+      "matrix": {},
+      "name": "ci-lint",
+      "origin": ".github/workflows/ci-lint.yml:3:3 (jobs.ci-lint)",
+      "os": "linux",
+      "provider": "GitHub Actions",
+      "services": []
+    },
+    {
+      "advisory": "",
+      "condition": null,
+      "env": {},
+      "inputs": {},
+      "job": ".github/workflows/ci-lint.yml:ci-lint",
+      "kind": "ActionStep",
+      "origin": ".github/workflows/ci-lint.yml:6:9 (jobs.ci-lint.steps[0])",
+      "requires": "",
+      "uses": "actions/checkout@11d5960a326750d5838078e36cf38b85af677262"
+    },
+    {
+      "advisory": "",
+      "argv": [
+        "pipx",
+        "run",
+        "zizmor",
+        ".github"
+      ],
+      "condition": null,
+      "directory": null,
+      "env": {},
+      "excluded": [],
+      "fed": null,
+      "included": [],
+      "job": ".github/workflows/ci-lint.yml:ci-lint",
+      "kind": "Command",
+      "line": "pipx run zizmor .github",
+      "origin": ".github/workflows/ci-lint.yml:7:9 (jobs.ci-lint.steps[1].run)",
+      "piped": [],
+      "requires": "",
+      "via": []
+    },
+    {
+      "advisory": "",
+      "argv": [
+        "zizmor",
+        ".github"
+      ],
+      "condition": null,
+      "directory": null,
+      "env": {},
+      "excluded": [],
+      "fed": null,
+      "included": [],
+      "job": ".github/workflows/ci-lint.yml:ci-lint",
+      "kind": "Command",
+      "line": "pipx run zizmor .github",
+      "origin": ".github/workflows/ci-lint.yml:7:9 (jobs.ci-lint.steps[1].run)",
+      "piped": [],
+      "requires": "",
+      "via": [
+        ".github/workflows/ci-lint.yml:7:9 (jobs.ci-lint.steps[1].run)"
+      ]
+    },
+    {
+      "advisory": "",
+      "condition": null,
+      "env": {},
+      "inputs": {},
+      "job": ".github/workflows/ci-lint.yml:ci-lint",
+      "kind": "ActionStep",
+      "origin": ".github/workflows/ci-lint.yml:8:9 (jobs.ci-lint.steps[2])",
+      "requires": "",
+      "uses": "rhysd/actionlint@914e7df21a07ef503a81201c76d2b11c789d3fca"
+    },
+    {
+      "advisory": "",
+      "argv": [
+        "actionlint"
+      ],
+      "condition": null,
+      "directory": null,
+      "env": {},
+      "excluded": [],
+      "fed": null,
+      "included": [],
+      "job": ".github/workflows/ci-lint.yml:ci-lint",
+      "kind": "Command",
+      "line": "uses: rhysd/actionlint@914e7df21a07ef503a81201c76d2b11c789d3fca",
+      "origin": ".github/workflows/ci-lint.yml:8:9 (jobs.ci-lint.steps[2])",
+      "piped": [],
+      "requires": "",
+      "via": []
+    },
+    {
+      "advisory": "",
+      "argv": [
+        "gitleaks",
+        "git",
+        "--redact",
+        "."
+      ],
+      "condition": null,
+      "directory": null,
+      "env": {},
+      "excluded": [],
+      "fed": null,
+      "included": [],
+      "job": ".github/workflows/ci-lint.yml:ci-lint",
+      "kind": "Command",
+      "line": "gitleaks git --redact .",
+      "origin": ".github/workflows/ci-lint.yml:9:9 (jobs.ci-lint.steps[3].run)",
+      "piped": [],
+      "requires": "",
+      "via": []
+    },
+    {
+      "advisory": "",
+      "argv": [
+        "pipx",
+        "run",
+        "check-jsonschema",
+        "--builtin-schema",
+        "vendor.dependabot",
+        ".github/dependabot.yml"
+      ],
+      "condition": null,
+      "directory": null,
+      "env": {},
+      "excluded": [],
+      "fed": null,
+      "included": [],
+      "job": ".github/workflows/ci-lint.yml:ci-lint",
+      "kind": "Command",
+      "line": "pipx run check-jsonschema --builtin-schema vendor.dependabot .github/dependabot.yml",
+      "origin": ".github/workflows/ci-lint.yml:10:9 (jobs.ci-lint.steps[4].run)",
+      "piped": [],
+      "requires": "",
+      "via": []
+    },
+    {
+      "advisory": "",
+      "argv": [
+        "check-jsonschema",
+        "--builtin-schema",
+        "vendor.dependabot",
+        ".github/dependabot.yml"
+      ],
+      "condition": null,
+      "directory": null,
+      "env": {},
+      "excluded": [],
+      "fed": null,
+      "included": [],
+      "job": ".github/workflows/ci-lint.yml:ci-lint",
+      "kind": "Command",
+      "line": "pipx run check-jsonschema --builtin-schema vendor.dependabot .github/dependabot.yml",
+      "origin": ".github/workflows/ci-lint.yml:10:9 (jobs.ci-lint.steps[4].run)",
+      "piped": [],
+      "requires": "",
+      "via": [
+        ".github/workflows/ci-lint.yml:10:9 (jobs.ci-lint.steps[4].run)"
+      ]
+    },
+    {
+      "kind": "StepReference",
+      "origin": ".github/workflows/ci-lint.yml:6:9 (jobs.ci-lint.steps[0].uses)",
+      "reference": "actions/checkout@11d5960a326750d5838078e36cf38b85af677262"
+    },
+    {
+      "kind": "StepReference",
+      "origin": ".github/workflows/ci-lint.yml:8:9 (jobs.ci-lint.steps[2].uses)",
+      "reference": "rhysd/actionlint@914e7df21a07ef503a81201c76d2b11c789d3fca"
+    },
+    {
+      "any_branch": true,
+      "events": [
+        "push",
+        "pull_request"
+      ],
+      "kind": "CiTriggers",
+      "origin": ".github/workflows/ci.yml:1:1 (on)",
+      "provider": "GitHub Actions"
+    },
+    {
+      "arch": "x64",
+      "builds": true,
+      "env": {},
+      "heuristic": false,
+      "id": ".github/workflows/ci.yml:lint",
+      "image": null,
+      "kind": "CiJob",
+      "matrix": {},
+      "name": "lint",
+      "origin": ".github/workflows/ci.yml:3:3 (jobs.lint)",
+      "os": "linux",
+      "provider": "GitHub Actions",
+      "services": []
+    },
+    {
+      "advisory": "",
+      "condition": null,
+      "env": {},
+      "inputs": {},
+      "job": ".github/workflows/ci.yml:lint",
+      "kind": "ActionStep",
+      "origin": ".github/workflows/ci.yml:6:9 (jobs.lint.steps[0])",
+      "requires": "",
+      "uses": "actions/checkout@11d5960a326750d5838078e36cf38b85af677262"
+    },
+    {
+      "advisory": "",
+      "argv": [
+        "pipx",
+        "install",
+        "meson==1.6.1"
+      ],
+      "condition": null,
+      "directory": null,
+      "env": {},
+      "excluded": [],
+      "fed": null,
+      "included": [],
+      "job": ".github/workflows/ci.yml:lint",
+      "kind": "Command",
+      "line": "pipx install meson==1.6.1",
+      "origin": ".github/workflows/ci.yml:7:9 (jobs.lint.steps[1].run)",
+      "piped": [],
+      "requires": "",
+      "via": []
+    },
+    {
+      "advisory": "",
+      "argv": [
+        "meson",
+        "format",
+        "--check-only",
+        "-r"
+      ],
+      "condition": null,
+      "directory": null,
+      "env": {},
+      "excluded": [],
+      "fed": null,
+      "included": [],
+      "job": ".github/workflows/ci.yml:lint",
+      "kind": "Command",
+      "line": "meson format --check-only -r",
+      "origin": ".github/workflows/ci.yml:8:9 (jobs.lint.steps[2].run)",
+      "piped": [],
+      "requires": "",
+      "via": []
+    },
+    {
+      "advisory": "",
+      "argv": [
+        "meson",
+        "setup",
+        "--fatal-meson-warnings",
+        "build"
+      ],
+      "condition": null,
+      "directory": null,
+      "env": {},
+      "excluded": [],
+      "fed": null,
+      "included": [],
+      "job": ".github/workflows/ci.yml:lint",
+      "kind": "Command",
+      "line": "meson setup --fatal-meson-warnings build",
+      "origin": ".github/workflows/ci.yml:9:9 (jobs.lint.steps[3].run)",
+      "piped": [],
+      "requires": "",
+      "via": []
+    },
+    {
+      "advisory": "",
+      "argv": [
+        "muon",
+        "analyze",
+        "-Werror"
+      ],
+      "condition": null,
+      "directory": null,
+      "env": {},
+      "excluded": [],
+      "fed": null,
+      "included": [],
+      "job": ".github/workflows/ci.yml:lint",
+      "kind": "Command",
+      "line": "muon analyze -Werror",
+      "origin": ".github/workflows/ci.yml:10:9 (jobs.lint.steps[4].run)",
+      "piped": [],
+      "requires": "",
+      "via": []
+    },
+    {
+      "kind": "StepReference",
+      "origin": ".github/workflows/ci.yml:6:9 (jobs.lint.steps[0].uses)",
+      "reference": "actions/checkout@11d5960a326750d5838078e36cf38b85af677262"
+    },
+    {
+      "arch": "x64",
+      "builds": true,
+      "env": {},
+      "heuristic": false,
+      "id": ".github/workflows/copy-paste-detection.yml:copy-paste-detection",
+      "image": null,
+      "kind": "CiJob",
+      "matrix": {},
+      "name": "copy-paste-detection",
+      "origin": ".github/workflows/copy-paste-detection.yml:2:3 (jobs.copy-paste-detection)",
+      "os": "linux",
+      "provider": "GitHub Actions",
+      "services": []
+    },
+    {
+      "advisory": "",
+      "condition": null,
+      "env": {},
+      "inputs": {},
+      "job": ".github/workflows/copy-paste-detection.yml:copy-paste-detection",
+      "kind": "ActionStep",
+      "origin": ".github/workflows/copy-paste-detection.yml:5:9 (jobs.copy-paste-detection.steps[0])",
+      "requires": "",
+      "uses": "actions/checkout@11d5960a326750d5838078e36cf38b85af677262"
+    },
+    {
+      "advisory": "",
+      "argv": [
+        "npx",
+        "--yes",
+        "jscpd@4",
+        "--threshold",
+        "0",
+        "."
+      ],
+      "condition": null,
+      "directory": null,
+      "env": {},
+      "excluded": [],
+      "fed": null,
+      "included": [],
+      "job": ".github/workflows/copy-paste-detection.yml:copy-paste-detection",
+      "kind": "Command",
+      "line": "npx --yes jscpd@4 --threshold 0 .",
+      "origin": ".github/workflows/copy-paste-detection.yml:6:9 (jobs.copy-paste-detection.steps[1].run)",
+      "piped": [],
+      "requires": "",
+      "via": []
+    },
+    {
+      "advisory": "",
+      "argv": [
+        "jscpd@4",
+        "--threshold",
+        "0",
+        "."
+      ],
+      "condition": null,
+      "directory": null,
+      "env": {},
+      "excluded": [],
+      "fed": null,
+      "included": [],
+      "job": ".github/workflows/copy-paste-detection.yml:copy-paste-detection",
+      "kind": "Command",
+      "line": "npx --yes jscpd@4 --threshold 0 .",
+      "origin": ".github/workflows/copy-paste-detection.yml:6:9 (jobs.copy-paste-detection.steps[1].run)",
+      "piped": [],
+      "requires": "",
+      "via": [
+        ".github/workflows/copy-paste-detection.yml:6:9 (jobs.copy-paste-detection.steps[1].run)"
+      ]
+    },
+    {
+      "kind": "StepReference",
+      "origin": ".github/workflows/copy-paste-detection.yml:5:9 (jobs.copy-paste-detection.steps[0].uses)",
+      "reference": "actions/checkout@11d5960a326750d5838078e36cf38b85af677262"
+    },
+    {
+      "compilers": [],
+      "configurations": [],
+      "default_compiler": false,
+      "ecosystems": [
+        "JSON Schema"
+      ],
+      "fortran_compilers": [],
+      "heuristic": false,
+      "job": ".github/workflows/ci-lint.yml:ci-lint",
+      "kind": "Job",
+      "name": ".github/workflows/ci-lint.yml: ci-lint",
+      "origin": ".github/workflows/ci-lint.yml:3:3 (jobs.ci-lint)",
+      "os": "linux",
+      "services": [],
+      "toolchains": []
+    },
+    {
+      "compilers": [
+        "gcc"
+      ],
+      "configurations": [
+        {
+          "build_type": "debug",
+          "sanitizers": []
+        }
+      ],
+      "default_compiler": true,
+      "ecosystems": [
+        "C",
+        "C++",
+        "Meson"
+      ],
+      "fortran_compilers": [],
+      "heuristic": false,
+      "job": ".github/workflows/ci.yml:lint",
+      "kind": "Job",
+      "name": ".github/workflows/ci.yml: lint",
+      "origin": ".github/workflows/ci.yml:3:3 (jobs.lint)",
+      "os": "linux",
+      "services": [],
+      "toolchains": []
+    },
+    {
+      "compilers": [
+        "gcc"
+      ],
+      "configurations": [],
+      "default_compiler": true,
+      "ecosystems": [],
+      "fortran_compilers": [],
+      "heuristic": false,
+      "job": ".github/workflows/copy-paste-detection.yml:copy-paste-detection",
+      "kind": "Job",
+      "name": ".github/workflows/copy-paste-detection.yml: copy-paste-detection",
+      "origin": ".github/workflows/copy-paste-detection.yml:2:3 (jobs.copy-paste-detection)",
+      "os": "linux",
+      "services": [],
+      "toolchains": []
+    },
+    {
+      "kind": "ConfigurationFile",
+      "origin": ".github/dependabot.yml",
+      "reader": "Dependabot configuration"
+    },
+    {
+      "cooldown": "yes",
+      "directories": [
+        "."
+      ],
+      "ecosystem": "github-actions",
+      "enabled": true,
+      "kind": "Updates",
+      "off": [],
+      "on": [],
+      "only": null,
+      "origin": ".github/dependabot.yml:3:5 (updates[0])",
+      "switched_off": "",
+      "updater": "Dependabot"
+    },
+    {
+      "kind": "ConfigurationFile",
+      "origin": "LICENSE",
+      "reader": "license files"
+    },
+    {
+      "declaration": false,
+      "kind": "LicenseFile",
+      "licenses": [
+        "MIT"
+      ],
+      "named": [],
+      "note": false,
+      "origin": "LICENSE",
+      "preface": false
+    },
+    {
+      "kind": "ConfigurationFile",
+      "origin": "README.md",
+      "reader": "README license links and statements"
+    },
+    {
+      "kind": "ConfigurationFile",
+      "origin": "README.md",
+      "reader": "README OSS-Fuzz badge"
+    },
+    {
+      "kind": "ConfigurationFile",
+      "origin": "data/meson.build",
+      "reader": "Meson"
+    },
+    {
+      "kind": "ConfigurationFile",
+      "origin": "data/meson.build",
+      "reader": "Fortran programs"
+    },
+    {
+      "kind": "ConfigurationFile",
+      "origin": "meson.build",
+      "reader": "Meson"
+    },
+    {
+      "kind": "ConfigurationFile",
+      "origin": "meson.build",
+      "reader": "Fortran programs"
+    },
+    {
+      "kind": "ConfigurationFile",
+      "origin": "meson.format",
+      "reader": "meson format"
+    },
+    {
+      "applies": {
+        "compilers": [
+          "appleclang",
+          "clang",
+          "flang",
+          "gcc",
+          "intel"
+        ]
+      },
+      "build_system": "Meson",
+      "kind": "CompilerOption",
+      "linking": false,
+      "option": "-Wall",
+      "origin": "meson.build:1:1 (project)",
+      "reaches": null,
+      "target": null
+    },
+    {
+      "applies": {
+        "compilers": [
+          "msvc"
+        ]
+      },
+      "build_system": "Meson",
+      "kind": "CompilerOption",
+      "linking": false,
+      "option": "/W2",
+      "origin": "meson.build:1:1 (project)",
+      "reaches": null,
+      "target": null
+    },
+    {
+      "applies": {},
+      "build_system": "Meson",
+      "default": true,
+      "kind": "BuildSetting",
+      "name": "warning_level",
+      "origin": "meson.build:1:1 (project)",
+      "reaches": null,
+      "target": null,
+      "value": "1"
+    },
+    {
+      "advisory": "",
+      "excluded": [],
+      "heuristic": false,
+      "included": [],
+      "job": ".github/workflows/ci.yml:lint",
+      "kind": "ToolRun",
+      "languages": [
+        "Meson"
+      ],
+      "names_rules": false,
+      "origin": ".github/workflows/ci.yml:8:9 (jobs.lint.steps[2].run)",
+      "paths": [],
+      "provides": {
+        "format": [
+          "check"
+        ]
+      },
+      "reached": null,
+      "read": [],
+      "scope": [
+        "."
+      ],
+      "stops": [],
+      "tool": "meson format",
+      "ungated": "",
+      "unlanded": "",
+      "unread": "",
+      "via": []
+    },
+    {
+      "advisory": "",
+      "excluded": [],
+      "heuristic": false,
+      "included": [],
+      "job": ".github/workflows/ci.yml:lint",
+      "kind": "ToolRun",
+      "languages": [
+        "Meson"
+      ],
+      "names_rules": false,
+      "origin": ".github/workflows/ci.yml:10:9 (jobs.lint.steps[4].run)",
+      "paths": [],
+      "provides": {
+        "analysis": [
+          "checks"
+        ]
+      },
+      "reached": null,
+      "read": [],
+      "scope": [
+        "."
+      ],
+      "stops": [],
+      "tool": "muon",
+      "ungated": "",
+      "unlanded": "",
+      "unread": "",
+      "via": []
+    }
+  ],
+  "map": {
+    "build_systems": [
+      "Meson"
+    ],
+    "ci": {
+      "files": [
+        ".github/workflows/ci-lint.yml",
+        ".github/workflows/ci.yml",
+        ".github/workflows/copy-paste-detection.yml"
+      ],
+      "jobs": [
+        {
+          "compilers": [],
+          "configurations": [],
+          "ecosystems": [
+            "JSON Schema"
+          ],
+          "name": ".github/workflows/ci-lint.yml: ci-lint",
+          "os": "linux",
+          "toolchains": []
+        },
+        {
+          "compilers": [
+            "gcc"
+          ],
+          "configurations": [
+            "Debug"
+          ],
+          "ecosystems": [
+            "C",
+            "C++",
+            "Meson"
+          ],
+          "name": ".github/workflows/ci.yml: lint",
+          "os": "linux",
+          "toolchains": []
+        },
+        {
+          "compilers": [
+            "gcc"
+          ],
+          "configurations": [],
+          "ecosystems": [],
+          "name": ".github/workflows/copy-paste-detection.yml: copy-paste-detection",
+          "os": "linux",
+          "toolchains": []
+        }
+      ],
+      "providers": [
+        "GitHub Actions"
+      ]
+    },
+    "ecosystems": {
+      "Data": [
+        ".yml files"
+      ],
+      "Meson": [
+        "meson.build files"
+      ]
+    },
+    "files": [
+      {
+        "files": 4,
+        "language": "YAML",
+        "places": [
+          {
+            "directory": ".github",
+            "files": 4,
+            "role": "ci"
+          }
+        ],
+        "share": 0.6667
+      },
+      {
+        "files": 2,
+        "language": "Meson",
+        "places": [
+          {
+            "directory": ".",
+            "files": 1,
+            "role": "product"
+          },
+          {
+            "directory": "data",
+            "files": 1,
+            "role": "product"
+          }
+        ],
+        "share": 0.3333
+      }
+    ],
+    "formats": [
+      "Meson",
+      "YAML"
+    ],
+    "languages": [],
+    "units": [
+      {
+        "build_systems": [
+          "Meson"
+        ],
+        "directory": ".",
+        "formats": [
+          "Meson",
+          "YAML"
+        ],
+        "languages": [],
+        "role": "product"
+      }
+    ],
+    "unrecognised_suffixes": []
+  }
+}

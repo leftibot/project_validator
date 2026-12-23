@@ -390,7 +390,7 @@ issues = [182]
 [[project]]
 name = "GNOME/glib"
 commit = "a6457d849e45b9a1a9473c61364ee6e56894774b"
-ecosystems = ["C", "C++"]
+ecosystems = ["C", "C++", "Meson"]
 issues = [182, 282]
 
 [[project]]

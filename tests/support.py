@@ -21,7 +21,7 @@ import project_validator
 from project_validator import policy_tables
 from project_validator.cli import main
 from project_validator.core import Check, Context, Options, Project, Result, Status
-from project_validator.ecosystems import BUILT_IN, C_FAMILY, Ecosystem, ecosystems_for, registered
+from project_validator.ecosystems import BUILT_IN, C_FAMILY, Ecosystem, ecosystems_for, registered, without
 from project_validator.ecosystems.c import C
 from project_validator.ecosystems.cpp import CXX
 from project_validator.ecosystems.file_formats import BINARY
@@ -194,7 +194,11 @@ def run_in_every_layout(
     for layout in layouts:
         with temp_project({**layout.files, **files}) as root:
             result = selected.run(make_context(root, options, auxiliary=auxiliary))
-        results[layout.name] = _without_formats(result, brought)
+            if (kept := _without_formats(result, brought)) is None:
+                # Several units of one ecosystem do not refold: judge again without the formats.
+                with without(brought):
+                    kept = selected.run(make_context(root, options, auxiliary=auxiliary))
+        results[layout.name] = kept
     expected = results[layouts[0].name]
     for name, result in results.items():
         with test.subTest(layout=name):
@@ -226,15 +230,15 @@ def _brought_formats(layout: ProjectLayout) -> frozenset[str]:
     return _BROUGHT[layout.name]
 
 
-def _without_formats(result: Result, labels: frozenset[str]) -> Result:
-    """`result` without the places of the ecosystems `labels`, refolded; unchanged when it has none of them or
-    a place of another unit."""
+def _without_formats(result: Result, labels: frozenset[str]) -> Result | None:
+    """`result` without the places of the ecosystems `labels`, refolded; unchanged when it has none of them, None
+    when an ecosystem kept has places in several units."""
     if not labels or not any(place.ecosystem in labels for place in result.places):
         return result
     kept = [place for place in result.places if place.ecosystem not in labels]
     by_label = {place.ecosystem: place.result for place in kept}
     if len(by_label) != len(kept):
-        return result
+        return None
     ecosystems = {ecosystem.label: ecosystem for ecosystem in registered()}
     return by_ecosystem({ecosystems[label]: found for label, found in by_label.items()})
 

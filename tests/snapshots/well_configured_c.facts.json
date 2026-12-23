@@ -46,7 +46,7 @@
       "kind": "SourceFile",
       "language": "YAML",
       "license": "",
-      "lines": 46,
+      "lines": 48,
       "origin": ".github/workflows/ci.yml",
       "role": "ci"
     },
@@ -4271,6 +4271,49 @@
     {
       "advisory": "",
       "argv": [
+        "meson",
+        "format",
+        "--check-only",
+        "-r"
+      ],
+      "condition": null,
+      "directory": null,
+      "env": {},
+      "excluded": [],
+      "fed": null,
+      "included": [],
+      "job": ".github/workflows/ci.yml:format",
+      "kind": "Command",
+      "line": "meson format --check-only -r",
+      "origin": ".github/workflows/ci.yml:46:9 (jobs.format.steps[3].run)",
+      "piped": [],
+      "requires": "",
+      "via": []
+    },
+    {
+      "advisory": "",
+      "argv": [
+        "muon",
+        "analyze",
+        "-Werror"
+      ],
+      "condition": null,
+      "directory": null,
+      "env": {},
+      "excluded": [],
+      "fed": null,
+      "included": [],
+      "job": ".github/workflows/ci.yml:format",
+      "kind": "Command",
+      "line": "muon analyze -Werror",
+      "origin": ".github/workflows/ci.yml:47:9 (jobs.format.steps[4].run)",
+      "piped": [],
+      "requires": "",
+      "via": []
+    },
+    {
+      "advisory": "",
+      "argv": [
         "cmakelint",
         "CMakeLists.txt",
         "cmake/*.cmake"
@@ -4284,7 +4327,7 @@
       "job": ".github/workflows/ci.yml:format",
       "kind": "Command",
       "line": "cmakelint CMakeLists.txt cmake/*.cmake",
-      "origin": ".github/workflows/ci.yml:46:9 (jobs.format.steps[3].run)",
+      "origin": ".github/workflows/ci.yml:48:9 (jobs.format.steps[5].run)",
       "piped": [],
       "requires": "",
       "via": []
@@ -5101,7 +5144,8 @@
       "default_compiler": true,
       "ecosystems": [
         "C",
-        "CMake"
+        "CMake",
+        "Meson"
       ],
       "fortran_compilers": [],
       "heuristic": false,
@@ -10856,7 +10900,7 @@
         "CMake"
       ],
       "names_rules": false,
-      "origin": ".github/workflows/ci.yml:46:9 (jobs.format.steps[3].run)",
+      "origin": ".github/workflows/ci.yml:48:9 (jobs.format.steps[5].run)",
       "paths": [
         "CMakeLists.txt",
         "cmake/*.cmake"
@@ -11361,7 +11405,8 @@
           "configurations": [],
           "ecosystems": [
             "C",
-            "CMake"
+            "CMake",
+            "Meson"
           ],
           "name": ".github/workflows/ci.yml: format",
           "os": "linux",

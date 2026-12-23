@@ -1,0 +1,2 @@
+project('shop')
+subdir('data')

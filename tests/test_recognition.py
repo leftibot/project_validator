@@ -140,7 +140,7 @@ class UnrecognisedSuffixTests(unittest.TestCase):
             mapped["unrecognised_suffixes"],
             [{"suffix": ".odin", "files": 2}, {"suffix": ".awk", "files": 1}, {"suffix": ".nim", "files": 1}],
         )
-        self.assertEqual(mapped["ecosystems"], {"C": ["build file meson.build"]})
+        self.assertEqual(mapped["ecosystems"], {"C": ["build file meson.build"], "Meson": ["meson.build files"]})
 
     def test_a_version_number_is_no_suffix(self) -> None:
         """A file named for a version (`3.12.0`, pyenv) has no suffix (#198, #241)."""
