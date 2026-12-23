@@ -153,6 +153,15 @@ def isolated_registry() -> Iterator[None]:
         forget()
 
 
+@contextmanager
+def without(labels: frozenset[str]) -> Iterator[None]:
+    """For tests: the registry without the ecosystems `labels`, restored on exit."""
+    with isolated_registry():
+        _registered[:] = [ecosystem for ecosystem in _registered if ecosystem.label not in labels]
+        forget()
+        yield
+
+
 def families() -> tuple[frozenset[str], ...]:
     """The languages of each family of ecosystems (see `Ecosystem.family`)."""
     found: dict[str, frozenset[str]] = {}

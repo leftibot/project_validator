@@ -1,0 +1,148 @@
+{
+  "facts": [
+    {
+      "build_system": "Meson",
+      "kind": "BuildFile",
+      "languages": [],
+      "origin": "meson.build"
+    },
+    {
+      "ambiguous": false,
+      "generator": "",
+      "kind": "SourceFile",
+      "language": "Meson",
+      "license": "",
+      "lines": 1,
+      "origin": "meson.build",
+      "role": "product"
+    },
+    {
+      "implied": [],
+      "kind": "AuxiliaryCode",
+      "named": [],
+      "origin": ".",
+      "primary": [],
+      "stray": []
+    },
+    {
+      "build_systems": [
+        "Meson"
+      ],
+      "formats": [
+        "Meson"
+      ],
+      "kind": "Unit",
+      "languages": [],
+      "origin": ".",
+      "role": "product",
+      "tests": []
+    },
+    {
+      "kind": "RepositoryFiles",
+      "origin": ".",
+      "paths": [
+        "meson.build"
+      ]
+    },
+    {
+      "kind": "ConfigurationFile",
+      "origin": "meson.build",
+      "reader": "Meson"
+    },
+    {
+      "kind": "ConfigurationFile",
+      "origin": "meson.build",
+      "reader": "Fortran programs"
+    },
+    {
+      "applies": {
+        "compilers": [
+          "appleclang",
+          "clang",
+          "flang",
+          "gcc",
+          "intel"
+        ]
+      },
+      "build_system": "Meson",
+      "kind": "CompilerOption",
+      "linking": false,
+      "option": "-Wall",
+      "origin": "meson.build:1:1 (project)",
+      "reaches": null,
+      "target": null
+    },
+    {
+      "applies": {
+        "compilers": [
+          "msvc"
+        ]
+      },
+      "build_system": "Meson",
+      "kind": "CompilerOption",
+      "linking": false,
+      "option": "/W2",
+      "origin": "meson.build:1:1 (project)",
+      "reaches": null,
+      "target": null
+    },
+    {
+      "applies": {},
+      "build_system": "Meson",
+      "default": true,
+      "kind": "BuildSetting",
+      "name": "warning_level",
+      "origin": "meson.build:1:1 (project)",
+      "reaches": null,
+      "target": null,
+      "value": "1"
+    }
+  ],
+  "map": {
+    "build_systems": [
+      "Meson"
+    ],
+    "ci": {
+      "files": [],
+      "jobs": [],
+      "providers": []
+    },
+    "ecosystems": {
+      "Meson": [
+        "meson.build files"
+      ]
+    },
+    "files": [
+      {
+        "files": 1,
+        "language": "Meson",
+        "places": [
+          {
+            "directory": ".",
+            "files": 1,
+            "role": "product"
+          }
+        ],
+        "share": 1.0
+      }
+    ],
+    "formats": [
+      "Meson"
+    ],
+    "languages": [],
+    "units": [
+      {
+        "build_systems": [
+          "Meson"
+        ],
+        "directory": ".",
+        "formats": [
+          "Meson"
+        ],
+        "languages": [],
+        "role": "product"
+      }
+    ],
+    "unrecognised_suffixes": []
+  }
+}

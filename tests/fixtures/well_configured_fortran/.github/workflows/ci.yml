@@ -19,6 +19,8 @@ jobs:
       - run: fortitude check
       - run: pipx install gersemi cmakelint
       - run: gersemi --check .
+      - run: meson format --check-only -r
+      - run: muon analyze -Werror
       - run: cmakelint CMakeLists.txt cmake/*.cmake
       - run: fpm test --compiler gfortran --profile ${{ matrix.profile }} --flag "-Wall -Wextra -Wpedantic -Wimplicit-interface -Werror -std=f2018 -fhardened --coverage ${{ matrix.sanitizers }}"
       - run: pipx run gcovr --fail-under-branch 80 --xml coverage.xml

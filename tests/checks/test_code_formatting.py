@@ -433,7 +433,7 @@ class AnswerTests(unittest.TestCase):
 
     def test_a_language_only_auxiliary_code_uses_is_judged_and_labelled(self) -> None:
         files = {"meson.build": "project('app', 'cpp')\n", "src/a.cpp": "", "docs/conf.py": "", **CLANG_FORMAT}
-        files |= github_job("ubuntu-latest", "clang-format -n -Werror src/a.cpp")
+        files |= github_job("ubuntu-latest", "clang-format -n -Werror src/a.cpp", "meson format -q -r")
         with temp_project(files) as root:
             # Python in docs/ is product unless named: a folder name makes nothing auxiliary.
             self.assertEqual(code_formatting.run(make_context(root)).status, Status.FAIL)
@@ -442,7 +442,8 @@ class AnswerTests(unittest.TestCase):
             result = code_formatting.run(context)
         self.assertEqual(result.status, Status.FAIL)  # its FAIL is a FAIL, at half weight (#934)
         self.assertIn(
-            "C++: .clang-format is defined and CI runs clang-format; Python (auxiliary: docs): CI never runs ",
+            "C++: .clang-format is defined and CI runs clang-format; Meson: CI enforces the meson format style; "
+            "Python (auxiliary: docs): CI never runs ",
             result.message,
         )
         self.assertFalse(any("auxiliary code" in detail for detail in result.details), result.details)

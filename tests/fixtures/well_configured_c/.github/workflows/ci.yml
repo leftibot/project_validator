@@ -43,4 +43,6 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - run: find . -name '*.c' | xargs clang-format --dry-run -Werror
       - run: gersemi --check .
+      - run: meson format --check-only -r
+      - run: muon analyze -Werror
       - run: cmakelint CMakeLists.txt cmake/*.cmake
