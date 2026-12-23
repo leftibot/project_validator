@@ -10,6 +10,8 @@ import json
 import re
 
 from project_validator.ecosystems.model import Ecosystem
+from project_validator.ecosystems.python import RUFF_FORMATS
+from project_validator.ecosystems.python.analysis import ruff_check
 from project_validator.facts import Command, Facts, resolved
 from project_validator.facts.analysis import analysed, analyzer
 from project_validator.facts.arguments import has_option, program, starts_with
@@ -77,16 +79,14 @@ NOTEBOOK_RUNS = test_runner(
 )
 
 
-# --- Formatting and linting: ruff reads notebooks; nbQA runs the other tools on their cells ---------------------------
+# --- Formatting and linting: ruff reads notebooks (its pre-commit hooks from v0.6.0, #908); nbQA runs the other tools
+# on their cells ------------------------------------------------------------------------------------------------------
 
 RUFF_FORMAT = format_tool(
     name="ruff format",
     languages=JUPYTER_ONLY,
     can={Enforcement.CHECK: "ruff format --check notebooks", Enforcement.APPLY: "ruff format notebooks"},
-    formats=either(
-        flagged(("ruff", "format"), checks=("--check", "--diff", "--exit-non-zero-on-format")),
-        flagged(("nbqa", "ruff", "format"), checks=("--check", "--diff")),
-    ),
+    formats=either(RUFF_FORMATS, flagged(("nbqa", "ruff", "format"), checks=("--check", "--diff"))),
     style=defined_by(settings=("ruff",)),
     reads=("ruff",),
 )
@@ -102,10 +102,11 @@ _NBQA_LINTERS = frozenset({"ruff", "flake8", "pylint", "mypy"})
 
 
 def _lints_notebooks(command: Command) -> bool:
-    """`ruff check`, or nbQA running a linter on the cells (`nbqa ruff`, not `nbqa ruff format`)."""
-    argv = resolved(command)
-    if starts_with(argv, ("ruff", "check")) is not None:
+    """`ruff check` or its pre-commit hooks, or nbQA running a linter on the cells (`nbqa ruff`, not `nbqa ruff
+    format`)."""
+    if ruff_check(command):
         return True
+    argv = resolved(command)
     return (
         program(argv) == "nbqa" and argv[1:2] in {(tool,) for tool in _NBQA_LINTERS} and argv[1:3] != ("ruff", "format")
     )

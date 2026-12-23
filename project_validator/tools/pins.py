@@ -12,11 +12,9 @@ from collections.abc import Iterator
 from project_validator import yaml_support
 from project_validator.facts import Fact, Origin
 from project_validator.facts.manifests import Unreadable, nested, read_json, read_toml
-from project_validator.facts.pins import PinnedTool, exact
+from project_validator.facts.pins import PinnedTool, exact, frozen_tags, hook_version
 from project_validator.facts.settings import SettingsReader
 
-# `rev: 0123abcd...  # frozen: v1.2.3`: a commit, and the tag it is.
-_FROZEN = re.compile(r"rev:\s*['\"]?(?P<rev>[0-9a-f]{7,40})['\"]?\s*#\s*frozen:\s*(?P<version>\S+)")
 _REQUIREMENT = re.compile(r"^\s*(?P<package>[A-Za-z0-9][\w.-]*)(?:\[[^\]]*\])?\s*==\s*(?P<version>[^\s;#]+)", re.M)
 
 
@@ -26,12 +24,11 @@ def _pre_commit(path: str, text: str) -> Iterator[Fact]:
     except yaml_support.YamlError:
         return
     repos = config.get("repos") if isinstance(config, dict) else None
-    frozen = {found["rev"]: found["version"] for found in _FROZEN.finditer(text)}
+    frozen = frozen_tags(text)
     for repo in repos if isinstance(repos, list) else ():
         if not isinstance(repo, dict) or not isinstance(hooks := repo.get("hooks"), list):
             continue
-        rev = str(repo.get("rev", ""))
-        version = exact(frozen.get(rev, rev))
+        version = hook_version(repo.get("rev"), frozen)
         for hook in hooks if version else ():
             if isinstance(hook, dict) and hook.get("id"):
                 yield PinnedTool(origin=Origin(path=path), package=str(hook["id"]), version=version)

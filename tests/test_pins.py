@@ -4,7 +4,8 @@ from __future__ import annotations
 
 import unittest
 
-from project_validator.facts.pins import _command, exact, pins
+from project_validator.facts import Origin
+from project_validator.facts.pins import PinnedTool, _command, exact, pins
 from project_validator.tools.pins import _package_json, _pre_commit, _requirements
 from tests.support import github_job, project_facts
 
@@ -80,6 +81,16 @@ class FileTests(unittest.TestCase):
             "- not a repo\n"
         )
         self.assertEqual(_pinned(_pre_commit(".pre-commit-config.yaml", text)), [("black", "24.8.0")])
+
+    def test_each_hook_of_a_pinned_repo_is_pinned_in_its_file(self) -> None:
+        text = (
+            "repos:\n- repo: https://github.com/x/none\n  rev: v1.0.0\n"  # no hooks: the next repo is still read
+            "- repo: https://github.com/psf/black\n  rev: 24.8.0\n  hooks:\n  - not a hook\n  - name: no id\n"
+            "  - id: black\n"
+        )
+        pinned = _pre_commit(".pre-commit-config.yaml", text)
+        found = [(pin.origin, pin.package, pin.version) for pin in pinned if isinstance(pin, PinnedTool)]
+        self.assertEqual(found, [(Origin(path=".pre-commit-config.yaml"), "black", "24.8.0")])
 
     def test_files_that_do_not_parse_pin_nothing(self) -> None:
         self.assertEqual(_pinned(_pre_commit(".pre-commit-config.yaml", "repos: [")), [])

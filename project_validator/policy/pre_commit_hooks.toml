@@ -1,0 +1,11 @@
+# The files pre-commit hooks read, by their types (tools/pre_commit.py): a hook whose types leave notebooks out runs on
+# none, so it does not format or lint them.
+
+# The tags pre-commit's `identify` gives a notebook (`.ipynb`): a hook's own `types` must all be among them, its
+# `types_or` include one, and its `exclude_types` none.
+notebook_tags = ["file", "text", "json", "jupyter", "non-executable"]
+
+# Hook repositories whose hooks' default types include notebooks only from a release (ruff-pre-commit's from v0.6.0,
+# upstream #908). Before it, and for a hook whose own `types_or` leaves them out, notebooks are not read.
+[notebooks_from]
+"https://github.com/astral-sh/ruff-pre-commit" = "0.6.0"
