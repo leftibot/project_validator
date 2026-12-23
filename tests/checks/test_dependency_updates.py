@@ -25,6 +25,7 @@ from project_validator.facts.updates import (
     UpdatesNothing,
     versioned_image,
 )
+from project_validator.parsing import Span
 from project_validator.policy_tables import load
 from project_validator.questions.updates import reused_answers, updated_by
 from project_validator.tools.updaters import _dependabot
@@ -356,6 +357,17 @@ class ReusedTests(unittest.TestCase):
         vcpkg = {"vcpkg.json": json.dumps({"dependencies": ["fmt"]}), "a.cpp": "int main() {}\n", **renovate()}
         self.assertEqual(
             run(vcpkg).details, ("add .github/dependabot.yml with an entry for `vcpkg` in `/`", "renovate.json")
+        )
+
+    def test_each_dependabot_entry_is_placed_where_it_is_written(self) -> None:
+        entries = "  - package-ecosystem: pip\n    directory: /\n  - package-ecosystem: npm\n    directory: /web\n"
+        path = ".github/dependabot.yml"
+        self.assertEqual(
+            [fact.origin for fact in _dependabot(path, f"version: 2\nupdates:\n{entries}")],
+            [
+                Origin(path=path, at=("updates", 0), span=Span(3, 5, 5, 3)),
+                Origin(path=path, at=("updates", 1), span=Span(5, 5, 7, 1)),
+            ],
         )
 
     def test_a_dependabot_file_that_is_not_a_configuration_updates_nothing(self) -> None:
