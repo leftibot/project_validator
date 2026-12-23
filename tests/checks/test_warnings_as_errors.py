@@ -121,7 +121,12 @@ class WarningsAsErrorsTests(unittest.TestCase):
             ("clang-tidy main.c -- -Werror", False),
             ("scan-build make CFLAGS=-Werror", True),
             ("gcc -Werror -c main.c", True),
-            ("make check CFLAGS=-Werror", True),  # a test run builds
+            # A test run builds.
+            ("make check CFLAGS=-Werror", True),
+            ("bazel test --copt=-Werror //...", True),
+            # A build that runs an analyzer is the compiler's.
+            ("cmake -B build -DCMAKE_C_FLAGS=-Werror -DCMAKE_C_CLANG_TIDY=clang-tidy", True),
+            ("clang-format-18 --dry-run -Werror main.c", False),
             # One step: each command is judged on its own.
             ("gcc -Werror -c main.c && clang-format --dry-run -Werror main.c", True),
             ("gcc -c main.c\nclang-format --dry-run -Werror main.c", False),

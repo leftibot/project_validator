@@ -18,6 +18,7 @@ from pathlib import PurePosixPath
 from project_validator import policy_tables
 from project_validator.components import known
 from project_validator.facts import ActionStep, Command, Fact, Facts, Origin, Setting, resolved
+from project_validator.facts.arguments import program
 from project_validator.facts.conditions import NOT
 from project_validator.facts.expansion import action_repository
 from project_validator.facts.scopes import Reached, applied, unset_by
@@ -405,12 +406,17 @@ def _ci_commands(requirement: Requirement, facts: Facts, texts: Texts, at: Place
 
 
 def _theirs(command: Command, requirement: Requirement, facts: Facts) -> bool:
-    """Whether a tool providing an aspect `requirement.not_by` names claims `command`: the flags on it are that
-    tool's. The command a launcher such as scan-build runs is its own."""
+    """Whether `command` runs a tool providing an aspect `requirement.not_by` names (`clang-format-18`,
+    `run-clang-tidy`): the flags on it are that tool's. A build that configures one (`cmake
+    -DCMAKE_C_CLANG_TIDY=clang-tidy`) and the command a launcher such as scan-build runs keep their own."""
     if not requirement.not_by:  # pragma: no mutate (only spares claiming every command)
         return False
-    claims = (tool.claims(command, facts) for tool in known_tools())
-    return any(requirement.not_by & run.provides.keys() for run in claims if run is not None)
+    name = program(resolved(command))
+    return any(
+        tool.name.split()[0] in name and requirement.not_by & run.provides.keys()
+        for tool in known_tools()
+        if (run := tool.claims(command, facts)) is not None
+    )
 
 
 def _ci_runs(requirement: Requirement, facts: Facts, at: Place | None) -> tuple[Evidence, ...]:
