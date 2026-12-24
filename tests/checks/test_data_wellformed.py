@@ -501,6 +501,26 @@ class ParserReachTests(unittest.TestCase):
         result = _json({**_DATA, ".pre-commit-config.yaml": hook}, "pre-commit run --all-files")
         self.assertEqual((result.status, result.message), (Status.FAIL, self.one("check-json")))
 
+    def test_a_published_schema_validator_is_named(self) -> None:
+        dependabot = {".github/dependabot.yml": "version: 2\nupdates: []\n"}
+        hook = (
+            "repos:\n  - repo: https://github.com/python-jsonschema/check-jsonschema\n    rev: 0.29.0\n    hooks:\n"
+            "      - id: check-dependabot\n"
+        )
+        form = {".github/ISSUE_TEMPLATE/bug.yml": "name: Bug\ndescription: A bug\nbody: []\n"}
+        line = "check-jsonschema --builtin-schema vendor.github-issue-forms './.github/ISSUE_TEMPLATE/*.yml'"
+        for files, step, by in (
+            (
+                {**dependabot, ".pre-commit-config.yaml": hook},
+                "pre-commit run --all-files",
+                "check-dependabot, pre-commit",
+            ),
+            # A glob from `./` matches too.
+            (form, line, "check-jsonschema"),
+        ):
+            with self.subTest(by=by):
+                self.assertTrue(_run({**files, **github_job("ubuntu-latest", step)}).message.endswith(f"Actions, {by}"))
+
     def test_a_parser_run_on_a_file_outside_the_checkout_checks_none(self) -> None:
         for path in ('"$RUNNER_TEMP/base.json"', "/opt/base.json", "../base.json"):
             with self.subTest(path=path):
@@ -511,6 +531,99 @@ class ParserReachTests(unittest.TestCase):
         result = _json(_DATA, "jsonlint $FILES")
         self.assertEqual(result.status, Status.UNKNOWN)
         self.assertEqual(result.details[0], "not read: what jsonlint reaches: its files are `$FILES`")
+
+
+_DOCKERFILE = "FROM alpine\nRUN true\n"
+_PYPROJECT = "[project]\nname = 'p'\n"
+
+
+class BuildToolReachTests(unittest.TestCase):
+    """A build tool CI runs credits the build files it reads, not every file of their names (#866)."""
+
+    def test_an_image_build_reads_its_context_s_dockerfile_or_the_one_it_names(self) -> None:
+        cases = (
+            ({"Dockerfile": _DOCKERFILE, "sub/Dockerfile": _DOCKERFILE}, "docker build .", Status.FAIL),
+            ({"sub/Dockerfile": _DOCKERFILE}, "docker build sub", Status.PASS),
+            ({"sub/Containerfile": _DOCKERFILE}, "cd sub && podman build .", Status.PASS),
+            ({"Dockerfile.dev": _DOCKERFILE}, "docker build -f Dockerfile.dev .", Status.PASS),
+            ({"app.Dockerfile": _DOCKERFILE}, "docker buildx build -t x --file=app.Dockerfile .", Status.PASS),
+            ({"app.Dockerfile": _DOCKERFILE}, "docker build -t x app.Dockerfile", Status.FAIL),
+            ({"Dockerfile": _DOCKERFILE}, "docker build -f - .", Status.FAIL),
+            ({"Dockerfile": _DOCKERFILE}, "docker build https://github.com/a/b.git", Status.FAIL),
+            ({"Dockerfile": _DOCKERFILE}, "docker build -", Status.FAIL),
+            # An option not known to take a value hides no context.
+            ({"Dockerfile": _DOCKERFILE}, "docker build . --cpu-shares 2", Status.PASS),
+            # With no context, no Dockerfile.
+            ({"build/Dockerfile": _DOCKERFILE}, "docker build --tag x", Status.FAIL),
+        )
+        for files, step, status in cases:
+            with self.subTest(step=step, files=sorted(files)):
+                self.assertIs(_run({**files, **github_job("ubuntu-latest", step)}).status, status)
+        result = _run(
+            {"Dockerfile": _DOCKERFILE, "sub/Dockerfile": _DOCKERFILE, **github_job("ubuntu-latest", "docker build .")}
+        )
+        self.assertIn("sub/Dockerfile", result.details[0])
+
+    def test_build_push_action_reads_the_file_it_is_given(self) -> None:
+        step = {"uses": "docker/build-push-action@v6", "with": {"file": "docker/app.Dockerfile"}}
+        workflow = json.dumps({"on": "pull_request", "jobs": {"b": {"runs-on": "ubuntu-latest", "steps": [step]}}})
+        files = {"docker/app.Dockerfile": _DOCKERFILE, GITHUB_WORKFLOW: workflow}
+        self.assertIs(_run(files).status, Status.PASS)
+
+    def test_a_build_tool_reads_the_build_file_where_it_runs_or_where_it_is_pointed(self) -> None:
+        both = {"pyproject.toml": _PYPROJECT, "sub/pyproject.toml": _PYPROJECT}
+        for step, status in (
+            ("pip install .", Status.FAIL),
+            ("pip install . ./sub", Status.PASS),
+            # From below, the one above is read too.
+            ("cd sub && pytest", Status.PASS),
+        ):
+            with self.subTest(step=step):
+                self.assertIs(_run({**both, **github_job("ubuntu-latest", step)}).status, status)
+        inner = {"sub/inner/pyproject.toml": _PYPROJECT}
+        for files, step, status in (
+            ({"pyproject.toml": _PYPROJECT}, "echo hi", Status.FAIL),
+            # A program reads it only with the words its entry names.
+            ({"pyproject.toml": _PYPROJECT}, "pip freeze", Status.FAIL),
+            ({"pyproject.toml": _PYPROJECT}, "tox", Status.PASS),
+            # Only files of the entry's names.
+            ({"pyproject.toml": _PYPROJECT, "conf/other.toml": "a = 1\n"}, "pip install .", Status.FAIL),
+            # A folder given is from where the command runs.
+            (inner, "cd sub && pip install ./inner", Status.PASS),
+            ({"sub/pyproject.toml": _PYPROJECT}, "pytest sub", Status.PASS),
+        ):
+            with self.subTest(step=step, files=sorted(files)):
+                self.assertIs(_run({**files, **github_job("ubuntu-latest", step)}).status, status)
+
+    def test_a_workspace_build_reads_its_members_build_files(self) -> None:
+        crates = {
+            "Cargo.toml": '[workspace]\nmembers = ["a"]\n',
+            "a/Cargo.toml": '[package]\nname = "a"\nversion = "0.1.0"\n',
+            "a/src/lib.rs": "",
+        }
+        self.assertIs(_run({**crates, **github_job("ubuntu-latest", "cargo build")}).status, Status.PASS)
+        self.assertIs(_run({**crates, **github_job("ubuntu-latest", "cd a && cargo build")}).status, Status.PASS)
+        # A program refusing an invalid file (policy/published_schemas.toml) reads it where it runs too.
+        crate = '[package]\nname = "c"\nversion = "0.1.0"\n'
+        two = {"sub/Cargo.toml": crate, "sub/src/lib.rs": "", "other/Cargo.toml": crate, "other/src/lib.rs": ""}
+        self.assertIs(_run({**two, **github_job("ubuntu-latest", "cd sub && cargo build")}).status, Status.FAIL)
+        locks = {"sub/package-lock.json": "{}\n", "other/package-lock.json": "{}\n"}
+        self.assertIs(_run({**locks, **github_job("ubuntu-latest", "cd sub && npm ci")}).status, Status.FAIL)
+        self.assertIs(
+            _run({**locks, **github_job("ubuntu-latest", "npm ci", "cd other && npm ci")}).status, Status.FAIL
+        )
+        self.assertIs(_run({"package-lock.json": "{}\n", **github_job("ubuntu-latest", "npm ci")}).status, Status.PASS)
+        # A step that cannot fail CI validates nothing.
+        advisory = {"runs-on": "ubuntu-latest", "steps": [{"run": "npm ci", "continue-on-error": True}]}
+        workflow = json.dumps({"on": "pull_request", "jobs": {"b": advisory}})
+        self.assertIs(_run({"package-lock.json": "{}\n", GITHUB_WORKFLOW: workflow}).status, Status.FAIL)
+        # A tool's settings apply wherever they are.
+        settings = {".github/renovate.json": '{"extends": []}\n'}
+        step = "npx renovate-config-validator"
+        self.assertIs(_run({**settings, **github_job("ubuntu-latest", step)}).status, Status.PASS)
+        pom = "<project><modelVersion>4.0.0</modelVersion></project>\n"
+        modules = {"ws/pom.xml": pom, "ws/a/pom.xml": pom}
+        self.assertIs(_run({**modules, **github_job("ubuntu-latest", "cd ws && mvn verify")}).status, Status.PASS)
 
 
 class OtherParserTests(unittest.TestCase):

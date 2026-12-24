@@ -164,8 +164,11 @@ Bars that are not flags:
   file: it reads its standard input. A filter, an option's values (`jq --arg n v`) and a filter file (`jq -f`) are no
   files (`policy/command_lines.toml`). Validators of data (`ajv`, `frictionless`,
   `ansible-lint`, Redocly) parse what they are given, prettier parses XML with its XML plugin, and build tools read
-  their build files (`pubspec.yaml`, `buf.yaml`, `Chart.yaml`, `packages.lock.json`) (#759).
-- **`schema-validation`:** any file with a published schema not validated in CI: FAIL.
+  their build files (`pubspec.yaml`, `buf.yaml`, `Chart.yaml`, `packages.lock.json`) (#759): the one where they run
+  or above it, or in a folder they are given; a workspace's members' too (Cargo, Maven); an image build its `-f`
+  Dockerfile, else its context's (#866).
+- **`schema-validation`:** any file with a published schema not validated in CI: FAIL. A program refusing an invalid
+  manifest or lock file (`cargo`, `npm`) validates the one it reads, as above (#866).
 
 ## 3. Product, auxiliary, test data
 

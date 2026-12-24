@@ -61,8 +61,9 @@ if TYPE_CHECKING:
 # its own, and dependency-management's units keep theirs (#911); 26 zsh is a language of its own, not asked
 # static-analysis or warnings-as-errors (#881); 27 coverage skips declarations (.d.ts, .pyi), and type tests count
 # as their tests (#879); 28 sanitizers skips Rust build-time code (#878); 29 fuzz-testing fails without a fuzz target,
-# a fuzzer CI runs or property-based tests notwithstanding (#886).
-SCORE_VERSION = "29"
+# a fuzzer CI runs or property-based tests notwithstanding (#886); 30 a build tool credits only the build files it
+# reads (#866).
+SCORE_VERSION = "30"
 # Digest of the scored policy files (`policy_tables.SCORED`): a test fails if they change without a new SCORE_VERSION
 # and prints the new digest.
 POLICY_DIGEST = "a65f2d5e183dc011"
