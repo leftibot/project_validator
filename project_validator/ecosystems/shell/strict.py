@@ -12,7 +12,7 @@ from dataclasses import dataclass
 from pathlib import PurePosixPath
 
 from project_validator.core import Context
-from project_validator.ecosystems.shell import POWERSHELL, SHELL
+from project_validator.ecosystems.shell import POWERSHELL, SHELL, ZSH
 from project_validator.facts import Fact, Origin
 from project_validator.facts.roles import role
 from project_validator.facts.settings import SettingsReader
@@ -67,8 +67,8 @@ def _set(words: list[str], on: set[str]) -> None:
 
 
 # What stops each language's script on the first failure: the core of strict mode.
-_CORE = {SHELL: "-e", POWERSHELL: "$ErrorActionPreference = 'Stop'"}
-_JOINED = {SHELL: " ", POWERSHELL: ", "}
+_CORE = {SHELL: "-e", ZSH: "-e", POWERSHELL: "$ErrorActionPreference = 'Stop'"}
+_JOINED = {SHELL: " ", ZSH: " ", POWERSHELL: ", "}
 
 
 def _strict_mode(path: str, language: str, missing: list[str]) -> StrictMode:
@@ -105,7 +105,9 @@ def _read(context: Context) -> Iterator[Fact]:
         if not found or found[0] not in _NEEDS:
             continue
         text = project.read_text(path)
-        yield _strict_mode(path, SHELL, _posix_lacks(text, *found))
+        # The script's language, as its source's: a `.zsh` file, or a suffixless one run by zsh.
+        language = ZSH if suffix == ".zsh" or (not suffix and found[0] == "zsh") else SHELL
+        yield _strict_mode(path, language, _posix_lacks(text, *found))
 
 
 STRICT_MODE_READER = SettingsReader(name="shell strict mode", files=(), read_project=_read)

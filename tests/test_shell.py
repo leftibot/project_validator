@@ -55,6 +55,9 @@ class RecognitionTests(unittest.TestCase):
             ({"bin/shop": "#!/usr/bin/env -S bash -e\necho hi\n"}, {"Shell"}),
             ({"bin/shop": "#!/usr/bin/env -i bash\necho hi\n"}, {"Shell"}),
             ({"tests/shop.bats": '@test "x" { true; }\n'}, {"Shell"}),
+            # zsh is a language of its own (#881).
+            ({"shop.zsh": "", "shop.zsh-theme": "", "tests/shop.zunit": ""}, {"Zsh"}),
+            ({"bin/shop": "#!/usr/bin/env zsh\necho hi\n"}, {"Zsh"}),
         )
         for files, languages in cases:
             with self.subTest(files=files), temp_project(files) as root:
@@ -144,6 +147,34 @@ class ShellTests(unittest.TestCase):
         for selected in (warnings_as_errors, static_analysis):
             with self.subTest(check=selected.name):
                 self.assertEqual(self._run(selected, ci("bats tests")).status, Status.FAIL)
+
+
+ZSH_PLUGIN = {
+    "shop.plugin.zsh": "#!/usr/bin/env zsh\nset -euo pipefail\nprint hi\n",
+    "tests/shop.zunit": "#!/usr/bin/env zunit\n@test 'prints' {\n  run print hi\n  assert $state equals 0\n}\n",
+}
+
+
+class ZshTests(unittest.TestCase):
+    """#881, docs/rules.md section 8: shellcheck cannot read zsh, so zsh is not asked `static-analysis` or
+    `warnings-as-errors`; zunit tests, `code-formatting` and strict mode are asked."""
+
+    def _zsh(self, selected: Check, *steps: str) -> Result:
+        with temp_project({**ZSH_PLUGIN, **github_job("ubuntu-latest", *steps)}) as root:
+            result = run_check(selected, make_context(root))
+        return next((place.result for place in result.places if place.ecosystem == "Zsh"), result)
+
+    def test_no_tool_reads_zsh_for_analysis_or_warnings_as_errors(self) -> None:
+        for selected in (static_analysis, warnings_as_errors):
+            with self.subTest(check=selected.name):
+                self.assertIs(self._zsh(selected, "shellcheck *.zsh").status, Status.SKIP)
+
+    def test_zunit_tests_shfmt_and_strict_mode_are_asked(self) -> None:
+        self.assertIs(self._zsh(tests_run, "zunit").status, Status.PASS)
+        self.assertIs(self._zsh(tests_run, "echo hi").status, Status.FAIL)
+        self.assertIs(self._zsh(code_formatting, "shfmt -d .").status, Status.PASS)
+        self.assertIs(self._zsh(code_formatting, "echo hi").status, Status.FAIL)
+        self.assertIs(self._zsh(compiler_warnings, "echo hi").status, Status.PASS)
 
 
 class PowerShellTests(unittest.TestCase):
@@ -291,6 +322,20 @@ class StrictModeTests(unittest.TestCase):
             found = {fact.origin.path: fact.lacks for fact in make_context(root).facts.of(StrictMode)}
         lax_ones = dict.fromkeys(("a.bash", "b.zsh", "c.ksh", "d.SH", "run", "zz.sh"), "-e -u -o pipefail")
         self.assertEqual(found, {**lax_ones, "x.ps1": "", "y.sh": ""})
+
+    def test_a_script_s_strict_mode_is_its_source_s_language(self) -> None:
+        """#881: a `.zsh` file and a suffixless script run by zsh are Zsh; a `.sh` file is Shell whatever runs it."""
+        lax = "make\n"
+        files = {
+            "a.zsh": f"#!/bin/zsh\n{lax}",
+            "b": f"#!/usr/bin/env zsh\n{lax}",
+            "c.sh": f"#!/bin/zsh\n{lax}",
+            "d": f"#!/bin/bash\n{lax}",
+            "e.bash": f"#!/bin/bash\n{lax}",
+        }
+        with temp_project(files) as root:
+            found = {fact.origin.path: fact.language for fact in make_context(root).facts.of(StrictMode)}
+        self.assertEqual(found, {"a.zsh": "Zsh", "b": "Zsh", "c.sh": "Shell", "d": "Shell", "e.bash": "Shell"})
 
     def test_the_shell_s_flags_are_read_past_env_s_options(self) -> None:
         """`env -S` splits the rest into words: its own options are not the shell's (#909)."""

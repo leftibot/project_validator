@@ -1,17 +1,18 @@
 # Shell
 
 Learn more: [PowerShell](https://learn.microsoft.com/en-us/powershell/),
-[Shell](https://en.wikipedia.org/wiki/Unix_shell).
+[Shell](https://en.wikipedia.org/wiki/Unix_shell), [Zsh](https://zsh.sourceforge.io/Doc/).
 
-Shell (`.sh`, `.bash`, `.zsh`, `.zsh-theme`, `.zunit`, `.bats`) and PowerShell (`.ps1`, `.psm1`), and suffixless scripts
-whose shebang names a shell or `pwsh`. Helper scripts make Shell one of the project's languages: `--auxiliary shell`
-turns its failures into warnings.
+Shell (`.sh`, `.bash`, `.bats`), Zsh (`.zsh`, `.zsh-theme`, `.zunit`) and PowerShell (`.ps1`, `.psm1`), and
+suffixless scripts whose shebang names a shell (zsh: Zsh) or `pwsh`. Helper scripts make Shell one of the project's
+languages: `--auxiliary shell` turns its failures into warnings. Zsh is a language of its own: shellcheck cannot read
+it, so it is not asked `static-analysis` or `warnings-as-errors` (docs/rules.md section 8).
 
 ## `tests-run`
 
-Shell: bats (`*.bats`), zunit (`*.zunit`), shellspec (`spec/*_spec.sh`) or shunit2 (`*_test.sh` sourcing shunit2) tests
-run by `bats`, `zunit`, `shellspec` or the shunit2 script; urchin tests (suffixless scripts under `test/`) run by
-`urchin`. PowerShell: Pester tests (`*.Tests.ps1`) run by `Invoke-Pester`.
+Shell: bats (`*.bats`), shellspec (`spec/*_spec.sh`) or shunit2 (`*_test.sh` sourcing shunit2) tests run by `bats`,
+`shellspec` or the shunit2 script; urchin tests (suffixless scripts under `test/`) run by `urchin`. Zsh: zunit tests
+(`*.zunit`) run by `zunit`. PowerShell: Pester tests (`*.Tests.ps1`) run by `Invoke-Pester`.
 
 ## `coverage`
 
@@ -21,7 +22,7 @@ statements (`Invoke-Pester -CodeCoverage <scripts>`, `-CI`, or `CodeCoverage.Ena
 
 ## `code-formatting`
 
-Shell: `shfmt -d` or `-l`; settings in `.editorconfig`. PowerShell: does not apply (no tool checks without rewriting).
+Shell and Zsh: `shfmt -d` or `-l`; settings in `.editorconfig`. PowerShell: does not apply (no tool checks without rewriting).
 
 ## `static-analysis`
 
