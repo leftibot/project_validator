@@ -34,7 +34,7 @@ from project_validator.addresses import place_id, step_id, unread_step_id
 from project_validator.core import Detail, Histogram, Placed, Result, Status, filled, histogram_of, reworded, worth
 from project_validator.facts import Facts
 from project_validator.hints import hint
-from project_validator.judging import NOT_FOR_AUXILIARY
+from project_validator.judging import FLOOR, NOT_FOR_AUXILIARY
 from project_validator.policy import UNREAD, unread_action
 from project_validator.runner import Report, product_only
 from project_validator.strength import COVERED, TurnedOff
@@ -55,8 +55,9 @@ if TYPE_CHECKING:
 # 20 every check full or penalty, a penalty fills its items without a defect, badges unscored (#933);
 # 21 the tool-reach checks give each file the causes of the strongest tool reaching it (#937); 22 a setting on some
 # targets counts for their files, the others' lines are absent (#938); 23 the content checks give each script, file or
-# manifest its own cause, so a core-only script beside a failing one is no longer whole (#939).
-SCORE_VERSION = "23"
+# manifest its own cause, so a core-only script beside a failing one is no longer whole (#939); 24 each language folded
+# into one result weighs at least the floor, as sizes do (#959).
+SCORE_VERSION = "24"
 # Digest of the scored policy files (`policy_tables.SCORED`): a test fails if they change without a new SCORE_VERSION
 # and prints the new digest.
 POLICY_DIGEST = "a65f2d5e183dc011"
@@ -79,8 +80,6 @@ FAMILIES: Mapping[str, str] = dict(_TABLE["families"])
 
 CORE, AUXILIARY, PROJECT = "core", "auxiliary", "project"
 _WEIGHT: Mapping[str, float] = {tier: found["weight"] for tier, found in _TABLE["tiers"].items()}
-# The least a language's or unit's slots weigh, so a gap in a small one still costs.
-FLOOR: float = _TABLE["weights"]["floor"]
 
 # (ecosystem label, unit) -> share of the unit's product lines.
 type Sizes = Mapping[tuple[str, str], float]

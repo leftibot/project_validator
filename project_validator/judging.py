@@ -57,12 +57,19 @@ def labelled(results: Mapping[str, Result], weights: Mapping[str, float] | None 
     )
 
 
+# The least share a language or unit weighs, in results as in the score (policy/score.toml `[weights]`).
+FLOOR: float = policy_tables.load("score")["weights"]["floor"]
+
+
 def _shares(labels: tuple[str, ...], weights: Mapping[str, float]) -> dict[str, float]:
-    """Each label's share of the lines `weights` gives every label; the same for each when none or all weigh 0."""
+    """Each label's share of the lines `weights` gives every label, at least `FLOOR` before they are made to add up,
+    as the score weighs sizes (docs/score.md): a label with no lines (a tool's settings file) still decides lines of
+    its own (#959). The same for each when none or all weigh 0."""
     total = sum(weights.values())
     if not total:
         return dict.fromkeys(labels, 1.0 / len(labels))
-    return {label: weights[label] / total for label in labels}
+    floored = {label: max(FLOOR, weights[label] / total) for label in labels}
+    return {label: share / sum(floored.values()) for label, share in floored.items()}
 
 
 class _Lines(TypedDict, total=False):

@@ -18,6 +18,7 @@ from project_validator.facts.exit_status import AFTER_MERGE, ON_LABEL
 from project_validator.facts.structure import Unit
 from project_validator.facts.tools import CORRECTS, UNMAINTAINED, Tool, handling
 from project_validator.judging import (
+    FLOOR,
     answered_check,
     auxiliary_unit_roles,
     by_ecosystem,
@@ -73,6 +74,18 @@ class ResultTests(unittest.TestCase):
         )
         warned = labelled({"C": late, "Objective-C": Result.passed("")})
         self.assertEqual(warned.histogram, ((("core-only",), 0.5), ((), 0.5)))
+
+    def test_each_language_weighs_at_least_the_floor(self) -> None:
+        """#959: a language with no product lines (a tool's settings file) keeps lines of its own, at least `FLOOR`
+        of the place before the shares add up, as the score weighs sizes."""
+        for failed in (Result.failed("not checked"), Result(status=Status.WARN, message="", causes=("after-merge",))):
+            with self.subTest(status=failed.status):
+                folded = labelled({"TOML": failed, "YAML": Result.passed("")}, {"TOML": 0, "YAML": 5})
+                self.assertIs(folded.status, failed.status)
+                self.assertAlmostEqual(dict(folded.histogram)[()], 1 / (1 + FLOOR))
+        # Above the floor, the lines decide.
+        folded = labelled({"C": Result.failed(""), "C++": Result.passed("")}, {"C": 30, "C++": 70})
+        self.assertAlmostEqual(folded.fill, 0.7)
 
     def test_a_fail_beside_an_unknown_folds_to_fail(self) -> None:
         folded = labelled({"C": Result(status=Status.UNKNOWN, message="not read"), "C++": Result.failed("no gate")})
