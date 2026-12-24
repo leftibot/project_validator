@@ -31,6 +31,7 @@ from project_validator.facts import (
     outputs,
     repository,
     settings,
+    skipped,
     structure,
     testing,
     tools,
@@ -119,12 +120,14 @@ def _local(context: Context, found: Facts, expanders: tuple[CommandExpander, ...
 
 
 def _configured(context: Context, found: Facts) -> Facts:
-    """Configuration settings, then tests importing the native modules they build (one stage: settings name them)."""
+    """Configuration settings, then tests importing the native modules they build (one stage: settings name them), and
+    the files some checks skip that ecosystems find."""
     readers, binders = settings.known_settings_readers(), testing.known_binders()
 
     def read() -> Facts:
         configured = found + settings.settings_facts(context, readers, found)
         configured = configured + testing.native_module_tests(context.project, configured, binders)
+        configured = configured + skipped.skippable_facts(context.project, configured)
         return configured + compiled.unlisted_facts(context.project, configured)
 
     return _stage(context, "the settings", read, before=found)

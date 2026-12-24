@@ -7,5 +7,10 @@ why = "declarations hold nothing that executes"
 # `.d.ts` and its ES-module and CommonJS forms (TypeScript handbook, "Modules .d.ts"); Python stubs (PEP 484).
 names = ["*.d.ts", "*.d.mts", "*.d.cts", "*.pyi"]
 
+# Rust build scripts, proc-macro crates and the crates only those use (ecosystems/rust/build_time.py finds them).
+[kinds.build-time]
+why = "build-time code runs in the compiler or the build, where no sanitizer reaches"
+
 [checks]
 coverage = ["declaration"]
+sanitizers = ["build-time"]
