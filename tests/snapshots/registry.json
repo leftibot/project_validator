@@ -92,11 +92,11 @@
     },
     "link-check": {
       "aliases": [],
-      "description": "CI checks each documentation site's links in each unit and fails on a broken one (lychee, sphinx-build -b linkcheck, markdown-link-check, mdbook-linkcheck, linkinator, muffet, htmltest, HTMLProofer); a scheduled run counts. Warns otherwise"
+      "description": "CI checks each documentation site's links in each unit and fails on a broken one (lychee, sphinx-build -b linkcheck, markdown-link-check, mdbook-linkcheck, linkinator, muffet, htmltest, HTMLProofer); a scheduled run counts. Fails otherwise"
     },
     "migration-safety": {
       "aliases": [],
-      "description": "CI checks each language's database migrations in each unit for changes that are unsafe to apply to a live database (squawk, atlas migrate lint, liquibase checks run). Warns otherwise; a project without migrations is not judged"
+      "description": "CI checks each language's database migrations in each unit for changes that are unsafe to apply to a live database (squawk, atlas migrate lint, liquibase checks run). Fails otherwise; a project without migrations is not judged"
     },
     "mutation-testing": {
       "aliases": [],

@@ -1,7 +1,7 @@
 """Dependency updates policy: an automated updater updates each unit's dependencies and its CI and pre-commit
 references.
 
-Not updated only warns (advice more than a defect, upstream #581). What no updater can update is skipped.
+Not updated fails; updated without a cooldown warns. What no updater can update is skipped.
 """
 
 from __future__ import annotations
@@ -137,7 +137,7 @@ def judge_updates(answer: UpdatesAnswer, *, allow_unknown: bool) -> Result:
 
 
 def judge_reused(answer: ReusedAnswer, *, allow_unknown: bool) -> Result:
-    """Pass when references of one kind are updated wherever they are read from; else warn."""
+    """Pass when references of one kind are updated wherever they are read from; else fail."""
     settled = skipped_or_unknown(
         answer.answer,
         answer.configured.unknowns,

@@ -3,9 +3,10 @@
 **100% means every applicable gate is in place for every part of the project.** A *slot* is one check's result for
 a language in a unit; whole-project gates (a licence, CI) are one slot each.
 
-- **Fill.** Pass fills a slot, a warning half, anything else nothing. A skip is no slot; an unknown stays one and fills
-  what the facts read earn (`Result.floor`, upstream #478), so hiding files never helps. Tools reaching only part of
-  the code fill by that share of lines (`Result.share`, upstream #333).
+- **Fill.** Each slot fills the mean of its lines' worth (`Result.histogram`, by cause: `policy/causes.toml`, #930). A
+  skip is no slot; a failure fills the lines its gates reach (`Result.floor`), and an unknown what the facts read earn,
+  so hiding files never helps. Tools reaching only part of the code fill by that share of lines (`Result.share`,
+  upstream #333).
 - **Weight.** A check's priority (`PRIORITY`, upstream #492) multiplies its slots. A language's core slots weigh its
   share of its unit's product lines (`sizes`, upstream #331), and each unit's slots its share of the project's
   (`unit_sizes`, upstream #483), both at least `FLOOR`. Auxiliary code (`--auxiliary`) weighs half, never more than

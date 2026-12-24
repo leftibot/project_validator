@@ -1,6 +1,6 @@
 """Link-check policy: CI checks the documentation's links (a scheduled job counts).
 
-None only warns: a broken link misleads a reader but breaks no build.
+None fails (docs/rules.md section 1: what CI does not check is not in place).
 """
 
 from __future__ import annotations

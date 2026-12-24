@@ -253,8 +253,9 @@ AFTER_MERGE_CAUSE = "after-merge"
 def not_enforced(result: Result, answer: object, check: str = "") -> Result:  # pragma: no mutate
     """Add to a non-passing result the tools CI runs that cannot fail it, and those that check nothing.
 
-    Advisory tools (`continue-on-error`, `allow_failure`) turn a failure into a warning: half the gate (upstream
-    #282). Inert commands (`ruff check --version`, upstream #476) earn nothing.
+    Advisory tools (`continue-on-error`, `allow_failure`) leave a failure a failure, under the cause `cant-fail`; a
+    run only after merge, on a label or weaker warns (the ladder, docs/rules.md section 1). Inert commands (`ruff check
+    --version`, upstream #476) earn nothing.
     """
     if result.status is Status.PASS:
         return result
