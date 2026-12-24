@@ -30,7 +30,8 @@ def shebang_scripts(project: Project) -> Iterator[tuple[str, str]]:
     for path in project.files():
         if PurePosixPath(path).suffix or role(path) == "vendored":
             continue
-        named = interpreter(project.read_head(path, 160))
+        head = project.read_head(path, 160)  # pragma: no mutate: any length holding the shebang line
+        named = interpreter(head)
         if named == "zsh":
             yield path, ZSH
         elif named in SHELLS:
