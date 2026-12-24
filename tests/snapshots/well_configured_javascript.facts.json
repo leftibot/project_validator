@@ -282,7 +282,7 @@
       "origin": "fuzz/add.fuzz.js"
     },
     {
-      "kind": "*.test.*, *.test-d.ts, *.spec.*, __tests__/ or test/ files",
+      "kind": "*.test.*, *.spec.*, __tests__/ or test/ files",
       "language": "JavaScript",
       "origin": "src/add.test.js"
     },

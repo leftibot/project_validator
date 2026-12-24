@@ -135,14 +135,13 @@ class JavaScriptTests(unittest.TestCase):
         self.assertEqual(self._run(code_formatting, loop).status, Status.FAIL)
 
     def test_tests_are_test_and_spec_files(self) -> None:
-        for path in ("src/app.test.ts", "app.spec.jsx", "lib/app_test.mjs", "src/__tests__/app.js", "index.test-d.ts"):
+        for path in ("src/app.test.ts", "app.spec.jsx", "lib/app_test.mjs", "src/__tests__/app.js"):
             with self.subTest(path=path):
                 result = self._run(tests_run, {path: "", **ci("npx vitest run")})
                 self.assertEqual(
                     result,
                     Result.passed(
-                        "*.test.*, *.test-d.ts, *.spec.*, __tests__/ or test/ files: 1 file, run by a JavaScript test"
-                        " runner"
+                        "*.test.*, *.spec.*, __tests__/ or test/ files: 1 file, run by a JavaScript test runner"
                     ),
                 )
         for path in ("src/latest.js", "test.md", "app.test.py"):

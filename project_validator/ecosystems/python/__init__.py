@@ -429,7 +429,7 @@ STUBTEST = test_runner(
     languages=PYTHON_ONLY,
     how="",
     runs=_runs_tests("stubtest", "mypy.stubtest"),
-    tests=tests_of(STUB_FILES.name),
+    tests=tests_of(STUB_FILES.name, own_runs=True),
 )
 # nox sessions are Python code we do not read: a nox run is taken to run the tests.
 NOX = test_runner(

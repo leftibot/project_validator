@@ -307,9 +307,12 @@ def _applies(aspect: str, facts: Facts, unit: str, auxiliary: tuple[str, ...]) -
     return applies
 
 
-def _defined(aspect: str, known: tuple[Tool, ...], facts: Facts, at: Place, auxiliary: tuple[str, ...]) -> _Defined:
+def _defined(
+    aspect: str, known: tuple[Tool, ...], facts: Facts, at: Place, auxiliary: tuple[str, ...], runs: tuple[Ran, ...]
+) -> _Defined:
     """Each known tool defined in files that apply to the unit (`at`), with those files: by their paths, and those the
-    build scopes where it applies them (docs/reading.md)."""
+    build scopes where it applies them (docs/reading.md); not one whose definitions count only where it runs
+    (`Definition.own_runs`), when none of `runs` is its."""
     applies = _applies(aspect, facts, at[1], auxiliary)
 
     def kept(tool: Tool) -> tuple[str, ...]:
@@ -318,7 +321,10 @@ def _defined(aspect: str, known: tuple[Tool, ...], facts: Facts, at: Place, auxi
         paths = (path for path in tool.defined(aspect, facts) if applies(tool, path))
         return applied(paths, lambda path: scope(path, facts), at, facts)
 
-    found = ((tool.name, kept(tool)) for tool in known)
+    ran = {found.name for found in runs}
+    alone = {tool.name for tool in known if (definition := tool.definitions.get(aspect)) and definition.own_runs}
+    counted = (tool for tool in known if tool.name not in alone or tool.name in ran)
+    found = ((tool.name, kept(tool)) for tool in counted)
     return tuple((name, paths) for name, paths in found if paths)
 
 
@@ -378,7 +384,7 @@ def tool_answer(
         runs=(runs := _runs((aspect, level), language, unit, facts, auxiliary)),
         answer=_verdict(level, runs, unknowns := unknowns_for(known, facts, language=language)),
         **_reaches(aspect, level, language, unit, facts, auxiliary),
-        defined=(defined := _defined(aspect, known, facts, (language, unit), auxiliary)),
+        defined=(defined := _defined(aspect, known, facts, (language, unit), auxiliary, runs)),
         lent_by=lending_units(defined, facts, unit),
         placeholders=_placeholders(aspect, known, facts, unit, auxiliary),
         known=tuple(_known(tool, aspect) for tool in known),

@@ -37,7 +37,7 @@ class SkippedKindTests(unittest.TestCase):
         for path in ("index.ts", "a.py", "d.ts", "types.d.ts.map"):
             with self.subTest(path=path):
                 self.assertEqual(skipped_kind(path), "")
-        self.assertEqual((skips("coverage"), skips("sanitizers")), ({"declaration"}, {"declaration"}))
+        self.assertEqual((skips("coverage"), skips("sanitizers")), ({"declaration"}, frozenset()))
         self.assertEqual((skips("static-analysis"), skips(None)), (frozenset(), frozenset()))
 
     def test_only_the_asking_check_leaves_them_out(self) -> None:
@@ -95,14 +95,27 @@ class TypeTestTests(unittest.TestCase):
         cases = (
             ({**TYPES, **TYPE_TEST}, "npx tsd", Status.PASS),
             ({**TYPES, **TYPE_TEST}, "npx vitest --typecheck", Status.PASS),
+            ({**TYPES, **TYPE_TEST}, "npx lab -Y", Status.PASS),
+            ({**TYPES, **TYPE_TEST}, "npx lab --types", Status.PASS),
+            ({**TYPES, **TYPE_TEST}, "npx jest -Y", Status.FAIL),
             ({**TYPES, **TYPE_TEST}, "echo hi", Status.FAIL),
+            # Only a type test runner runs type tests.
+            ({**TYPES, **TYPE_TEST}, "npx jest", Status.FAIL),
+            ({**TYPES, **TYPE_TEST}, "npx mocha", Status.FAIL),
+            ({**TYPES, **TYPE_TEST}, "npx lab", Status.FAIL),
             ({"pyproject.toml": "[project]\nname = 'p'\n", **STUB}, "python -m mypy.stubtest p", Status.PASS),
             ({"pyproject.toml": "[project]\nname = 'p'\n", **STUB}, "stubtest p", Status.PASS),
             ({"pyproject.toml": "[project]\nname = 'p'\n", **STUB}, "echo hi", Status.FAIL),
+            ({"pyproject.toml": "[project]\nname = 'p'\n", **STUB}, "pytest", Status.FAIL),
+            ({**PYTHON, **STUB}, "pytest", Status.FAIL),
         )
         for files, step, status in cases:
             with self.subTest(step=step, files=sorted(files)):
                 self.assertIs(_run(tests_run, files, step).status, status)
+
+    def test_other_tests_count_whether_or_not_their_runner_runs(self) -> None:
+        result = _run(tests_run, {**PYTHON, **PYTHON_TEST}, "echo hi")
+        self.assertTrue(result.message.startswith("test_*.py"), result.message)
 
     def test_declarations_beside_tested_code_need_no_tests_of_their_own(self) -> None:
         self.assertIs(_run(tests_run, {**PYTHON, **STUB, **PYTHON_TEST}, "pytest").status, Status.PASS)

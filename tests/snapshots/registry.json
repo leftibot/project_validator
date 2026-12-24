@@ -2397,6 +2397,20 @@
     },
     {
       "can": {
+        "test": {
+          "runs": ""
+        }
+      },
+      "languages": [
+        "JavaScript",
+        "TypeScript"
+      ],
+      "name": "a type test runner",
+      "reads": [],
+      "required": []
+    },
+    {
+      "can": {
         "analysis": {
           "checks": "actionlint (or rhysd/actionlint)"
         }

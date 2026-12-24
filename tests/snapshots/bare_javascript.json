@@ -893,6 +893,13 @@
                 },
                 "needs_definition": true,
                 "required": false
+              },
+              "a type test runner": {
+                "can": {
+                  "runs": ""
+                },
+                "needs_definition": true,
+                "required": false
               }
             },
             "language": "JavaScript",
@@ -1230,9 +1237,9 @@
     },
     "tests-run": {
       "details": [
-        "add tests (*.test.*, *.test-d.ts, *.spec.*, __tests__/ or test/ files), and run them in CI with jest, vitest, mocha, lab, node --test, deno test, bun test or playwright (or npm test)"
+        "add tests (*.test.*, *.spec.*, __tests__/ or test/ files), and run them in CI with jest, vitest, mocha, lab, node --test, deno test, bun test or playwright (or npm test)"
       ],
-      "message": "no tests found (*.test.*, *.test-d.ts, *.spec.*, __tests__/ or test/ files)",
+      "message": "no tests found (*.test.*, *.spec.*, __tests__/ or test/ files)",
       "status": "FAIL"
     },
     "top-level-guard": {

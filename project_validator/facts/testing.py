@@ -183,8 +183,9 @@ def test_file_facts(project: Project, facts: Facts, kinds: Iterable[TestFiles]) 
                 yield found(origin=source.origin, language=language, kind=kind.name)
 
 
-def tests_of(*kinds: str) -> Definition:
-    """Tests defined by the test files of `kinds`. A separate test project's tests count for every unit."""
+def tests_of(*kinds: str, own_runs: bool = False) -> Definition:
+    """Tests defined by the test files of `kinds`. A separate test project's tests count for every unit; with
+    `own_runs`, only where their own runner runs (type tests: no other runner runs them)."""
     names = frozenset(kinds)
 
     def found(facts: Facts) -> Iterator[str]:
@@ -204,6 +205,7 @@ def tests_of(*kinds: str) -> Definition:
         kinds=tuple(kinds),
         from_test_units=True,
         placeholders=empty,
+        own_runs=own_runs,
     )
 
 

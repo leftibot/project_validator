@@ -9,4 +9,3 @@ names = ["*.d.ts", "*.d.mts", "*.d.cts", "*.pyi"]
 
 [checks]
 coverage = ["declaration"]
-sanitizers = ["declaration"]
