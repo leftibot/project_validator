@@ -47,7 +47,7 @@ from project_validator.facts.tools import ToolRun
 from project_validator.policy.fuzzing import KEEP, judge_fuzzing
 from project_validator.questions import Answer
 from project_validator.questions.fuzz_corpus import NOT_SET, fuzz_time
-from project_validator.questions.fuzzing import FuzzAnswer, _other, _other_runs, fuzzing
+from project_validator.questions.fuzzing import FuzzAnswer, _other, fuzzing
 from project_validator.questions.tooling import Ran, ToolAnswer
 from tests.support import (
     GITHUB_WORKFLOW,
@@ -57,6 +57,11 @@ from tests.support import (
     project_facts,
     workflow_steps,
 )
+
+
+def _run_names(facts: Facts, unit: str, language: str) -> tuple[str, ...]:
+    """The names of the fuzzer runs that are not tools."""
+    return tuple(run.name for run in _other(facts, unit, language))
 
 
 class FuzzAspectTests(unittest.TestCase):
@@ -282,7 +287,7 @@ class CFuzzingTests(unittest.TestCase):
 
 def _ctest_entries(files: dict[str, str]) -> tuple[str, ...]:
     facts = project_facts(files)
-    return tuple(entry for entry in _other_runs(facts, ".", "C++") if entry.startswith("CTest"))
+    return tuple(entry for entry in _run_names(facts, ".", "C++") if entry.startswith("CTest"))
 
 
 MIXED_FILES = {
@@ -369,8 +374,8 @@ class CTestFuzzTimeTests(unittest.TestCase):
             **github_job("ubuntu-latest", "ctest --test-dir build"),
         }
         facts = project_facts(files)
-        self.assertEqual(_other_runs(facts, "app", "C++"), ())
-        self.assertEqual(_other_runs(facts, "lib", "C++"), ("CTest (lib/CMakeLists.txt): fuzz_tester_run",))
+        self.assertEqual(_run_names(facts, "app", "C++"), ())
+        self.assertEqual(_run_names(facts, "lib", "C++"), ("CTest (lib/CMakeLists.txt): fuzz_tester_run",))
 
     def test_only_ctest_s_test_registrations_are_read(self) -> None:
         files = {"CMakeLists.txt": "project(x CXX)\n", **github_job("ubuntu-latest", "ctest --test-dir build")}
@@ -379,9 +384,9 @@ class CTestFuzzTimeTests(unittest.TestCase):
         for tool, key in (("Other", "test"), ("CTest", "other")):
             with self.subTest(tool=tool, key=key):
                 facts = Facts([*project_facts(files), Setting(origin=origin, tool=tool, key=key, value=words)])
-                self.assertEqual(_other_runs(facts, ".", "C++"), ())
+                self.assertEqual(_run_names(facts, ".", "C++"), ())
         facts = Facts([*project_facts(files), Setting(origin=origin, tool="CTest", key="test", value=words)])
-        self.assertEqual(_other_runs(facts, ".", "C++"), ("CTest (CMakeLists.txt): fuzz_tester_run",))
+        self.assertEqual(_run_names(facts, ".", "C++"), ("CTest (CMakeLists.txt): fuzz_tester_run",))
 
     def test_jobs_that_disagree_or_nothing_setting_it_leave_it_unresolved(self) -> None:
         cache = 'set(FUZZ_RUNTIME 10 CACHE STRING "seconds")\n'

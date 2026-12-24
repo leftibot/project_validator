@@ -379,7 +379,6 @@ FORTRAN_ECOSYSTEM = Ecosystem(
     links={FORTRAN: "https://fortran-lang.org/"},
     languages=FORTRAN_LANGUAGE,
     build_systems=(CMAKE, MESON, FPM),
-    default_build_system=FPM,
     ci_programs=CI_PROGRAMS,
     ci_usage=CI_USAGE,
     source_suffixes=dict.fromkeys(FORTRAN_SUFFIXES, FORTRAN),

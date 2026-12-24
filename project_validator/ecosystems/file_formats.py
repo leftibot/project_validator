@@ -434,8 +434,6 @@ def _parse_pem(_path: str, data: bytes) -> None:
 def _parse_plist(_path: str, data: bytes) -> None:
     try:
         plistlib.loads(data)
-    except (plistlib.InvalidFileException, ValueError, TypeError, OverflowError) as error:
-        raise ParseError(f"not a property list: {error}") from error
     except Exception as error:
         raise ParseError(f"not a property list: {error}") from error
 

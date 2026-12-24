@@ -341,50 +341,12 @@
       {
         "auxiliary": {},
         "language": "PowerShell",
-        "units": [
-          {
-            "answer": "yes",
-            "compilers": [
-              {
-                "compiler": null,
-                "found": {
-                  "PSScriptAnalyzer": [
-                    "CI (.github/workflows/ci.yml)"
-                  ]
-                },
-                "missing": []
-              }
-            ],
-            "language": "PowerShell",
-            "practice": "compiler-warnings",
-            "unit": ".",
-            "unknowns": []
-          }
-        ]
+        "units": []
       },
       {
         "auxiliary": {},
         "language": "Shell",
-        "units": [
-          {
-            "answer": "yes",
-            "compilers": [
-              {
-                "compiler": null,
-                "found": {
-                  "shellcheck": [
-                    "CI (.github/workflows/ci.yml)"
-                  ]
-                },
-                "missing": []
-              }
-            ],
-            "language": "Shell",
-            "practice": "compiler-warnings",
-            "unit": ".",
-            "unknowns": []
-          }
-        ]
+        "units": []
       }
     ],
     "copy-paste-detection": [

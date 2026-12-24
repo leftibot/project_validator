@@ -85,7 +85,6 @@ HASKELL = Ecosystem(
     links={"Haskell": "https://www.haskell.org/"},
     languages=HASKELL_LANGUAGE,
     build_systems=(CABAL, STACK, HPACK),
-    default_build_system=CABAL,
     source_suffixes={".hs": "Haskell", ".lhs": "Haskell", ".hs-boot": "Haskell", ".hsc": "Haskell"},
     # Alex and Happy grammars generate Haskell; `.y` is yacc's too.
     ambiguous_suffixes={".x": None, ".y": None, ".chs": "Haskell"},

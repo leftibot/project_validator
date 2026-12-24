@@ -60,7 +60,6 @@ def c_family_ecosystem(
         links={language: link, objective_language: objective_link},
         languages=frozenset({language, objective_language}),
         build_systems=(CMAKE, MESON, BAZEL, AUTOTOOLS, MAKE),
-        default_build_system=CMAKE,
         ci_programs=CI_PROGRAMS,
         ci_usage=CI_USAGE,
         source_suffixes=dict(sources),
