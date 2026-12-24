@@ -34,7 +34,7 @@ from project_validator.addresses import place_id, step_id, unread_step_id
 from project_validator.core import Detail, Histogram, Placed, Result, Status, filled, histogram_of, reworded, worth
 from project_validator.facts import Facts
 from project_validator.hints import hint
-from project_validator.judging import NOT_FOR_AUXILIARY
+from project_validator.judging import FLOOR, NOT_FOR_AUXILIARY
 from project_validator.policy import UNREAD, unread_action
 from project_validator.runner import Report, product_only
 from project_validator.strength import COVERED, TurnedOff
@@ -79,8 +79,6 @@ FAMILIES: Mapping[str, str] = dict(_TABLE["families"])
 
 CORE, AUXILIARY, PROJECT = "core", "auxiliary", "project"
 _WEIGHT: Mapping[str, float] = {tier: found["weight"] for tier, found in _TABLE["tiers"].items()}
-# The least a language's or unit's slots weigh, so a gap in a small one still costs.
-FLOOR: float = _TABLE["weights"]["floor"]
 
 # (ecosystem label, unit) -> share of the unit's product lines.
 type Sizes = Mapping[tuple[str, str], float]

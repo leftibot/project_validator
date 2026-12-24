@@ -11,8 +11,10 @@ from pathlib import PurePosixPath
 from unittest import mock
 
 from project_validator.checks.data_wellformed import data_wellformed
-from project_validator.core import Options, Project, Result, Status
+from project_validator.core import Context, Options, Project, Result, Status
 from project_validator.ecosystems.file_formats import FILE_FORMATS
+from project_validator.named import read_named
+from project_validator.plugins import discover
 from project_validator.policy.wellformed import judge_wellformed
 from project_validator.questions.wellformed import WellformedAnswer, wellformed_answer
 from project_validator.runner import run_check
@@ -78,6 +80,22 @@ class DataWellformedTests(unittest.TestCase):
             "YAML: 3 YAML files parse, and CI checks them with check-yaml",
         )
         self.assertEqual(_run({"a.json": "[]"}).message, "1 JSON file parses today, but nothing in CI checks it")
+
+    def test_a_format_with_no_product_lines_is_judged_beside_one_with_lines(self) -> None:
+        """#959: the repository file is a tool's settings, no product lines; its TOML still FAILs, not raises."""
+        files = {
+            ".project_validator.toml": '[test-data]\n"data" = "fixtures"\n',
+            "data/x.c": "int x;\n",
+            **github_job("ubuntu-latest", "cmake -B build"),
+        }
+        with temp_project(files) as root:
+            result = run_check(
+                data_wellformed, Context(Project(root, named=read_named(root)), discover().providers, Options())
+            )
+        self.assertIs(result.status, Status.FAIL)
+        self.assertTrue(
+            result.message.startswith("TOML: 1 TOML file parses today, but nothing in CI checks it; YAML: ")
+        )
 
     def test_each_unit_is_judged_and_a_finding_names_the_unit(self) -> None:
         workspace = {

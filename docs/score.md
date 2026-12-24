@@ -28,7 +28,8 @@ weight = tier × max(floor, size) × max(floor, unit size) × priority
   [rules.md](rules.md)). A failure fills the lines its gates reach; an unknown fills what the runs read earn, so
   deleting an unreadable workflow never raises the score.
 - **Size:** a language's share of its unit's product lines, and the unit's share of the project's. Test, tooling,
-  example and vendored code count for no language's size. Project slots take neither.
+  example and vendored code count for no language's size. Project slots take neither. Languages folded into one slot
+  (the formats of a data slot) weigh the same way, each at least the floor.
 - **Tier:** core 1, auxiliary code 0.5 (never more than its language would weigh as the product), project 1.
   Auxiliary code is asked only the checks `[tiers.auxiliary]` lists.
 - **Priority:** the check's group (finds defects, hardens, no defects); every check in no group weighs 1.
