@@ -142,7 +142,8 @@ def build_time_crates(crates: dict[str, _Crate]) -> frozenset[str]:
     """The proc-macro crates, and the crates whose in-repo users all use them at build time: as a build-dependency,
     or being build-time themselves."""
     found = {directory for directory, crate in crates.items() if crate.proc_macro}
-    while True:
+    # Each round adds a crate or ends, so there are no more rounds than crates.
+    for _ in crates:
         more = {
             directory
             for directory in crates.keys() - found
@@ -150,8 +151,9 @@ def build_time_crates(crates: dict[str, _Crate]) -> frozenset[str]:
             and all(user.directory in found or directory not in user.runtime for user in users)
         }
         if not more:
-            return frozenset(found)
+            break
         found |= more
+    return frozenset(found)
 
 
 def _owner(path: str, crates: dict[str, _Crate]) -> str | None:
