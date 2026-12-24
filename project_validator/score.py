@@ -58,8 +58,9 @@ if TYPE_CHECKING:
 # targets counts for their files, the others' lines are absent (#938); 23 the content checks give each script, file or
 # manifest its own cause, so a core-only script beside a failing one is no longer whole (#939); 24 each language folded
 # into one result weighs at least the floor, as sizes do (#959); 25 committed third-party code warns in a place of
-# its own, and dependency-management's units keep theirs (#911).
-SCORE_VERSION = "25"
+# its own, and dependency-management's units keep theirs (#911); 26 zsh is a language of its own, not asked
+# static-analysis or warnings-as-errors (#881).
+SCORE_VERSION = "26"
 # Digest of the scored policy files (`policy_tables.SCORED`): a test fails if they change without a new SCORE_VERSION
 # and prints the new digest.
 POLICY_DIGEST = "a65f2d5e183dc011"

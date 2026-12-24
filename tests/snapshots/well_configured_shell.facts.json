@@ -1533,7 +1533,8 @@
       "job": ".github/workflows/ci.yml:lint",
       "kind": "ToolRun",
       "languages": [
-        "Shell"
+        "Shell",
+        "Zsh"
       ],
       "names_rules": false,
       "origin": ".github/workflows/ci.yml:19:9 (jobs.lint.steps[3].run)",

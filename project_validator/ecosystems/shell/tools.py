@@ -8,7 +8,7 @@ from collections.abc import Iterator
 from pathlib import PurePosixPath
 
 from project_validator.core import Context
-from project_validator.ecosystems.shell import POWERSHELL_ONLY, SHELL, SHELL_ONLY, shebang_scripts
+from project_validator.ecosystems.shell import POWERSHELL_ONLY, SHELL, SHELL_ONLY, ZSH_ONLY, shebang_scripts
 from project_validator.facts import Command, Facts, Origin, Setting, resolved
 from project_validator.facts.analysis import analysed, analyzer
 from project_validator.facts.arguments import has_option, program, starts_with
@@ -44,7 +44,7 @@ SHUNIT2_TESTS = TestFiles(
 )
 ZUNIT_TESTS = TestFiles(
     name="zunit tests (*.zunit)",
-    languages=SHELL_ONLY,
+    languages=ZSH_ONLY,
     path=re.compile(r"\.zunit$"),
     contains=re.compile(r"^\s*@test\b", re.MULTILINE),
 )
@@ -64,7 +64,7 @@ BATS = test_runner(
 )
 ZUNIT = test_runner(
     name="zunit",
-    languages=SHELL_ONLY,
+    languages=ZSH_ONLY,
     how="zunit",
     runs=when(starts(("zunit",)), tested),
     tests=tests_of(ZUNIT_TESTS.name),
@@ -195,7 +195,7 @@ PESTER = combined(
 # shfmt reads its settings from .editorconfig; `-d` (or `-l`) fails on a file it would change.
 SHFMT = format_tool(
     name="shfmt",
-    languages=SHELL_ONLY,
+    languages=SHELL_ONLY | ZSH_ONLY,
     can={Enforcement.CHECK: "shfmt -d .", Enforcement.APPLY: "shfmt -w ."},
     formats=flagged(("shfmt",), checks=("-d", "--diff", "-l", "--list"), applies=("-w", "--write")),
     style=defined_by(files=(EDITORCONFIG.name,)),

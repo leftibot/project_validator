@@ -1097,13 +1097,6 @@
                 },
                 "needs_definition": true,
                 "required": false
-              },
-              "zunit": {
-                "can": {
-                  "runs": "zunit"
-                },
-                "needs_definition": true,
-                "required": false
               }
             },
             "language": "Shell",
@@ -1450,9 +1443,9 @@
     "tests-run": {
       "details": [
         "PowerShell: add tests (Pester tests (*.Tests.ps1)), and run them in CI with Invoke-Pester -Path tests",
-        "Shell: add tests (bats tests (*.bats), zunit tests (*.zunit), urchin tests (shell scripts without a suffix under test/), shellspec specs (spec/*_spec.sh) or shunit2 tests (*_test.sh)), and run them in CI with bats tests, zunit, urchin test, shellspec or ./tests/shop_test.sh (a script that sources shunit2)"
+        "Shell: add tests (bats tests (*.bats), urchin tests (shell scripts without a suffix under test/), shellspec specs (spec/*_spec.sh) or shunit2 tests (*_test.sh)), and run them in CI with bats tests, urchin test, shellspec or ./tests/shop_test.sh (a script that sources shunit2)"
       ],
-      "message": "PowerShell: no tests found (Pester tests (*.Tests.ps1)); Shell: no tests found (bats tests (*.bats), zunit tests (*.zunit), urchin tests (shell scripts without a suffix under test/), shellspec specs (spec/*_spec.sh) or shunit2 tests (*_test.sh))",
+      "message": "PowerShell: no tests found (Pester tests (*.Tests.ps1)); Shell: no tests found (bats tests (*.bats), urchin tests (shell scripts without a suffix under test/), shellspec specs (spec/*_spec.sh) or shunit2 tests (*_test.sh))",
       "status": "FAIL"
     },
     "top-level-guard": {

@@ -7454,7 +7454,8 @@
         }
       },
       "languages": [
-        "Shell"
+        "Shell",
+        "Zsh"
       ],
       "name": "shfmt",
       "reads": [],
@@ -8630,7 +8631,7 @@
         }
       },
       "languages": [
-        "Shell"
+        "Zsh"
       ],
       "name": "zunit",
       "reads": [],
