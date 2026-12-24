@@ -534,6 +534,26 @@ class FileTests(unittest.TestCase):
         }
         self.assertEqual(_options(_facts(files)), [("-x", None, Applies(platforms=frozenset({"windows"})))])
 
+    def test_each_file_a_variable_names_is_included_in_the_builds_it_names_it_in(self) -> None:
+        files = {
+            "CMakeLists.txt": _lines(
+                "project(x)",
+                "if(WIN32)",
+                "  if(MSVC)",
+                "    set(M a.cmake)",
+                "  else()",
+                "    set(M b.cmake)",
+                "  endif()",
+                "  include(${M})",
+                "endif()",
+            ),
+            "a.cmake": "add_compile_options(-a)\n",
+            "b.cmake": "add_compile_options(-b)\n",
+        }
+        windows = frozenset({"windows"})
+        expected = [("-a", None, replace(MSVC, platforms=windows)), ("-b", None, replace(NOT_MSVC, platforms=windows))]
+        self.assertEqual(_options(_facts(files)), expected)
+
     def test_a_file_nested_past_the_limit_is_noted_where_it_goes_past(self) -> None:
         """A limit hit reads the project in part: a note, as autotools' are (#852)."""
         files = {"CMakeLists.txt": _lines("project(x)", "include(a.cmake)"), "a.cmake": _lines("  include(b.cmake)")}
@@ -680,6 +700,8 @@ PROPERTIES = (
     "set_property(GLOBAL PROPERTY CUSTOM x)",
     "set_property(TARGET app PROPERTY)",
     "set_property(SOURCE a.cpp PROPERTY COMPILE_OPTIONS -O0)",
+    # A last name with no value sets nothing.
+    "set_target_properties(app PROPERTIES CXX_STANDARD 17 ORPHAN)",
 )
 PROPERTY_OPTIONS = [
     ("-Wall", "app", ANY),
@@ -737,6 +759,7 @@ class CommandTests(unittest.TestCase):
                 ("CXX_EXTENSIONS", "app", "OFF"),
                 ("CXX_EXTENSIONS", "lib", "OFF"),
                 ("COMPILE_WARNING_AS_ERROR", "app", "ON"),
+                ("CXX_STANDARD", "app", "17"),
             ],
         )
 
@@ -1399,6 +1422,9 @@ class GuardTests(unittest.TestCase):
             "else()",
             "endif()",
             'cmake_dependent_option(p_TESTS "" ON "PROJECT_IS_TOP_LEVEL;BUILD_TESTING" OFF)',
+            # Without its forced value, still its condition; an `option` has none.
+            'cmake_dependent_option(p_DOCS "" ON "BUILD_DOCS")',
+            'option(p_X "" ON EXTRA)',
         )
         guards = [fact.value for fact in found if isinstance(fact, Setting) and fact.key == "guard"]
         self.assertEqual(
@@ -1407,6 +1433,7 @@ class GuardTests(unittest.TestCase):
                 "CMAKE_SOURCE_DIR STREQUAL CMAKE_BINARY_DIR",
                 "NOT PROJECT_IS_TOP_LEVEL",
                 "PROJECT_IS_TOP_LEVEL;BUILD_TESTING",
+                "BUILD_DOCS",
             ],
         )
         self.assertTrue(

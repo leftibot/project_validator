@@ -15,7 +15,7 @@ from project_validator.build_systems.cmake.syntax import (
     Node,
     parse,
 )
-from project_validator.build_systems.cmake.values import Item, Lookup, elements, expanded
+from project_validator.build_systems.cmake.values import Item, Lookup, Value, by_argument, elements, expanded
 from project_validator.facts.conditions import ALWAYS, NEVER, Condition, both, either, negated, only, requiring
 from project_validator.parsing import Span
 
@@ -314,3 +314,11 @@ class GeneratorExpressionTests(unittest.TestCase):
         ):
             with self.subTest(text=text):
                 self.assertEqual([value.text for value in generated(text)], expected)
+
+
+class ByArgumentTests(unittest.TestCase):
+    def test_the_values_an_argument_takes_in_other_builds_follow_its_first(self) -> None:
+        a, b, c, d = Value("a"), Value("b", choice=1), Value("c"), Value("d", choice=2)
+        self.assertEqual(by_argument([a, b, c, d]), [[a, b], [c, d]])
+        self.assertEqual(by_argument([b, c]), [[b], [c]])
+        self.assertEqual(by_argument([]), [])

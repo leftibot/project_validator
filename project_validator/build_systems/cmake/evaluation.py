@@ -37,6 +37,7 @@ from project_validator.build_systems.cmake.values import (
     MOST_VALUES,
     Item,
     Value,
+    by_argument,
     elements,
     expanded,
     reference,
@@ -517,7 +518,12 @@ class Evaluation:
             _parse_arguments(frame.scope, texts[:4], words[4:])
 
     def include(self, frame: Frame, words: list[Value], invocation: Invocation) -> None:
-        if not words or (path := self._module(frame, words[0].text)) is None or path in frame.stack:
+        """Each file the first argument names, in the builds it names it in."""
+        for value in by_argument(words)[0] if words else ():
+            self._included(frame, value, invocation)
+
+    def _included(self, frame: Frame, value: Value, invocation: Invocation) -> None:
+        if (path := self._module(frame, value.text)) is None or path in frame.stack:
             return
         if not CMAKE_NESTING.allows(len(frame.stack)):
             self.notes.setdefault(frame.path, Problem(CMAKE_NESTING.reason, invocation.span))
@@ -527,7 +533,7 @@ class Evaluation:
         directory = directory_of(path)
         saved = {name: frame.scope.get(name) for name in ("CMAKE_CURRENT_LIST_DIR", "CMAKE_CURRENT_LIST_FILE")}
         _set_list_file(frame.scope, directory, path)
-        self._file(path, replace(frame, condition=both(frame.condition, words[0].when), path=path))
+        self._file(path, replace(frame, condition=both(frame.condition, value.when), path=path))
         frame.scope.variables.update(saved)
 
     def _guarded(self, path: str) -> bool:

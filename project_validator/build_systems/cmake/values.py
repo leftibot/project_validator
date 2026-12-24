@@ -156,4 +156,26 @@ def elements(text: str) -> Iterator[str]:
         yield element.replace(ESCAPED_SEMICOLON, ";")
 
 
-__all__ = ["ESCAPED_SEMICOLON", "Item", "Lookup", "Value", "elements", "expanded", "reference", "referenced"]
+def by_argument(words: list[Value]) -> list[list[Value]]:
+    """`words` grouped by argument: values an argument takes in other builds (set in both `if()` branches) follow
+    the first."""
+    arguments: list[list[Value]] = []
+    for word in words:
+        if word.choice == 0 or not arguments:
+            arguments.append([word])
+        else:
+            arguments[-1].append(word)
+    return arguments
+
+
+__all__ = [
+    "ESCAPED_SEMICOLON",
+    "Item",
+    "Lookup",
+    "Value",
+    "by_argument",
+    "elements",
+    "expanded",
+    "reference",
+    "referenced",
+]
