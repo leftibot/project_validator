@@ -112,9 +112,12 @@ def _read_by_default(project: Project, readers: tuple[SettingsReader, ...]) -> I
     """Each reader with each default file it reads: outside vendored code, or only inside it for a vendored
     reader."""
     index = _Index(readers)
-    for path in project.files(hidden=_hidden_directories(readers)):
+    hidden = _hidden_directories(readers)
+    for path in project.files(hidden=hidden):
         vendored = role(path) == "vendored"
         yield from ((reader, path) for reader in index.reading(path) if reader.vendored == vendored)
+    for path in project.vendored_files(hidden=hidden):
+        yield from ((reader, path) for reader in index.reading(path) if reader.vendored)
 
 
 def _named(

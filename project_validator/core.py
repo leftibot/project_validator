@@ -407,6 +407,18 @@ class Project:
             self._listed[("files", hidden)] = sorted(self._walk_files(hidden))
         return list(self._listed[("files", hidden)])
 
+    def vendored_files(self, *, hidden: frozenset[str] = frozenset()) -> list[str]:
+        """The files below the repository file's vendored entries: left out of `files`, read only as vendored code
+        (its sources, its licence files)."""
+        named = tuple(self.named.vendored)
+        if not named:
+            return []
+        if ("vendored files", hidden) not in self._listed:  # pragma: no mutate (a cache key)
+            walked = self._walk_files(hidden, keep=frozenset(named))
+            below = (path for path in walked if any(path == name or path.startswith(f"{name}/") for name in named))
+            self._listed[("vendored files", hidden)] = sorted(below)
+        return list(self._listed[("vendored files", hidden)])
+
     def tracked_files(self) -> list[str]:
         """The files git tracks, or every file outside a git checkout; exclusions apply."""
         if "tracked" not in self._listed:
@@ -521,9 +533,13 @@ class Project:
         """Every file outside a git checkout, build trees included (unlike `files`)."""
         return sorted(self._walk_files(frozenset(), build_trees=True))
 
-    def _walk_files(self, hidden: frozenset[str], *, build_trees: bool = False) -> Iterator[str]:
+    def _walk_files(
+        self, hidden: frozenset[str], *, build_trees: bool = False, keep: frozenset[str] = frozenset()
+    ) -> Iterator[str]:
+        """The files `files` lists; `keep` names left-out entries walked all the same."""
         from project_validator.ecosystems import is_build_tree
 
+        left_out = self._left_out() - keep
         for directory, subdirectories, files in os.walk(self.root):
             current = Path(directory)
             relative = PurePosixPath(current.relative_to(self.root).as_posix())
@@ -532,7 +548,7 @@ class Project:
                 for name in subdirectories
                 if _shown(name, top=current == self.root, hidden=hidden)
                 and name not in _SKIPPED_DIRECTORIES
-                and str(relative / name) not in self._left_out()
+                and str(relative / name) not in left_out
                 and (build_trees or not is_build_tree(current / name))
                 and not self._git_ignores(f"{relative / name}/")
             ]
@@ -540,7 +556,7 @@ class Project:
             found = (
                 str(PurePosixPath(relative, name))
                 for name in files
-                if _exists(current / name) and str(relative / name) not in self._left_out()
+                if _exists(current / name) and str(relative / name) not in left_out
             )
             yield from (path for path in found if not self._git_ignores(path))
 

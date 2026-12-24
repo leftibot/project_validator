@@ -96,10 +96,12 @@ class JudgingTests(unittest.TestCase):
             if found_place["auxiliary"]
         }
         self.assertEqual(auxiliary, {("Python", ("tools",))})
-        sources = [fact["origin"] for fact in json_output(facts, "facts") if fact["kind"] == "SourceFile"]
+        sources = {fact["origin"]: fact["role"] for fact in json_output(facts, "facts") if fact["kind"] == "SourceFile"}
         self.assertNotIn("bad/a.py", sources)
-        self.assertNotIn("lib/dav.js", sources)
-        self.assertIn("tools/gen.py", sources)
+        self.assertEqual((sources["lib/dav.js"], sources["tools/gen.py"]), ("vendored", "tooling"))
+        self.assertNotIn(
+            "JavaScript", {place["ecosystem"] for result in found["results"] for place in result["places"]}
+        )
         details = [detail for detail in found["about"] if detail["group"] == "Named code"]
         self.assertEqual([detail["subject"] for detail in details], ["auxiliary", "test data", "vendored"])
         self.assertEqual(
@@ -113,6 +115,23 @@ class JudgingTests(unittest.TestCase):
             _, output, _ = run_cli(str(root), "--format", "json", "--only", "dependency-management", "--allow-unknown")
         [dependencies] = json.loads(output)["results"]
         self.assertIn(f"third-party code is committed (lib/dav.js ({FILE_NAME}))", dependencies["message"])
+
+    def test_vendored_code_shows_its_licence_as_a_vendored_directory_does(self) -> None:
+        zlib = (
+            "This software is provided 'as-is', without any express or implied\nwarranty.  In no event will the "
+            "authors be held liable for any damages\narising from the use of this software.\n\nPermission is "
+            "granted to anyone to use this software for any purpose,\nincluding commercial applications, and to "
+            "alter it and redistribute it\nfreely, subject to the following restrictions:\n"
+        )
+        files = {
+            "src/main.c": "int main(void) { return 0; }\n",
+            "ext/zlib/LICENSE": zlib,
+            "ext/zlib/zlib.c": "int z;\n",
+        }
+        with temp_project({**files, FILE_NAME: '[vendored]\n"ext/zlib" = "zlib 1.3.1"\n'}) as root:
+            _, output, _ = run_cli(str(root), "--format", "json", "--allow-unknown")
+        licences = [detail["text"] for detail in json.loads(output)["about"] if detail["group"] == "Licences"]
+        self.assertIn("ext/zlib/LICENSE holds Zlib", licences)
 
     def test_command_line_lists_are_marked_and_recorded(self) -> None:
         with temp_project(CODE) as root:

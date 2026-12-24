@@ -4,8 +4,10 @@ import unittest
 from typing import Any, cast
 from unittest import mock
 
-from project_validator.core import Check, Result, Status
+from project_validator.core import Check, Context, Options, Project, Result, Status
 from project_validator.ecosystems import C_AND_CXX, C_FAMILY, isolated_registry, register
+from project_validator.facts.structure import SourceFile
+from project_validator.named import read_named
 from project_validator.plugins import discover
 from project_validator.runner import run_check
 from tests.support import (
@@ -274,3 +276,24 @@ class TemplateTests(unittest.TestCase):
             [auxiliary] = context.facts.of(AuxiliaryCode)
             self.assertIn("Python", context.structure.languages)
             self.assertEqual(auxiliary.implied, ())
+
+
+class SourceLinesTests(unittest.TestCase):
+    def test_binary_formats_and_named_vendored_code_have_no_lines(self) -> None:
+        files = {
+            "src/a.py": "x = 1\ny = 2\n",
+            "logo.png": "\x89PNG\r\n\x1a\n\n\n",
+            "lib/dav.js": "var a\nvar b\n",
+            ".project_validator.toml": '[vendored]\n"lib/dav.js" = "copy of tsdav 2.0.3"\n',
+        }
+        with temp_project(files) as root:
+            context = Context(Project(root, named=read_named(root)), discover().providers, Options())
+            sources = {source.path: source for source in context.facts.of(SourceFile)}
+        self.assertEqual(
+            {
+                path: (source.role, source.lines)
+                for path, source in sources.items()
+                if path != ".project_validator.toml"
+            },
+            {"src/a.py": ("product", 2), "logo.png": ("product", 0), "lib/dav.js": ("vendored", 0)},
+        )
