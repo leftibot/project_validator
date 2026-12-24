@@ -1,5 +1,5 @@
 """A strict warning set (compiler warnings or equivalent linters) is on for each compiler CI builds with; for the
-shells, strict mode in every script (ground-truth rule 1)."""
+shells, strict mode in every script (docs/rules.md section 2)."""
 
 from __future__ import annotations
 

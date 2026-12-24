@@ -98,7 +98,7 @@ def judge_matrix(answer: PlatformAnswer, *, allow_unknown: bool) -> Result:
     """
     if answer.answer is Answer.NO:
         return Result.failed(NO_CI, _add_ci(f"runs on at least {_matrix(answer)}"))
-    # CI read only heuristically is noted; a job or matrix not read may add platforms (rule 2).
+    # CI read only heuristically is noted; a job or matrix not read may add platforms (docs/rules.md section 1, rule 2).
     return lifted(_covered(answer), answer.unread_jobs, "what CI covers", allow_unknown=allow_unknown)
 
 

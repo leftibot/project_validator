@@ -777,7 +777,7 @@ def structure_facts(project: Project) -> Iterator[Fact]:
     accounted = {*(path for _, path in found), *(source.path for source in sources), *located}
     yield from _unrecognised(files, accounted, recognised)
     every = Facts((*plain, *ambiguous))
-    # Ground-truth rule 1: a language only in tests or CI folders is auxiliary; none for being in a few stray files.
+    # docs/rules.md section 3: a language only in tests or CI folders is auxiliary; none for being in a few stray files.
     implied = _auxiliary_languages(every)
     listed = tuple(project.named.auxiliary)
     named = Selectors.parse(project.auxiliary, implied, project.primary, (), listed)

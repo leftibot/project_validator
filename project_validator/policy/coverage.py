@@ -29,7 +29,7 @@ def _missing(answer: CoverageAnswer, required: Granularity, *, allow_unknown: bo
     if answer[required].answer is Answer.UNKNOWN and not allow_unknown:
         return unknown(f"whether CI measures {required} coverage", answer.unknowns, *coarser, known)
     enforced = _enforced_coarser(answer, required) is not None
-    if coarser and enforced:  # rule 8: enforced, but coarser than required
+    if coarser and enforced:  # docs/rules.md section 2: enforced, but coarser than required
         return Result.warned(
             f"coverage is enforced, but not {required} coverage", *coarser, known, cause="line-coverage"
         )

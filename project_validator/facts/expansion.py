@@ -429,7 +429,7 @@ def _judged(
 
 def advised(facts: Iterable[Fact], advisory: str) -> Iterator[Fact]:
     """`facts` with their commands marked `advisory` (see `Command.advisory`), if set. What could not be read under a
-    command that cannot gate (a scheduled workflow's script) hides no gate (ground-truth rule 14). A command whose
+    command that cannot gate (a scheduled workflow's script) hides no gate (docs/rules.md section 6). A command whose
     status the script masks (`|| true`) keeps that reason when the job only runs late: it fails nothing, late or not."""
     late = advisory.startswith((AFTER_MERGE, ON_LABEL))
     for fact in facts:
@@ -481,7 +481,7 @@ def _with_program(command: Command, assigned: frozenset[str] | None) -> Iterator
 
 def _given_languages(words: Iterable[str]) -> frozenset[str]:
     """The languages of the source files a command is given (`$CXX a.cpp b.cpp`): an unknown program given only those
-    files can only check them (ground-truth rule 14). Empty when it is given none, or a folder."""
+    files can only check them (docs/rules.md section 6). Empty when it is given none, or a folder."""
     from project_validator.facts.structure import source_languages  # structure imports this module
 
     language_of = source_languages()

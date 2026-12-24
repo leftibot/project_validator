@@ -1,4 +1,4 @@
-"""You could also use (ground-truth rule 13): tools for practices no check asks for that CI runs none of, from
+"""You could also use (docs/rules.md section 4): tools for practices no check asks for that CI runs none of, from
 `policy/could_also_use.toml`. Shown to help a developer learn what exists; nothing here affects the score."""
 
 from __future__ import annotations

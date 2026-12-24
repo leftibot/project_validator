@@ -13,7 +13,7 @@ Evidence:
 A provider that needs setup outside the repository (`policy/ci_setup.toml`: an app, a pipeline, a server, or Travis's
 credits) is shown to run only by a live badge or the history.
 Without either it is still judged as live (a wide range of CI is allowed), but `ci-current` errs on it
-(`CiCurrency.unsettled`), booked on its own in the ledger (ground-truth rule 16).
+(`CiCurrency.unsettled`), booked on its own in the ledger (docs/rules.md section 6).
 """
 
 from __future__ import annotations
@@ -76,7 +76,7 @@ SHUT_DOWN = tuple(
 @dataclass(frozen=True, slots=True, kw_only=True)
 class Unsettled:
     """A configuration of a provider that needs setup outside the repository, with no evidence that it runs: judged
-    as live, an error in `ci-current` (ground-truth rule 16, `policy/ci_setup.toml`)."""
+    as live, an error in `ci-current` (docs/rules.md section 6, `policy/ci_setup.toml`)."""
 
     provider: str
     reason: str

@@ -169,7 +169,7 @@ def _valgrind(facts: Facts, _compiler: str | None) -> Iterator[Evidence]:
 # The sanitizer ClusterFuzzLite and CIFuzz build fuzzers with, unless `sanitizer:` says.
 _FUZZ_DEFAULT = "address"
 _FUZZ_SANITIZERS = {ASAN.name: "address", UBSAN.name: "undefined"}
-# What fuzz targets running under a sanitizer is shown as: only what they reach (ground-truth rule 8), so it warns.
+# What fuzz targets running under a sanitizer is shown as: only what they reach (docs/rules.md section 2), so it warns.
 FUZZED = "fuzz targets"
 
 

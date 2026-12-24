@@ -1,4 +1,4 @@
-# Which CI runs a repository's configuration, and when (ground-truth rules 5 and 16). The validator never has proof
+# Which CI runs a repository's configuration, and when (docs/rules.md sections 5 and 6). The validator never has proof
 # that CI runs; it assumes the host's default. A CI the repository's own host runs by default counts; one that needs
 # setup elsewhere (an app installed, a project imported, a pipeline or trigger created) needs evidence that it runs: a
 # live status badge in the README, or history keeping it current beside other CI. Its configuration is not evidence.
@@ -35,7 +35,7 @@ default = ["GitHub Actions", "GitLab CI", "sourcehut builds", "local checks"]
 [evidence]
 "Read the Docs" = ['https?://[\w.-]+\.readthedocs\.(?:io|org)\b', 'https?://[\w.-]+/en/(?:latest|stable)/']
 
-# When each provider runs a configuration that sets no trigger (rule 5): "before merge" where its default builds pull
+# When each provider runs a configuration that sets no trigger (docs/rules.md section 5): "before merge" where its default builds pull
 # requests or every pushed branch, from its own documentation (checked 2026-12-08). Its configuration may narrow
 # that. GitHub Actions and GitLab CI are read from their configuration. "outside": triggers are set outside the
 # repository, so whether a run comes before merge is unknown.

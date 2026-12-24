@@ -1,5 +1,5 @@
 """Tests exist and CI runs them. C or C++ another ecosystem's build compiles (a Python extension) is tested by that
-ecosystem's tests (ground-truth rule 11)."""
+ecosystem's tests (docs/rules.md section 4)."""
 
 from __future__ import annotations
 

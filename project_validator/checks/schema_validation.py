@@ -1,5 +1,5 @@
 """CI validates each format's documents against their schemas (e.g. check-jsonschema, kubeconform), and data files
-with a published schema (rule 12)."""
+with a published schema (docs/rules.md section 1)."""
 
 from __future__ import annotations
 

@@ -38,7 +38,8 @@ def ci_current(context: Context) -> Result:
     if unsettled and not context.options.allow_unknown:
         names = [found.provider for found in context.ci_currency.unsettled]
         providers = f"{both(names)} {'run' if len(names) > 1 else 'runs'}"
-        # Judged as live everywhere else; only this check errs, and the ledger books it on its own (rule 16).
+        # Judged as live everywhere else; only this check errs, and the ledger books it on its own (docs/rules.md
+        # section 6).
         found_unknown = unknown(f"whether {providers}", (), *unsettled, because="nothing in the repository shows it")
         return replace(found_unknown, causes=("unproven",))
     note = (*unsettled, *note)

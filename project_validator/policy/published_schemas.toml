@@ -1,5 +1,5 @@
 # Data files with a published schema (SchemaStore's catalog, https://www.schemastore.org), which CI should validate
-# (ground-truth rule 12). Each entry: the file names or paths it matches, and what validates it:
+# (docs/rules.md section 1: a snapshot is not a gate). Each entry: the file names or paths it matches, and what validates it:
 #   hooks: pre-commit hook ids (check-jsonschema's own hooks, validate-pyproject, ...);
 #   programs: commands whose run validates the file because the tool refuses an invalid one (pre-commit, tsc);
 #   builtin: check-jsonschema's --builtin-schema name, used in the hint.

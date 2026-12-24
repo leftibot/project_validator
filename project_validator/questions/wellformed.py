@@ -70,8 +70,8 @@ class WellformedAnswer:
     # Test data files that parsed; not judged.
     test_data: tuple[str, ...] = ()
     unread: Mapping[str, str]
-    # The CI commands or pre-commit hooks that parse every judged file of this format (rule 12: a parse today is a
-    # snapshot, not a gate).
+    # The CI commands or pre-commit hooks that parse every judged file of this format (docs/rules.md section 1: a
+    # parse today is a snapshot, not a gate).
     checked_by: tuple[str, ...] = ()
     # Parsed files a program CI runs must read, which refuses them when invalid: path -> program (cargo for
     # Cargo.toml; a formatter whose runs reach only some of the files, for those).
