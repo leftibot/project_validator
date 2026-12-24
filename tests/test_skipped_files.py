@@ -182,37 +182,41 @@ def _build_time(files: dict[str, str]) -> list[str]:
         return sorted(found.origin.path for found in make_context(root).facts.of(SkippableFile))
 
 
+# Build-time code however its manifests name it, beside code that is not.
+MIXED_WORKSPACE = {
+    "Cargo.toml": '[workspace]\nmembers = ["*"]\n[workspace.dependencies]\nw = { path = "w" }\n',
+    # The legacy spelling; a dependency under a target, by path and through the workspace.
+    "mac/Cargo.toml": _crate(
+        "mac",
+        "[lib]\nproc_macro = true",
+        "[target.'cfg(unix)'.dependencies]\nhelper = { path = '../helper' }\nw = { workspace = true }",
+    ),
+    # A registry dependency named as a workspace one, and a path that is no string, change nothing.
+    "app/Cargo.toml": _crate(
+        "app",
+        '[dependencies]\nw = "1"\nodd = { path = 1 }\nmac = { path = "../mac" }',
+        '[build-dependencies]\ngen = { path = "../gen" }',
+    ),
+    # Its binaries run as programs, not in the build.
+    "gen/Cargo.toml": _crate("gen", '[[bin]]\nname = "x"\npath = "tools/x.rs"'),
+    "gen/src/main.rs": "fn main() {}\n",
+    "gen/src/bin/tool.rs": "fn main() {}\n",
+    "gen/tools/x.rs": "fn main() {}\n",
+    "helper/Cargo.toml": _crate("helper"),
+    "w/Cargo.toml": _crate("w"),
+    # A Rust file in no crate.
+    "tools/gen.rs": "fn main() {}\n",
+    **{f"{crate}/src/lib.rs": "pub fn f() {}\n" for crate in ("mac", "app", "helper", "w", "gen")},
+}
+
+
 class BuildTimeTests(unittest.TestCase):
     def test_build_scripts_proc_macros_and_the_crates_only_they_use_are_build_time(self) -> None:
         # both: app uses it at run time too; tested: a dev-dependency, run by the tests.
         self.assertEqual(_build_time(WORKSPACE), ["app/build.rs", "mac/src/lib.rs", "shared/src/lib.rs"])
 
     def test_what_only_build_time_code_uses_is_build_time_however_it_is_named(self) -> None:
-        files = {
-            "Cargo.toml": '[workspace]\nmembers = ["*"]\n[workspace.dependencies]\nw = { path = "w" }\n',
-            # The legacy spelling; a dependency under a target, by path and through the workspace.
-            "mac/Cargo.toml": _crate(
-                "mac",
-                "[lib]\nproc_macro = true",
-                "[target.'cfg(unix)'.dependencies]\nhelper = { path = '../helper' }\nw = { workspace = true }",
-            ),
-            # A registry dependency named as a workspace one, and a path that is no string, change nothing.
-            "app/Cargo.toml": _crate(
-                "app",
-                '[dependencies]\nw = "1"\nodd = { path = 1 }\nmac = { path = "../mac" }',
-                '[build-dependencies]\ngen = { path = "../gen" }',
-            ),
-            # Its binaries run as programs, not in the build.
-            "gen/Cargo.toml": _crate("gen", '[[bin]]\nname = "x"\npath = "tools/x.rs"'),
-            "gen/src/main.rs": "fn main() {}\n",
-            "gen/src/bin/tool.rs": "fn main() {}\n",
-            "gen/tools/x.rs": "fn main() {}\n",
-            "helper/Cargo.toml": _crate("helper"),
-            "w/Cargo.toml": _crate("w"),
-            # A Rust file in no crate.
-            "tools/gen.rs": "fn main() {}\n",
-            **{f"{crate}/src/lib.rs": "pub fn f() {}\n" for crate in ("mac", "app", "helper", "w", "gen")},
-        }
+        files = MIXED_WORKSPACE
         built = ["gen/src/lib.rs", "helper/src/lib.rs", "mac/src/lib.rs"]
         self.assertEqual(_build_time(files), [*built, "w/src/lib.rs"])
         # A workspace dependency used at run time is not build-time.
