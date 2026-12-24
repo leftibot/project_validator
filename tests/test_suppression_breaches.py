@@ -181,16 +181,26 @@ class ConfiguredSuppressionTests(unittest.TestCase):
 
     def test_an_entry_breaches_in_the_unit_holding_the_files_it_covers(self) -> None:
         files = {
-            "a/pyproject.toml": _PER_FILE.replace("app", "a") + '"*" = ["B006"]\n',
+            "a/pyproject.toml": _PER_FILE.replace("app", "a") + '"x.py" = ["B006"]\n',
             "a/x.py": "x = 1\n",
+            "a/z.py": "z = 1\n" * 3,
             "b/pyproject.toml": PYTHON["pyproject.toml"].replace("app", "b"),
-            "b/y.py": "y = 1\n",
+            "b/y.py": "y = 1\n" * 4,
         }
         with temp_project({**files, **RUFF}) as root:
             facts = make_context(root).facts
+        ran = ("ruff check",)
         for unit, expected in (("a", {"a/x.py"}), ("b", set())):
             with self.subTest(unit=unit):
-                self.assertEqual(breaching_files(facts, "Python", unit, "static-analysis", ("ruff check",)), expected)
+                self.assertEqual(breaching_files(facts, "Python", unit, "static-analysis", ran), expected)
+                said = list(breaches(facts, "Python", unit, "static-analysis", ran))
+                self.assertEqual(len(said), len(expected))
+        # a/x.py's 1 line of a's 4 fills nothing; b's files are not a's.
+        found = breached(Result.passed("ruff runs"), facts, "Python", "a", "static-analysis", ran)
+        self.assertAlmostEqual(found.fill, 3 / 4)
+        self.assertEqual(
+            breached(Result.passed("ok"), facts, "Python", "b", "static-analysis", ran).status, Status.PASS
+        )
 
     def test_a_tool_with_no_files_of_its_own_breaches_nothing_for_paths(self) -> None:
         """The compiler's switch-offs hold everywhere; one for some paths covers none of its files."""

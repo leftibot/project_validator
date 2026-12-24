@@ -42,7 +42,7 @@ class TestCode:
     def free(self, disabled: Disabled) -> bool:
         """Whether `disabled` is a listed rule switched off only for test files: its glob matches some of the tool's
         files, and only tests."""
-        if disabled.scope != FILE or not disabled.glob or disabled.diagnostic not in listed(disabled.tool):
+        if disabled.scope != FILE or disabled.diagnostic not in listed(disabled.tool):
             return False
         languages = self.languages.get(disabled.tool)
         matched = [
