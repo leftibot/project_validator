@@ -173,6 +173,8 @@ class Definition:
     placeholders: Callable[[Facts], Iterable[tuple[str, str]]] = lambda _facts: ()
     # Where a defining file applies, when the build scopes it (Cargo's `[lints.clippy]`); else by its path.
     scope: Scope = unscoped
+    # Whether it counts only where the tool itself runs: no other tool runs these files (type tests).
+    own_runs: bool = False
 
 
 def defined_by(

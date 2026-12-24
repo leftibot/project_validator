@@ -35,10 +35,10 @@ from project_validator.facts.exit_status import BY_HAND
 from project_validator.facts.roles import AUXILIARY_UNITS
 from project_validator.facts.structure import SourceFile, Unit, host_built
 from project_validator.facts.tools import AFTER_MERGE, ON_LABEL, WEAKER, WEAKER_CAUSES, by_settings, handling
-from project_validator.policy import UNREAD, Judge, lifted, unknown
+from project_validator.policy import UNREAD, Judge, files, lifted, unknown
 from project_validator.questions import AdvisedTools, InertTools, LanguageAnswers, RanTools, UnitAnswer, UnreadSettings
 from project_validator.questions.compiled import uncompiled
-from project_validator.questions.reach import Reach, product_files
+from project_validator.questions.reach import Reach, product_files, skipped_files, skipped_kind, skipped_why
 from project_validator.words import counted, folder
 
 
@@ -527,11 +527,15 @@ def _results[A: UnitAnswer](found: _Found[A], context: Context, judge: Judge[A],
     results: dict[_Place, Result] = {}
     allow_unknown = context.options.allow_unknown
     for answer, _ in found:
+        skipped = _skipped(answer, context.facts, check)
+        if skipped and not product_files(answer.language, answer.unit, context.facts, check):
+            results[(answer.language, answer.unit)] = Result.skipped(*skipped)
+            continue
         result = _reached(
             not_enforced(judge(answer, allow_unknown=allow_unknown), answer, check),
             answer,
             allow_unknown=allow_unknown,
-        )
+        ).with_details(*skipped)
         result = _unsettled(result, answer, allow_unknown=allow_unknown)
         judged = result.status
         result = breached(result, context.facts, answer.language, answer.unit, check, _tools_ran(answer))
@@ -548,6 +552,19 @@ def _results[A: UnitAnswer](found: _Found[A], context: Context, judge: Judge[A],
         result, unset = _set_on_part(result, judged, answer, context.facts, lost_)
         results[(answer.language, answer.unit)] = _compiled(result, judged, answer, context, check, lost_ | unset)
     return results
+
+
+def _skipped(answer: UnitAnswer, facts: Facts, check: str) -> tuple[str, ...]:
+    """What `check` skips of the answer's code (`policy/skipped_files.toml`, docs/rules.md section 4), by kind: why,
+    and its files and lines."""
+    by_kind: dict[str, list[SourceFile]] = {}
+    for source in skipped_files(answer.language, answer.unit, facts, check):
+        by_kind.setdefault(skipped_kind(source.path), []).append(source)
+    return tuple(
+        f"{skipped_why(kind)}: {files(sorted(source.path for source in found))} "
+        f"({counted(sum(source.lines for source in found), 'line')}) not asked"
+        for kind, found in by_kind.items()
+    )
 
 
 _UNSET = "apply the setting to every target compiling them (docs/reading.md)"

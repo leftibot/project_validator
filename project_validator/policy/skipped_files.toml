@@ -1,0 +1,11 @@
+# Files some checks skip (docs/rules.md section 4; #878, #879): what they hold never runs where the check looks, so the
+# check leaves them out, naming them; every other check judges them. A unit and language holding only skipped files
+# is SKIP for that check. [kinds.<kind>]: how a file is that kind, and why it is skipped. [checks]: each check's kinds.
+
+[kinds.declaration]
+why = "declarations hold nothing that executes"
+# `.d.ts` and its ES-module and CommonJS forms (TypeScript handbook, "Modules .d.ts"); Python stubs (PEP 484).
+names = ["*.d.ts", "*.d.mts", "*.d.cts", "*.pyi"]
+
+[checks]
+coverage = ["declaration"]

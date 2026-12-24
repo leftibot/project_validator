@@ -421,6 +421,16 @@ UNITTEST_MODULES = test_runner(
     runs=lambda _command, _facts: None,
     tests=tests_of(UNITTEST_CASES.name),
 )
+# Stubs are tested by mypy's stubtest against the module at runtime (docs/rules.md section 4): its tests are the stubs.
+STUB_FILES = TestFiles(name="stubs (*.pyi) stubtest checks", languages=PYTHON_ONLY, path=re.compile(r"\.pyi$"))
+# `python -m mypy.stubtest` runs as `mypy.stubtest` (see PYTHON_MODULES). Never suggested: it tests stubs only.
+STUBTEST = test_runner(
+    name="stubtest",
+    languages=PYTHON_ONLY,
+    how="",
+    runs=_runs_tests("stubtest", "mypy.stubtest"),
+    tests=tests_of(STUB_FILES.name, own_runs=True),
+)
 # nox sessions are Python code we do not read: a nox run is taken to run the tests.
 NOX = test_runner(
     name="nox", languages=PYTHON_ONLY, how="nox", runs=_runs_tests("nox", heuristic=True), tests=_PYTHON_TESTS

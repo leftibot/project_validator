@@ -640,6 +640,10 @@ JS_TEST_FILES = TestFiles(
     languages=JS_LANGUAGES,
     path=re.compile(r"(?:^|/)(?:[^/]*(?:[._]test|\.spec)\.[^/]+|__tests__/.+)$|^tests?/[^/]+\.[cm]?[jt]sx?$"),
 )
+# Type tests test declarations (docs/rules.md section 4); only a type test runner runs them.
+TYPE_TEST_FILES = TestFiles(
+    name="*.test-d.ts type tests", languages=JS_LANGUAGES, path=re.compile(r"\.test-d\.[cm]?tsx?$")
+)
 # QUnit's CLI runs tests in node (upstream #482); lab is hapi's runner (@hapi/lab).
 _JS_RUNNERS = frozenset({"jest", "vitest", "mocha", "ava", "borp", "qunit", "lab"})
 # A runner's entry point run by node (`node ./node_modules/jest/bin/jest.js`).
@@ -670,6 +674,24 @@ JS_TESTS = test_runner(
     how="jest, vitest, mocha, lab, node --test, deno test, bun test or playwright (or npm test)",
     runs=_js_tests,
     tests=tests_of(JS_TEST_FILES.name),
+)
+
+
+def _js_type_tests(command: Command, facts: Facts) -> Run | None:
+    """tsd, lab type checking (`-Y`), or vitest type checking (see `vitest_typechecks`)."""
+    argv = resolved(command)
+    name = program(argv)
+    runs = name == "tsd" or (name == "lab" and has_option(argv, "-Y", "--types"))
+    return tested() if runs or vitest_typechecks(command, facts) is not None else None
+
+
+# Never suggested: type tests are for declarations, and the project choosing them names its runner.
+JS_TYPE_TESTS = test_runner(
+    name="a type test runner",
+    languages=JS_LANGUAGES,
+    how="",
+    runs=_js_type_tests,
+    tests=tests_of(TYPE_TEST_FILES.name, own_runs=True),
 )
 
 

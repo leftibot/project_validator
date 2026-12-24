@@ -1173,6 +1173,13 @@
                 },
                 "needs_definition": true,
                 "required": false
+              },
+              "a type test runner": {
+                "can": {
+                  "runs": ""
+                },
+                "needs_definition": true,
+                "required": false
               }
             },
             "language": "TypeScript",

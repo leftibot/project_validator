@@ -2,7 +2,8 @@
 
 A run reaches the paths its command names, or its whole scope when it names none. Tests, tooling, examples, build
 files written in a language (Package.swift), tools' configuration and outside generators' output do not count. Code
-only runs with unknown files (`ruff check $CHANGED_FILES`) could reach has unknown reach.
+only runs with unknown files (`ruff check $CHANGED_FILES`) could reach has unknown reach. A check may skip some kinds of
+files (`policy/skipped_files.toml`): told which check asks, the selection leaves them out for that check only.
 """
 
 from __future__ import annotations
@@ -12,6 +13,7 @@ from dataclasses import dataclass
 from fnmatch import fnmatchcase
 from pathlib import PurePosixPath
 
+from project_validator import policy_tables
 from project_validator.ecosystems import formats
 from project_validator.facts import Facts
 from project_validator.facts.analysis import ANALYSIS, TYPE_CHECK
@@ -58,9 +60,40 @@ def _place(path: str, unit: str) -> str:
     )
 
 
-def product_files(language: str, unit: str, facts: Facts) -> list[SourceFile]:
-    """The unit's product files of `language`, without build files, tools' configuration or generated files."""
-    units = tuple(found.directory for found in facts.of(Unit)) or (".",)
+_SKIPPED = policy_tables.load("skipped_files")
+
+
+def skipped_kind(path: str) -> str:
+    """The kind of file `path` is among those some check skips (`policy/skipped_files.toml`), or ""."""
+    name = PurePosixPath(path).name
+    return next(
+        (kind for kind, found in _SKIPPED["kinds"].items() if any(fnmatchcase(name, each) for each in found["names"])),
+        "",
+    )
+
+
+def skipped_why(kind: str) -> str:
+    """Why a check skips files of `kind`."""
+    return str(_SKIPPED["kinds"][kind]["why"])
+
+
+def skips(check: str | None) -> frozenset[str]:
+    """The kinds of files `check` skips; none for None (no check asking) and the checks the table does not name."""
+    return frozenset(_SKIPPED["checks"].get(check, ()))
+
+
+def skipped_files(language: str, unit: str, facts: Facts, check: str) -> list[SourceFile]:
+    """The unit's product files of `language` that `check` skips."""
+    kinds = skips(check)
+    return [source for source in product_files(language, unit, facts) if skipped_kind(source.path) in kinds]
+
+
+def product_files(language: str, unit: str, facts: Facts, check: str | None = None) -> list[SourceFile]:
+    """The unit's product files of `language`, without build files, tools' configuration or generated files, nor the
+    files `check` skips (`skips`)."""
+    # Without units, `owner` makes the root the one.
+    units = tuple(found.directory for found in facts.of(Unit))
+    kinds = skips(check)
     # A format's files may be build files (CMakeLists.txt): they are its code.
     builds = {found.origin.path for found in facts.of(BuildFile)} if language not in formats() else set()
     return [
@@ -72,6 +105,7 @@ def product_files(language: str, unit: str, facts: Facts) -> list[SourceFile]:
         and not _configuration(source.path)
         and not source.generator  # outside generators' output is not the project's to check
         and owner(str(PurePosixPath(source.path).parent), units) == unit
+        and not (kinds and skipped_kind(source.path) in kinds)
     ]
 
 
@@ -79,11 +113,12 @@ def product_files(language: str, unit: str, facts: Facts) -> list[SourceFile]:
 _REACHED, _UNREAD, _MISSED = "reached", "unread", "missed"
 
 
-def reach(language: str, unit: str, facts: Facts, runs: Iterable[ToolRun]) -> Reach | None:
-    """What `runs` reach of `language`'s product code in `unit`; None when they reach all of it (or it has no lines)."""
+def reach(language: str, unit: str, facts: Facts, runs: Iterable[ToolRun], check: str | None = None) -> Reach | None:
+    """What `runs` reach of `language`'s product code in `unit` (without the files `check` skips); None when they
+    reach all of it (or it has no lines)."""
     runs = tuple(runs)
     known = [run for run in runs if not run.unread]
-    files = product_files(language, unit, facts)
+    files = product_files(language, unit, facts, check)
     total = sum(source.lines for source in files)
     how = {source.path: _REACHED for source in files}
     reasons: dict[str, None] = {}
@@ -174,4 +209,15 @@ def _how_far(tool: str, sources: list[SourceFile], runs: tuple[ToolRun, ...]) ->
     return "unknown" if unread else "none"
 
 
-__all__ = ["PATHED", "FolderReach", "Reach", "folders", "reach"]
+__all__ = [
+    "PATHED",
+    "FolderReach",
+    "Reach",
+    "folders",
+    "product_files",
+    "reach",
+    "skipped_files",
+    "skipped_kind",
+    "skipped_why",
+    "skips",
+]

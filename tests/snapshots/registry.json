@@ -2397,6 +2397,20 @@
     },
     {
       "can": {
+        "test": {
+          "runs": ""
+        }
+      },
+      "languages": [
+        "JavaScript",
+        "TypeScript"
+      ],
+      "name": "a type test runner",
+      "reads": [],
+      "required": []
+    },
+    {
+      "can": {
         "analysis": {
           "checks": "actionlint (or rhysd/actionlint)"
         }
@@ -7781,6 +7795,19 @@
         "Nix"
       ],
       "name": "statix",
+      "reads": [],
+      "required": []
+    },
+    {
+      "can": {
+        "test": {
+          "runs": ""
+        }
+      },
+      "languages": [
+        "Python"
+      ],
+      "name": "stubtest",
       "reads": [],
       "required": []
     },
