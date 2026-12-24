@@ -1140,6 +1140,13 @@
                 "needs_definition": true,
                 "required": false
               },
+              "stubtest": {
+                "can": {
+                  "runs": ""
+                },
+                "needs_definition": true,
+                "required": false
+              },
               "unittest": {
                 "can": {
                   "runs": "unittest"

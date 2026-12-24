@@ -303,7 +303,7 @@
       "origin": "fuzz/add.fuzz.ts"
     },
     {
-      "kind": "*.test.*, *.spec.*, __tests__/ or test/ files",
+      "kind": "*.test.*, *.test-d.ts, *.spec.*, __tests__/ or test/ files",
       "language": "TypeScript",
       "origin": "src/add.test.ts"
     },

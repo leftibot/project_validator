@@ -1547,7 +1547,7 @@
     },
     "tests-run": {
       "details": [],
-      "message": "*.test.*, *.spec.*, __tests__/ or test/ files: 1 file, run by a JavaScript test runner",
+      "message": "*.test.*, *.test-d.ts, *.spec.*, __tests__/ or test/ files: 1 file, run by a JavaScript test runner",
       "status": "PASS"
     },
     "top-level-guard": {

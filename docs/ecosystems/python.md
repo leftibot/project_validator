@@ -11,7 +11,8 @@ unknown where it does not settle it.
 
 `test_*.py` or `*_test.py` files (`*_tests.py` under a tests directory), or any module with `unittest.TestCase` classes,
 run by pytest, unittest (`coverage run -m` too), nox, or as a script (`python tests.py`). A `pyproject.toml` whose
-packages all live outside its directory (Poetry `packages` with `from`, Polylith bricks) is skipped.
+packages all live outside its directory (Poetry `packages` with `from`, Polylith bricks) is skipped. Stubs (`.pyi`)
+are tested by mypy's stubtest (`python -m mypy.stubtest`).
 
 ## `fuzz-testing`
 
@@ -24,7 +25,8 @@ Hypothesis. A committed corpus directory the run is given (`python <target>.py c
 coverage.py (`coverage run --branch`, or `branch = true` in `.coveragerc`, setup.cfg, tox.ini or pyproject.toml) or
 pytest-cov (`--cov --cov-branch`, also from pytest's `addopts`).
 Thresholds: `--fail-under` (`--cov-fail-under`) or `fail_under`. The covdefaults plugin (`plugins = covdefaults`)
-turns on branch coverage and sets `fail_under` to 100 unless the configuration sets it.
+turns on branch coverage and sets `fail_under` to 100 unless the configuration sets it. Stubs (`.pyi`) are skipped,
+named.
 
 ## `platform-matrix`
 

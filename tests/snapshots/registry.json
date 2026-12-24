@@ -7786,6 +7786,19 @@
     },
     {
       "can": {
+        "test": {
+          "runs": ""
+        }
+      },
+      "languages": [
+        "Python"
+      ],
+      "name": "stubtest",
+      "reads": [],
+      "required": []
+    },
+    {
+      "can": {
         "format": {
           "apply": "styler::style_pkg(), with the job failing on git diff --exit-code"
         }

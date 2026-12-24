@@ -634,14 +634,16 @@ DPRINT = format_tool(
 JS_SUFFIXES = (".js", ".mjs", ".cjs", ".jsx")
 TS_SUFFIXES = (".ts", ".mts", ".cts", ".tsx")
 SOURCE_SUFFIXES = (*JS_SUFFIXES, *TS_SUFFIXES)
-# app.test.ts, app.spec.js, app_test.ts (Deno), anything under __tests__/ (Jest), or in a top-level test/ (mocha, node).
+# app.test.ts, app.spec.js, app_test.ts (Deno), anything under __tests__/ (Jest), or in a top-level test/ (mocha, node);
+# type tests, `index.test-d.ts` (tsd, Vitest typecheck), are tests too: they test declarations (rules section 4).
 JS_TEST_FILES = TestFiles(
-    name="*.test.*, *.spec.*, __tests__/ or test/ files",
+    name="*.test.*, *.test-d.ts, *.spec.*, __tests__/ or test/ files",
     languages=JS_LANGUAGES,
-    path=re.compile(r"(?:^|/)(?:[^/]*(?:[._]test|\.spec)\.[^/]+|__tests__/.+)$|^tests?/[^/]+\.[cm]?[jt]sx?$"),
+    path=re.compile(r"(?:^|/)(?:[^/]*(?:[._]test(?:-d)?|\.spec)\.[^/]+|__tests__/.+)$|^tests?/[^/]+\.[cm]?[jt]sx?$"),
 )
-# QUnit's CLI runs tests in node (upstream #482); lab is hapi's runner (@hapi/lab).
-_JS_RUNNERS = frozenset({"jest", "vitest", "mocha", "ava", "borp", "qunit", "lab"})
+# QUnit's CLI runs tests in node (upstream #482); lab is hapi's runner (@hapi/lab; `-Y` type tests); tsd runs
+# `*.test-d.ts` type tests.
+_JS_RUNNERS = frozenset({"jest", "vitest", "mocha", "ava", "borp", "qunit", "lab", "tsd"})
 # A runner's entry point run by node (`node ./node_modules/jest/bin/jest.js`).
 _RUNNER_ENTRY = re.compile(r"(?:^|/)(?:jest/bin/jest|vitest/vitest|mocha/bin/_?mocha|ava/entrypoints/cli)\.[cm]?js$")
 

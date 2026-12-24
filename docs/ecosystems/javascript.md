@@ -10,7 +10,8 @@ CI runs are read.
 ## `tests-run`
 
 `*.test.*`, `*.spec.*`, `*_test.*`, `__tests__/` or top-level `test/` files run by jest, vitest (or `vp test`), mocha,
-ava, borp, qunit, `node --test`, `deno test`, `bun test`, playwright or a package script (`npm test`).
+ava, borp, qunit, `node --test`, `deno test`, `bun test`, playwright or a package script (`npm test`). Type tests
+(`*.test-d.ts`, run by tsd, `lab -Y` or `vitest --typecheck`) are the tests of declarations (`.d.ts`).
 
 ## `fuzz-testing`
 
@@ -22,7 +23,7 @@ restored by `actions/cache`, is a kept corpus; without one, WARN.
 
 c8, nyc, Jest or Vitest with `--coverage` (or `collectCoverage: true`, coverage `enabled: true`, in their
 configuration), `deno test --coverage` or `node --test --experimental-test-coverage`. `bun test --coverage` counts lines
-only.
+only. Declarations (`.d.ts`, `.d.mts`, `.d.cts`) are skipped, named.
 
 ## `platform-matrix`
 
