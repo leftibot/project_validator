@@ -4,10 +4,10 @@ from __future__ import annotations
 
 from project_validator.core import Result
 from project_validator.facts.audit import RUNS
-from project_validator.policy.tooling import advised
+from project_validator.policy.tooling import required
 from project_validator.questions.audit import AuditAnswer
 
-_audited = advised(
+_audited = required(
     level=RUNS,
     impossible="no known tool audits the dependencies of {language}",
     passed="CI audits the dependencies with {tools}",

@@ -101,7 +101,6 @@ OUT_OF_SOURCE = _practice(
         passed="in-source builds are prevented by {found}",
         failed="in-source builds are not prevented",
         question="whether in-source builds are prevented",
-        warns=True,
     ),
 )
 COMPILE_COMMANDS = _practice(
@@ -127,7 +126,6 @@ COMPILE_COMMANDS = _practice(
         passed="compile_commands.json is exported with {found}",
         failed="compile_commands.json is not exported",
         question="whether compile_commands.json is exported",
-        warns=True,
     ),
 )
 TOP_LEVEL_GUARD = _practice(
@@ -148,6 +146,5 @@ TOP_LEVEL_GUARD = _practice(
         passed="developer-only settings are guarded by {found}",
         failed="nothing is guarded for use as a subproject",
         question="whether the tests and developer-only settings are guarded for use as a subproject",
-        warns=True,
     ),
 )

@@ -129,7 +129,7 @@ def judge_settings(answer: PracticeAnswer, *, allow_unknown: bool) -> Result:
 
 
 def judge_any_one(answer: PracticeAnswer, *, allow_unknown: bool) -> Result:
-    """Pass when any configuration meets the setting (advising the preferred one); else fail, or warn if `warns`."""
+    """Pass when any configuration meets the setting (advising the preferred one); else fail."""
     words = answer.practice.words
     found = ", ".join(answer.shown())
     if answer.skipped is not None:

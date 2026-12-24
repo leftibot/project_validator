@@ -216,8 +216,7 @@ class Wording:
 
     `kind` names the requirements ("compiler warning flags", joined by `separator`), `hint` says how to meet them and
     `searched` where they are looked for. `passed` (with `{found}`), `failed` and `question` replace policy sentences
-    that would not fit. For an any-one practice, `preference` advises when none of the `preferred` is met. A practice
-    that `warns` is advice, not a requirement."""
+    that would not fit. For an any-one practice, `preference` advises when none of the `preferred` is met."""
 
     kind: str
     hint: str = ""
@@ -228,7 +227,6 @@ class Wording:
     question: str = ""
     preferred: tuple[str, ...] = ()
     preference: str = ""
-    warns: bool = False
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
