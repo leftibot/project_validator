@@ -38,6 +38,8 @@ class GivenLanguagesTests(unittest.TestCase):
         for words in (["src/"], ["check"], ["a.cpp", "notes.unknownext"]):
             with self.subTest(words=words):
                 self.assertEqual(_given_languages(words), frozenset())
+        # An option is no file, whatever it holds.
+        self.assertEqual(_given_languages(["-fopt.unknownext", "a.cpp"]), frozenset({"C++"}))
 
 
 if __name__ == "__main__":

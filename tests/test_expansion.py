@@ -12,10 +12,12 @@ from project_validator.ecosystems.python.tox import braces
 from project_validator.facts import ActionStep, Command, Facts, Origin, Unknown, as_dict, resolved
 from project_validator.facts.arguments import given_options, option_reason, positional
 from project_validator.facts.conditions import ALWAYS
+from project_validator.facts.exit_status import AFTER_MERGE, BY_HAND, ON_LABEL
 from project_validator.facts.expansion import (
     UNSET,
     UNSETTLED,
     CommandExpander,
+    advised,
     expanded,
     known_actions,
     known_expanders,
@@ -64,6 +66,31 @@ class EngineTests(unittest.TestCase):
         )
         self.assertEqual(str(formatting.origin), "Makefile:6:1 (format)")
         self.assertEqual(formatting.job, f"{GITHUB_WORKFLOW}:build")
+
+    def test_an_advisory_script_hides_no_jobs_or_commands(self) -> None:
+        """What could not be read under a command that cannot gate hides no gate; other unknowns stay."""
+        origin = Origin(path="ci.yml")
+        hidden = [Unknown(origin=origin, subject="s", reason="r", hides=hides) for hides in ("jobs", "commands")]
+        matrix = Unknown(origin=origin, subject="s", reason="r", hides="matrix")
+        command = Command(origin=origin, job="ci.yml:build", argv=("make",), line="make")
+        found = list(advised([*hidden, matrix, command], "scheduled"))
+        self.assertEqual(found, [matrix, replace(command, advisory="scheduled")])
+        self.assertEqual(list(advised([*hidden, command], "")), [*hidden, command])
+
+    def test_a_masked_command_run_late_keeps_its_reason(self) -> None:
+        """It fails nothing, late or not; a command whose status the script tests runs late instead."""
+        origin = Origin(path="ci.yml")
+        masked = Command(origin=origin, job="ci.yml:build", argv=("make",), line="make", advisory="masked by || true")
+        tested = replace(masked, advisory="an if condition")
+        for advisory, command, kept in (
+            (AFTER_MERGE, masked, True),
+            (AFTER_MERGE, tested, False),
+            (ON_LABEL, masked, True),
+            (BY_HAND, masked, False),
+        ):
+            with self.subTest(advisory=advisory, command=command.advisory):
+                expected = command if kept else replace(command, advisory=advisory)
+                self.assertEqual(list(advised([command], advisory)), [expected])
 
     def test_a_command_or_step_of_no_known_job_is_expanded_as_on_any_runner(self) -> None:
         """Nothing is known of its platform or of what its runner sets (upstream #766)."""

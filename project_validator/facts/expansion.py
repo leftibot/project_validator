@@ -485,8 +485,9 @@ def _given_languages(words: Iterable[str]) -> frozenset[str]:
     from project_validator.facts.structure import source_languages  # structure imports this module
 
     language_of = source_languages()
-    found = {language_of(word) for word in words if not word.startswith("-")}
-    files = {word for word in words if not word.startswith("-") and "." in PurePosixPath(word).name}
+    given = [word for word in words if not word.startswith("-")]
+    found = {language_of(word) for word in given}
+    files = {word for word in given if "." in PurePosixPath(word).name}
     if not files or None in {language_of(word) for word in files}:
         return frozenset()
     return frozenset(language for language in found if language is not None)

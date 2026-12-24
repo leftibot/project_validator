@@ -142,6 +142,11 @@ class UnrecognisedSuffixTests(unittest.TestCase):
         )
         self.assertEqual(mapped["ecosystems"], {"C": ["build file meson.build"], "Meson": ["meson.build files"]})
 
+    def test_a_suffix_a_source_has_is_recognised_on_a_file_that_is_no_source(self) -> None:
+        """A `.ts` video beside TypeScript is binary, so no source, but its suffix is no unknown language."""
+        with _structure({"src/a.ts": "export {};\n", "media/clip.ts": "G\x00\x00\x10"}) as structure:
+            self.assertEqual(structure.unrecognised_suffixes, ())
+
     def test_a_version_number_is_no_suffix(self) -> None:
         """A file named for a version (`3.12.0`, pyenv) has no suffix (#198, #241)."""
         files = {"plugins/python-build/share/python-build/3.12.0": "", "share/2.7.18": "", "a.nim": ""}
