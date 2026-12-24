@@ -11,25 +11,23 @@ from project_validator.words import counted
 
 
 def _no_targets(answer: FuzzAnswer) -> Result:
-    """The result with no fuzz target: a fuzzer CI runs without targets, property-based tests alone, or nothing."""
+    """The failure with no fuzz target, the core not met (docs/rules.md section 2; #886): a fuzzer CI runs without
+    targets, property-based tests alone, or nothing. Targets that may exist unread are UNKNOWN before this."""
     hint = f"consider adding {either(answer.tools.how())}"  # asked at RUNS
     kinds = dict.fromkeys(kind for tool in answer.tools.known for kind in (tool.kinds or (tool.describe,)) if kind)
     ran = (*answer.tools.providing(), *answer.other_runs)
     if ran:
-        return Result.warned(
+        return Result.failed(
             f"CI runs {both(ran)}, but no fuzz targets were recognised ({either(kinds)})",
             f"consider adding a fuzz target ({either(kinds)})",
-            cause="core-only",
         )
     if answer.property_files:
-        return Result.warned(
-            f"only property-based tests ({files(answer.property_files)}); no fuzz targets", hint, cause="core-only"
-        )
+        return Result.failed(f"only property-based tests ({files(answer.property_files)}); no fuzz targets", hint)
     return Result.failed(f"no fuzz targets found ({either(kinds)})" if kinds else "no fuzz targets found", hint)
 
 
 def judge_fuzzing(answer: FuzzAnswer, *, allow_unknown: bool) -> Result:
-    """Pass when fuzz targets exist and CI runs them; targets CI never runs fail; only property-based tests warn."""
+    """Pass when fuzz targets exist and CI runs them; targets CI never runs, or none, fail."""
     tools = answer.tools
     if tools.answer is Answer.IMPOSSIBLE:
         return Result.skipped(f"no known fuzzer runs {answer.language}")
