@@ -61,11 +61,13 @@ class ReadingTests(unittest.TestCase):
             '[auxiliary]\n"tools" = ""\n': "the reason",
             '[auxiliary]\n"tools" = 1\n': "the reason",
             '[vendor]\n"tools" = "x"\n': "unknown table vendor; only auxiliary, test-data, vendored",
+            "[vendor]\n[tests]\n": "unknown table tests, vendor;",
             '[test-data]\n"tools" = "x"\n"bad" = "x"\n[vendored]\n"tools" = "y"\n"bad" = "y"\n': (
                 "^.project_validator.toml: bad, tools named both test data and vendored$"
             ),
             '[auxiliary]\n"tools" = "x"\n[test-data]\n"tools" = "y"\n': "both auxiliary and test data",
-            "auxiliary = 1\n": "must be a table",
+            "auxiliary = 1\n": r"\[auxiliary\] must be a table",
+            "vendored = 1\n": r"\[vendored\] must be a table",
             "[auxiliary\n": FILE_NAME,
         }
         for text, said in refused.items():
@@ -102,13 +104,18 @@ class JudgingTests(unittest.TestCase):
         self.assertNotIn(
             "JavaScript", {place["ecosystem"] for result in found["results"] for place in result["places"]}
         )
-        details = [detail for detail in found["about"] if detail["group"] == "Named code"]
+        self.assertEqual(found["score"]["scope"], SCOPE)
+
+    def test_each_named_entry_is_shown(self) -> None:
+        with temp_project({**CODE, FILE_NAME: NAMED}) as root:
+            _, output, _ = run_cli(str(root), "--format", "json", "--allow-unknown")
+        details = [detail for detail in json.loads(output)["about"] if detail["group"] == "Named code"]
+        entries = [(path, reason) for named in SCOPE.values() for path, reason in named.items()]
         self.assertEqual([detail["subject"] for detail in details], ["auxiliary", "test data", "vendored"])
         self.assertEqual(
-            [detail["text"] for detail in details],
-            [f"{path}: {reason} ({FILE_NAME})" for entries in SCOPE.values() for path, reason in entries.items()],
+            [(detail["text"], detail["data"]) for detail in details],
+            [(f"{path}: {reason} ({FILE_NAME})", {"path": path, "reason": reason}) for path, reason in entries],
         )
-        self.assertEqual(found["score"]["scope"], SCOPE)
 
     def test_vendored_code_counts_as_committed_third_party_code(self) -> None:
         with temp_project({**CODE, FILE_NAME: NAMED}) as root:
@@ -135,11 +142,15 @@ class JudgingTests(unittest.TestCase):
 
     def test_command_line_lists_are_marked_and_recorded(self) -> None:
         with temp_project(CODE) as root:
-            _, output, _ = run_cli(str(root), "--format", "json", "--score", "--allow-unknown", "--auxiliary", "tools/")
+            given = ("--auxiliary", "tools/", "--auxiliary", "bad/")
+            _, output, _ = run_cli(str(root), "--format", "json", "--score", "--allow-unknown", *given)
         found = json.loads(output)
-        listed = [detail["text"] for detail in found["about"] if detail["group"] == "Named code"]
-        self.assertEqual(listed, [f"--auxiliary tools/: {COMMAND_LINE}"])
-        self.assertEqual(found["score"]["scope"], {"command line": {"--auxiliary": ["tools/"]}})
+        listed = [detail for detail in found["about"] if detail["group"] == "Named code"]
+        self.assertEqual(
+            [(detail["subject"], detail["text"], detail["data"]) for detail in listed],
+            [("--auxiliary", f"--auxiliary tools/ bad/: {COMMAND_LINE}", {"names": ["tools/", "bad/"]})],
+        )
+        self.assertEqual(found["score"]["scope"], {"command line": {"--auxiliary": ["tools/", "bad/"]}})
 
     def test_nothing_named_shows_and_records_nothing(self) -> None:
         with temp_project(CODE) as root:
