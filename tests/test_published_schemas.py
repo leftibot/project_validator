@@ -63,6 +63,23 @@ class PublishedSchemaTests(unittest.TestCase):
     def test_check_jsonschema_naming_the_file_validates_it(self) -> None:
         self.assertEqual(_status({**DEPENDABOT, **github_job("ubuntu-latest", VALIDATE_DEPENDABOT)})[0], Status.PASS)
 
+    def test_a_path_or_glob_from_dot_slash_validates_it(self) -> None:
+        renovate = {"conf/renovate.json": '{"extends": []}\n', ".github/renovate.json": '{"extends": []}\n'}
+        for files, line in (
+            (
+                renovate,
+                "check-jsonschema --builtin-schema vendor.renovate ./conf/renovate.json ./.github/renovate.json",
+            ),
+            (FORM, "check-jsonschema --builtin-schema vendor.github-issue-forms './.github/ISSUE_TEMPLATE/*.yml'"),
+            # Options may follow the files.
+            (
+                renovate,
+                "check-jsonschema ./conf/renovate.json ./.github/renovate.json --builtin-schema vendor.renovate",
+            ),
+        ):
+            with self.subTest(line=line):
+                self.assertEqual(_status({**files, **github_job("ubuntu-latest", line)})[0], Status.PASS)
+
     def test_a_glob_matching_the_file_validates_it(self) -> None:
         line = "check-jsonschema --builtin-schema vendor.github-issue-forms .github/ISSUE_TEMPLATE/*.yml"
         status, message = _status({**FORM, **github_job("ubuntu-latest", line)})

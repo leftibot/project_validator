@@ -135,7 +135,15 @@ SCOUT_ACTION = Action(name="docker/scout-action", runs=_scout_action)
 # Building the image shows a job works with Docker (`Ecosystem.ci_programs`).
 BUILD_PUSH_ACTION = Action(
     name="docker/build-push-action",
-    runs=lambda inputs: (("docker", "buildx", "build", inputs.get("context", ".")),),
+    runs=lambda inputs: (
+        (
+            "docker",
+            "buildx",
+            "build",
+            *(("--file", file) if (file := inputs.get("file")) else ()),
+            inputs.get("context", "."),
+        ),
+    ),
 )
 
 

@@ -3,6 +3,8 @@
 #   hooks: pre-commit hook ids (check-jsonschema's own hooks, validate-pyproject, ...);
 #   programs: commands whose run validates the file because the tool refuses an invalid one (pre-commit, tsc);
 #   builtin: check-jsonschema's --builtin-schema name, used in the hint.
+#   reads: where a program reads it: "here", in the folder it runs in or above it, or in a folder it is given; "beneath",
+#   below it too (a workspace's members); by default anywhere (a tool's settings apply to all it reaches).
 # A file a program CI runs refuses when invalid also counts as parsed for data-wellformed.
 # A check-jsonschema run naming the file (with --schemafile or --builtin-schema) always counts. CI configurations
 # are left to ci-lint. The first entry a file matches is its schema.
@@ -25,6 +27,7 @@ builtin = "vendor.renovate"
 
 [[file]]
 names = ["docker-compose.yml", "docker-compose.yaml", "compose.yml", "compose.yaml"]
+reads = "here"
 hooks = ["check-compose-spec"]
 programs = [["docker", "compose", "config"]]
 builtin = "vendor.compose-spec"
@@ -58,6 +61,7 @@ builtin = "validate-pyproject (the validate-pyproject hook)"
 
 [[file]]
 names = ["Cargo.toml"]
+reads = "beneath"
 programs = [["cargo"]]
 builtin = "https://json.schemastore.org/cargo.json"
 
@@ -68,16 +72,19 @@ builtin = "https://json.schemastore.org/tsconfig.json"
 
 [[file]]
 names = ["package.json"]
+reads = "beneath"
 programs = [["npm"], ["yarn"], ["pnpm"], ["bun"]]
 builtin = "https://json.schemastore.org/package.json"
 
 [[file]]
 names = ["vcpkg.json"]
+reads = "here"
 programs = [["vcpkg", "install"], ["vcpkg", "format-manifest"]]
 builtin = "https://raw.githubusercontent.com/microsoft/vcpkg-tool/main/docs/vcpkg.schema.json"
 
 [[file]]
 names = ["CMakePresets.json", "CMakeUserPresets.json"]
+reads = "here"
 programs = [["cmake", "--preset"], ["cmake", "--workflow"], ["ctest", "--preset"]]
 builtin = "https://cmake.org/cmake/help/latest/_downloads/3e2d73bff478d88a7de0de736ba5e361/schema.json"
 
@@ -93,6 +100,7 @@ builtin = "https://json.schemastore.org/clang-format.json"
 
 [[file]]
 names = ["mkdocs.yml"]
+reads = "here"
 programs = [["mkdocs", "build", "--strict"]]
 builtin = "https://json.schemastore.org/mkdocs-1.6.json"
 
@@ -133,24 +141,30 @@ programs = [["cargo", "deny"], ["cargo-deny"]]
 # Lock files, read by the package manager that installs from them.
 [[file]]
 names = ["package-lock.json", "npm-shrinkwrap.json"]
+reads = "here"
 programs = [["npm"]]
 
 [[file]]
 names = ["pnpm-lock.yaml", "pnpm-workspace.yaml"]
+reads = "here"
 programs = [["pnpm"]]
 
 [[file]]
 names = ["Cargo.lock"]
+reads = "here"
 programs = [["cargo"]]
 
 [[file]]
 names = ["uv.lock"]
+reads = "here"
 programs = [["uv"]]
 
 [[file]]
 names = ["poetry.lock"]
+reads = "here"
 programs = [["poetry"]]
 
 [[file]]
 names = ["composer.json", "composer.lock"]
+reads = "here"
 programs = [["composer"]]

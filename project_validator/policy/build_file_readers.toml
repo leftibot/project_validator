@@ -1,47 +1,60 @@
 # Build files the build tool CI runs reads, refusing one that does not parse (data-wellformed, docs/rules.md section 1).
-# Each entry: the file names, and the commands that read them (a program, and words it must be given anywhere).
+# Each entry: the file names, and the commands that read them (a program, and words it must be given anywhere); `reads`:
+# "here", the file in its directory or above it, or in a directory it is given (`pip install ./sub`); "beneath", those
+# below it too (a workspace's members); "dockerfile", the Dockerfile an image build names (-f, else its context's).
 # Tool settings files need no entry: a tool CI runs reads the settings it is configured by.
 
 [[file]]
 names = ["pyproject.toml"]
+reads = "here"
 programs = [["pip", "install"], ["uv"], ["poetry"], ["hatch"], ["pdm"], ["tox"], ["nox"], ["pytest"], ["ruff"], ["mypy"], ["coverage"], ["black"]]
 
 [[file]]
 names = ["Project.toml", "JuliaProject.toml"]
+reads = "here"
 programs = [["julia"]]
 
 [[file]]
 names = ["gleam.toml"]
+reads = "here"
 programs = [["gleam"]]
 
 [[file]]
 names = ["fpm.toml"]
+reads = "here"
 programs = [["fpm"]]
 
 [[file]]
 names = ["pom.xml"]
+reads = "beneath"
 programs = [["mvn"], ["mvnw"], ["./mvnw"]]
 
 [[file]]
 names = ["Cargo.toml"]
+reads = "beneath"
 programs = [["cargo"]]
 
 [[file]]
 names = ["Dockerfile", "Containerfile"]
+reads = "dockerfile"
 programs = [["docker", "build"], ["docker", "buildx", "build"], ["docker", "image", "build"], ["podman", "build"], ["buildah", "build"], ["buildah", "bud"]]
 
 [[file]]
 names = ["pubspec.yaml", "analysis_options.yaml"]
+reads = "here"
 programs = [["dart"], ["flutter"]]
 
 [[file]]
 names = ["buf.yaml", "buf.gen.yaml", "buf.work.yaml"]
+reads = "beneath"
 programs = [["buf"]]
 
 [[file]]
 names = ["Chart.yaml", "values.yaml"]
+reads = "beneath"
 programs = [["helm"], ["ct"]]
 
 [[file]]
 names = ["packages.lock.json"]
+reads = "beneath"
 programs = [["dotnet"], ["nuget"]]

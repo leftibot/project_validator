@@ -6,11 +6,13 @@ from __future__ import annotations
 from collections.abc import Callable, Collection, Iterable, Iterator, Mapping
 from dataclasses import dataclass, replace
 from pathlib import PurePosixPath
+from typing import Any
 
 from project_validator import policy_tables
 from project_validator.ci import CI_LINT
 from project_validator.ci.github_actions import GITHUB_ACTIONS, action_files, local_action
 from project_validator.core import Detail
+from project_validator.ecosystems.docker import dockerfiles_read
 from project_validator.ecosystems.javascript.analysis import tsconfig_read
 from project_validator.facts import (
     NOTHING,
@@ -50,7 +52,15 @@ from project_validator.questions import (
     unread,
     unread_commands,
 )
-from project_validator.questions.published import Entry, commands, entries, entry_for, validated
+from project_validator.questions.published import (
+    Entry,
+    commands,
+    entries,
+    entry_for,
+    reads_file,
+    run_in,
+    validated,
+)
 from project_validator.questions.reach import unknown_reach
 
 
@@ -327,15 +337,27 @@ def _local_actions(facts: Facts) -> dict[str, str]:
     }
 
 
-def _build_tool(path: str, ran: Iterable[tuple[str, ...]]) -> str:
+_BUILD_READERS = policy_tables.load("build_file_readers")["file"]
+
+
+def _build_tool(path: str, ran: Iterable[Command]) -> str:
     """The build tool CI runs that reads build file `path` (policy/build_file_readers.toml), or ""."""
-    name = PurePosixPath(path).name
-    for entry in policy_tables.load("build_file_readers")["file"]:
-        if name in entry["names"]:
-            for argv in ran:
-                if any(program(argv) == found[0] and set(found[1:]) <= set(argv[1:]) for found in entry["programs"]):
-                    return program(argv)
+    for entry in _BUILD_READERS:
+        for command in ran:
+            argv, directory = resolved(command), run_in(command)
+            runs = any(program(argv) == found[0] and set(found[1:]) <= set(argv[1:]) for found in entry["programs"])
+            if runs and _reads(entry, argv, directory, path):
+                return program(argv)
     return ""
+
+
+def _reads(entry: Mapping[str, Any], argv: tuple[str, ...], directory: str, path: str) -> bool:
+    """Whether a build tool of `entry` run in `directory` reads build file `path` (see `reads_file`); with `reads =
+    "dockerfile"`, the Dockerfile an image build reads (see `dockerfiles_read`)."""
+    reads = entry["reads"]
+    if reads == "dockerfile":
+        return path in dockerfiles_read(argv, directory)
+    return PurePosixPath(path).name in entry["names"] and reads_file(argv, directory, path, reads)
 
 
 def _relabelled(files: list[DataFile], read_by: Mapping[str, str]) -> list[DataFile]:
