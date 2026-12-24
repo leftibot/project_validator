@@ -11,6 +11,7 @@ from project_validator.core import Check, Context, Result, Status
 from project_validator.facts.dependencies import known_package_managers
 from project_validator.facts.roles import VENDOR_DIRECTORIES
 from project_validator.judging import answered_check
+from project_validator.named import FILE_NAME
 from project_validator.policy.dependencies import judge_dependencies
 from project_validator.questions.dependencies import dependency_management as dependency_answers
 
@@ -23,16 +24,18 @@ def _languages() -> frozenset[str]:
 
 
 def _vendored(context: Context) -> list[str]:
-    """Top-level directories of committed third-party code, and git submodules; package manager output is not."""
+    """Top-level directories of committed third-party code, what the repository file names vendored, and git
+    submodules; package manager output is not."""
     outputs = {output for manager in known_package_managers() for output in manager.vendor_outputs}
     top_level = {path.partition("/")[0] for path in context.tracked_files if "/" in path}
-    generated = {output.partition("/")[0] for output in outputs if context.committed(output)}
+    generated = {PurePosixPath(output).parts[0] for output in outputs if context.committed(output)}
     vendored = [
         f"{name}/"
         for name in VENDOR_DIRECTORIES
         if name in top_level and name not in generated and _holds_code(context, name)
     ]
-    return [*vendored, *((f"git submodules ({SUBMODULES})",) if _submodules(context) else ())]
+    named = [f"{path} ({FILE_NAME})" for path in context.project.named.vendored]
+    return [*vendored, *named, *((f"git submodules ({SUBMODULES})",) if _submodules(context) else ())]
 
 
 # Non-code files third-party code ships with.

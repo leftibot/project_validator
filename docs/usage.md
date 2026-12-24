@@ -38,8 +38,9 @@ What `--help` leaves out:
   only in a few stray files (at most 3, under 2% of the product's lines, none in a source folder or declared by a build
   file); `--primary` naming it keeps it the product's. `--auxiliary` code is still judged, labelled `(auxiliary: tooling)`,
   and weighs half in the score; its FAIL is a FAIL. `--require-tier core` decides the exit by product code alone.
-- **The repository file,** `.project_validator.toml`, is where the project names its auxiliary code and test data:
-  exact files or directories, each with a reason, no wildcards. Test data is not judged. The report, the ledger and
+- **The repository file,** `.project_validator.toml`, is where the project names its auxiliary code, test data and
+  vendored code: exact files or directories, each with a reason (for vendored code, its upstream), no wildcards. Test
+  data and vendored code are not judged; vendored code counts as committed third-party code. The report, the ledger and
   the score list every entry; `--auxiliary`, `--primary` and `--exclude` are for trying things, marked as given on the
   command line, and `--compare` refuses runs whose lists differ.
 
@@ -48,6 +49,8 @@ What `--help` leaves out:
   "tools/gen" = "code generator run by hand"
   [test-data]
   "doc/data/messages" = "rule examples, deliberately bad"
+  [vendored]
+  "lib/models/dav.js" = "copy of tsdav 2.0.3"
   ```
 
 - **Without CI**, the local checks are read as the pipeline: the script `--local-checks` names, else each of `check.sh`,

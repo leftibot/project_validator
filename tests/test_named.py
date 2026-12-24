@@ -16,8 +16,23 @@ from tests.support import json_output, temp_project
 from tests.test_cli import run_cli
 from tests.test_score import place, report
 
-CODE = {"src/main.c": "int main(void) { return 0; }\n", "tools/gen.py": "print(1)\n", "bad/a.py": "x =\n"}
-NAMED = '[auxiliary]\n"tools/" = "a generator run by hand"\n[test-data]\n"bad/a.py" = "deliberately broken"\n'
+CODE = {
+    "src/main.c": "int main(void) { return 0; }\n",
+    "tools/gen.py": "print(1)\n",
+    "bad/a.py": "x =\n",
+    "lib/dav.js": "var x\n",
+}
+NAMED = (
+    '[auxiliary]\n"tools/" = "a generator run by hand"\n[test-data]\n"bad/a.py" = "deliberately broken"\n'
+    '[vendored]\n"lib/dav.js" = "copy of tsdav 2.0.3"\n'
+)
+
+# The scope the score records for NAMED, table by table.
+SCOPE = {
+    "auxiliary": {"tools": "a generator run by hand"},
+    "test-data": {"bad/a.py": "deliberately broken"},
+    "vendored": {"lib/dav.js": "copy of tsdav 2.0.3"},
+}
 
 
 class ReadingTests(unittest.TestCase):
@@ -25,7 +40,11 @@ class ReadingTests(unittest.TestCase):
         with temp_project({**CODE, FILE_NAME: NAMED}) as root:
             self.assertEqual(
                 read_named(root),
-                Named(auxiliary={"tools": "a generator run by hand"}, test_data={"bad/a.py": "deliberately broken"}),
+                Named(
+                    auxiliary={"tools": "a generator run by hand"},
+                    test_data={"bad/a.py": "deliberately broken"},
+                    vendored={"lib/dav.js": "copy of tsdav 2.0.3"},
+                ),
             )
 
     def test_no_file_names_nothing(self) -> None:
@@ -41,9 +60,14 @@ class ReadingTests(unittest.TestCase):
             '[auxiliary]\n"gone" = "x"\n': "no such file or directory",
             '[auxiliary]\n"tools" = ""\n': "the reason",
             '[auxiliary]\n"tools" = 1\n': "the reason",
-            '[vendored]\n"tools" = "x"\n': "unknown table vendored",
+            '[vendor]\n"tools" = "x"\n': "unknown table vendor; only auxiliary, test-data, vendored",
+            "[vendor]\n[tests]\n": "unknown table tests, vendor;",
+            '[test-data]\n"tools" = "x"\n"bad" = "x"\n[vendored]\n"tools" = "y"\n"bad" = "y"\n': (
+                "^.project_validator.toml: bad, tools named both test data and vendored$"
+            ),
             '[auxiliary]\n"tools" = "x"\n[test-data]\n"tools" = "y"\n': "both auxiliary and test data",
-            "auxiliary = 1\n": "must be a table",
+            "auxiliary = 1\n": r"\[auxiliary\] must be a table",
+            "vendored = 1\n": r"\[vendored\] must be a table",
             "[auxiliary\n": FILE_NAME,
         }
         for text, said in refused.items():
@@ -74,26 +98,59 @@ class JudgingTests(unittest.TestCase):
             if found_place["auxiliary"]
         }
         self.assertEqual(auxiliary, {("Python", ("tools",))})
-        sources = [fact["origin"] for fact in json_output(facts, "facts") if fact["kind"] == "SourceFile"]
+        sources = {fact["origin"]: fact["role"] for fact in json_output(facts, "facts") if fact["kind"] == "SourceFile"}
         self.assertNotIn("bad/a.py", sources)
-        self.assertIn("tools/gen.py", sources)
-        listed = [detail["text"] for detail in found["about"] if detail["group"] == "Named code"]
-        self.assertEqual(
-            listed,
-            [f"tools: a generator run by hand ({FILE_NAME})", f"bad/a.py: deliberately broken ({FILE_NAME})"],
+        self.assertEqual((sources["lib/dav.js"], sources["tools/gen.py"]), ("vendored", "tooling"))
+        self.assertNotIn(
+            "JavaScript", {place["ecosystem"] for result in found["results"] for place in result["places"]}
         )
+        self.assertEqual(found["score"]["scope"], SCOPE)
+
+    def test_each_named_entry_is_shown(self) -> None:
+        with temp_project({**CODE, FILE_NAME: NAMED}) as root:
+            _, output, _ = run_cli(str(root), "--format", "json", "--allow-unknown")
+        details = [detail for detail in json.loads(output)["about"] if detail["group"] == "Named code"]
+        entries = [(path, reason) for named in SCOPE.values() for path, reason in named.items()]
+        self.assertEqual([detail["subject"] for detail in details], ["auxiliary", "test data", "vendored"])
         self.assertEqual(
-            found["score"]["scope"],
-            {"auxiliary": {"tools": "a generator run by hand"}, "test-data": {"bad/a.py": "deliberately broken"}},
+            [(detail["text"], detail["data"]) for detail in details],
+            [(f"{path}: {reason} ({FILE_NAME})", {"path": path, "reason": reason}) for path, reason in entries],
         )
+
+    def test_vendored_code_counts_as_committed_third_party_code(self) -> None:
+        with temp_project({**CODE, FILE_NAME: NAMED}) as root:
+            _, output, _ = run_cli(str(root), "--format", "json", "--only", "dependency-management", "--allow-unknown")
+        [dependencies] = json.loads(output)["results"]
+        self.assertIn(f"third-party code is committed (lib/dav.js ({FILE_NAME}))", dependencies["message"])
+
+    def test_vendored_code_shows_its_licence_as_a_vendored_directory_does(self) -> None:
+        zlib = (
+            "This software is provided 'as-is', without any express or implied\nwarranty.  In no event will the "
+            "authors be held liable for any damages\narising from the use of this software.\n\nPermission is "
+            "granted to anyone to use this software for any purpose,\nincluding commercial applications, and to "
+            "alter it and redistribute it\nfreely, subject to the following restrictions:\n"
+        )
+        files = {
+            "src/main.c": "int main(void) { return 0; }\n",
+            "ext/zlib/LICENSE": zlib,
+            "ext/zlib/zlib.c": "int z;\n",
+        }
+        with temp_project({**files, FILE_NAME: '[vendored]\n"ext/zlib" = "zlib 1.3.1"\n'}) as root:
+            _, output, _ = run_cli(str(root), "--format", "json", "--allow-unknown")
+        licences = [detail["text"] for detail in json.loads(output)["about"] if detail["group"] == "Licences"]
+        self.assertIn("ext/zlib/LICENSE holds Zlib", licences)
 
     def test_command_line_lists_are_marked_and_recorded(self) -> None:
         with temp_project(CODE) as root:
-            _, output, _ = run_cli(str(root), "--format", "json", "--score", "--allow-unknown", "--auxiliary", "tools/")
+            given = ("--auxiliary", "tools/", "--auxiliary", "bad/")
+            _, output, _ = run_cli(str(root), "--format", "json", "--score", "--allow-unknown", *given)
         found = json.loads(output)
-        listed = [detail["text"] for detail in found["about"] if detail["group"] == "Named code"]
-        self.assertEqual(listed, [f"--auxiliary tools/: {COMMAND_LINE}"])
-        self.assertEqual(found["score"]["scope"], {"command line": {"--auxiliary": ["tools/"]}})
+        listed = [detail for detail in found["about"] if detail["group"] == "Named code"]
+        self.assertEqual(
+            [(detail["subject"], detail["text"], detail["data"]) for detail in listed],
+            [("--auxiliary", f"--auxiliary tools/ bad/: {COMMAND_LINE}", {"names": ["tools/", "bad/"]})],
+        )
+        self.assertEqual(found["score"]["scope"], {"command line": {"--auxiliary": ["tools/", "bad/"]}})
 
     def test_nothing_named_shows_and_records_nothing(self) -> None:
         with temp_project(CODE) as root:
@@ -108,6 +165,7 @@ class LedgerTests(unittest.TestCase):
         scope = {
             "auxiliary": {"tools": "a generator run by hand"},
             "test-data": {"bad/a.py": "deliberately broken"},
+            "vendored": {"lib/dav.js": "copy of tsdav 2.0.3"},
             "command line": {"--auxiliary": ["docs/"]},
         }
         self.assertEqual(
@@ -115,6 +173,7 @@ class LedgerTests(unittest.TestCase):
             [
                 "auxiliary: tools (a generator run by hand)",
                 "test data, not judged: bad/a.py (deliberately broken)",
+                "vendored, not judged: lib/dav.js (copy of tsdav 2.0.3)",
                 f"--auxiliary docs/: {COMMAND_LINE}",
             ],
         )

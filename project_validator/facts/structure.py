@@ -430,14 +430,16 @@ def _sources(project: Project, generated: frozenset[str]) -> Iterator[SourceFile
     """The project's sources (formats also in configuration directories), minus editor and tool settings and
     `generated` code."""
     known, settings = _source_suffixes(), _settings(project)
-    for path in _outside(project.files(hidden=PRODUCT_HIDDEN), generated):
+    vendored = frozenset(project.vendored_files(hidden=PRODUCT_HIDDEN))
+    for path in _outside((*project.files(hidden=PRODUCT_HIDDEN), *sorted(vendored)), generated):
         if PurePosixPath(path).name in _EDITOR_SETTINGS or path in settings:
             continue
         found = known.get(PurePosixPath(path).suffix)
         if found is None and (named := _by_name(path)) is not None:
             found = named[1:]
         if found is not None and not _binary(project, path, found[0]):
-            purpose, lines = _role_and_lines(project, path, found[0])
+            # What the repository file names vendored is vendored code, wherever it is (docs/rules.md section 3).
+            purpose, lines = ("vendored", 0) if path in vendored else _role_and_lines(project, path, found[0])
             yield SourceFile(
                 origin=Origin(path=path), language=found[0], role=purpose, lines=lines, **_head(project, path, lines)
             )
@@ -802,6 +804,7 @@ def _named_code(project: Project) -> NamedCode:
         origin=Origin(path="."),
         auxiliary=tuple(project.named.auxiliary.items()),
         test_data=tuple(project.named.test_data.items()),
+        vendored=tuple(project.named.vendored.items()),
         given=(
             ("--auxiliary", project.auxiliary),
             ("--primary", project.primary),
