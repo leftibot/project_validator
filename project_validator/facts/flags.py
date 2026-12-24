@@ -11,7 +11,9 @@ import re
 from collections.abc import Callable, Iterable, Iterator
 
 from project_validator.facts import Facts
+from project_validator.facts.analysis import ANALYSIS, TYPE_CHECK
 from project_validator.facts.build import CompilerOption
+from project_validator.facts.formatting import FORMAT
 from project_validator.facts.practices import Evidence, Found, Requirement
 from project_validator.facts.scopes import Reached
 from project_validator.tools.toolchains import (
@@ -128,7 +130,12 @@ def flag_requirement(
         runs=runs,
         found=_all((build_options(flag, languages), *also)),
         hints=() if hints is None else (*hints, *configured_hints),
+        not_by=_NOT_COMPILING,
     )
+
+
+# Tools that compile nothing: a flag on their command line is theirs.
+_NOT_COMPILING = frozenset({FORMAT, ANALYSIS, TYPE_CHECK})
 
 
 type Also = Callable[[Flag], Iterable[Found]]

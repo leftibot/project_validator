@@ -18,6 +18,7 @@ from pathlib import PurePosixPath
 from project_validator import policy_tables
 from project_validator.components import known
 from project_validator.facts import ActionStep, Command, Fact, Facts, Origin, Setting, resolved
+from project_validator.facts.arguments import program
 from project_validator.facts.conditions import NOT
 from project_validator.facts.expansion import action_repository
 from project_validator.facts.scopes import Reached, applied, unset_by
@@ -29,6 +30,7 @@ from project_validator.facts.tools import (
     ToolRun,
     advisory_of,
     checks_nothing,
+    known_tools,
     owner,
     runs_nothing,
     undone,
@@ -124,6 +126,9 @@ class Requirement:
     # Whether it meets only the core of the practice, not the rest (docs/rules.md section 2): standard fails on its
     # errors, not on the rules it only warns on (#907). Found alone, the practice is not met: it warns.
     core_only: bool = False
+    # Aspects whose tools' runs meet nothing on their command line: a compiler flag given to a formatter or analyzer
+    # (`clang-format -Werror`) is not the compiler's (#958).
+    not_by: frozenset[str] = frozenset()
 
     @property
     def in_files(self) -> re.Pattern[str] | None:
@@ -386,14 +391,36 @@ def met_reaching(
 
 def _ci_commands(requirement: Requirement, facts: Facts, texts: Texts, at: Place | None) -> tuple[Evidence, ...]:
     """The CI commands and steps among `texts` meeting `requirement`, reaching `at` if given."""
-    matched = texts.matching(requirement.runs, requirement.hints) if requirement.runs is not None else ()
-    # A tool run that checks nothing (eslint ignoring every file) meets nothing.
+    # Hints only spare searching commands no match can be in.
+    matched = (
+        texts.matching(requirement.runs, requirement.hints)  # pragma: no mutate (hints narrow the search only)
+        if requirement.runs is not None
+        else ()
+    )
+    # A tool run that checks nothing (eslint ignoring every file) meets nothing, nor a command `not_by` claims.
     inert = {(run.origin, run.job) for run in facts.of(InertRun) if run.tool in requirement.tools}
     return tuple(
         Evidence(f"CI ({fact.origin.path})")
         for fact in matched
-        if (not isinstance(fact, Command) or (fact.origin, fact.job) not in inert)
+        if (
+            not isinstance(fact, Command)
+            or ((fact.origin, fact.job) not in inert and not _theirs(fact, requirement, facts))
+        )
         and (at is None or _command_reaches(fact, requirement, at, facts))
+    )
+
+
+def _theirs(command: Command, requirement: Requirement, facts: Facts) -> bool:
+    """Whether `command` runs a tool providing an aspect `requirement.not_by` names (`clang-format-18`,
+    `run-clang-tidy`): the flags on it are that tool's. A build that configures one (`cmake
+    -DCMAKE_C_CLANG_TIDY=clang-tidy`) and the command a launcher such as scan-build runs keep their own."""
+    if not requirement.not_by:  # pragma: no mutate (only spares claiming every command)
+        return False
+    name = program(resolved(command))
+    return any(
+        tool.name.split()[0] in name and requirement.not_by & run.provides.keys()
+        for tool in known_tools()
+        if (run := tool.claims(command, facts)) is not None
     )
 
 
