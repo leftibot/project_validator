@@ -91,7 +91,8 @@ def skipped_files(language: str, unit: str, facts: Facts, check: str) -> list[So
 def product_files(language: str, unit: str, facts: Facts, check: str | None = None) -> list[SourceFile]:
     """The unit's product files of `language`, without build files, tools' configuration or generated files, nor the
     files `check` skips (`skips`)."""
-    units = tuple(found.directory for found in facts.of(Unit)) or (".",)
+    # Without units, `owner` makes the root the one.
+    units = tuple(found.directory for found in facts.of(Unit))
     kinds = skips(check)
     # A format's files may be build files (CMakeLists.txt): they are its code.
     builds = {found.origin.path for found in facts.of(BuildFile)} if language not in formats() else set()

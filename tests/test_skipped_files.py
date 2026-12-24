@@ -9,6 +9,8 @@ from project_validator.checks.coverage import coverage
 from project_validator.checks.static_analysis import static_analysis
 from project_validator.checks.tests_run import tests_run
 from project_validator.core import Check, Result, Status
+from project_validator.facts import Facts, Origin
+from project_validator.facts.testing import EmptyTests, TestFile, tests_of
 from project_validator.questions.reach import product_files, skipped_kind, skips
 from project_validator.runner import run_check
 from tests.support import PUSH_TO_MAIN, github_job, make_context, temp_project
@@ -50,6 +52,33 @@ class SkippedKindTests(unittest.TestCase):
             self.assertEqual(paths("coverage"), ["p/__init__.py"])
             self.assertEqual(paths("static-analysis"), ["p/__init__.py", "p/__init__.pyi"])
             self.assertEqual(paths(None), ["p/__init__.py", "p/__init__.pyi"])
+
+
+class TestsOfTests(unittest.TestCase):
+    def test_tests_are_the_files_of_their_kinds(self) -> None:
+        # Called here, not only at import, so that its mutants are tested.
+        found = Facts(
+            (
+                TestFile(origin=Origin(path="a.test-d.ts"), language="TypeScript", kind="a"),
+                TestFile(origin=Origin(path="b.ts"), language="TypeScript", kind="c"),
+                EmptyTests(origin=Origin(path="e.ts"), language="TypeScript", kind="b"),
+                EmptyTests(origin=Origin(path="f.ts"), language="TypeScript", kind="c"),
+            )
+        )
+        definition = tests_of("a", "b", own_runs=True)
+        self.assertEqual(
+            (
+                definition.describe,
+                definition.kinds,
+                definition.default,
+                definition.from_test_units,
+                definition.own_runs,
+            ),
+            ("a or b", ("a", "b"), False, True, True),
+        )
+        self.assertEqual(list(definition.found(found)), ["a.test-d.ts"])
+        self.assertEqual(list(definition.placeholders(found)), [("e.ts", "e.ts: its tests have empty bodies")])
+        self.assertFalse(tests_of("a").own_runs)
 
 
 class CoverageTests(unittest.TestCase):
