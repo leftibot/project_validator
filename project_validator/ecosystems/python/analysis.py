@@ -23,6 +23,7 @@ from project_validator.facts.tools import (
     Run,
     Scoping,
     defined_by,
+    settings_read,
     starts,
     unless_off,
 )
@@ -153,13 +154,14 @@ def ruff_check(command: Command) -> bool:
 
 def ruff_fixes(command: Command, facts: Facts) -> str:
     """Why a ruff check run is weaker for its fixes: `--fix-only` reports nothing it leaves; `--fix`, or `fix = true`
-    in its settings, unless `--exit-non-zero-on-fix` fails on them or they are kept (see `unkept`); "" otherwise."""
+    in the settings it reads, unless `--exit-non-zero-on-fix` fails on them or they are kept (see `unkept`); ""
+    otherwise."""
     argv = resolved(command)
     if has_option(argv, "--fix-only"):
         return FIXES_ONLY
     if has_option(argv, "--exit-non-zero-on-fix", "--no-fix"):
         return ""
-    configured = any(setting.value is True for setting in facts.settings("ruff") if setting.key == "fix")
+    configured = any(setting.value is True for setting in settings_read("ruff", command, facts) if setting.key == "fix")
     return unkept(command, facts) if configured or has_option(argv, "--fix") else ""
 
 

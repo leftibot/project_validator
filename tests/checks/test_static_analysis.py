@@ -513,6 +513,9 @@ class FixModeTests(unittest.TestCase):
                 self.assertEqual((result.status, result.message), (status, message))
         # nbQA running a formatter lints no notebook.
         self.assertEqual(_analysis(_NOTEBOOK, "nbqa black a.ipynb").status, Status.FAIL)
+        # Another project's settings are not the run's: it reads those where it runs, or at the root.
+        elsewhere = {**_PY, "other/ruff.toml": "fix = true\n"}
+        self.assertEqual(_analysis(elsewhere, "ruff check .").status, Status.PASS)
         # A setting other than fix, or fix off, fixes nothing.
         for line in ("fix = false\n", "line-length = 100\n"):
             other = {**_PY, "pyproject.toml": _PY["pyproject.toml"] + "[tool.ruff]\n" + line}
