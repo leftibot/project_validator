@@ -23,6 +23,7 @@ from tests.support import (
     github_steps,
     make_context,
     run_as,
+    temp_project,
 )
 
 PYTHON_HINT = "consider adding python <fuzz target>.py"
@@ -161,6 +162,21 @@ class FuzzTestingTests(unittest.TestCase):
                 "only property-based tests (tests/test_p.py); no fuzz targets", PYTHON_HINT, cause="core-only"
             ),
         )
+
+    def test_property_based_tests_count_in_their_own_unit(self) -> None:
+        files = {
+            "app/pyproject.toml": "[project]\nname = 'app'\n",
+            "app/app/__init__.py": "x = 1\n",
+            "app/tests/test_p.py": "from hypothesis import given\n",
+            "lib/pyproject.toml": "[project]\nname = 'lib'\n",
+            "lib/lib/__init__.py": "y = 1\n",
+            **github_job("ubuntu-latest", "pytest"),
+        }
+        with temp_project(files) as root:
+            result = fuzz_testing.run(make_context(root))
+        messages = {place.unit: place.result.message for place in result.places}
+        self.assertTrue(messages["app"].startswith("only property-based tests (app/tests/test_p.py)"), messages)
+        self.assertTrue(messages["lib"].startswith("no fuzz targets found"), messages)
 
     def test_fails_when_targets_never_run(self) -> None:
         files = _without_the_fuzz_step(WELL_CONFIGURED_PYTHON)
