@@ -28,8 +28,7 @@ def _vendored(context: Context) -> list[str]:
     submodules; package manager output is not."""
     outputs = {output for manager in known_package_managers() for output in manager.vendor_outputs}
     top_level = {path.partition("/")[0] for path in context.tracked_files if "/" in path}
-    # Each output is one directory deep, so `rpartition` would do the same.
-    generated = {output.partition("/")[0] for output in outputs if context.committed(output)}  # pragma: no mutate
+    generated = {PurePosixPath(output).parts[0] for output in outputs if context.committed(output)}
     vendored = [
         f"{name}/"
         for name in VENDOR_DIRECTORIES

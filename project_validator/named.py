@@ -37,7 +37,9 @@ def read_named(root: Path) -> Named:
     if not path.is_file():
         return Named()
     try:
-        document = load_toml(path.read_text(encoding="utf-8"))  # pragma: no mutate (UTF-8 is the default here)
+        document = load_toml(
+            path.read_text(encoding="utf-8")
+        )  # pragma: no mutate ("UTF-8" is the same codec; None differs only off UTF-8 locales)
     except (OSError, ValueError) as error:  # UnicodeDecodeError and TOMLDecodeError are ValueErrors
         raise ValueError(f"{FILE_NAME}: {error}") from error
     if unknown := sorted(set(document) - set(_TABLES)):
