@@ -904,10 +904,7 @@
                     "CI (.github/workflows/ci.yml)"
                   ]
                 },
-                "missing": [
-                  "go test -asan",
-                  "go test -msan"
-                ]
+                "missing": []
               }
             ],
             "language": "Go",

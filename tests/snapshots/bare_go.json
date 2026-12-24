@@ -633,9 +633,7 @@
                 "compiler": null,
                 "found": {},
                 "missing": [
-                  "go test -race",
-                  "go test -asan",
-                  "go test -msan"
+                  "go test -race"
                 ]
               }
             ],
@@ -1082,7 +1080,7 @@
     },
     "sanitizers": {
       "details": [
-        "run go test -race (the race detector) in CI"
+        "run go test -race (the race detector) in CI, and go test -asan where there is cgo code"
       ],
       "message": "no sanitizer runs in CI; run go test -race",
       "status": "FAIL"
