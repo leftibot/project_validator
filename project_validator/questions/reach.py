@@ -94,9 +94,9 @@ def skipped_files(language: str, unit: str, facts: Facts, check: str) -> list[So
     return [source for source in product_files(language, unit, facts) if skipped_kind(source.path, facts) in kinds]
 
 
-def product_files(language: str, unit: str, facts: Facts, check: str | None = None) -> list[SourceFile]:
-    """The unit's product files of `language`, without build files, tools' configuration or generated files, nor the
-    files `check` skips (`skips`)."""
+def product_files(language: str, unit: str | None, facts: Facts, check: str | None = None) -> list[SourceFile]:
+    """The unit's product files of `language` (every unit's for None), without build files, tools' configuration or
+    generated files, nor the files `check` skips (`skips`)."""
     # Without units, `owner` makes the root the one.
     units = tuple(found.directory for found in facts.of(Unit))
     kinds = skips(check)
@@ -110,7 +110,7 @@ def product_files(language: str, unit: str, facts: Facts, check: str | None = No
         and source.path not in builds
         and not _configuration(source.path)
         and not source.generator  # outside generators' output is not the project's to check
-        and owner(str(PurePosixPath(source.path).parent), units) == unit
+        and (unit is None or owner(str(PurePosixPath(source.path).parent), units) == unit)
         and not (kinds and skipped_kind(source.path, facts) in kinds)
     ]
 

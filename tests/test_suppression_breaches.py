@@ -4,14 +4,15 @@
 from __future__ import annotations
 
 import unittest
+from dataclasses import replace
 
-from project_validator.breaches import allowed, breached, breaches, breaching_files
+from project_validator.breaches import allowed, breached, breaches, breaching, breaching_files
 from project_validator.checks.compiler_warnings import compiler_warnings
 from project_validator.checks.mutation_testing import mutation_testing
 from project_validator.checks.static_analysis import static_analysis
 from project_validator.core import Result, Status
 from project_validator.facts import Facts, Origin
-from project_validator.facts.suppressions import Suppression, Suppressions
+from project_validator.facts.suppressions import FILE, KEY, Disabled, Suppression, Suppressions
 from project_validator.strength import turned_off
 from tests.support import github_job, make_context, run_check, temp_project
 
@@ -141,14 +142,14 @@ class ConfiguredSuppressionTests(unittest.TestCase):
             '"src/app/*" = ["B006"]  # defaults are rebuilt per call here\n',
             '"tests/*" = ["S101"]\n',
             '"other/*" = ["B006"]\n',
-            # Every rule off for paths keeps them out of the tool's reach instead (section 4).
-            '"src/app/*" = ["ALL"]\n',
         ):
             with self.subTest(entries=entries):
                 self.assertNotEqual(_per_file(entries).status, Status.FAIL)
 
-    def test_a_listed_rule_off_for_product_paths_too_breaches(self) -> None:
-        self.assertEqual(_per_file('"src/*" = ["S101"]\n').status, Status.FAIL)
+    def test_a_listed_rule_or_every_rule_off_for_product_paths_breaches(self) -> None:
+        for entries in ('"src/*" = ["S101"]\n', '"src/app/*" = ["ALL"]\n'):
+            with self.subTest(entries=entries):
+                self.assertEqual(_per_file(entries).status, Status.FAIL)
 
     def test_only_the_files_it_covers_lose_their_lines(self) -> None:
         # A free entry before it is passed over, not the end of them.
@@ -177,6 +178,26 @@ class ConfiguredSuppressionTests(unittest.TestCase):
             facts = make_context(root).facts
         self.assertEqual(breaching_files(facts, "Python", ".", "static-analysis", ("ruff check",)), frozenset())
         self.assertEqual(turned_off(facts), ())
+
+    def test_an_entry_breaches_in_the_unit_holding_the_files_it_covers(self) -> None:
+        files = {
+            "a/pyproject.toml": _PER_FILE.replace("app", "a") + '"*" = ["B006"]\n',
+            "a/x.py": "x = 1\n",
+            "b/pyproject.toml": PYTHON["pyproject.toml"].replace("app", "b"),
+            "b/y.py": "y = 1\n",
+        }
+        with temp_project({**files, **RUFF}) as root:
+            facts = make_context(root).facts
+        for unit, expected in (("a", {"a/x.py"}), ("b", set())):
+            with self.subTest(unit=unit):
+                self.assertEqual(breaching_files(facts, "Python", unit, "static-analysis", ("ruff check",)), expected)
+
+    def test_a_tool_with_no_files_of_its_own_breaches_nothing_for_paths(self) -> None:
+        """The compiler's switch-offs hold everywhere; one for some paths covers none of its files."""
+        disabled = Disabled(
+            origin=Origin(path="setup.cfg"), tool="compiler", diagnostic="conversion", kind=KEY, scope=FILE
+        )
+        self.assertFalse(breaching(replace(disabled, glob="src/*"), Facts((disabled,))))
 
     def test_eslint_overrides_and_a_nested_clang_tidy(self) -> None:
         eslint = {

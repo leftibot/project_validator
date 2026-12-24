@@ -382,14 +382,18 @@ class TestIdiomTests(unittest.TestCase):
         self.assertEqual(turned_off(facts), ())
 
     def test_in_a_mixed_entry_only_the_unlisted_rules_count(self) -> None:
-        # Without a reason the entry breaches static-analysis: it costs its files' lines, not strength (#932).
-        self.assertEqual(_python(_ruff_per_file('"tests/*" = ["S101", "B008"]\n')), (1.0, ["B008"]))
+        self.assertEqual(_python(_ruff_per_file('"tests/*" = ["S101", "B008"]\n')), (0.95, ["B008"]))
 
     def test_the_same_rules_turned_off_for_product_code_count(self) -> None:
-        """Turned off, though breaching (no reason): their files' lines are lost instead of strength (#932)."""
-        for glob in ("app/*", "*", "*.py", "!tests/*"):
+        """Turned off, though breaching (no reason): their files' lines are lost instead of strength (#932). A
+        negated glob covers no file seen, so it weighs."""
+        for glob, strength in (("app/*", 1.0), ("*", 1.0), ("*.py", 1.0), ("!tests/*", 0.95)):
             with self.subTest(glob=glob):
-                self.assertEqual(_python(_ruff_per_file(f'"{glob}" = ["S101"]\n')), (1.0, ["S101"]))
+                self.assertEqual(_python(_ruff_per_file(f'"{glob}" = ["S101"]\n')), (strength, ["S101"]))
+
+    def test_an_unlisted_rule_turned_off_for_tests_alone_weighs_without_a_reason(self) -> None:
+        """It covers no product file, so it breaches nothing: the tool's strength pays instead (#876)."""
+        self.assertEqual(_python(_ruff_per_file('"tests/*" = ["B006"]\n')), (0.95, ["B006"]))
 
     def test_listed_rules_turned_off_everywhere_count(self) -> None:
         self.assertEqual(_python({"ruff.toml": '[lint]\nignore = ["S101"]\n'}), (0.75, ["S101"]))
@@ -474,7 +478,8 @@ class EslintPathSwitchOffTests(unittest.TestCase):
             "  { files: ['src/it\\'s/*.js'], rules: { 'no-undef': 'off' } },\n"
             "  { files: ['lib/*.js'], rules: shared },\n];\n"
         )
-        self.assertEqual(_eslint({"eslint.config.js": config}), (1.0, ["no-undef"]))
+        # It covers no file, so it breaches nothing and weighs.
+        self.assertEqual(_eslint({"eslint.config.js": config}), (0.95, ["no-undef"]))
 
     def test_an_eslintrc_that_does_not_parse_switches_nothing_off(self) -> None:
         self.assertEqual(_eslint({".eslintrc.json": '{"overrides": [\n'}), (1.0, []))
@@ -524,8 +529,8 @@ class ClangTidySubfolderTests(unittest.TestCase):
         )
         self.assertEqual(self._clang_tidy({"src/.clang-tidy": config}), 0.98)
 
-    def test_switching_everything_off_there_is_a_blanket_for_some_paths(self) -> None:
-        self.assertEqual(self._clang_tidy({"src/.clang-tidy": "Checks: '-*'\n"}), 0.5)
+    def test_switching_everything_off_there_breaches_too(self) -> None:
+        self.assertEqual(self._clang_tidy({"src/.clang-tidy": "Checks: '-*'\n"}), 1.0)
 
     def test_the_top_level_one_is_global(self) -> None:
         self.assertEqual(

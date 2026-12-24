@@ -50,7 +50,7 @@ def _weights(facts: Facts) -> dict[str, float]:
     """Each tool's switch-offs, weighed; one that breaches its check costs its files' lines instead, as an inline one
     does (#932), though it is still turned off (`turned_off`)."""
     found: dict[str, float] = {}
-    for disabled in (disabled for disabled in _counted(facts) if not breaching(disabled)):
+    for disabled in (disabled for disabled in _counted(facts) if not breaching(disabled, facts)):
         found[disabled.tool] = (
             found.get(disabled.tool, 0.0) + WEIGHTS[disabled.kind, disabled.scope, disabled.justified]
         )
