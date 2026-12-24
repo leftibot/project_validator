@@ -7,7 +7,7 @@ from dataclasses import replace
 from functools import partial
 from pathlib import PurePosixPath
 
-from project_validator.core import Check, Context, Result, Status
+from project_validator.core import Check, Context, Placed, Result, Status
 from project_validator.facts.dependencies import known_package_managers
 from project_validator.facts.roles import VENDOR_DIRECTORIES
 from project_validator.judging import answered_check
@@ -72,19 +72,24 @@ def _submodules(context: Context) -> bool:
     return False
 
 
+# The place of committed third-party code, beside the units' places.
+VENDORED_CODE = "vendored code"
+
+
 def _vendored_run(managed: Check, context: Context) -> Result:
     """`managed`'s result, a warning when third-party code is committed."""
     result = managed.run(context)
     # An unknown answer stays unknown, whatever is vendored.
     if not (vendored := _vendored(context)) or result.status is Status.UNKNOWN:
         return result
-    # Judgements only pass or warn here, so vendored code makes it a warning.
-    return Result.warned(
-        f"third-party code is committed ({', '.join(vendored)}); {result.message}",
-        *result.details,
-        VENDOR_HINT,
-        cause="core-only",
-    )
+    # Judgements only pass or warn here, so vendored code makes it a warning, in a place of its own beside the units'
+    # (#911).
+    committed = f"third-party code is committed ({', '.join(vendored)})"
+    warned = Result.warned(f"{committed}; {result.message}", *result.details, VENDOR_HINT, cause="core-only")
+    if not result.places:
+        return warned
+    place = Placed(ecosystem=VENDORED_CODE, unit=".", result=Result.warned(committed, VENDOR_HINT, cause="core-only"))
+    return replace(warned, places=(*result.places, place))
 
 
 _MANAGED = answered_check(

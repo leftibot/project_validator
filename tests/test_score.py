@@ -556,7 +556,7 @@ class SummaryTests(unittest.TestCase):
         # FAIL (#929); 16: lines by cause (#930); 17: auxiliary code's FAIL is a FAIL at half weight (#934); 18: causes
         # from one table (#931); 19: a suppression counts once (#932); 20: every check full or penalty (#933); 21: lines
         # by the strongest tool (#937)
-        self.assertEqual(SCORE_VERSION, "24")
+        self.assertEqual(SCORE_VERSION, "25")
         self.assertEqual(data["percent"], 100)
         self.assertFalse({"level", "level_name"} & set(data))
         self.assertEqual((data["filled"], data["slots"], data["extra"], data["held"]), (12, 12, 0, 0))

@@ -5,7 +5,7 @@ import unittest
 from collections.abc import Mapping
 from dataclasses import replace
 
-from project_validator.checks.dependency_management import VENDOR_HINT, dependency_management
+from project_validator.checks.dependency_management import VENDOR_HINT, VENDORED_CODE, dependency_management
 from project_validator.core import Options, Result, Status
 from project_validator.ecosystems import C_FAMILY
 from project_validator.ecosystems.go import GO, GO_MODULES_MANAGER
@@ -88,6 +88,26 @@ class VendoringTests(unittest.TestCase):
                     cause="core-only",
                 )
                 self.assertEqual(result, expected)
+
+    def test_committed_third_party_code_keeps_each_unit_s_place(self) -> None:
+        """#911: every unit keeps its own result; the committed code warns in a place of its own."""
+        files = {
+            "pyproject.toml": "[project]\ndependencies = ['requests']\n",
+            "uv.lock": "",
+            "a/__init__.py": "",
+            "tool/pyproject.toml": "[project]\nname = 't'\ndependencies = ['click']\n",
+            "tool/t/__init__.py": "",
+            "vendor/lib/lib.c": "int x;\n",
+        }
+        with temp_project(files) as root:
+            result = dependency_management.run(make_context(root))
+        self.assertIs(result.status, Status.WARN)
+        self.assertEqual(
+            [(place.ecosystem, place.unit, place.result.status) for place in result.places],
+            [("Python", ".", Status.PASS), ("Python", "tool", Status.PASS), (VENDORED_CODE, ".", Status.WARN)],
+        )
+        expected = Result.warned("third-party code is committed (vendor/)", VENDOR_HINT, cause="core-only")
+        self.assertEqual(result.places[-1].result, expected)
 
     def test_each_folder_of_third_party_code_is_named(self) -> None:
         result = run_in_every_layout(self, dependency_management, {"vendor/a/a.c": "", "external/b/b.c": ""})

@@ -56,8 +56,9 @@ if TYPE_CHECKING:
 # 21 the tool-reach checks give each file the causes of the strongest tool reaching it (#937); 22 a setting on some
 # targets counts for their files, the others' lines are absent (#938); 23 the content checks give each script, file or
 # manifest its own cause, so a core-only script beside a failing one is no longer whole (#939); 24 each language folded
-# into one result weighs at least the floor, as sizes do (#959).
-SCORE_VERSION = "24"
+# into one result weighs at least the floor, as sizes do (#959); 25 committed third-party code warns in a place of
+# its own, and dependency-management's units keep theirs (#911).
+SCORE_VERSION = "25"
 # Digest of the scored policy files (`policy_tables.SCORED`): a test fails if they change without a new SCORE_VERSION
 # and prints the new digest.
 POLICY_DIGEST = "a65f2d5e183dc011"
