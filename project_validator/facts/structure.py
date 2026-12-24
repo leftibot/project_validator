@@ -802,6 +802,7 @@ def _named_code(project: Project) -> NamedCode:
         origin=Origin(path="."),
         auxiliary=tuple(project.named.auxiliary.items()),
         test_data=tuple(project.named.test_data.items()),
+        vendored=tuple(project.named.vendored.items()),
         given=(
             ("--auxiliary", project.auxiliary),
             ("--primary", project.primary),

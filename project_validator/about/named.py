@@ -1,5 +1,5 @@
-"""What the project names auxiliary or test data, and the lists given on the command line (docs/rules.md, section 3):
-every entry is shown, so naming code is never silent."""
+"""What the project names auxiliary, test data or vendored, and the lists given on the command line (docs/rules.md,
+section 3): every entry is shown, so naming code is never silent."""
 
 from __future__ import annotations
 
@@ -16,7 +16,8 @@ _GROUP = "Named code"
 def named_code(facts: Facts) -> Iterator[Detail]:
     """One detail per repository file entry, then one per option given."""
     for code in facts.of(NamedCode):
-        for subject, entries in (("auxiliary", code.auxiliary), ("test data", code.test_data)):
+        named = (("auxiliary", code.auxiliary), ("test data", code.test_data), ("vendored", code.vendored))
+        for subject, entries in named:
             for path, reason in entries:
                 text = f"{path}: {reason} ({FILE_NAME})"
                 yield Detail(group=_GROUP, subject=subject, text=text, data={"path": path, "reason": reason})

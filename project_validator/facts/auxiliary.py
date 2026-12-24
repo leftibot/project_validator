@@ -47,6 +47,7 @@ class NamedCode(Fact):
 
     auxiliary: tuple[tuple[str, str], ...] = ()
     test_data: tuple[tuple[str, str], ...] = ()
+    vendored: tuple[tuple[str, str], ...] = ()
     # `--auxiliary`, `--primary` and `--exclude` as given.
     given: tuple[tuple[str, tuple[str, ...]], ...] = ()
 
@@ -57,6 +58,8 @@ class NamedCode(Fact):
             found["auxiliary"] = dict(self.auxiliary)
         if self.test_data:
             found["test-data"] = dict(self.test_data)
+        if self.vendored:
+            found["vendored"] = dict(self.vendored)
         if given := {option: list(names) for option, names in self.given if names}:
             found[COMMAND_LINE_KEY] = given
         return found

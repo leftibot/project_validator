@@ -355,7 +355,7 @@ class Project:
     auxiliary: tuple[str, ...] = ()
     # `--primary`: the product's code; the rest is auxiliary (upstream #386).
     primary: tuple[str, ...] = ()
-    # The repository file's auxiliary and test-data entries; test data is left out like `excluded`.
+    # The repository file's entries; test data and vendored code are left out like `excluded`.
     named: Named = field(default_factory=Named)
     # Cached listings, so the tree is walked once.
     _listed: dict[object, Collection[str]] = field(default_factory=dict, repr=False, compare=False)
@@ -504,9 +504,10 @@ class Project:
         return ignored.returncode == 0
 
     def _left_out(self) -> frozenset[str]:
-        """`excluded` and the repository file's test data: never judged."""
+        """`excluded` and the repository file's test data and vendored code: never judged."""
         if "left out" not in self._listed:
-            self._listed["left out"] = frozenset({*map(str, self.excluded), *self.named.test_data})
+            named = (*self.named.test_data, *self.named.vendored)
+            self._listed["left out"] = frozenset({*map(str, self.excluded), *named})
         return frozenset(self._listed["left out"])
 
     def _excludes(self, relative: str) -> bool:

@@ -113,7 +113,7 @@ def _detail(cell: Cell, cause: str, weakened: dict[str, tuple[float, float]]) ->
 # The ledger's list of what decided which code was judged (`Score.scope`): it costs no points itself.
 NAMED_TITLE = "Code named apart"
 NAMED_NOTE = "what decided which code was judged; it costs no points itself"
-_NAMED = {"auxiliary": "auxiliary", "test-data": "test data, not judged"}
+_NAMED = {"auxiliary": "auxiliary", "test-data": "test data, not judged", "vendored": "vendored, not judged"}
 
 
 def named_entries(scope: Mapping[str, object]) -> list[str]:
