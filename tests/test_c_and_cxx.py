@@ -7,6 +7,7 @@ from collections.abc import Mapping
 
 from project_validator.checks.compiler_extensions import compiler_extensions
 from project_validator.core import Status
+from project_validator.ecosystems.c import CI_PROGRAMS, CI_USAGE, c_family_ecosystem
 from project_validator.runner import run_check, select
 from tests.support import checks_named, make_context, temp_project
 
@@ -34,6 +35,24 @@ def _languages(files: Mapping[str, str]) -> list[str]:
 
 
 class EcosystemTests(unittest.TestCase):
+    def test_a_c_family_ecosystem_judges_its_objective_language_and_the_shared_suffixes(self) -> None:
+        # Called here, not only at import, so that its mutants are tested.
+        found = c_family_ecosystem("L", "https://l", {".l": "L"}, ("O", "https://o"), {".x": "L"})
+        self.assertEqual(
+            (found.label, found.links, found.languages, found.family),
+            ("L", {"L": "https://l", "O": "https://o"}, {"L", "O"}, "C family"),
+        )
+        self.assertEqual(found.source_suffixes, {".l": "L"})
+        self.assertEqual(
+            found.ambiguous_suffixes,
+            {".h": "L", ".inc": "L", ".m": "Objective-C", ".mm": "Objective-C++", ".x": "L"},
+        )
+        self.assertEqual(
+            [system.name for system in found.build_systems], ["CMake", "Meson", "Bazel", "Autotools", "Make"]
+        )
+        self.assertEqual((found.ci_programs, found.ci_usage), (CI_PROGRAMS, CI_USAGE))
+        self.assertEqual(len(c_family_ecosystem("L", "", {}, ("O", "")).ambiguous_suffixes or {}), 4)
+
     def test_c_sources_make_a_c_project(self) -> None:
         self.assertEqual(_ecosystems({"main.c": "", "util.h": ""}), {".": ["C"]})
 
