@@ -39,7 +39,7 @@ class Reach:
     reasons: tuple[str, ...] = ()
 
 
-# Roles that are not product code (rule 1): tests, CI folders, vendored code and templates.
+# Roles that are not product code (docs/rules.md section 3): tests, CI folders, vendored code and templates.
 _NOT_PRODUCT = frozenset({"test", "vendored", "template"})
 
 # Tools' configuration written in the language (vitest.config.ts, .prettierrc.cjs): not product code.
@@ -106,7 +106,7 @@ def product_files(language: str, unit: str, facts: Facts, check: str | None = No
         source
         for source in facts.of(SourceFile)
         if source.language == language
-        and source.role not in _NOT_PRODUCT  # rule 1: examples, docs, tooling and benchmarks are product
+        and source.role not in _NOT_PRODUCT  # examples, docs, tooling and benchmarks are product (rules section 3)
         and source.path not in builds
         and not _configuration(source.path)
         and not source.generator  # outside generators' output is not the project's to check

@@ -1,4 +1,4 @@
-# Build files the build tool CI runs reads, refusing one that does not parse (data-wellformed, ground-truth rule 12).
+# Build files the build tool CI runs reads, refusing one that does not parse (data-wellformed, docs/rules.md section 1).
 # Each entry: the file names, and the commands that read them (a program, and words it must be given anywhere).
 # Tool settings files need no entry: a tool CI runs reads the settings it is configured by.
 

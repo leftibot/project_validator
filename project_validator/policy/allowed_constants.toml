@@ -15,7 +15,7 @@
 
 # Names the code itself defines, or fixed facts about a tool: changing one changes what the code means, not a judgement.
 [vocabulary]
-"project_validator.questions.reach._NOT_PRODUCT" = "the roles (facts/roles.py) that are not product code: rule 1"
+"project_validator.questions.reach._NOT_PRODUCT" = "the roles (facts/roles.py) that are not product code: docs/rules.md section 3"
 "project_validator.questions.reach._CONFIGURATION" = "how tools' configuration files are named"
 "project_validator.questions.wellformed._PRETTIER_FORMATS" = "the data formats prettier checks"
 "project_validator.questions.wellformed._READ_INPUT" = "the parsers that read standard input when given no file"

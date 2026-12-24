@@ -1,5 +1,5 @@
 """Scripts told by their shebang: a suffixless file (or one with an ambiguous suffix) whose `#!` names an
-interpreter (ground-truth rule 1: every language present is judged)."""
+interpreter (docs/rules.md section 3: every language present is judged)."""
 
 from __future__ import annotations
 

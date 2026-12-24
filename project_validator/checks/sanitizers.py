@@ -15,7 +15,7 @@ from project_validator.questions.practices import PracticeAnswer, sanitizer_answ
 
 def _judge(answer: PracticeAnswer, *, allow_unknown: bool) -> Result:
     """The settings policy, warning when only fuzz targets run under the sanitizers: only what they reach is checked,
-    not the tests (ground-truth rule 8). Where ThreadSanitizer is missing, says it needs a build of its own."""
+    not the tests (docs/rules.md section 2). Where ThreadSanitizer is missing, says it needs a build of its own."""
     result = judge_settings(answer, allow_unknown=allow_unknown)
     if any(TSAN.name in compiled.missing for compiled in answer.compiled) and result.status is not Status.PASS:
         result = result.with_details(TSAN_HINT)

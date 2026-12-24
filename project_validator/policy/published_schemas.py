@@ -1,5 +1,5 @@
 """Data files with a published schema (dependabot.yml, CITATION.cff, codecov.yml, ...): CI validates each, with
-check-jsonschema or a tool that refuses an invalid file (ground-truth rule 12). Joined to `schema-validation`."""
+check-jsonschema or a tool that refuses an invalid file (docs/rules.md section 1). Joined to `schema-validation`."""
 
 from __future__ import annotations
 

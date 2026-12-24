@@ -297,7 +297,7 @@ def _failed_advised(
 ) -> Result:
     """A failure whose tools run but cannot fail CI, placed on the ladder."""
     # The ladder: a run that cannot fail is nothing in effect, so the result stays a failure; a run only after merge
-    # is in effect but late, so it warns (rule 5), and fully counts where a schedule is accepted.
+    # is in effect but late, so it warns (docs/rules.md section 5), and fully counts where a schedule is accepted.
     if all(why.startswith(WEAKER) for _, why in advised):
         return _weaker(result, advised, details)
     if all(why.startswith(AFTER_MERGE) for _, why in advised):
@@ -363,7 +363,7 @@ def _automate(why: str) -> tuple[str, ...]:
     return tuple(found["hint"] for found in hints if found["contains"] in why)[:1]
 
 
-# Checks a scheduled run fully meets (ground-truth rule 5).
+# Checks a scheduled run fully meets (docs/rules.md section 5).
 SCHEDULE_ACCEPTED = frozenset({"fuzz-testing", "mutation-testing", "dependency-audit", "link-check"})
 
 

@@ -1,4 +1,4 @@
-"""Shell strict mode: every script has it (ground-truth rule 1); the share without it fails."""
+"""Shell strict mode: every script has it (docs/rules.md section 2); the share without it fails."""
 
 from __future__ import annotations
 

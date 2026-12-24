@@ -329,7 +329,7 @@ behaviour can't be known, given commands as inputs):
   CI names into a cache (pinned refs once; tags and branches again each `--fetch`); judging reads only the cache.
 - Without the cache: each check that part could decide is UNKNOWN, naming it and saying `--fetch` reads it. It can
   only add gates (rule 2 of UNKNOWN, section 1). It hides only in the
-  languages its job is known to build (rule 14), all of them if none is known; `with:` inputs naming a command, tool
+  languages its job is known to build (section 6), all of them if none is known; `with:` inputs naming a command, tool
   or path narrow that to the languages they show.
 - The ground truth is labelled from the same cache.
 - Private ones stay UNKNOWN, saying why: no override, no tokens, no project-written claims.

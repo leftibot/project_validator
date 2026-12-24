@@ -1,5 +1,5 @@
 # Tools for practices no check asks for, shown under "You could also use" when CI runs none of them (ground-truth
-# rule 13). Nothing here affects a result or the score; a tool that checks files the project has belongs in a check.
+# section 4). Nothing here affects a result or the score; a tool that checks files the project has belongs in a check.
 #   tools: programs or pre-commit hook ids, any of which counts as doing it;
 #   runs: a regex on CI command lines (with their environment) that also counts as doing it;
 #   when: files the suggestion needs (globs on the path); empty means every project;

@@ -701,7 +701,7 @@ _CONVERSATION_EVENTS = frozenset(
 )
 
 
-# When a job runs (ground-truth rule 5): before merge counts; after merge (`AFTER_MERGE`) only warns; by hand only
+# When a job runs (docs/rules.md section 5): before merge counts; after merge (`AFTER_MERGE`) only warns; by hand only
 # counts for nothing.
 _BEFORE_MERGE_EVENTS = frozenset({"pull_request", "pull_request_target", "merge_group"})
 _BY_HAND_EVENTS = frozenset({"workflow_dispatch", "repository_dispatch"})
@@ -772,7 +772,7 @@ def _codeless(name: str, triggers: object) -> bool:
 
 
 # A workflow run only when a pull request is labelled runs before merge, but only on the pull requests someone labels:
-# it warns (ground-truth rule 5): `ON_LABEL`. The label is named from the jobs' `if:`.
+# it warns (docs/rules.md section 5): `ON_LABEL`. The label is named from the jobs' `if:`.
 _LABEL_TESTS = (
     re.compile(r"labels\.\*\.name\s*,\s*['\"]([^'\"]+)['\"]"),
     re.compile(r"label\.name\s*==\s*['\"]([^'\"]+)['\"]"),

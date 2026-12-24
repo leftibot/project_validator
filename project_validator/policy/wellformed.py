@@ -89,8 +89,9 @@ def _nothing_parsed(answer: WellformedAnswer, noted: tuple[str, ...]) -> Result:
 
 def _unchecked(answer: WellformedAnswer, unchecked: list[str], readers: list[str], noted: tuple[str, ...]) -> Result:
     """The failure for parsed files nothing in CI checks, keeping the checked files' lines."""
-    # Rule 12: parsing here is a snapshot; nothing stops the next commit from breaking a file. A file nothing in CI
-    # checks fails, as code no run reaches does; the checked files keep their lines (ground-truth rule, 2026-12-08).
+    # A parse here is a snapshot, not a gate (docs/rules.md section 1): nothing stops the next commit from breaking a
+    # file. A file nothing in CI checks fails, as code no run reaches does; the checked files keep their lines
+    # (ground-truth rule, 2026-12-08).
     them = _them(len(unchecked))
     hint = f"check {them} in CI: {_HINTS[answer.language]}"
     more = len(answer.read_by)

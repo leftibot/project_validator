@@ -457,9 +457,9 @@ def _heuristic_facts(ci_file: CiFile, text: str, reason: str) -> Iterator[Fact]:
 
 def _outside_trigger(provider: str) -> str:
     """What a provider whose triggers are set outside the repository needs to run a command before merge, else ""
-    (`policy/ci_setup.toml [trigger]`, rule 5)."""
-    trigger = policy_tables.load("ci_setup")["trigger"].get(provider, "")
-    if not trigger.startswith("outside"):
+    (`policy/ci_setup.toml [trigger]`, docs/rules.md section 5)."""
+    trigger = policy_tables.load("ci_setup")["trigger"].get(provider)
+    if trigger is None or not trigger.startswith("outside"):
         return ""
     return f"the {provider} trigger set outside the repository runs it before merge"
 

@@ -1,5 +1,5 @@
-"""Shell strict mode, read (ground-truth rule 1): the shells' `compiler-warnings` is strict mode in every script with a
-shebang (PowerShell: every `.ps1`): `set -euo pipefail` (bash, zsh, ksh), `set -eu` (sh, dash), shebang flags
+"""Shell strict mode, read (docs/rules.md section 2): the shells' `compiler-warnings` is strict mode in every script
+with a shebang (PowerShell: every `.ps1`): `set -euo pipefail` (bash, zsh, ksh), `set -eu` (sh, dash), shebang flags
 counting; `Set-StrictMode -Version Latest` and `$ErrorActionPreference = 'Stop'` (PowerShell). A later `set +e` or
 `set +u` undoes it. The core is stopping on the first failure (`-e`; PowerShell: `$ErrorActionPreference`); the rest,
 `-u` and pipefail (PowerShell: `Set-StrictMode`), warns when missing (docs/rules.md, section 2)."""
