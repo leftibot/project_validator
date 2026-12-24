@@ -170,8 +170,9 @@ def cancelled_by(requirement: str) -> Callable[[Setting, Facts], str]:
     return why
 
 
-# Files whose settings apply to every project below their folder (upstream #477).
-_ABOVE = frozenset({"Directory.Build.props", ".editorconfig", ".globalconfig"})
+# Files whose settings apply to every project below their folder (upstream #477): MSBuild's shared settings (#910)
+# and the analyzer configuration files.
+_ABOVE = frozenset({*SHARED_SETTINGS, ".editorconfig", ".globalconfig"})
 
 
 def _covers(path: str, project: str) -> bool:

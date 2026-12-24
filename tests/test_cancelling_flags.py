@@ -116,6 +116,18 @@ class AnalyzersTurnedOffTests(unittest.TestCase):
         files = _dotnet(project="<RunAnalyzers>false</RunAnalyzers>", other="<RunAnalyzers>false</RunAnalyzers>")
         self.assertNotEqual(_result("static-analysis", files, "dotnet build").status, Status.PASS)
 
+    def test_every_shared_msbuild_file_turns_the_projects_below_off(self) -> None:
+        """#910: MSBuild reads Directory.Build.targets above every project, as it reads Directory.Build.props."""
+        for name in ("Directory.Build.targets", "Directory.Packages.props"):
+            with self.subTest(name=name):
+                files = {
+                    **_dotnet(other=""),
+                    name: "<Project><PropertyGroup><RunAnalyzers>false</RunAnalyzers></PropertyGroup></Project>",
+                }
+                result = _result("static-analysis", files, "dotnet build")
+                self.assertIn("its settings leave it nothing to check", said(result), result)
+                self.assertIn(f"every analyzer off: {name} RunAnalyzers = false)", said(result), result)
+
     def test_a_nowarn_list_stays_per_rule(self) -> None:
         props = "<NoWarn>$(NoWarn);CA1000;CA1001;CA1002</NoWarn>"
         self.assertEqual(_result("static-analysis", _dotnet(props), "dotnet build").status, Status.PASS)
