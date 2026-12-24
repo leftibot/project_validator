@@ -559,7 +559,7 @@ def _skipped(answer: UnitAnswer, facts: Facts, check: str) -> tuple[str, ...]:
     and its files and lines."""
     by_kind: dict[str, list[SourceFile]] = {}
     for source in skipped_files(answer.language, answer.unit, facts, check):
-        by_kind.setdefault(skipped_kind(source.path), []).append(source)
+        by_kind.setdefault(skipped_kind(source.path, facts), []).append(source)
     return tuple(
         f"{skipped_why(kind)}: {files(sorted(source.path for source in found))} "
         f"({counted(sum(source.lines for source in found), 'line')}) not asked"

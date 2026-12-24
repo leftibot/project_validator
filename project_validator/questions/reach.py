@@ -11,6 +11,7 @@ from __future__ import annotations
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
 from fnmatch import fnmatchcase
+from itertools import chain
 from pathlib import PurePosixPath
 
 from project_validator import policy_tables
@@ -18,6 +19,7 @@ from project_validator.ecosystems import formats
 from project_validator.facts import Facts
 from project_validator.facts.analysis import ANALYSIS, TYPE_CHECK
 from project_validator.facts.formatting import FORMAT
+from project_validator.facts.skipped import SkippableFile
 from project_validator.facts.structure import BuildFile, SourceFile, Unit
 from project_validator.facts.tools import ToolRun, owner
 
@@ -63,13 +65,17 @@ def _place(path: str, unit: str) -> str:
 _SKIPPED = policy_tables.load("skipped_files")
 
 
-def skipped_kind(path: str) -> str:
-    """The kind of file `path` is among those some check skips (`policy/skipped_files.toml`), or ""."""
+def skipped_kind(path: str, facts: Facts) -> str:
+    """The kind of file `path` is among those some check skips (`policy/skipped_files.toml`), by its name or as an
+    ecosystem found it (`SkippableFile`), or ""."""
     name = PurePosixPath(path).name
-    return next(
-        (kind for kind, found in _SKIPPED["kinds"].items() if any(fnmatchcase(name, each) for each in found["names"])),
-        "",
+    named = (
+        kind
+        for kind, found in _SKIPPED["kinds"].items()
+        if any(fnmatchcase(name, each) for each in found.get("names", ()))
     )
+    found = (skippable.kind for skippable in facts.of(SkippableFile) if skippable.origin.path == path)
+    return next(chain(named, found), "")
 
 
 def skipped_why(kind: str) -> str:
@@ -85,7 +91,7 @@ def skips(check: str | None) -> frozenset[str]:
 def skipped_files(language: str, unit: str, facts: Facts, check: str) -> list[SourceFile]:
     """The unit's product files of `language` that `check` skips."""
     kinds = skips(check)
-    return [source for source in product_files(language, unit, facts) if skipped_kind(source.path) in kinds]
+    return [source for source in product_files(language, unit, facts) if skipped_kind(source.path, facts) in kinds]
 
 
 def product_files(language: str, unit: str, facts: Facts, check: str | None = None) -> list[SourceFile]:
@@ -105,7 +111,7 @@ def product_files(language: str, unit: str, facts: Facts, check: str | None = No
         and not _configuration(source.path)
         and not source.generator  # outside generators' output is not the project's to check
         and owner(str(PurePosixPath(source.path).parent), units) == unit
-        and not (kinds and skipped_kind(source.path) in kinds)
+        and not (kinds and skipped_kind(source.path, facts) in kinds)
     ]
 
 

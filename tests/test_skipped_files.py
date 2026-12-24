@@ -6,10 +6,12 @@ from __future__ import annotations
 import unittest
 
 from project_validator.checks.coverage import coverage
+from project_validator.checks.sanitizers import sanitizers
 from project_validator.checks.static_analysis import static_analysis
 from project_validator.checks.tests_run import tests_run
 from project_validator.core import Check, Result, Status
 from project_validator.facts import Facts, Origin
+from project_validator.facts.skipped import SkippableFile
 from project_validator.facts.testing import EmptyTests, TestFile, tests_of
 from project_validator.questions.reach import product_files, skipped_kind, skips
 from project_validator.runner import run_check
@@ -32,14 +34,14 @@ def _run(selected: Check, files: dict[str, str], *steps: str) -> Result:
 
 
 class SkippedKindTests(unittest.TestCase):
-    def test_declarations_are_a_kind_coverage_and_sanitizers_skip(self) -> None:
+    def test_coverage_skips_declarations_and_sanitizers_build_time_code(self) -> None:
         for path in ("index.d.ts", "src/a.d.mts", "lib/b.d.cts", "p/__init__.pyi"):
             with self.subTest(path=path):
-                self.assertEqual(skipped_kind(path), "declaration")
+                self.assertEqual(skipped_kind(path, Facts()), "declaration")
         for path in ("index.ts", "a.py", "d.ts", "types.d.ts.map"):
             with self.subTest(path=path):
-                self.assertEqual(skipped_kind(path), "")
-        self.assertEqual((skips("coverage"), skips("sanitizers")), ({"declaration"}, frozenset()))
+                self.assertEqual(skipped_kind(path, Facts()), "")
+        self.assertEqual((skips("coverage"), skips("sanitizers")), ({"declaration"}, {"build-time"}))
         self.assertEqual((skips("static-analysis"), skips(None)), (frozenset(), frozenset()))
 
     def test_only_the_asking_check_leaves_them_out(self) -> None:
@@ -148,6 +150,100 @@ class TypeTestTests(unittest.TestCase):
 
     def test_declarations_beside_tested_code_need_no_tests_of_their_own(self) -> None:
         self.assertIs(_run(tests_run, {**PYTHON, **STUB, **PYTHON_TEST}, "pytest").status, Status.PASS)
+
+
+def _crate(name: str, *tables: str) -> str:
+    return "\n".join((f'[package]\nname = "{name}"\nversion = "0.1.0"', *tables)) + "\n"
+
+
+PROC_MACRO = "[lib]\nproc-macro = true"
+WORKSPACE = {
+    "Cargo.toml": '[workspace]\nmembers = ["app", "mac", "shared", "both", "tested"]\n'
+    '[workspace.dependencies]\nshared = { path = "shared" }\n',
+    "app/Cargo.toml": _crate(
+        "app",
+        '[dependencies]\nmac = { path = "../mac" }\nboth = { path = "../both" }',
+        "[build-dependencies]\nshared = { workspace = true }",
+        '[dev-dependencies]\ntested = { path = "../tested" }',
+    ),
+    "app/build.rs": "fn main() {}\n",
+    "mac/Cargo.toml": _crate("mac", PROC_MACRO, '[dependencies]\nboth = { path = "../both" }'),
+    "shared/Cargo.toml": _crate("shared"),
+    "both/Cargo.toml": _crate("both"),
+    "tested/Cargo.toml": _crate("tested"),
+    **{f"{crate}/src/lib.rs": "pub fn f() {}\n" for crate in ("app", "mac", "shared", "both", "tested")},
+}
+MIRI = "cargo +nightly miri test"
+BUILD_TIME = "build-time code runs in the compiler or the build, where no sanitizer reaches"
+
+
+def _build_time(files: dict[str, str]) -> list[str]:
+    with temp_project(files) as root:
+        return sorted(found.origin.path for found in make_context(root).facts.of(SkippableFile))
+
+
+# Build-time code however its manifests name it, beside code that is not.
+MIXED_WORKSPACE = {
+    "Cargo.toml": '[workspace]\nmembers = ["*"]\n[workspace.dependencies]\nw = { path = "w" }\n',
+    # The legacy spelling; a dependency under a target, by path and through the workspace.
+    "mac/Cargo.toml": _crate(
+        "mac",
+        "[lib]\nproc_macro = true",
+        "[target.'cfg(unix)'.dependencies]\nhelper = { path = '../helper' }\nw = { workspace = true }",
+    ),
+    # A registry dependency named as a workspace one, and a path that is no string, change nothing.
+    "app/Cargo.toml": _crate(
+        "app",
+        '[dependencies]\nw = "1"\nodd = { path = 1 }\nmac = { path = "../mac" }',
+        '[build-dependencies]\ngen = { path = "../gen" }',
+    ),
+    # Its binaries run as programs, not in the build.
+    "gen/Cargo.toml": _crate("gen", '[[bin]]\nname = "x"\npath = "tools/x.rs"'),
+    "gen/src/main.rs": "fn main() {}\n",
+    "gen/src/bin/tool.rs": "fn main() {}\n",
+    "gen/tools/x.rs": "fn main() {}\n",
+    "helper/Cargo.toml": _crate("helper"),
+    "w/Cargo.toml": _crate("w"),
+    # A Rust file in no crate.
+    "tools/gen.rs": "fn main() {}\n",
+    **{f"{crate}/src/lib.rs": "pub fn f() {}\n" for crate in ("mac", "app", "helper", "w", "gen")},
+}
+
+
+class BuildTimeTests(unittest.TestCase):
+    def test_build_scripts_proc_macros_and_the_crates_only_they_use_are_build_time(self) -> None:
+        # both: app uses it at run time too; tested: a dev-dependency, run by the tests.
+        self.assertEqual(_build_time(WORKSPACE), ["app/build.rs", "mac/src/lib.rs", "shared/src/lib.rs"])
+
+    def test_what_only_build_time_code_uses_is_build_time_however_it_is_named(self) -> None:
+        files = MIXED_WORKSPACE
+        built = ["gen/src/lib.rs", "helper/src/lib.rs", "mac/src/lib.rs"]
+        self.assertEqual(_build_time(files), [*built, "w/src/lib.rs"])
+        # A workspace dependency used at run time is not build-time.
+        used = files["app/Cargo.toml"].replace('w = "1"', "w = { workspace = true }")
+        self.assertEqual(_build_time({**files, "app/Cargo.toml": used}), built)
+        # A crate in no workspace naming a workspace dependency.
+        alone = {"Cargo.toml": _crate("c", "[dependencies]\nx = { workspace = true }"), "src/lib.rs": "pub fn f() {}\n"}
+        self.assertEqual(_build_time(alone), [])
+
+    def test_the_build_script_is_the_one_the_manifest_names(self) -> None:
+        named = {"Cargo.toml": _crate("c").replace('version = "0.1.0"', 'version = "0.1.0"\nbuild = "gen/main.rs"')}
+        source = {"src/lib.rs": "pub fn f() {}\n", "build.rs": "fn main() {}\n", "gen/main.rs": "fn main() {}\n"}
+        self.assertEqual(_build_time({**named, **source}), ["gen/main.rs"])
+        off = {"Cargo.toml": _crate("c").replace('version = "0.1.0"', 'version = "0.1.0"\nbuild = false')}
+        self.assertEqual(_build_time({**off, **source}), [])
+
+    def test_sanitizers_skips_build_time_code(self) -> None:
+        result = _run(sanitizers, WORKSPACE, MIRI)
+        self.assertIs(result.status, Status.PASS)
+        self.assertIn(f"app: {BUILD_TIME}: app/build.rs (1 line) not asked", result.details)
+        skipped = {place.unit: place.result for place in result.places if place.result.status is Status.SKIP}
+        self.assertEqual(skipped["mac"], Result.skipped(f"{BUILD_TIME}: mac/src/lib.rs (1 line) not asked"))
+        self.assertEqual(sorted(skipped), ["mac", "shared"])
+
+    def test_other_checks_judge_build_time_code(self) -> None:
+        result = _run(coverage, WORKSPACE, MIRI)
+        self.assertFalse(any(place.result.status is Status.SKIP for place in result.places), result.places)
 
 
 if __name__ == "__main__":

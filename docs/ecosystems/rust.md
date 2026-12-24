@@ -35,7 +35,9 @@ The debug and release profiles.
 
 ## `sanitizers`
 
-Miri (`cargo +nightly miri test`) or a nightly sanitizer (`RUSTFLAGS=-Zsanitizer=address`).
+Miri (`cargo +nightly miri test`) or a nightly sanitizer (`RUSTFLAGS=-Zsanitizer=address`). Build-time code is
+skipped, named: build scripts (`build.rs`, or `package.build`), `proc-macro = true` crates, and the in-repo crates only
+those use (or used only as build-dependencies).
 
 ThreadSanitizer is nightly only, so it is a "You could also use" note, unscored: shown when `Cargo.toml` depends on
 rayon, tokio, async-std or crossbeam, or the product code has `unsafe`, and no CI command uses `-Zsanitizer=thread`
