@@ -25,7 +25,8 @@ The toolchains are Go versions.
 
 ## `sanitizers`
 
-`go test -race`. `-asan` and `-msan` (for cgo) count, with advice to add `-race`.
+Any one of `go test -race`, `-asan` or `-msan` is the core; the rest is `-race`, plus `-asan` in a unit with cgo
+code (a Go file that imports `"C"`). `-race` and `-asan` cannot share one run.
 
 ## `compiler-warnings`
 

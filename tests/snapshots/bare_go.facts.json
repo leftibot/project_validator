@@ -76,6 +76,11 @@
     {
       "kind": "ConfigurationFile",
       "origin": "go.mod",
+      "reader": "cgo"
+    },
+    {
+      "kind": "ConfigurationFile",
+      "origin": "go.mod",
       "reader": "Go programs"
     },
     {

@@ -12,12 +12,13 @@ from project_validator.c_family.sanitizers import TSAN_HINT, threaded
 from project_validator.checks.sanitizers import sanitizers
 from project_validator.core import Options, Result, Status
 from project_validator.ecosystems import C_FAMILY
-from project_validator.ecosystems.go import GO
+from project_validator.ecosystems.go import GO, cgo
 from project_validator.ecosystems.rust import RUST
-from project_validator.facts import Facts, Origin
+from project_validator.facts import Facts, Origin, Setting
 from project_validator.facts.build import BuildUse
 from project_validator.facts.structure import Unit
 from project_validator.facts.tools import reports_only
+from project_validator.runner import run_check
 from tests.support import (
     BARE_PROJECT,
     WELL_CONFIGURED,
@@ -27,6 +28,7 @@ from tests.support import (
     github_job,
     layout_project,
     make_context,
+    project_facts,
     run_as,
     run_in_layout,
     temp_project,
@@ -557,6 +559,15 @@ class RustSanitizersTests(unittest.TestCase):
         )
 
 
+_CGO_FILE = 'package a\n\nimport "C"\n'
+_GO_UNITS = {
+    "a/go.mod": "module example.com/a\n\ngo 1.22\n",
+    "a/a.go": _CGO_FILE,
+    "b/go.mod": "module example.com/b\n\ngo 1.22\n",
+    "b/b.go": "package b\n",
+}
+
+
 class GoSanitizersTests(unittest.TestCase):
     def _run(self, files: dict[str, str]) -> Result:
         return run_as(self, sanitizers, files, GO)
@@ -567,10 +578,51 @@ class GoSanitizersTests(unittest.TestCase):
             with self.subTest(line=line):
                 result = self._run(github_job("ubuntu-latest", line))
                 self.assertEqual(result, Result.passed("sanitizers run in CI: go test -race"))
-        result = self._run(github_job("ubuntu-latest", "go test -asan ./..."))
-        self.assertEqual(result, Result.passed("sanitizers run in CI: go test -asan"))
         result = self._run(github_job("ubuntu-latest", "go test ./..."))
         self.assertEqual(
             result,
-            Result.failed("no sanitizer runs in CI; run go test -race", "run go test -race (the race detector) in CI"),
+            Result.failed(
+                "no sanitizer runs in CI; run go test -race",
+                "run go test -race (the race detector) in CI, and go test -asan where there is cgo code",
+            ),
         )
+
+    def test_another_sanitizer_alone_warns_for_the_race_detector(self) -> None:
+        """docs/rules.md section 2: any one is the core, -race the rest."""
+        for line in ("go test -asan ./...", "go test -msan ./..."):
+            with self.subTest(line=line):
+                result = self._run(github_job("ubuntu-latest", line))
+                self.assertEqual(result.status, Status.WARN)
+                self.assertEqual(result.message, "missing sanitizers: go test -race")
+
+    def test_cgo_code_asks_for_asan_too(self) -> None:
+        for source in ('import "C"\n', 'import (\n\t"fmt"\n\t"C" // the C library\n)\n'):
+            cgo_code = {"cgo.go": f"package m\n\n// int one() {{ return 1; }}\n{source}"}
+            with self.subTest(source=source):
+                result = self._run({**cgo_code, **github_job("ubuntu-latest", "go test -race ./...")})
+                self.assertEqual((result.status, result.message), (Status.WARN, "missing sanitizers: go test -asan"))
+                # -race and -asan cannot be one run.
+                both = github_job("ubuntu-latest", "go test -race ./...", "go test -asan ./...")
+                self.assertEqual(self._run({**cgo_code, **both}).status, Status.PASS)
+        # A string holding "C", or a comment naming it, is no cgo import.
+        text = {"s.go": 'package m\n\nvar s = []string{\n\t"C",\n}\n// import "C" is cgo\n'}
+        self.assertEqual(self._run({**text, **github_job("ubuntu-latest", "go test -race ./...")}).status, Status.PASS)
+
+    def test_only_a_unit_with_its_own_cgo_code_is_asked(self) -> None:
+        steps = github_job("ubuntu-latest", "cd a && go test -race ./...", "cd b && go test -race ./...")
+        with temp_project({**_GO_UNITS, **steps}) as root:
+            result = run_check(sanitizers, make_context(root))
+        self.assertEqual(
+            (result.status, result.message),
+            (Status.WARN, "a: missing sanitizers: go test -asan; b: sanitizers run in CI: go test -race"),
+        )
+        # Each file with cgo code is read, and asked anywhere when no unit is.
+        facts = project_facts({**_GO_UNITS, "a/b.go": _CGO_FILE})
+        found = [(s.origin.path, s.key, s.value) for s in facts.where(Setting, tool="cgo")]
+        self.assertEqual(found, [("a/a.go", "import C", True), ("a/b.go", "import C", True)])
+        self.assertEqual((cgo(facts, None), cgo(facts, ("Go", "a")), cgo(facts, ("Go", "b"))), (True, True, False))
+        module = _GO_UNITS["b/go.mod"]
+        self.assertFalse(cgo(project_facts({"go.mod": module, "b.go": "package b\n"}), None))
+        # Not vendored, third-party, test data or example code.
+        others = {f"{folder}/c.go": _CGO_FILE for folder in ("vendor/x", "third_party/y", "testdata", "examples/e")}
+        self.assertFalse(cgo(project_facts({**others, "go.mod": module, "a.go": "package b\n"}), None))
