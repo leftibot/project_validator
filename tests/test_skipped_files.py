@@ -34,7 +34,7 @@ def _run(selected: Check, files: dict[str, str], *steps: str) -> Result:
 
 
 class SkippedKindTests(unittest.TestCase):
-    def test_declarations_are_a_kind_coverage_and_sanitizers_skip(self) -> None:
+    def test_coverage_skips_declarations_and_sanitizers_build_time_code(self) -> None:
         for path in ("index.d.ts", "src/a.d.mts", "lib/b.d.cts", "p/__init__.pyi"):
             with self.subTest(path=path):
                 self.assertEqual(skipped_kind(path, Facts()), "declaration")
@@ -202,7 +202,11 @@ class BuildTimeTests(unittest.TestCase):
                 '[dependencies]\nw = "1"\nodd = { path = 1 }\nmac = { path = "../mac" }',
                 '[build-dependencies]\ngen = { path = "../gen" }',
             ),
-            "gen/Cargo.toml": _crate("gen"),
+            # Its binaries run as programs, not in the build.
+            "gen/Cargo.toml": _crate("gen", '[[bin]]\nname = "x"\npath = "tools/x.rs"'),
+            "gen/src/main.rs": "fn main() {}\n",
+            "gen/src/bin/tool.rs": "fn main() {}\n",
+            "gen/tools/x.rs": "fn main() {}\n",
             "helper/Cargo.toml": _crate("helper"),
             "w/Cargo.toml": _crate("w"),
             # A Rust file in no crate.

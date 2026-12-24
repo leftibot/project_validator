@@ -23,6 +23,8 @@ class _Crate:
     directory: str
     proc_macro: bool
     build_script: str | None
+    # Its binaries' files, which run as programs, not in the build: `src/main.rs`, `src/bin/`, and `[[bin]]` paths.
+    binaries: tuple[str, ...]
     # The in-repo crates it depends on: at run time (dev-dependencies too: tests run them), and from its build script.
     runtime: frozenset[str]
     build: frozenset[str]
@@ -96,6 +98,22 @@ def _build_script(project: Project, directory: str, package: dict[str, object]) 
     return default if build is True and project.exists(default) else None
 
 
+def _binaries(manifest: dict[str, object], directory: str) -> tuple[str, ...]:
+    """A crate's binary targets: the default `src/main.rs` and `src/bin/` (a folder ends in `/`), and `[[bin]]`
+    paths."""
+    bins = manifest.get("bin")
+    named = (path for target in (bins if isinstance(bins, list) else ()) if (path := _path(target)) is not None)
+    return (
+        _join(directory, "src/main.rs"),
+        _join(directory, "src/bin") + "/",
+        *(_join(directory, path) for path in named),
+    )
+
+
+def _binary(path: str, crate: _Crate) -> bool:
+    return any(path == binary or (binary.endswith("/") and path.startswith(binary)) for binary in crate.binaries)
+
+
 def _crates(project: Project, facts: Facts) -> dict[str, _Crate]:
     """The readable crates (manifests with `[package]`), by directory."""
     manifests: dict[str, dict[str, object]] = {}
@@ -113,6 +131,7 @@ def _crates(project: Project, facts: Facts) -> dict[str, _Crate]:
                 directory=directory,
                 proc_macro=lib.get("proc-macro", lib.get("proc_macro")) is True,
                 build_script=_build_script(project, directory, package),
+                binaries=_binaries(manifest, directory),
                 runtime=_paths(manifest, directory, _RUNTIME, shared),
                 build=_paths(manifest, directory, _BUILD, shared),
             )
@@ -141,12 +160,14 @@ def _owner(path: str, crates: dict[str, _Crate]) -> str | None:
 
 
 def build_time_files(project: Project, facts: Facts) -> Iterator[str]:
-    """The Rust files that run in the compiler or the build: build scripts, and the build-time crates' files."""
+    """The Rust files that run in the compiler or the build: build scripts, and the build-time crates' files but
+    their binaries'."""
     crates = _crates(project, facts)
     scripts = {crate.build_script for crate in crates.values() if crate.build_script}
     built = build_time_crates(crates)
     for source in facts.where(SourceFile, language="Rust"):
-        if source.path in scripts or _owner(source.path, crates) in built:
+        owner = _owner(source.path, crates)
+        if source.path in scripts or (owner in built and not _binary(source.path, crates[owner])):
             yield source.path
 
 
