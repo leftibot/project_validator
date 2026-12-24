@@ -556,9 +556,10 @@ class Evaluation:
         if not CMAKE_NESTING.allows(len(frame.stack)):
             self.notes.setdefault(frame.path, Problem(CMAKE_NESTING.reason, invocation.span))
             return
-        path = _within(self.files, frame.directory, f"{words[0].text}/{LISTS_FILE}")
-        if path is not None and path not in frame.stack:
-            self._directory(path, Scope(frame.scope), both(frame.condition, words[0].when))
+        for value in by_argument(words)[0]:  # each folder the first argument names, in the builds it names it in
+            path = _within(self.files, frame.directory, f"{value.text}/{LISTS_FILE}")
+            if path is not None and path not in frame.stack:
+                self._directory(path, Scope(frame.scope), both(frame.condition, value.when))
 
     def project(self, frame: Frame, words: list[Value], invocation: Invocation) -> None:
         if not words:

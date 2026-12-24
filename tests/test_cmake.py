@@ -554,6 +554,16 @@ class FileTests(unittest.TestCase):
         expected = [("-a", None, replace(MSVC, platforms=windows)), ("-b", None, replace(NOT_MSVC, platforms=windows))]
         self.assertEqual(_options(_facts(files)), expected)
 
+    def test_each_folder_a_variable_names_is_added_in_the_builds_it_names_it_in(self) -> None:
+        files = {
+            "CMakeLists.txt": _lines(
+                "project(x)", "if(MSVC)", "  set(D a)", "else()", "  set(D b)", "endif()", "add_subdirectory(${D})"
+            ),
+            "a/CMakeLists.txt": "add_compile_options(-a)\n",
+            "b/CMakeLists.txt": "add_compile_options(-b)\n",
+        }
+        self.assertEqual(_options(_facts(files)), [("-a", None, MSVC), ("-b", None, NOT_MSVC)])
+
     def test_a_file_nested_past_the_limit_is_noted_where_it_goes_past(self) -> None:
         """A limit hit reads the project in part: a note, as autotools' are (#852)."""
         files = {"CMakeLists.txt": _lines("project(x)", "include(a.cmake)"), "a.cmake": _lines("  include(b.cmake)")}
