@@ -44,7 +44,7 @@ class FlagTests(unittest.TestCase):
         self.assertEqual(unhinted.hints, ())
 
     def test_settings_that_set_a_flag_need_hints(self) -> None:
-        with self.assertRaises(ValueError):
+        with self.assertRaisesRegex(ValueError, "^-Werror: the settings that set it need hints to be searched for$"):
             flag_requirement(Flag("-Werror", "-Werror"), frozenset({"C"}), configured=("--werror",))
 
     def test_a_flag_counts_as_an_options_value(self) -> None:

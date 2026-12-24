@@ -391,7 +391,12 @@ def met_reaching(
 
 def _ci_commands(requirement: Requirement, facts: Facts, texts: Texts, at: Place | None) -> tuple[Evidence, ...]:
     """The CI commands and steps among `texts` meeting `requirement`, reaching `at` if given."""
-    matched = texts.matching(requirement.runs, requirement.hints) if requirement.runs is not None else ()
+    # Hints only spare searching commands no match can be in.
+    matched = (
+        texts.matching(requirement.runs, requirement.hints)  # pragma: no mutate (hints narrow the search only)
+        if requirement.runs is not None
+        else ()
+    )
     # A tool run that checks nothing (eslint ignoring every file) meets nothing, nor a command `not_by` claims.
     inert = {(run.origin, run.job) for run in facts.of(InertRun) if run.tool in requirement.tools}
     return tuple(
