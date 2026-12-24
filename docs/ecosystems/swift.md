@@ -66,8 +66,8 @@ lizard, or SwiftLint's `function_body_length` (on by default).
 
 ## `static-analysis`
 
-SwiftLint (`swiftlint`, not fixing), or its build tool plugin when CI builds the package. A `disabled_rules` list naming
-every rule is not detected.
+SwiftLint (`swiftlint`; `--fix` only when its fixes fail the job or land, as it fails on nothing else), or its
+build tool plugin when CI builds the package. A `disabled_rules` list naming every rule is not detected.
 
 ## `copy-paste-detection`
 

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import posixpath
 import re
-from collections.abc import Callable, Iterator
+from collections.abc import Iterator
 from dataclasses import replace
 from pathlib import PurePosixPath
 
@@ -19,7 +19,7 @@ from project_validator.ecosystems.javascript import (
 )
 from project_validator.ecosystems.json_schema import is_json_schema
 from project_validator.facts import Command, Facts, Setting, resolved
-from project_validator.facts.analysis import Strictness, analysed, analyzer, type_checked, type_checker
+from project_validator.facts.analysis import Strictness, analysed, analyzer, fixes, lints, type_checked, type_checker
 from project_validator.facts.arguments import has_option, option_values, program
 from project_validator.facts.expansion import joined
 from project_validator.facts.formatting import Enforcement, flagged, format_tool
@@ -54,10 +54,6 @@ _STRICTEST = re.compile(
 )
 
 
-def _analyses(runs: Callable[[Command], bool]) -> Callable[[Command, Facts], Run | None]:
-    return lambda command, _facts: analysed() if runs(command) else None
-
-
 # lab's own ESLint configuration, used without an eslint.config.* where it runs, lints only these unless --typescript.
 _LAB_DEFAULT_FILES = ("**/*.js", "**/*.cjs", "**/*.mjs")
 
@@ -65,7 +61,7 @@ _LAB_DEFAULT_FILES = ("**/*.js", "**/*.cjs", "**/*.mjs")
 def _eslint(command: Command, facts: Facts) -> Run | None:
     """eslint, `next lint`, or hapi's `lab -L`, which fails on ESLint's errors and warnings (see `_lab_with`)."""
     if starts(("eslint",), ("next", "lint"))(command):
-        return analysed()
+        return analysed(advisory=fixes(command, facts, ("--fix",)))
     if not _lab_with(command, "-L", "--lint"):
         return None
     flat = [joined(command.directory, name) for name in ESLINT_CONFIG_FILES if name.startswith("eslint.config.")]
@@ -86,7 +82,7 @@ XO = analyzer(
     name="xo",
     languages=JS_LANGUAGES,
     how="xo",
-    analyses=_analyses(starts(("xo",))),
+    analyses=lints(starts(("xo",)), ("--fix",)),
     rules=defined_by(),
 )
 # standard runs ESLint with fixed rules, formatting included (upstream #486); `--fix` rewrites instead of failing.
@@ -104,7 +100,7 @@ STANDARD = combined(
         name="standard",
         languages=_JAVASCRIPT_ONLY,
         how="standard",
-        analyses=_analyses(starts(("standard",))),
+        analyses=lints(starts(("standard",)), ("--fix",)),
         rules=defined_by(),
     ),
 )
@@ -112,18 +108,19 @@ OXLINT = analyzer(
     name="oxlint",
     languages=JS_LANGUAGES,
     how="oxlint",
-    analyses=_analyses(starts(("oxlint",))),
+    analyses=lints(starts(("oxlint",)), ("--fix", "--fix-suggestions", "--fix-dangerously")),
     rules=defined_by(files=("oxlint",)),
 )
 DENO_LINT = analyzer(
     name="deno lint",
     languages=JS_LANGUAGES,
     how="deno lint",
-    analyses=_analyses(starts(("deno", "lint"))),
+    analyses=lints(starts(("deno", "lint")), ("--fix",)),
     rules=defined_by(settings=("Deno",)),
     reads=("Deno",),
 )
-# `biome lint` lints; `biome check` and `biome ci` also format.
+# `biome lint` lints; `biome check` and `biome ci` also format. Options that write the fixes:
+_BIOME_WRITES = ("--write", "--apply", "--fix", "--apply-unsafe")
 BIOME = combined(
     format_tool(
         name="biome",
@@ -133,7 +130,7 @@ BIOME = combined(
             ("biome", "format"),
             ("biome", "check"),
             ("biome", "ci"),
-            applies=("--write", "--apply", "--fix", "--apply-unsafe"),
+            applies=_BIOME_WRITES,
         ),
         style=defined_by(files=("biome",)),
     ),
@@ -141,7 +138,7 @@ BIOME = combined(
         name="biome",
         languages=JS_LANGUAGES,
         how="biome lint",
-        analyses=_analyses(starts(("biome", "lint"), ("biome", "check"), ("biome", "ci"))),
+        analyses=lints(starts(("biome", "lint"), ("biome", "check"), ("biome", "ci")), _BIOME_WRITES),
         rules=defined_by(files=("biome",)),
     ),
 )

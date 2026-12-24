@@ -9,11 +9,17 @@ from functools import partial
 from pathlib import PurePosixPath
 
 from project_validator.core import Context
-from project_validator.ecosystems.ruby import RUBY_LANGUAGE, RUBY_ONLY, TEST_HELPERS
+from project_validator.ecosystems.ruby import (
+    RUBOCOP_CORRECTS,
+    RUBY_LANGUAGE,
+    RUBY_ONLY,
+    STANDARD_CORRECTS,
+    TEST_HELPERS,
+)
 from project_validator.ecosystems.ruby.guards import Lookup, all_of, any_of, guarded, holds
 from project_validator.facts import Command, Fact, Facts, Origin, Setting, resolved
-from project_validator.facts.analysis import Strictness, analysed, analyzer, type_checked, type_checker
-from project_validator.facts.arguments import has_option, positional, program, starts_with
+from project_validator.facts.analysis import Strictness, analysed, analyzer, fixes, type_checked, type_checker
+from project_validator.facts.arguments import positional, program, starts_with
 from project_validator.facts.audit import audited, auditor
 from project_validator.facts.coverage import Gates, Granularity, coverage_tool, gated_settings, reported
 from project_validator.facts.expansion import CommandExpander, Expansion, Launched, joined, launcher, variable
@@ -25,7 +31,6 @@ from project_validator.facts.suppressions import Marker
 from project_validator.facts.testing import TestFile, TestFiles, test_runner, tested, tests_of
 from project_validator.facts.tools import (
     ANCHORED,
-    CORRECTS,
     Claim,
     Run,
     Scoping,
@@ -99,12 +104,12 @@ def _rake_task(tool: str) -> Claim:
 
 
 def _lints(program_name: str, autocorrects: frozenset[str], tool: str) -> Claim:
-    """A linter run, or the Rake task that runs it; one that corrects what it can is weaker (it warns)."""
+    """A linter run, or the Rake task that runs it; one that corrects what it can is weaker (see `fixes`)."""
 
     def analyses(command: Command, facts: Facts) -> Run | None:
         argv = resolved(command)
         if starts_with(argv, (program_name,)):
-            return analysed(advisory=CORRECTS if has_option(argv, *autocorrects) else "")
+            return analysed(advisory=fixes(command, facts, autocorrects))
         read = _rake_tasks(command, facts, tool)
         return analysed(read=read) if read else None
 
@@ -122,11 +127,7 @@ STANDARD_FILES = file_reader("Standard", (".standard.yml",))
 SYNTAX_TREE_FILES = file_reader("syntax_tree", (".streerc",))
 
 
-# RuboCop, Standard and syntax_tree all work without configuration. Options that correct rather than report:
-_RUBOCOP_CORRECTS = frozenset({"-a", "-A", "--autocorrect", "--autocorrect-all", "-x", "--fix-layout"})
-
-
-_STANDARD_CORRECTS = frozenset({"--fix", "--fix-unsafely"})
+# RuboCop, Standard and syntax_tree all work without configuration.
 
 
 RUBOCOP = combined(
@@ -134,7 +135,7 @@ RUBOCOP = combined(
         name="RuboCop",
         languages=RUBY_ONLY,
         can={Enforcement.CHECK: "rubocop", Enforcement.APPLY: "rubocop -a"},
-        formats=either(flagged(("rubocop",), applies=_RUBOCOP_CORRECTS), _rake_task("RuboCop")),
+        formats=either(flagged(("rubocop",), applies=RUBOCOP_CORRECTS), _rake_task("RuboCop")),
         style=defined_by(files=("RuboCop",)),
         reads=("Rake",),
     ),
@@ -142,7 +143,7 @@ RUBOCOP = combined(
         name="RuboCop",
         languages=RUBY_ONLY,
         how="rubocop",
-        analyses=_lints("rubocop", _RUBOCOP_CORRECTS, "RuboCop"),
+        analyses=_lints("rubocop", RUBOCOP_CORRECTS, "RuboCop"),
         rules=defined_by(files=("RuboCop",)),
         reads=("Rake",),
     ),
@@ -154,7 +155,7 @@ STANDARD = combined(
         name="Standard",
         languages=RUBY_ONLY,
         can={Enforcement.CHECK: "standardrb", Enforcement.APPLY: "standardrb --fix"},
-        formats=either(flagged(("standardrb",), applies=_STANDARD_CORRECTS), _rake_task("Standard")),
+        formats=either(flagged(("standardrb",), applies=STANDARD_CORRECTS), _rake_task("Standard")),
         style=defined_by(files=("Standard",)),
         reads=("Rake",),
     ),
@@ -162,7 +163,7 @@ STANDARD = combined(
         name="Standard",
         languages=RUBY_ONLY,
         how="standardrb",
-        analyses=_lints("standardrb", _STANDARD_CORRECTS, "Standard"),
+        analyses=_lints("standardrb", STANDARD_CORRECTS, "Standard"),
         rules=defined_by(files=("Standard",)),
         reads=("Rake",),
     ),
@@ -419,7 +420,7 @@ AUDITORS = (
 
 def _rubocop_security(command: Command, facts: Facts) -> Run | None:
     """RuboCop linting, whose Security cops are on by default."""
-    linted = _lints("rubocop", _RUBOCOP_CORRECTS, "RuboCop")(command, facts)
+    linted = _lints("rubocop", RUBOCOP_CORRECTS, "RuboCop")(command, facts)
     return None if linted is None else scanned(read=linted.read, advisory=linted.advisory)
 
 
@@ -451,7 +452,7 @@ METHOD_LENGTH = limiter(
     name="RuboCop's Metrics/MethodLength",
     languages=RUBY_ONLY,
     how="rubocop",
-    runs=_lints("rubocop", _RUBOCOP_CORRECTS, "RuboCop"),
+    runs=_lints("rubocop", RUBOCOP_CORRECTS, "RuboCop"),
     rule=Rule(
         describe=f"{_METHOD_LENGTH} on in {RUBOCOP_CONFIG}",
         enabled=lambda facts: _method_length(facts, on=True),

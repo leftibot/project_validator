@@ -30,6 +30,9 @@ RUNS_RAKE = re.compile(r"(?<![\w-])rake\b")
 
 
 TEST_HELPERS = (".simplecov", "spec/spec_helper.rb", "spec/rails_helper.rb", "test/test_helper.rb")
+# RuboCop's and Standard's options that correct rather than report.
+RUBOCOP_CORRECTS = frozenset({"-a", "-A", "--autocorrect", "--autocorrect-all", "-x", "--fix-layout"})
+STANDARD_CORRECTS = frozenset({"--fix", "--fix-unsafely"})
 
 
 GEM = re.compile(r"^\s*gem\s+[\"']", re.MULTILINE)

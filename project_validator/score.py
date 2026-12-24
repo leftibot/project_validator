@@ -62,8 +62,9 @@ if TYPE_CHECKING:
 # static-analysis or warnings-as-errors (#881); 27 coverage skips declarations (.d.ts, .pyi), and type tests count
 # as their tests (#879); 28 sanitizers skips Rust build-time code (#878); 29 fuzz-testing fails without a fuzz target,
 # a fuzzer CI runs or property-based tests notwithstanding (#886); 30 a build tool credits only the build files it
-# reads (#866); 31 Go's sanitizers: -race is the rest, plus -asan in a unit with cgo code (#873).
-SCORE_VERSION = "31"
+# reads (#866); 31 Go's sanitizers: -race is the rest, plus -asan in a unit with cgo code (#873); 32 a linter fixing
+# what nothing keeps warns (ruff, ESLint, Standard, oxlint, Biome, Deno, xo, RuboCop) (#880).
+SCORE_VERSION = "32"
 # Digest of the scored policy files (`policy_tables.SCORED`): a test fails if they change without a new SCORE_VERSION
 # and prints the new digest.
 POLICY_DIGEST = "a65f2d5e183dc011"

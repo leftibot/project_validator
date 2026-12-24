@@ -48,7 +48,8 @@ lizard, or RuboCop's `Metrics/MethodLength` (on by default; Standard turns Metri
 
 ## `static-analysis`
 
-RuboCop or Standard (not autocorrecting), or Reek.
+RuboCop or Standard, or Reek. Autocorrecting (`-a`, `-A`, `-x`, `--fix`) whose fixes nothing keeps is WARN
+(docs/rules.md section 8, fix mode).
 
 ## `copy-paste-detection`
 

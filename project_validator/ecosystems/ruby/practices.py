@@ -4,15 +4,23 @@ from __future__ import annotations
 
 import re
 
-from project_validator.ecosystems.ruby import RUBY_ONLY, TEST_HELPERS
+from project_validator.ecosystems.ruby import RUBOCOP_CORRECTS, RUBY_ONLY, STANDARD_CORRECTS, TEST_HELPERS
 from project_validator.facts.practices import Practice, PracticeName, Wording, always, required, requirement_reader
 from project_validator.text import Pattern, pattern
 
+
+def _without(options: frozenset[str]) -> str:
+    """A lookahead refusing a line that gives one of `options`."""
+    return rf"(?![^\n]*\s(?:{'|'.join(map(re.escape, sorted(options)))})(?![\w-]))"
+
+
 # rubocop -a corrects what it can and passes; it enforces nothing.
-RUNS_RUBOCOP = r"(?<![\w-])rubocop\b(?!\.yml|-)(?![^\n]*\s(?:-a|-A|--autocorrect(?:-all)?)\b)|\bRuboCop::RakeTask\b"
+RUNS_RUBOCOP = rf"(?<![\w-])rubocop\b(?!\.yml|-){_without(RUBOCOP_CORRECTS)}|\bRuboCop::RakeTask\b"
 
 
-RUNS_STANDARD = r"\bstandardrb\b(?![^\n]*\s--fix\b)|\brake\s+standard\b|\bStandard::RakeTask\b|\bstandard/rake\b"
+RUNS_STANDARD = (
+    rf"\bstandardrb\b{_without(STANDARD_CORRECTS)}|\brake\s+standard\b|\bStandard::RakeTask\b|\bstandard/rake\b"
+)
 
 
 RUBY_WARNINGS = Pattern(

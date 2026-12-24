@@ -703,10 +703,13 @@ def tools_for(aspect: str) -> tuple[Tool, ...]:
 
 
 def _agreed(runs: list[Run], field: str) -> str:
-    """`field` of every run when all give the same, else "": one aspect's qualifier (RuboCop's autocorrect, weaker
-    as a linter) need not hold for another (as a formatter it enforces nothing)."""
-    first, *rest = (getattr(run, field) for run in runs)
-    return first if all(found == first for found in rest) else ""
+    """`field` of every run when all give the same, else "": one aspect's qualifier need not hold for another. A
+    linter's fixes that are not kept (`CORRECTS`) hold for the run: as a formatter, those fixes enforce nothing either
+    (its level says so)."""
+    first, *rest = (str(getattr(run, field)) for run in runs)
+    if all(found == first for found in rest):
+        return first
+    return CORRECTS if field == "advisory" and any(run.advisory == CORRECTS for run in runs) else ""
 
 
 def combined(*tools: Tool) -> Tool:
@@ -782,6 +785,7 @@ _GLOB = re.compile(r"[*?\[]")
 # `judging.not_enforced`).
 UNMAINTAINED = "it is unmaintained"
 CORRECTS = "it corrects what it can and fails only on the rest"
+FIXES_ONLY = "it only fixes what it can, and fails on nothing it leaves"
 NEW_FINDINGS_ONLY = "it fails only on the findings a change adds"
 CODE_SCANNING = (
     "it fails only GitHub's code-scanning check, on new alerts above the threshold the repository's settings choose"
@@ -794,6 +798,7 @@ BUILT_ONLY = "it only builds the image, and runs nothing in it"
 WEAKER_CAUSES = {
     UNMAINTAINED: "weaker-tool",
     CORRECTS: "fix-mode",
+    FIXES_ONLY: "fix-mode",
     NEW_FINDINGS_ONLY: "new-findings-only",
     CODE_SCANNING: "alert-threshold",
     ABOVE_THRESHOLD: "alert-threshold",
@@ -1546,6 +1551,7 @@ __all__ = [
     "BY_SETTINGS",
     "CODE_SCANNING",
     "CORRECTS",
+    "FIXES_ONLY",
     "GLOB",
     "NEW_FINDINGS_ONLY",
     "ON_LABEL",
