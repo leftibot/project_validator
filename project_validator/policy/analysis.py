@@ -36,7 +36,7 @@ def _analysis_hint(answer: ToolAnswer) -> str | None:
 def judge_analysis(answer: ToolAnswer, *, allow_unknown: bool) -> Result:
     """Pass when CI runs an analyzer and every required one, with checks defined where it has no defaults.
 
-    Configured but not run warns; unknown is an error unless `allow_unknown`.
+    Configured but not run fails; unknown is UNKNOWN unless `allow_unknown`.
     """
     hint = _analysis_hint(answer)
     hints = () if hint is None else (hint,)
@@ -66,8 +66,8 @@ def judge_analysis(answer: ToolAnswer, *, allow_unknown: bool) -> Result:
 
 
 def judge_type_checking(answer: ToolAnswer, *, allow_unknown: bool) -> Result:
-    """Pass when CI runs a type checker; strict mode is a bonus; configured but not run warns."""
-    hint = f"consider running a type checker in CI: {either(answer.how(Strictness.CHECKS))}"
+    """Pass when CI runs a type checker; strict mode is a bonus; configured but not run fails."""
+    hint = f"consider running a type checker in CI: {either(answer.how())}"  # the level asked: it runs
     settled = skipped_or_unknown(
         answer.answer,
         answer.unknowns,

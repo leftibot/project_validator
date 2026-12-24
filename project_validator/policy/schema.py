@@ -1,8 +1,7 @@
 """Schema policies: CI validates documents against their schemas, checks the schemas' examples, and checks for
 breaking changes.
 
-No validation fails: an unused schema guards nothing. The other two only warn: a schema may do without examples, and
-one whose consumers are all in the repository may change freely.
+Each fails when CI does not do it (docs/rules.md section 1).
 """
 
 from __future__ import annotations

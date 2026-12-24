@@ -9,7 +9,7 @@ from project_validator.questions.ci_lint import CiLintAnswer
 
 
 def judge_ci_lint(answer: CiLintAnswer, *, allow_unknown: bool) -> Result:
-    """Pass when every lintable provider is linted; warn with a hint for one that is not; skip when none is lintable."""
+    """Pass when every lintable provider is linted; fail with a hint for one that is not; skip when none is lintable."""
     if answer.answer is Answer.UNKNOWN and not allow_unknown:
         hints = [found.hint for found in answer.lintable() if not found.linters]
         return unknown("whether CI lints its configuration", answer.unknowns, *hints)

@@ -11,7 +11,7 @@ from project_validator.questions.migrations import migration_safety as migration
 migration_safety = answered_check(
     name="migration-safety",
     description="CI checks each language's database migrations in each unit for changes that are unsafe to apply to "
-    "a live database (squawk, atlas migrate lint, liquibase checks run). Warns otherwise; a project without migrations "
+    "a live database (squawk, atlas migrate lint, liquibase checks run). Fails otherwise; a project without migrations "
     "is not judged",
     aspect=MIGRATIONS,
     answers=migration_answers,

@@ -29,7 +29,7 @@ def _no_targets(answer: FuzzAnswer) -> Result:
 
 
 def judge_fuzzing(answer: FuzzAnswer, *, allow_unknown: bool) -> Result:
-    """Pass when fuzz targets exist and CI runs them; targets CI never runs, or only property-based tests, warn."""
+    """Pass when fuzz targets exist and CI runs them; targets CI never runs fail; only property-based tests warn."""
     tools = answer.tools
     if tools.answer is Answer.IMPOSSIBLE:
         return Result.skipped(f"no known fuzzer runs {answer.language}")

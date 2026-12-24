@@ -19,7 +19,7 @@ def _suggested_kinds(answer: ToolAnswer) -> list[str]:
 
 
 def judge_tests(answer: ToolAnswer, *, allow_unknown: bool) -> Result:
-    """Pass when tests exist and CI runs them; tests CI never runs warn. Fixtures are listed, never counted."""
+    """Pass when tests exist and CI runs them; tests CI never runs fail. Fixtures are listed, never counted."""
     if answer.answer is Answer.IMPOSSIBLE:
         return Result.skipped(f"no known test runner runs {answer.language}")
     files = answer.definitions()

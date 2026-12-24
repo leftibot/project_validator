@@ -1,7 +1,7 @@
 """Dependency updates policy: an automated updater updates each unit's dependencies and its CI and pre-commit
 references.
 
-Not updated only warns (advice more than a defect, upstream #581). What no updater can update is skipped.
+Not updated fails; updated without a cooldown warns. What no updater can update is skipped.
 """
 
 from __future__ import annotations
@@ -107,7 +107,7 @@ def _updated(found: tuple[Updatable, ...], configured: Configured, what: str) ->
     return Result.passed(f"{what} updated by {by}", *configured.files())
 
 
-def _judged(found: tuple[Updatable, ...], configured: Configured, what: str, *, named: bool) -> Result:
+def _judged(found: tuple[Updatable, ...], configured: Configured, what: str, *, named: bool = False) -> Result:
     """Fail where `what` is not updated (naming managers when `named`); else pass."""
     if missing := tuple(updatable for updatable in found if not updatable.by):
         paths = ", ".join(path for updatable in missing for path in updatable.paths)
@@ -137,7 +137,7 @@ def judge_updates(answer: UpdatesAnswer, *, allow_unknown: bool) -> Result:
 
 
 def judge_reused(answer: ReusedAnswer, *, allow_unknown: bool) -> Result:
-    """Pass when references of one kind are updated wherever they are read from; else warn."""
+    """Pass when references of one kind are updated wherever they are read from; else fail."""
     settled = skipped_or_unknown(
         answer.answer,
         answer.configured.unknowns,
@@ -147,7 +147,7 @@ def judge_reused(answer: ReusedAnswer, *, allow_unknown: bool) -> Result:
     )
     if settled is not None:
         return settled
-    return _judged(answer.found, answer.configured, "references", named=False)
+    return _judged(answer.found, answer.configured, "references")
 
 
 __all__ = ["NOTHING", "judge_reused", "judge_updates"]

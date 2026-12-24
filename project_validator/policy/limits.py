@@ -46,7 +46,7 @@ def _without_limits(answer: ToolAnswer, running: tuple[str, ...]) -> Result:
 
 
 def judge_limits(answer: ToolAnswer, *, allow_unknown: bool) -> Result:
-    """Pass on a limit CI enforces; warn on one defined but not run; fail on none."""
+    """Pass on a limit CI enforces; fail on one defined but not run, or on none."""
     settled = skipped_or_unknown(
         answer.answer,
         answer.unknowns,

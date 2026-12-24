@@ -20,7 +20,7 @@ def _languages() -> frozenset[str]:
 
 
 def _nothing_configured(places: tuple[Placed, ...]) -> Result:
-    """One warning for a project with no updater, listing each place's needs once."""
+    """One failure for a project with no updater, listing each place's needs once."""
     judged = [place.result for place in places if place.result.status is not Status.SKIP]
     details = dict.fromkeys(detail for result in judged for detail in result.details)
     return Result.failed(judged[0].message, *details)

@@ -36,7 +36,7 @@ def _enforced(answer: FormatAnswer) -> Result:
 
 
 def judge_formatting(answer: FormatAnswer, *, allow_unknown: bool) -> Result:
-    """Pass when CI enforces a defined format; defined but not enforced warns."""
+    """Pass when CI enforces a defined format; defined but not enforced fails."""
     hint = _hint(answer)
     settled = skipped_or_unknown(
         answer.answer,
