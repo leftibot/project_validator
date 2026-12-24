@@ -67,7 +67,7 @@ def judge_analysis(answer: ToolAnswer, *, allow_unknown: bool) -> Result:
 
 def judge_type_checking(answer: ToolAnswer, *, allow_unknown: bool) -> Result:
     """Pass when CI runs a type checker; strict mode is a bonus; configured but not run fails."""
-    hint = f"consider running a type checker in CI: {either(answer.how(Strictness.CHECKS))}"
+    hint = f"consider running a type checker in CI: {either(answer.how())}"  # the level asked: it runs
     settled = skipped_or_unknown(
         answer.answer,
         answer.unknowns,

@@ -3,19 +3,25 @@
 from __future__ import annotations
 
 import unittest
+from dataclasses import replace
 from typing import Any
 
 from project_validator.core import Result
-from project_validator.facts.analysis import CHECKS
+from project_validator.facts.analysis import CHECKS, TYPE_CHECK, Strictness
 from project_validator.policy import unknown
-from project_validator.policy.analysis import judge_analysis
+from project_validator.policy.analysis import judge_analysis, judge_type_checking
+from project_validator.policy.ci_lint import judge_ci_lint
 from project_validator.policy.declaration import judge_schema_declared
 from project_validator.policy.license import judge_license
 from project_validator.policy.limits import judge_limits
+from project_validator.policy.testing import judge_tests
+from project_validator.policy.updates import judge_reused
 from project_validator.questions import Answer
+from project_validator.questions.ci_lint import CiLintAnswer, ProviderLinting
 from project_validator.questions.declaration import DeclarationAnswer
 from project_validator.questions.license import LicenseAnswer
 from project_validator.questions.tooling import KnownTool, Ran, ToolAnswer
+from project_validator.questions.updates import Configured, ReusedAnswer
 
 NOTED = "test data, not judged: t/x.json: no $schema"
 
@@ -167,6 +173,113 @@ class AnalysisResultTests(unittest.TestCase):
             judge_analysis(_analysis(Answer.NO, known=()), allow_unknown=False),
             Result.failed("no static analyzer runs"),
         )
+
+
+_CHECKERS = tuple(
+    KnownTool(name=name, can={Strictness.CHECKS: name, Strictness.STRICT: f"{name} --strict"}) for name in ("a", "b")
+)
+_RUN_A_CHECKER = "consider running a type checker in CI: a or b"
+
+
+class TypeCheckingResultTests(unittest.TestCase):
+    def answer(self, answer: Answer, **fields: Any) -> ToolAnswer:
+        return ToolAnswer(
+            aspect=TYPE_CHECK, language="Python", level=Strictness.CHECKS, answer=answer, known=_CHECKERS, **fields
+        )
+
+    def test_an_answer_not_known_is_settled_first(self) -> None:
+        unread = self.answer(Answer.UNKNOWN, unknowns=("u",))
+        self.assertEqual(
+            judge_type_checking(unread, allow_unknown=False),
+            unknown("whether CI runs a type checker", ("u",), _RUN_A_CHECKER),
+        )
+        self.assertEqual(
+            judge_type_checking(unread, allow_unknown=True), Result.failed("no type checker runs", _RUN_A_CHECKER)
+        )
+
+    def test_each_strict_checker_is_named(self) -> None:
+        runs = tuple(Ran(name=name, levels=frozenset(Strictness)) for name in ("a", "b"))
+        self.assertEqual(
+            judge_type_checking(self.answer(Answer.YES, runs=runs), allow_unknown=False),
+            Result.passed("a and b run; strict mode bonus: a, b"),
+        )
+
+
+_LIMITERS = (KnownTool(name="lizard", can={"limits": "lizard -L 50"}),)
+
+
+class LimitsUnknownTests(unittest.TestCase):
+    def test_an_answer_not_known_is_settled_first(self) -> None:
+        unread = ToolAnswer(
+            aspect="limits", language="C", level="limits", answer=Answer.UNKNOWN, unknowns=("u",), known=_LIMITERS
+        )
+        hint = "consider running in CI: lizard -L 50"
+        self.assertEqual(
+            judge_limits(unread, allow_unknown=False), unknown("whether CI limits function length", ("u",), hint)
+        )
+        self.assertEqual(
+            judge_limits(unread, allow_unknown=True), Result.failed("function length is never limited", hint)
+        )
+
+
+def _providers(*linters: tuple[str, ...]) -> tuple[ProviderLinting, ...]:
+    return tuple(
+        ProviderLinting(provider=f"P{index}", linters=found, lintable=True, hint=f"lint P{index}")
+        for index, found in enumerate(linters)
+    )
+
+
+class CiLintResultTests(unittest.TestCase):
+    def test_an_unknown_answer_says_how_to_lint_the_providers_not_linted(self) -> None:
+        unread = CiLintAnswer(answer=Answer.UNKNOWN, providers=_providers((), ("x",)), unknowns=("u",))
+        self.assertEqual(
+            judge_ci_lint(unread, allow_unknown=False),
+            unknown("whether CI lints its configuration", ("u",), "lint P0"),
+        )
+
+    def test_each_provider_is_named(self) -> None:
+        self.assertEqual(
+            judge_ci_lint(CiLintAnswer(answer=Answer.NO, providers=_providers((), ())), allow_unknown=False),
+            Result.failed("CI does not lint its P0, P1 configuration", "lint P0", "lint P1"),
+        )
+        linted = CiLintAnswer(answer=Answer.YES, providers=_providers(("x",), ("y", "z")))
+        self.assertEqual(
+            judge_ci_lint(linted, allow_unknown=False), Result.passed("CI lints its configuration (P0: x; P1: y, z)")
+        )
+
+
+_RUNNERS = (KnownTool(name="pytest", can={"runs": "pytest"}, describe="test_*.py files"),)
+
+
+class TestsResultTests(unittest.TestCase):
+    def answer(self, answer: Answer, **fields: Any) -> ToolAnswer:
+        return ToolAnswer(aspect="test", language="Python", level="runs", answer=answer, known=_RUNNERS, **fields)
+
+    def test_tests_not_known_to_exist_are_unknown(self) -> None:
+        unread = self.answer(Answer.NO, unknown_definitions=("u",))
+        self.assertEqual(
+            judge_tests(unread, allow_unknown=False),
+            unknown("whether there are tests", ("u",), "add tests (test_*.py files), and run them in CI with pytest"),
+        )
+
+    def test_tests_found_but_not_known_to_run_fail_when_unknowns_are_allowed(self) -> None:
+        found = self.answer(Answer.UNKNOWN, defined=(("pytest", ("test_a.py",)),), unknowns=("u",))
+        self.assertEqual(
+            judge_tests(found, allow_unknown=True),
+            Result.failed("test_*.py files: 1 file, but no CI configuration runs pytest", "run them in CI with pytest"),
+        )
+
+
+class ReusedResultTests(unittest.TestCase):
+    def test_an_answer_not_known_or_impossible_is_settled_first(self) -> None:
+        nothing = Configured(updaters=(), empty=(), unknowns=())
+        unread = ReusedAnswer(language="GitHub Actions", answer=Answer.UNKNOWN, configured=nothing)
+        self.assertEqual(
+            judge_reused(unread, allow_unknown=False),
+            unknown("whether the GitHub Actions references are updated", ()),
+        )
+        impossible = replace(unread, answer=Answer.IMPOSSIBLE)
+        self.assertEqual(judge_reused(impossible, allow_unknown=False), Result.skipped(""))
 
 
 if __name__ == "__main__":

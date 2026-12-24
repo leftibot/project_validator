@@ -107,7 +107,7 @@ def _updated(found: tuple[Updatable, ...], configured: Configured, what: str) ->
     return Result.passed(f"{what} updated by {by}", *configured.files())
 
 
-def _judged(found: tuple[Updatable, ...], configured: Configured, what: str, *, named: bool) -> Result:
+def _judged(found: tuple[Updatable, ...], configured: Configured, what: str, *, named: bool = False) -> Result:
     """Fail where `what` is not updated (naming managers when `named`); else pass."""
     if missing := tuple(updatable for updatable in found if not updatable.by):
         paths = ", ".join(path for updatable in missing for path in updatable.paths)
@@ -147,7 +147,7 @@ def judge_reused(answer: ReusedAnswer, *, allow_unknown: bool) -> Result:
     )
     if settled is not None:
         return settled
-    return _judged(answer.found, answer.configured, "references", named=False)
+    return _judged(answer.found, answer.configured, "references")
 
 
 __all__ = ["NOTHING", "judge_reused", "judge_updates"]
