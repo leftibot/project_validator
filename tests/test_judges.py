@@ -10,7 +10,7 @@ from collections.abc import Callable, Iterator
 
 import project_validator.policy as policy_package
 from project_validator.core import Result, Status
-from project_validator.policy.tooling import advised, required
+from project_validator.policy.tooling import required
 from project_validator.questions import Answer
 from project_validator.questions.tooling import KnownTool, Ran, ToolAnswer
 
@@ -26,7 +26,6 @@ def _module_judges() -> Iterator[tuple[str, Callable[..., object]]]:
 def _built_judges() -> Iterator[tuple[str, Callable[..., object]]]:
     words = {"level": "x", "impossible": "x", "passed": "x", "asks": "x", "missing": "x"}
     yield "policy.tooling.required(...)", required(**words)
-    yield "policy.tooling.advised(...)", advised(**words)
 
 
 class JudgeContractTests(unittest.TestCase):
@@ -71,17 +70,12 @@ class OneLevelPolicyTests(unittest.TestCase):
             Ran(name="other", levels=frozenset({"other"})),
             Ran(name="mlc", levels=frozenset({"checked"})),
         )
-        for judge in (advised(**WORDS), required(**WORDS)):
-            with self.subTest(judge=judge):
-                self.assertEqual(
-                    judge(_answer(Answer.YES, *runs), allow_unknown=False),
-                    Result.passed("links checked by lychee, mlc"),
-                )
+        self.assertEqual(
+            required(**WORDS)(_answer(Answer.YES, *runs), allow_unknown=False),
+            Result.passed("links checked by lychee, mlc"),
+        )
 
     def test_none_fails_with_how_to_add_one(self) -> None:
-        self.assertEqual(
-            advised(**WORDS)(_answer(Answer.NO), allow_unknown=False), Result.failed("no link checker", HINT)
-        )
         self.assertEqual(
             required(**WORDS)(_answer(Answer.NO), allow_unknown=False), Result.failed("no link checker", HINT)
         )

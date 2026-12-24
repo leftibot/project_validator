@@ -3,9 +3,9 @@
 from __future__ import annotations
 
 from project_validator.facts.security import SCANS
-from project_validator.policy.tooling import advised
+from project_validator.policy.tooling import required
 
-judge_security = advised(
+judge_security = required(
     level=SCANS,
     impossible="no known tool scans {language} for security problems",
     passed="CI scans the code for security problems with {tools}",
