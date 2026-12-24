@@ -1,7 +1,7 @@
 # The tooling score
 
 The console and HTML reports always show the score; `--score` adds it to the other outputs. It never changes the
-statuses or the exit code by itself. This is score **version 28** (`SCORE_VERSION` in `project_validator/score.py`).
+statuses or the exit code by itself. This is score **version 29** (`SCORE_VERSION` in `project_validator/score.py`).
 
 > **87% · 41 of 47 gates in place**
 

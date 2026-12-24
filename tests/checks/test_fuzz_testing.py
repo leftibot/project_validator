@@ -153,14 +153,13 @@ class FuzzTestingTests(unittest.TestCase):
             Result.failed("no fuzz targets found (atheris fuzz targets (atheris.Setup or atheris.Fuzz))", PYTHON_HINT),
         )
 
-    def test_warns_with_only_property_based_tests(self) -> None:
+    def test_fails_with_only_property_based_tests(self) -> None:
+        """#886: property-based tests are no fuzz targets, so the core is not met."""
         files = {**fixture_files("bare_python"), "tests/test_p.py": "from hypothesis import given\n"}
         files |= github_job("ubuntu-latest", "pytest")
         self.assertEqual(
             run_as(self, fuzz_testing, files, PYTHON),
-            Result.warned(
-                "only property-based tests (tests/test_p.py); no fuzz targets", PYTHON_HINT, cause="core-only"
-            ),
+            Result.failed("only property-based tests (tests/test_p.py); no fuzz targets", PYTHON_HINT),
         )
 
     def test_property_based_tests_count_in_their_own_unit(self) -> None:
@@ -212,10 +211,11 @@ class FuzzTestingTests(unittest.TestCase):
             (Status.PASS, f"fuzz targets in 1 file, run by atheris and ClusterFuzzLite ({GITHUB_WORKFLOW})"),
         )
 
-    def test_a_fuzzer_running_without_recognised_targets_warns(self) -> None:
+    def test_a_fuzzer_running_without_recognised_targets_fails(self) -> None:
+        """#886: none read, so none run; targets that may exist unread are UNKNOWN instead."""
         files = {**fixture_files("bare_python"), **github_steps("uses: google/clusterfuzzlite/actions/run_fuzzers@v1")}
         result = run_as(self, fuzz_testing, files, PYTHON)
-        self.assertEqual(result.status, Status.WARN)
+        self.assertEqual((result.status, result.causes), (Status.FAIL, ()))
         self.assertIn("no fuzz targets were recognised", result.message)
         [hint] = result.details
         self.assertTrue(hint.startswith("consider adding a fuzz target (atheris"), hint)
