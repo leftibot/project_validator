@@ -128,9 +128,6 @@ _RUST_VERSION = r"(stable|beta|nightly|\d+\.\d+(?:\.\d+)?)"
 RUST_TOOLCHAINS = versions_axis("Rust toolchain", "Rust", RUST_LANGUAGE, compiled=True)
 
 
-CRATE_SETTINGS_FILES = frozenset({"Cargo.toml", "lib.rs", "main.rs"})
-
-
 CARGO_AUDIT_ACTIONS = tuple(
     Action(name=name, runs=lambda _inputs: (("cargo", "audit"),))
     for name in ("rustsec/audit-check", "actions-rust-lang/audit")

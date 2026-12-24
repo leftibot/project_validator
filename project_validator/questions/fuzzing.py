@@ -190,11 +190,6 @@ def _other(facts: Facts, unit: str, language: str) -> tuple[OtherRun, ...]:
     return tuple({run.name: run for run in (*found, *ctest)}.values())
 
 
-def _other_runs(facts: Facts, unit: str, language: str) -> tuple[str, ...]:
-    """The names of the fuzzer runs that are not tools (see `_other`)."""
-    return tuple(run.name for run in _other(facts, unit, language))
-
-
 def _property_files(language: str, facts: Facts, unit: str) -> tuple[str, ...]:
     kinds = property_kinds()
     found = (

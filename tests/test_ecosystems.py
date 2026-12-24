@@ -85,16 +85,12 @@ class CheckEachEcosystemTests(unittest.TestCase):
 
 ALPHA = BuildSystem(name="Alpha", files=("alpha.txt",))
 BETA = BuildSystem(name="Beta", files=("beta.txt",))
-WITH_DEFAULT = Ecosystem(label="X", languages=frozenset({"X"}), build_systems=(ALPHA, BETA), default_build_system=ALPHA)
-WITHOUT_DEFAULT = Ecosystem(label="Y", languages=frozenset({"Y"}), build_systems=(ALPHA, BETA))
+WITH_BUILD_SYSTEMS = Ecosystem(label="X", languages=frozenset({"X"}), build_systems=(ALPHA, BETA))
 
 
 class BuildSystemTests(unittest.TestCase):
-    def test_a_project_without_the_ecosystems_build_systems_uses_the_default(self) -> None:
-        self.assertEqual(WITH_DEFAULT.used_build_systems(frozenset({"Cargo"})), (ALPHA,))
-        self.assertEqual(WITH_DEFAULT.used_build_systems(frozenset({"Beta"})), (BETA,))
-        self.assertEqual(WITHOUT_DEFAULT.used_build_systems(frozenset()), ())
-        self.assertEqual(repr(WITH_DEFAULT), "Ecosystem(X)")
+    def test_an_ecosystem_shows_as_its_label(self) -> None:
+        self.assertEqual(repr(WITH_BUILD_SYSTEMS), "Ecosystem(X)")
 
 
 class CombinedTests(unittest.TestCase):
@@ -113,9 +109,9 @@ class CombinedTests(unittest.TestCase):
 class RegistryTests(unittest.TestCase):
     def test_registering_the_same_ecosystem_again_does_nothing(self) -> None:
         with isolated_registry():
-            register(WITH_DEFAULT)
-            register(WITH_DEFAULT)
-            self.assertEqual(registered(), (*BUILT_IN, WITH_DEFAULT))
+            register(WITH_BUILD_SYSTEMS)
+            register(WITH_BUILD_SYSTEMS)
+            self.assertEqual(registered(), (*BUILT_IN, WITH_BUILD_SYSTEMS))
 
     def test_a_check_limited_by_languages_applies_to_the_ecosystems_of_those_languages(self) -> None:
         def run(_: Context) -> Result:

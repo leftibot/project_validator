@@ -158,46 +158,12 @@
       {
         "auxiliary": {},
         "language": "PowerShell",
-        "units": [
-          {
-            "answer": "no",
-            "compilers": [
-              {
-                "compiler": null,
-                "found": {},
-                "missing": [
-                  "PSScriptAnalyzer"
-                ]
-              }
-            ],
-            "language": "PowerShell",
-            "practice": "compiler-warnings",
-            "unit": ".",
-            "unknowns": []
-          }
-        ]
+        "units": []
       },
       {
         "auxiliary": {},
         "language": "Shell",
-        "units": [
-          {
-            "answer": "no",
-            "compilers": [
-              {
-                "compiler": null,
-                "found": {},
-                "missing": [
-                  "shellcheck"
-                ]
-              }
-            ],
-            "language": "Shell",
-            "practice": "compiler-warnings",
-            "unit": ".",
-            "unknowns": []
-          }
-        ]
+        "units": []
       }
     ],
     "copy-paste-detection": [

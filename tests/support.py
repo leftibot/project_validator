@@ -139,7 +139,8 @@ def c_family_layouts_built_with(selected: Check, build_system: str) -> tuple[Pro
     return tuple(
         layout
         for layout in c_family_layouts(selected)
-        if CXX.used_build_systems(layout.build_systems)[0].name == build_system
+        if next((system.name for system in CXX.build_systems if system.name in layout.build_systems), "CMake")
+        == build_system
     )
 
 
