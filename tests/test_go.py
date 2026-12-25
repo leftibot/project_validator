@@ -93,7 +93,10 @@ class GoTests(unittest.TestCase):
             ("linters:\n  disable: [govet, staticcheck]\n", none),
             ("linters:\n  disable-all: true\n", none),
             ("version: '2'\nlinters:\n  default: none\n", none),
-            ("linters:\n  disable-all: true\n  enable: [staticcheck]\n", (Status.WARN, "missing Go linters: go vet")),
+            (
+                "linters:\n  disable-all: true\n  enable: [staticcheck]\n",
+                (Status.FAIL, "the core of the Go linters is missing: go vet"),
+            ),
         )
         for config, expected in cases:
             with self.subTest(config=config):

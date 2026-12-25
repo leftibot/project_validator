@@ -108,7 +108,8 @@ class FortranTests(unittest.TestCase):
         self.assertEqual(overridden.status, Status.FAIL)
         added = self._fpm(compiler_warnings, ci('fpm test --profile debug --flag "-Wpedantic"'))
         self.assertEqual(added.status, Status.PASS)
-        self.assertEqual(self._fpm(compiler_warnings, ci("fpm test --profile release")).status, Status.WARN)
+        # The release profile sets no -Wall, the core (#868).
+        self.assertEqual(self._fpm(compiler_warnings, ci("fpm test --profile release")).status, Status.FAIL)
 
     def test_each_compiler_ci_builds_with_is_asked_for_its_own_flags(self) -> None:
         files = github_steps(

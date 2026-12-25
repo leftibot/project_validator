@@ -180,7 +180,8 @@ class ClojureTests(unittest.TestCase):
             '"uses": "DeLaGuardo/setup-clojure@13.7"',
             '"uses": "DeLaGuardo/setup-clojure@13.7", "with": {"clj-kondo": "latest"}',
         )
-        self.assertEqual(self._run(compiler_warnings, {**REFLECTION, **installing}).status, Status.WARN)
+        # Without clj-kondo, the core (#868).
+        self.assertEqual(self._run(compiler_warnings, {**REFLECTION, **installing}).status, Status.FAIL)
 
     def test_clj_kondo_fails_on_warnings_unless_told_otherwise(self) -> None:
         passed = Result.passed("warnings are treated as errors with clj-kondo failing on warnings")

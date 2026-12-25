@@ -7,6 +7,7 @@ from __future__ import annotations
 
 from collections.abc import Callable, Iterable
 
+from project_validator import policy_tables
 from project_validator.core import Result, reworded
 from project_validator.policy import both, configured_idle, either, files, unknown
 from project_validator.questions import Answer
@@ -71,6 +72,18 @@ def _lacked(name: str, places: tuple[str, ...]) -> str:
     return reworded(said, places[0]) if len(places) == 1 else said
 
 
+# Each language's core of `compiler-warnings` (docs/rules.md section 2, #868).
+CORES: dict[str, tuple[str, ...]] = {
+    language: tuple(names) for language, names in policy_tables.load("warning_cores")["cores"].items()
+}
+
+
+def _core_missing(language: str, compiled: Compiled) -> tuple[str, ...]:
+    """The core (`CORES`) `compiled`'s compiler asks for and lacks. A language asking one setting has no row: found
+    nothing, it fails before."""
+    return tuple(name for name in CORES.get(language, ()) if name in compiled.missing)
+
+
 def _required(answer: PracticeAnswer) -> dict[str, None]:
     return dict.fromkeys(name for compiled in answer.compiled for name in compiled.missing)
 
@@ -93,9 +106,11 @@ def judge_warnings(answer: PracticeAnswer, *, allow_unknown: bool) -> Result:
         return Result.failed(f"no {words.kind} found; enable at least {joined(_required(answer))}", hint, *_why(answer))
     missing = _described(answer.compiled, _missing, ", ".join)
     found = f"found {_described(answer.compiled, _found, joined)}"
-    return Result.warned(
-        f"missing {words.kind}: {missing}", found, *answer.notes, f"enable {missing}", *_why(answer), cause="core-only"
-    )
+    details = (found, *answer.notes, f"enable {missing}", *_why(answer))
+    # Without the core: FAIL; core but not the rest: WARN (docs/rules.md section 2, #868).
+    if core := _described(answer.compiled, lambda each: _core_missing(answer.language, each), joined):
+        return Result.failed(f"the core of the {words.kind} is missing: {core}", *details, cause="no-core")
+    return Result.warned(f"missing {words.kind}: {missing}", *details, cause="core-only")
 
 
 def judge_settings(answer: PracticeAnswer, *, allow_unknown: bool) -> Result:

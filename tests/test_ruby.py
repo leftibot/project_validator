@@ -286,7 +286,7 @@ class SettingTests(unittest.TestCase):
             with self.subTest(files=files):
                 self.assertEqual(run_as(self, COMPILER_WARNINGS, files, RUBY).status, Status.PASS)
         missing = run_as(self, COMPILER_WARNINGS, ci("bundle exec rubocop"), RUBY)
-        self.assertEqual(missing.message, "missing Ruby warning settings: Ruby warnings")
+        self.assertEqual(missing.message, "the core of the Ruby warning settings is missing: Ruby warnings")
 
     def test_a_method_length_turned_off_in_the_examples_is_not_named_for_the_product(self) -> None:
         files = {"examples/.rubocop.yml": "Metrics/MethodLength:\n  Enabled: false\n", "examples/demo.rb": "puts 2\n"}

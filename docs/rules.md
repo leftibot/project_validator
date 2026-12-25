@@ -107,8 +107,9 @@ silences a file's strongest tool (`# noqa` silences ruff too).
 
 The core is the setting that makes the gate act on the language's standard set (its recommended warnings fail the
 build; one sanitizer runs). The rest goes beyond it (extra warning groups, a second sanitizer). A setting covering
-only named warnings is never the core. The per-language table lives in the policy files, drafted by this principle
-and reviewed by the maintainer. Cores agreed so far:
+only named warnings is never the core. The per-language table lives in the policy files
+(`compiler-warnings`: `policy/warning_cores.toml`), drafted by this principle and reviewed by the maintainer. Cores
+agreed so far:
 
 - **Shell strict mode:** `-e` (PowerShell: `$ErrorActionPreference = 'Stop'`). Rest: `-u` and, for bash and zsh,
   `pipefail`.
