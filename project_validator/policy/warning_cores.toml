@@ -3,7 +3,7 @@
 # not the rest: WARN. A setting covering only named warnings is never the core.
 #
 # A language asking one setting has it as its core, and needs no row. An empty list: the core is the defaults not
-# lowered, so no setting asked is the core (reading a lowered default is each language's own: #869, #870). Of a C
+# lowered, so no setting asked is the core (reading a lowered default is each language's own: #870). Of a C
 # family row, each compiler asks the names it knows (`-Wall` for GCC and Clang, `/W4` for MSVC).
 #
 # Changing a row changes statuses: bump SCORE_VERSION in project_validator/score.py.
@@ -34,6 +34,17 @@
 "C#" = []
 # erlc warns by default; each `warn_*` option adds one named warning, and elvis goes beyond them.
 "Erlang" = []
-"Rust" = []
+"Rust" = ["rustc's default warnings"]
 # swiftc warns by default; SwiftLint and complete concurrency checking go beyond it.
 "Swift" = []
+
+# rustc's allow-by-default lint groups: one turned on (warn, deny or forbid) is Rust's rest.
+[rust]
+allow_by_default_groups = [
+    "rust_2018_idioms",
+    "rust_2018_compatibility",
+    "rust_2021_compatibility",
+    "rust_2024_compatibility",
+    "let_underscore",
+    "keyword_idents",
+]

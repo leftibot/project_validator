@@ -45,10 +45,17 @@ rayon, tokio, async-std or crossbeam, or the product code has `unsafe`, and no C
 
 ## `compiler-warnings`
 
-`cargo clippy` with `-D warnings` and `clippy::pedantic`. A later flag undoing an earlier one (`-D warnings -A
-warnings`) counts as not enforced. `-D warnings` in `RUSTDOCFLAGS` does not count. A package's `[lints]` (inherited
-`[workspace.lints]` too) and its crate roots' `#![deny(...)]` count for that package; `.cargo/config.toml` for every
-package below it (docs/reading.md, "Where a build applies a setting"). The same holds for `warnings-as-errors`.
+The core is rustc's default warnings, not lowered: CI compiles with cargo (`build`, `check`, `test`, `clippy`, ...),
+and nothing reaching the package lowers them (`#![allow(warnings)]`, `[lints.rust] warnings = "allow"`, `-A
+warnings` or `--cap-lints allow` in rustflags or on the command; not in rustdoc's flags, and `--cap-lints warn` keeps
+them). Lowered, the check fails naming the file. The rest is an
+allow-by-default lint group turned on (`rust_2018_idioms = "warn"`, `#![warn(rust_2018_idioms)]`, `-W
+rust-2018-idioms`; the groups are in `policy/warning_cores.toml`)
+([#869](https://github.com/found-empty/emptyproof/issues/869)). clippy is `static-analysis`, warnings denied
+`warnings-as-errors`. A later flag undoing an earlier one (`-W rust-2018-idioms -A rust-2018-idioms`) counts as not
+enforced. A package's `[lints]` (inherited `[workspace.lints]` too) and its crate roots' `#![warn(...)]` count for
+that package; `.cargo/config.toml` for every package below it (docs/reading.md, "Where a build applies a setting").
+The same holds for `warnings-as-errors`.
 
 Each `unsafe` block, fn, impl, trait and extern block in product code is a suppression of the compiler's checks
 ([#661](https://github.com/found-empty/emptyproof/issues/661)): without a reason it fails the check,
@@ -60,7 +67,9 @@ reaches. The report lists each with its reason.
 
 ## `warnings-as-errors`
 
-`RUSTFLAGS="-D warnings"`, `cargo clippy -- -D warnings`, `[lints.rust] warnings = "deny"` or `#![deny(warnings)]`.
+`RUSTFLAGS="-D warnings"`, `cargo clippy -- -D warnings`, `[lints.rust] warnings = "deny"` or `#![deny(warnings)]`;
+or clippy's lints made errors, `-D clippy::all` (`[lints.clippy] all = "deny"`). `-D warnings` in `RUSTDOCFLAGS` does
+not count.
 
 ## `hardening`
 

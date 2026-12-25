@@ -82,7 +82,7 @@
       "kind": "SourceFile",
       "language": "TOML",
       "license": "",
-      "lines": 15,
+      "lines": 16,
       "origin": "Cargo.toml",
       "role": "product"
     },
@@ -102,7 +102,7 @@
       "kind": "SourceFile",
       "language": "TOML",
       "license": "",
-      "lines": 23,
+      "lines": 26,
       "origin": "fuzz/Cargo.toml",
       "role": "test"
     },
@@ -5155,7 +5155,7 @@
     },
     {
       "heuristic": true,
-      "key": "clippy::pedantic",
+      "key": "an allow-by-default lint group",
       "kind": "Setting",
       "origin": "Cargo.toml",
       "tool": "Rust lint settings",
@@ -5321,7 +5321,7 @@
     },
     {
       "heuristic": true,
-      "key": "clippy::pedantic",
+      "key": "an allow-by-default lint group",
       "kind": "Setting",
       "origin": "fuzz/Cargo.toml",
       "tool": "Rust lint settings",
