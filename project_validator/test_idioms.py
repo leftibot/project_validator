@@ -12,7 +12,7 @@ from project_validator.facts import Facts
 from project_validator.facts.structure import SourceFile, Unit
 from project_validator.facts.suppressions import FILE, Disabled
 from project_validator.facts.testing import TestFile
-from project_validator.facts.tools import GLOB, known_tools, owner, pattern_matches
+from project_validator.facts.tools import known_tools, owner
 
 
 @cache
@@ -42,14 +42,13 @@ class TestCode:
     def free(self, disabled: Disabled) -> bool:
         """Whether `disabled` is a listed rule switched off only for test files: its glob matches some of the tool's
         files, and only tests."""
-        if disabled.scope != FILE or not disabled.glob or disabled.diagnostic not in listed(disabled.tool):
+        if disabled.scope != FILE or disabled.diagnostic not in listed(disabled.tool):
             return False
-        base = str(PurePosixPath(disabled.origin.path).parent)
         languages = self.languages.get(disabled.tool)
         matched = [
             path
             for path, language in self.files.items()
-            if (languages is None or language in languages) and pattern_matches(path, base, disabled.glob, GLOB)
+            if (languages is None or language in languages) and disabled.covers(path)
         ]
         return bool(matched) and self.tests.issuperset(matched)
 

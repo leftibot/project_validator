@@ -19,7 +19,7 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 
 from project_validator import policy_tables
-from project_validator.breaches import allowed
+from project_validator.breaches import allowed, breaching
 from project_validator.facts import Facts
 from project_validator.facts.structure import SourceFile
 from project_validator.facts.suppressions import BLANKET, FILE, GLOBAL, KEY, Disabled, Suppressions, finding_bugs
@@ -47,8 +47,10 @@ def _counted(facts: Facts) -> list[Disabled]:
 
 
 def _weights(facts: Facts) -> dict[str, float]:
+    """Each tool's switch-offs, weighed; one that breaches its check costs its files' lines instead, as an inline one
+    does (#932), though it is still turned off (`turned_off`)."""
     found: dict[str, float] = {}
-    for disabled in _counted(facts):
+    for disabled in (disabled for disabled in _counted(facts) if not breaching(disabled, facts)):
         found[disabled.tool] = (
             found.get(disabled.tool, 0.0) + WEIGHTS[disabled.kind, disabled.scope, disabled.justified]
         )

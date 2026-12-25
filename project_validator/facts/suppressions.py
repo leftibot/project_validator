@@ -15,12 +15,14 @@ from dataclasses import dataclass
 from fnmatch import fnmatchcase
 from functools import cache
 from itertools import dropwhile
+from pathlib import PurePosixPath
 
 from project_validator import policy_tables
 from project_validator.components import known
 from project_validator.core import Project
 from project_validator.facts import Command, Fact, Facts, Origin, Setting, resolved
 from project_validator.facts.arguments import COMPILERS
+from project_validator.facts.tools import GLOB, pattern_matches
 
 BLANKET, KEY, STYLISTIC = "blanket", "key", "stylistic"
 GLOBAL, FILE = "global", "file"
@@ -36,7 +38,14 @@ class Disabled(Fact):
     scope: str = GLOBAL
     justified: bool = False
     why: str = ""  # what the diagnostic guards against, if known
-    glob: str = ""  # the paths a `FILE` one covers, relative to its settings file (`tests/*`)
+    glob: str = ""  # the paths a `FILE` one covers, relative to its settings file (`tests/*`); see `covers`
+
+    def covers(self, path: str) -> bool:
+        """Whether `glob` matches project file `path`, from the folder its settings apply to: the settings file's, or
+        for one in `.cargo/`, the package above it."""
+        folder = PurePosixPath(self.origin.path).parent
+        base = folder.parent if folder.name == ".cargo" else folder
+        return bool(self.glob) and pattern_matches(path, str(base), self.glob, GLOB)
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)

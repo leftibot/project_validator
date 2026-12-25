@@ -4,14 +4,16 @@
 from __future__ import annotations
 
 import unittest
+from dataclasses import replace
 
-from project_validator.breaches import allowed, breached, breaches, breaching_files
+from project_validator.breaches import allowed, breached, breaches, breaching, breaching_files
 from project_validator.checks.compiler_warnings import compiler_warnings
 from project_validator.checks.mutation_testing import mutation_testing
 from project_validator.checks.static_analysis import static_analysis
 from project_validator.core import Result, Status
 from project_validator.facts import Facts, Origin
-from project_validator.facts.suppressions import Suppression, Suppressions
+from project_validator.facts.suppressions import FILE, KEY, Disabled, Suppression, Suppressions
+from project_validator.strength import turned_off
 from tests.support import github_job, make_context, run_check, temp_project
 
 PYTHON = {"pyproject.toml": "[project]\nname = 'app'\n"}
@@ -114,6 +116,139 @@ class RustTests(unittest.TestCase):
             [d for d in result.details if "src/lib.rs" in str(d)],
             ["src/lib.rs:6: a clippy suppression gives no reason"],
         )
+
+
+_PER_FILE = "[project]\nname = 'app'\n[tool.ruff.lint.per-file-ignores]\n"
+_PRODUCT = {"src/app/x.py": "x = 1\n" * 9, "src/b.py": "y = 2\n", "tests/test_x.py": "def test_x():\n    assert 1\n"}
+
+
+def _per_file(entries: str) -> Result:
+    return run_check(static_analysis, {"pyproject.toml": _PER_FILE + entries, **_PRODUCT, **RUFF})
+
+
+class ConfiguredSuppressionTests(unittest.TestCase):
+    """docs/rules.md section 7 (#876): a rule switched off for some paths in configuration is a suppression; without
+    a reason beside it, it fails its tool's check for the files it covers."""
+
+    def test_an_entry_without_a_reason_fails_naming_it(self) -> None:
+        result = _per_file('"src/app/*" = ["B006"]\n')
+        self.assertEqual(result.status, Status.FAIL)
+        self.assertEqual(result.message, "ruff check (pyproject.toml) runs, but 1 suppression gives no reason")
+        self.assertEqual(result.details, ("pyproject.toml: ruff check B006 off for src/app/* gives no reason",))
+
+    def test_a_reason_a_test_idiom_or_no_file_covered_is_no_breach(self) -> None:
+        for entries in (
+            '# defaults are rebuilt per call here\n"src/app/*" = ["B006"]\n',
+            '"src/app/*" = ["B006"]  # defaults are rebuilt per call here\n',
+            '"tests/*" = ["S101"]\n',
+            '"other/*" = ["B006"]\n',
+        ):
+            with self.subTest(entries=entries):
+                self.assertNotEqual(_per_file(entries).status, Status.FAIL)
+
+    def test_a_listed_rule_or_every_rule_off_for_product_paths_breaches(self) -> None:
+        for entries in ('"src/*" = ["S101"]\n', '"src/app/*" = ["ALL"]\n'):
+            with self.subTest(entries=entries):
+                self.assertEqual(_per_file(entries).status, Status.FAIL)
+
+    def test_only_the_files_it_covers_lose_their_lines(self) -> None:
+        # A free entry before it is passed over, not the end of them.
+        entries = '"tests/*" = ["S101"]\n"src/b.py" = ["B006"]\n'
+        with temp_project({"pyproject.toml": _PER_FILE + entries, **_PRODUCT, **RUFF}) as root:
+            facts = make_context(root).facts
+        self.assertEqual(breaching_files(facts, "Python", ".", "static-analysis", ("ruff check",)), {"src/b.py"})
+        # Not where its tool does not run, nor for another check.
+        self.assertEqual(breaching_files(facts, "Python", ".", "static-analysis", ("pylint",)), frozenset())
+        self.assertEqual(breaching_files(facts, "Python", ".", "type-checking", ("ruff check",)), frozenset())
+
+    def test_a_glob_matches_by_name_too_and_a_test_file_by_name_keeps_its_listed_rules(self) -> None:
+        """ruff matches a pattern against the file's name as well; `test_root.py` is a test by its name (#558)."""
+        files = {**_PRODUCT, "test_root.py": "def test_r():\n    assert 1\n"}
+        for entries, expected in (('"b.py" = ["B006"]\n', {"src/b.py"}), ('"*.py" = ["S101"]\n', {"src/b.py"})):
+            with self.subTest(entries=entries):
+                with temp_project({"pyproject.toml": _PER_FILE + entries, **files, **RUFF}) as root:
+                    facts = make_context(root).facts
+                found = breaching_files(facts, "Python", ".", "static-analysis", ("ruff check",))
+                self.assertEqual(found - {"src/app/x.py"}, expected)
+
+    def test_a_listed_rule_is_free_by_the_tool_s_own_files_alone(self) -> None:
+        """A JSON file the glob matches outside the tests is none of ruff's."""
+        files = {**_PRODUCT, "src/test_data.json": "{}\n"}
+        with temp_project({"pyproject.toml": _PER_FILE + '"**/test_*" = ["S101"]\n', **files, **RUFF}) as root:
+            facts = make_context(root).facts
+        self.assertEqual(breaching_files(facts, "Python", ".", "static-analysis", ("ruff check",)), frozenset())
+        self.assertEqual(turned_off(facts), ())
+
+    def test_an_entry_breaches_in_the_unit_holding_the_files_it_covers(self) -> None:
+        files = {
+            "a/pyproject.toml": _PER_FILE.replace("app", "a") + '"x.py" = ["B006"]\n',
+            "a/x.py": "x = 1\n",
+            "a/z.py": "z = 1\n" * 3,
+            "b/pyproject.toml": PYTHON["pyproject.toml"].replace("app", "b"),
+            "b/y.py": "y = 1\n" * 4,
+        }
+        with temp_project({**files, **RUFF}) as root:
+            facts = make_context(root).facts
+        ran = ("ruff check",)
+        for unit, expected in (("a", {"a/x.py"}), ("b", set())):
+            with self.subTest(unit=unit):
+                self.assertEqual(breaching_files(facts, "Python", unit, "static-analysis", ran), expected)
+                said = list(breaches(facts, "Python", unit, "static-analysis", ran))
+                self.assertEqual(len(said), len(expected))
+        # a/x.py's 1 line of a's 4 fills nothing; b's files are not a's.
+        found = breached(Result.passed("ruff runs"), facts, "Python", "a", "static-analysis", ran)
+        self.assertAlmostEqual(found.fill, 3 / 4)
+        self.assertEqual(
+            breached(Result.passed("ok"), facts, "Python", "b", "static-analysis", ran).status, Status.PASS
+        )
+
+    def test_a_tool_with_no_files_of_its_own_breaches_nothing_for_paths(self) -> None:
+        """The compiler's switch-offs hold everywhere; one for some paths covers none of its files."""
+        disabled = Disabled(
+            origin=Origin(path="setup.cfg"), tool="compiler", diagnostic="conversion", kind=KEY, scope=FILE
+        )
+        self.assertFalse(breaching(replace(disabled, glob="src/*"), Facts((disabled,))))
+
+    def test_eslint_overrides_and_a_nested_clang_tidy(self) -> None:
+        eslint = {
+            "package.json": '{"name": "a", "version": "0.0.0"}\n',
+            "src/a.js": "1\n",
+            "eslint.config.js": 'export default [{ files: ["src/**"], rules: { "no-eval": "off" } }];\n',
+        }
+        result = run_check(static_analysis, {**eslint, **github_job("ubuntu-latest", "npx eslint .")})
+        self.assertEqual(result.details, ("eslint.config.js: eslint no-eval off for src/** gives no reason",))
+        cmake = "cmake_minimum_required(VERSION 3.20)\nproject(a CXX)\nadd_executable(a src/a.cpp sub/b.cpp)\n"
+        clang_tidy = {
+            "CMakeLists.txt": cmake,
+            "src/a.cpp": "int main() {}\n",
+            "sub/b.cpp": "int f() { return 1; }\n",
+            ".clang-tidy": "Checks: 'bugprone-*'\n",
+            "sub/.clang-tidy": "Checks: '-bugprone-narrowing-conversions'\nInheritParentConfig: true\n",
+        }
+        steps = github_job(
+            "ubuntu-latest", "cmake -S . -B build -DCMAKE_EXPORT_COMPILE_COMMANDS=ON", "run-clang-tidy -p build"
+        )
+        details = run_check(static_analysis, {**clang_tidy, **steps}).details
+        expected = "sub/.clang-tidy: clang-tidy bugprone-narrowing-conversions off for ** gives no reason"
+        self.assertIn(f"C++: {expected}", details)
+        # Its folder's files alone.
+        with temp_project({**clang_tidy, **steps}) as root:
+            facts = make_context(root).facts
+        self.assertEqual(breaching_files(facts, "C++", ".", "static-analysis", ("clang-tidy",)), {"sub/b.cpp"})
+
+    def test_a_mutation_exclusion_is_judged_from_the_package_its_settings_serve(self) -> None:
+        """`.cargo/mutants.toml`'s globs are from the package root, not `.cargo/`."""
+        files = {**RUST, "src/lib.rs": "pub fn f() -> u8 {\n    1\n}\n", "src/gen.rs": "pub fn g() {}\n"}
+        for config, details in (
+            (
+                'exclude_globs = ["src/gen.rs"]\n',
+                [".cargo/mutants.toml: cargo-mutants off for src/gen.rs gives no reason"],
+            ),
+            ('# generated by build.rs\nexclude_globs = ["src/gen.rs"]\n', []),
+        ):
+            with self.subTest(config=config):
+                result = run_check(mutation_testing, {**files, ".cargo/mutants.toml": config, **CARGO_MUTANTS})
+                self.assertEqual([d for d in result.details if "cargo-mutants" in d], details)
 
 
 MUTMUT = github_job("ubuntu-latest", "pytest", "mutmut run", 'test -z "$(mutmut results)"')
