@@ -126,6 +126,26 @@ class AnalysisTests(unittest.TestCase):
         json.dumps(data)
 
 
+# Every extraction stage, in order.
+_STAGES = [
+    "the project's structure",
+    "the data files",
+    "the repository",
+    "the history",
+    "the test files",
+    "the CI configuration",
+    "the CI commands",
+    "the CI jobs",
+    "the units CI tests",
+    "local automation",
+    "the settings",
+    "the tests CI selects",
+    "what configuration turns off",
+    "the tool runs",
+    "the suppressions",
+]
+
+
 class ProgressTests(unittest.TestCase):
     def test_the_stages_and_checks_are_reported_as_they_start_and_end(self) -> None:
         events: list[Progress] = []
@@ -149,7 +169,25 @@ class ProgressTests(unittest.TestCase):
             context.observe(events.append)
             _ = context.facts
             _ = context.facts
-        self.assertEqual(sum(1 for event in events if event.kind == "stage" and not event.done), 14)
+        self.assertEqual(sum(1 for event in events if event.kind == "stage" and not event.done), 15)
+
+    def test_what_configuration_turns_off_is_read_before_the_tool_runs_each_stage_counting_its_own(self) -> None:
+        """A rule off for some paths keeps them from the tool runs (#962); the suppressions come last."""
+        files = {
+            "pyproject.toml": "[project]\nname = 'a'\n[tool.ruff.lint.per-file-ignores]\n'a/*' = ['B006']\n",
+            "a/x.py": "x = 1  # noqa: E501\n",
+        }
+        events: list[Progress] = []
+        with temp_project(files) as root:
+            context = make_context(root)
+            context.observe(events.append)
+            facts = context.facts
+        found = {event.name: event.found for event in events if event.kind == "stage" and event.done}
+        self.assertEqual(list(found), _STAGES)
+        # Each stage counts only the facts it adds.
+        self.assertEqual(sum(found.values()), len(facts.all))
+        # The `noqa` is ruff's and flake8's.
+        self.assertEqual((found["what configuration turns off"], found["the suppressions"]), (1, 2))
 
 
 def _git(root: Path, *arguments: str) -> None:

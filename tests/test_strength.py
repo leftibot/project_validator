@@ -550,7 +550,8 @@ class ClangTidySubfolderTests(unittest.TestCase):
         )
         self.assertEqual(self._clang_tidy({"src/.clang-tidy": config}), 0.98)
 
-    def test_switching_everything_off_there_breaches_too(self) -> None:
+    def test_switching_everything_off_there_puts_it_out_of_reach_rather_than_weighing(self) -> None:
+        """Its files are missed instead (#962)."""
         self.assertEqual(self._clang_tidy({"src/.clang-tidy": "Checks: '-*'\n"}), 1.0)
 
     def test_the_top_level_one_is_global(self) -> None:

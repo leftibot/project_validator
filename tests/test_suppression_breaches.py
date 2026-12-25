@@ -6,14 +6,14 @@ from __future__ import annotations
 import unittest
 from dataclasses import replace
 
-from project_validator.breaches import allowed, breached, breaches, breaching, breaching_files
+from project_validator.breaches import allowed, breached, breaches, breaching_files, costs_lines
 from project_validator.checks.compiler_warnings import compiler_warnings
 from project_validator.checks.mutation_testing import mutation_testing
 from project_validator.checks.static_analysis import static_analysis
 from project_validator.core import Result, Status
 from project_validator.facts import Facts, Origin
 from project_validator.facts.suppressions import FILE, KEY, Disabled, Suppression, Suppressions
-from project_validator.strength import turned_off
+from project_validator.strength import strengths, turned_off
 from tests.support import github_job, make_context, run_check, temp_project
 
 PYTHON = {"pyproject.toml": "[project]\nname = 'app'\n"}
@@ -146,10 +146,8 @@ class ConfiguredSuppressionTests(unittest.TestCase):
             with self.subTest(entries=entries):
                 self.assertNotEqual(_per_file(entries).status, Status.FAIL)
 
-    def test_a_listed_rule_or_every_rule_off_for_product_paths_breaches(self) -> None:
-        for entries in ('"src/*" = ["S101"]\n', '"src/app/*" = ["ALL"]\n'):
-            with self.subTest(entries=entries):
-                self.assertEqual(_per_file(entries).status, Status.FAIL)
+    def test_a_listed_rule_off_for_product_paths_too_breaches(self) -> None:
+        self.assertEqual(_per_file('"src/*" = ["S101"]\n').status, Status.FAIL)
 
     def test_only_the_files_it_covers_lose_their_lines(self) -> None:
         # A free entry before it is passed over, not the end of them.
@@ -207,7 +205,7 @@ class ConfiguredSuppressionTests(unittest.TestCase):
         disabled = Disabled(
             origin=Origin(path="setup.cfg"), tool="compiler", diagnostic="conversion", kind=KEY, scope=FILE
         )
-        self.assertFalse(breaching(replace(disabled, glob="src/*"), Facts((disabled,))))
+        self.assertFalse(costs_lines(replace(disabled, glob="src/*"), Facts((disabled,))))
 
     def test_eslint_overrides_and_a_nested_clang_tidy(self) -> None:
         eslint = {
@@ -249,6 +247,69 @@ class ConfiguredSuppressionTests(unittest.TestCase):
             with self.subTest(config=config):
                 result = run_check(mutation_testing, {**files, ".cargo/mutants.toml": config, **CARGO_MUTANTS})
                 self.assertEqual([d for d in result.details if "cargo-mutants" in d], details)
+
+
+class SwitchedOffPathsTests(unittest.TestCase):
+    """docs/rules.md section 7 (#962): every rule off for some paths keeps them out of the tool's reach, as an
+    exclusion does, with or without a reason; it is no suppression and costs no strength."""
+
+    def test_the_paths_are_missed_with_or_without_a_reason(self) -> None:
+        for entries in ('"src/app/*" = ["ALL"]\n', '# generated parsers\n"src/app/*" = ["ALL"]\n'):
+            with self.subTest(entries=entries):
+                result = _per_file(entries)
+                self.assertEqual(result.status, Status.FAIL)
+                self.assertEqual(result.message, "ruff check (pyproject.toml) runs, but not on all the code")
+                self.assertIn("no run reaches src/app/ (9 lines, 90% of the Python lines)", result.details)
+
+    def test_off_for_tests_alone_misses_no_product_code(self) -> None:
+        self.assertEqual(_per_file('"tests/*" = ["ALL"]\n').status, Status.PASS)
+
+    def test_off_for_tests_alone_or_no_file_still_weighs(self) -> None:
+        """Reach judges product code only: tests left unlinted, or a glob matching nothing, cost the tool's strength
+        as before."""
+        for entries in ('"tests/*" = ["ALL"]\n', '"nothing" = ["ALL"]\n'):
+            with self.subTest(entries=entries):
+                with temp_project({"pyproject.toml": _PER_FILE + entries, **_PRODUCT, **RUFF}) as root:
+                    facts = make_context(root).facts
+                self.assertEqual(strengths(facts)["ruff check"], 0.5)
+
+    def test_it_is_no_suppression_and_weighs_nothing(self) -> None:
+        with temp_project({"pyproject.toml": _PER_FILE + '"src/app/*" = ["ALL"]\n', **_PRODUCT, **RUFF}) as root:
+            facts = make_context(root).facts
+        self.assertEqual(breaching_files(facts, "Python", ".", "static-analysis", ("ruff check",)), frozenset())
+        self.assertNotIn("ruff check", strengths(facts))
+        self.assertEqual([off.diagnostic for off in turned_off(facts)], ["ALL"])
+
+    def test_off_for_every_path_leaves_the_run_nothing_naming_the_entry(self) -> None:
+        result = _per_file('"**" = ["ALL"]\n')
+        said = "its settings leave it no file to check: pyproject.toml: every rule off for **"
+        self.assertTrue(any(said in detail for detail in result.details), result.details)
+
+    def test_another_tool_still_reaches_them(self) -> None:
+        both = github_job("ubuntu-latest", "ruff check .", "pylint src tests")
+        files = {"pyproject.toml": _PER_FILE + '"src/app/*" = ["ALL"]\n', **_PRODUCT, **both}
+        self.assertEqual(run_check(static_analysis, files).status, Status.PASS)
+
+    def test_a_rule_off_everywhere_after_it_still_weighs(self) -> None:
+        entries = "lint.per-file-ignores.'src/app/*' = ['ALL']\nlint.ignore = ['B006']\n"
+        config = f"[project]\nname = 'app'\n[tool.ruff]\n{entries}"
+        with temp_project({"pyproject.toml": config, **_PRODUCT, **RUFF}) as root:
+            facts = make_context(root).facts
+        self.assertEqual(strengths(facts)["ruff check"], 0.75)
+
+    def test_a_subfolder_clang_tidy_switching_every_check_off(self) -> None:
+        files = {
+            "CMakeLists.txt": "project(a CXX)\nadd_executable(a a.cpp sub/b.cpp)\n",
+            "a.cpp": "int main() {}\n",
+            "sub/b.cpp": "int f() { return 1; }\n",
+            ".clang-tidy": "Checks: 'bugprone-*'\n",
+            "sub/.clang-tidy": "Checks: '-*'\n",
+            **github_job(
+                "ubuntu-latest", "cmake -S . -B build -DCMAKE_EXPORT_COMPILE_COMMANDS=ON", "run-clang-tidy -p build"
+            ),
+        }
+        details = run_check(static_analysis, files).details
+        self.assertIn("C++: no run reaches sub/ (1 lines, 50% of the C++ lines)", details)
 
 
 MUTMUT = github_job("ubuntu-latest", "pytest", "mutmut run", 'test -z "$(mutmut results)"')
