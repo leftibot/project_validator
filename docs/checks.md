@@ -69,6 +69,7 @@ books its lines by them. A run lands on the causes that describe it.
 - Every check of what CI runs: `absent`, `unknown`, `after-merge`, `labelled-pr`, `by-hand`, `cant-fail`,
   `turned-down` (its strongest tool below half strength), and a weaker way to run where its tools have one:
   `alert-threshold`, `new-findings-only`, `fix-mode`, `weaker-tool`.
+- `no-core`: the rest without the core (`compiler-warnings`, `policy/warning_cores.toml`).
 - `core-only`: core but not the rest, in every check with a rest (missing flags, a tag instead of a digest, no
   cooldown, an image built but not run, ...).
 - `coverage`: `line-coverage`, `report-only`, `cant-fail` (a threshold of 0).

@@ -161,12 +161,12 @@ class PerlTests(unittest.TestCase):
         # The modules that lack them are named (upstream #248), each with the pragma it lacks (exiftool's, #489).
         self.assertEqual(
             result,
-            Result.warned(
-                "missing Perl pragmas and lints: use strict and use warnings in every module",
+            Result.failed(
+                "the core of the Perl pragmas and lints is missing: use strict and use warnings in every module",
                 "found perlcritic",
                 "enable use strict and use warnings in every module",
                 "use strict and use warnings in every module: missing in lib/Shop/Cart.pm (use warnings)",
-                cause="core-only",
+                cause="no-core",
             ),
         )
         neither = {"lib/Shop/Cart.pm": "package Shop::Cart;\n1;\n", **ci("perlcritic lib")}

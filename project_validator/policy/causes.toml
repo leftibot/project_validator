@@ -69,6 +69,13 @@ title = "Gates that fail"
 fix = "put the gate in place in CI (each is a next step)"
 
 # Core and rest.
+[no-core]
+kind = "depth"
+status = "fail"
+value = 0.0
+title = "Gates without the core"
+fix = "add the core each check names (-Wall, go vet, ...): the rest alone does not make the standard set act"
+
 [core-only]
 kind = "depth"
 status = "warn"

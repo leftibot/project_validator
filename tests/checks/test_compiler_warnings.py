@@ -165,11 +165,11 @@ class CompilerWarningsTests(unittest.TestCase):
         )
         self.assertEqual(
             result,
-            Result.warned(
-                "missing compiler warning flags: /W4, /permissive- for msvc",
+            Result.failed(
+                "the core of the compiler warning flags is missing: /W4 for msvc",
                 f"found {self.GCC_FLAGS} for gcc",
                 "enable /W4, /permissive- for msvc",
-                cause="core-only",
+                cause="no-core",
             ),
         )
 
@@ -195,7 +195,7 @@ class CompilerWarningsTests(unittest.TestCase):
                 ".github/workflows/ci.yml": self.MSVC_CI,
             }
         )
-        self.assertEqual(result.status, Status.WARN)
+        self.assertEqual(result.status, Status.FAIL)
         self.assertIn("/W4", result.message)
 
     def test_msvc_flags_are_not_required_without_msvc_in_ci(self) -> None:
@@ -223,11 +223,11 @@ class CompilerWarningsTests(unittest.TestCase):
         )
         self.assertEqual(
             result,
-            Result.warned(
-                "missing compiler warning flags: -Wall, -Wextra, -Wpedantic, -Wshadow, -Wconversion for clang",
+            Result.failed(
+                "the core of the compiler warning flags is missing: -Wall for clang",
                 f"found {self.GCC_FLAGS} for gcc",
                 "enable -Wall, -Wextra, -Wpedantic, -Wshadow, -Wconversion for clang",
-                cause="core-only",
+                cause="no-core",
             ),
         )
 

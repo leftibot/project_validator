@@ -66,11 +66,12 @@ if TYPE_CHECKING:
 # what nothing keeps warns (ruff, ESLint, Standard, oxlint, Biome, Deno, xo, RuboCop) (#880); 33 a rule
 # switched off for some paths in configuration, with no reason, breaches its check as an inline one does (#876); 34
 # every rule switched off for some paths in configuration puts them out of the tool's reach (#962); 35 a formatter's
-# `off` never turned back on, or a whole-file skip, needs a reason (#883).
-SCORE_VERSION = "35"
+# `off` never turned back on, or a whole-file skip, needs a reason (#883); 36 compiler warnings without the
+# language's core (`policy/warning_cores.toml`) fail (#868).
+SCORE_VERSION = "36"
 # Digest of the scored policy files (`policy_tables.SCORED`): a test fails if they change without a new SCORE_VERSION
 # and prints the new digest.
-POLICY_DIGEST = "a65f2d5e183dc011"
+POLICY_DIGEST = "c176720da5d35bdd"
 
 # The policy tables, with their reasons: policy/score.toml (upstream #440).
 _TABLE = policy_tables.load("score")

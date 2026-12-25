@@ -1,0 +1,39 @@
+# compiler-warnings: each language's core (docs/rules.md section 2, #868), by the requirement names its messages show.
+# The core makes the language's standard warning set act; the rest goes beyond it. Without the core: FAIL. Core but
+# not the rest: WARN. A setting covering only named warnings is never the core.
+#
+# A language asking one setting has it as its core, and needs no row. An empty list: the core is the defaults not
+# lowered, so no setting asked is the core (reading a lowered default is each language's own: #869, #870). Of a C
+# family row, each compiler asks the names it knows (`-Wall` for GCC and Clang, `/W4` for MSVC).
+#
+# Changing a row changes statuses: bump SCORE_VERSION in project_validator/score.py.
+
+[cores]
+"C" = ["-Wall", "/W4"]
+"C++" = ["-Wall", "/W4"]
+"Objective-C" = ["-Wall", "/W4"]
+"Objective-C++" = ["-Wall", "/W4"]
+"Fortran" = ["-Wall"]
+"Haskell" = ["-Wall"]
+# clj-kondo's default linters; `*warn-on-reflection*` is one named warning.
+"Clojure" = ["clj-kondo"]
+# The analyzer's default diagnostics; a lint set goes beyond them.
+"Dart" = ["dart analyze"]
+# package-lint's checks of a package; checkdoc covers only docstrings.
+"Emacs Lisp" = ["package-lint"]
+# go vet's default analyzers; staticcheck goes beyond them.
+"Go" = ["go vet"]
+# statix's anti-pattern lints; deadnix finds one kind, dead code.
+"Nix" = ["statix"]
+"Perl" = ["use strict and use warnings in every module"]
+# lintr's default linters; failing CI on them goes beyond.
+"R" = ["lintr"]
+"Ruby" = ["Ruby warnings"]
+# -unchecked joins the core with #871.
+"Scala" = ["-deprecation", "-feature"]
+"C#" = []
+# erlc warns by default; each `warn_*` option adds one named warning, and elvis goes beyond them.
+"Erlang" = []
+"Rust" = []
+# swiftc warns by default; SwiftLint and complete concurrency checking go beyond it.
+"Swift" = []

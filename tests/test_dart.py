@@ -162,7 +162,8 @@ class DartTests(unittest.TestCase):
                 files = {"analysis_options.yaml": f"include: {include}\n", **ci("flutter analyze")}
                 self.assertEqual(self._run(compiler_warnings, files).status, Status.PASS)
         self.assertEqual(self._run(compiler_warnings, ci("dart analyze")).status, Status.WARN)
-        self.assertEqual(self._run(compiler_warnings, {**RECOMMENDED, **ci("dart test")}).status, Status.WARN)
+        # A lint set without dart analyze, the core (#868).
+        self.assertEqual(self._run(compiler_warnings, {**RECOMMENDED, **ci("dart test")}).status, Status.FAIL)
         core = {"analysis_options.yaml": "include: package:lints/core.yaml\n", **ci("dart analyze")}
         self.assertEqual(self._run(compiler_warnings, core).status, Status.WARN)
 

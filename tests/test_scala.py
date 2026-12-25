@@ -265,8 +265,8 @@ class ScalaTests(unittest.TestCase):
         self.assertEqual(self._run(compiler_warnings, tpolecat).status, Status.PASS)
         some = {"build.sbt": 'scalacOptions += "-deprecation"\n'}
         result = self._run(compiler_warnings, some)
-        self.assertEqual(result.status, Status.WARN)
-        self.assertEqual(result.message, "missing scalac warning options: -feature, -Xlint or -Wunused")
+        self.assertEqual(result.status, Status.FAIL)
+        self.assertEqual(result.message, "the core of the scalac warning options is missing: -feature")
 
     def test_warnings_as_errors_in_the_build_or_tpolecats_ci_mode(self) -> None:
         self.assertEqual(self._run(warnings_as_errors, STRICT_BUILD).status, Status.PASS)

@@ -240,7 +240,16 @@ class LossesTests(unittest.TestCase):
 
     def test_every_cause_says_what_to_correct(self) -> None:
         causes = {"after-merge", "labelled-pr", "alert-threshold", "unproven", "report-only", "by-hand", "cant-fail"}
-        causes |= {"absent", "core-only", "turned-down", "line-coverage", "off-repo-rules", "weaker-tool", "fix-mode"}
+        causes |= {
+            "absent",
+            "no-core",
+            "core-only",
+            "turned-down",
+            "line-coverage",
+            "off-repo-rules",
+            "weaker-tool",
+            "fix-mode",
+        }
         causes |= {"new-findings-only", "fuzz-only-sanitizer", "unknown", "reach", "turned-off", "found"}
         self.assertEqual(set(CAUSES), causes)
         for cause, (title, correct) in CAUSES.items():

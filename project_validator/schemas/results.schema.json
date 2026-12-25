@@ -9,7 +9,7 @@
       "const": "results"
     },
     "version": {
-      "const": "10"
+      "const": "11"
     },
     "results": {
       "type": "array",
@@ -52,6 +52,7 @@
         "by-hand",
         "cant-fail",
         "absent",
+        "no-core",
         "core-only",
         "turned-down",
         "line-coverage",
