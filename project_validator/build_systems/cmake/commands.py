@@ -21,7 +21,7 @@ from project_validator.build_systems.cmake.conditions import CONFIGURATION, LANG
 from project_validator.build_systems.cmake.evaluation import Frame, Scope, first_searched
 from project_validator.build_systems.cmake.generator_expressions import generated
 from project_validator.build_systems.cmake.syntax import Invocation
-from project_validator.build_systems.cmake.values import Item, Value, elements
+from project_validator.build_systems.cmake.values import Item, Value, by_argument, elements
 from project_validator.facts import Fact, Origin, Setting
 from project_validator.facts.arguments import program
 from project_validator.facts.build import (
@@ -562,22 +562,11 @@ def _set_target_properties(collector: Collector, frame: Frame, invocation: Invoc
     if "PROPERTIES" not in texts:
         return
     split = texts.index("PROPERTIES")
-    pairs = _arguments(words[split + 1 :])
+    pairs = by_argument(words[split + 1 :])
     for target in texts[:split]:
-        for name, values in zip(pairs[::2], pairs[1::2], strict=False):
+        # A last name with no value sets nothing.
+        for name, values in zip(pairs[::2], pairs[1::2], strict=False):  # pragma: no mutate (strict's default is False)
             _property(collector, frame, invocation, target, name[0].text, values)
-
-
-def _arguments(words: list[Value]) -> list[list[Value]]:
-    """`words` grouped by argument: values an argument takes in other builds (set in both `if()` branches) follow
-    the first."""
-    arguments: list[list[Value]] = []
-    for word in words:
-        if word.choice == 0 or not arguments:
-            arguments.append([word])
-        else:
-            arguments[-1].append(word)
-    return arguments
 
 
 def _set_property(collector: Collector, frame: Frame, invocation: Invocation, words: list[Value]) -> None:
@@ -586,7 +575,7 @@ def _set_property(collector: Collector, frame: Frame, invocation: Invocation, wo
     if "PROPERTY" not in texts or texts[0] not in ("TARGET", "DIRECTORY", "GLOBAL"):
         return
     split = texts.index("PROPERTY")
-    if split + 1 >= len(words):
+    if split + 1 >= len(words):  # pragma: no mutate (a property with no value sets nothing)
         return
     targets = (
         [text for text in texts[1:split] if text not in ("APPEND", "APPEND_STRING")] if texts[0] == "TARGET" else [None]
@@ -597,7 +586,7 @@ def _set_property(collector: Collector, frame: Frame, invocation: Invocation, wo
 
 def _option(collector: Collector, frame: Frame, invocation: Invocation, words: list[Value]) -> None:
     """An option's default (`option`, `cmake_dependent_option`); a dependent option's condition is a guard."""
-    arguments = _arguments(words)
+    arguments = by_argument(words)
     if len(arguments) >= 2:
         for value in arguments[2] if len(arguments) > 2 else [Value("OFF")]:
             collector.setting(frame, invocation, words[0].text, value, None, default=True)
