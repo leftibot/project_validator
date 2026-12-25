@@ -7,11 +7,13 @@ An analyzer's `Definition` is where the project defines its checks (a `.clang-ti
 from __future__ import annotations
 
 import enum
-from collections.abc import Iterable, Mapping
+from collections.abc import Callable, Iterable, Mapping
 from dataclasses import replace
 
-from project_validator.facts import Setting
-from project_validator.facts.tools import Claim, Definition, Run, Tool, defined_by, provided
+from project_validator.facts import Command, Facts, Setting, resolved
+from project_validator.facts.arguments import has_option
+from project_validator.facts.formatting import changes_kept
+from project_validator.facts.tools import CORRECTS, Claim, Definition, Run, Tool, defined_by, provided
 
 ANALYSIS = "analysis"
 TYPE_CHECK = "type-check"
@@ -54,6 +56,23 @@ def analysed(*, read: Iterable[Setting | str] = (), heuristic: bool = False, adv
     return replace(provided(ANALYSIS, CHECKS, read=read, heuristic=heuristic), advisory=advisory)
 
 
+def fixes(command: Command, facts: Facts, options: Iterable[str]) -> str:
+    """Why a linter run fixing what it can (one of `options`) is weaker (see `unkept`); "" otherwise."""
+    return unkept(command, facts) if has_option(resolved(command), *options) else ""
+
+
+def unkept(command: Command, facts: Facts) -> str:
+    """Why a linter run that fixes what it can is weaker: unless its fixes fail the job or land in the change, it
+    fails only on what it cannot fix (docs/rules.md section 8, fix mode); "" otherwise."""
+    return "" if changes_kept(command, facts).enforced else CORRECTS
+
+
+def lints(runs: Callable[[Command], bool], fixing: Iterable[str] = ()) -> Claim:
+    """Claim the linter runs `runs` accepts; one given a `fixing` option is weaker (see `fixes`)."""
+    options = tuple(fixing)
+    return lambda command, facts: analysed(advisory=fixes(command, facts, options)) if runs(command) else None
+
+
 def type_checker(
     *,
     name: str,
@@ -87,6 +106,9 @@ __all__ = [
     "Strictness",
     "analysed",
     "analyzer",
+    "fixes",
+    "lints",
     "type_checked",
     "type_checker",
+    "unkept",
 ]

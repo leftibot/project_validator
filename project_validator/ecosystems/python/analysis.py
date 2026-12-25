@@ -10,12 +10,23 @@ from pathlib import PurePosixPath
 from project_validator import policy_tables
 from project_validator.core import Detail
 from project_validator.facts import Command, Fact, Facts, Setting, resolved
-from project_validator.facts.analysis import Strictness, analysed, analyzer, type_checked, type_checker
+from project_validator.facts.analysis import Strictness, analysed, analyzer, lints, type_checked, type_checker, unkept
 from project_validator.facts.arguments import has_option, program
 from project_validator.facts.expansion import Action, from_hook
 from project_validator.facts.settings import Read, SettingsReader, ini_settings, json_settings, toml_settings
 from project_validator.facts.suppressions import GLOBAL, Disabler, Marker, keyed, listed
-from project_validator.facts.tools import ANCHORED, BY_SETTINGS, REGEX, Run, Scoping, defined_by, starts, unless_off
+from project_validator.facts.tools import (
+    ANCHORED,
+    BY_SETTINGS,
+    FIXES_ONLY,
+    REGEX,
+    Run,
+    Scoping,
+    defined_by,
+    settings_read,
+    starts,
+    unless_off,
+)
 from project_validator.tools.limits import function_length_limiters
 
 PYTHON = frozenset({"Python"})
@@ -133,10 +144,6 @@ def _programs(*names: str, subcommand: str | None = None) -> Callable[[Command],
     return starts(*((name,) if subcommand is None else (name, subcommand) for name in names))
 
 
-def _analyses(runs: Callable[[Command], bool]) -> Callable[[Command, Facts], Run | None]:
-    return lambda command, _facts: analysed() if runs(command) else None
-
-
 def ruff_check(command: Command) -> bool:
     """`ruff check`, and ruff's lint hooks (`ruff`, `ruff-check`); `ruff-format` only formats."""
     argv = resolved(command)
@@ -145,11 +152,28 @@ def ruff_check(command: Command) -> bool:
     return program(argv) == "ruff" and (argv[1:2] == ("check",) or (from_hook(command) and argv[1:2] != ("format",)))
 
 
+def ruff_fixes(command: Command, facts: Facts) -> str:
+    """Why a ruff check run is weaker for its fixes: `--fix-only` reports nothing it leaves; `--fix`, or `fix = true`
+    in the settings it reads, unless `--exit-non-zero-on-fix` fails on them or they are kept (see `unkept`); ""
+    otherwise."""
+    argv = resolved(command)
+    if has_option(argv, "--fix-only"):
+        return FIXES_ONLY
+    if has_option(argv, "--exit-non-zero-on-fix", "--no-fix"):
+        return ""
+    configured = any(setting.value is True for setting in settings_read("ruff", command, facts) if setting.key == "fix")
+    return unkept(command, facts) if configured or has_option(argv, "--fix") else ""
+
+
+def _ruff_check(command: Command, facts: Facts) -> Run | None:
+    return analysed(advisory=ruff_fixes(command, facts)) if ruff_check(command) else None
+
+
 RUFF_CHECK = analyzer(
     name="ruff check",
     languages=PYTHON,
     how="ruff check",
-    analyses=_analyses(ruff_check),
+    analyses=_ruff_check,
     rules=defined_by(named=("ruff.toml", ".ruff.toml"), settings=("ruff",)),
     reads=("ruff",),
 )
@@ -176,7 +200,7 @@ PYLINT = analyzer(
     name="pylint",
     languages=PYTHON,
     how="pylint",
-    analyses=unless_off(_analyses(_programs("pylint")), _every_message_off),
+    analyses=unless_off(lints(_programs("pylint")), _every_message_off),
     rules=defined_by(named=(".pylintrc", "pylintrc"), settings=("pylint",)),
     reads=("pylint",),
 )
@@ -184,7 +208,7 @@ FLAKE8 = analyzer(
     name="flake8",
     languages=PYTHON,
     how="flake8",
-    analyses=_analyses(_programs("flake8", "pflake8", "flake8p")),
+    analyses=lints(_programs("flake8", "pflake8", "flake8p")),
     rules=defined_by(named=(".flake8",), settings=("flake8",)),
     reads=("flake8",),
 )

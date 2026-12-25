@@ -385,6 +385,12 @@ class SecurityAndTypingTests(unittest.TestCase):
         self.assertEqual(rubocop, Result.passed("CI scans the code for security problems with RuboCop Security cops"))
         autocorrect = run_in_layout(self, "Bundler Ruby", SECURITY_SCANNING, ci("bundle exec rubocop -A"))
         self.assertEqual(autocorrect.status, Status.WARN)  # fix mode: a linter fails only on what it can't fix
+        # Through its Rake task too, reading the Rakefile.
+        rake = run_in_layout(self, "Bundler Ruby", SECURITY_SCANNING, {**RAKEFILE, **ci("bundle exec rake")})
+        self.assertEqual(rake, Result.passed("CI scans the code for security problems with RuboCop Security cops"))
+        runs = project_facts({**RAKEFILE, **GEMS, "lib/a.rb": "x = 1\n", **ci("bundle exec rake")}).of(ToolRun)
+        [run] = (run for run in runs if run.tool == "RuboCop Security cops")
+        self.assertEqual(run.read, ("Rakefile",))
 
     def test_sorbet_or_steep_type_check_and_strict_sigils_are_the_bonus(self) -> None:
         sorbet = {"lib/app.rb": "# typed: strict\nmodule App; end\n", **ci("bundle exec srb tc")}

@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 import unittest
 from dataclasses import replace
 
@@ -10,10 +11,11 @@ from project_validator.ecosystems.cpp import CXX
 from project_validator.ecosystems.go import GO
 from project_validator.ecosystems.python import PYTHON
 from project_validator.ecosystems.python.analysis import ruff_check
+from project_validator.ecosystems.ruby.practices import RUBY_LINTER
 from project_validator.ecosystems.rust import RUST
 from project_validator.facts import Facts, Origin
 from project_validator.facts.analysis import ANALYSIS, CHECKS, TYPE_CHECK, Strictness
-from project_validator.facts.tools import known_tools
+from project_validator.facts.tools import CORRECTS, Run, _agreed, known_tools
 from project_validator.policy.analysis import judge_analysis, judge_type_checking
 from project_validator.questions import Answer, runs_of
 from project_validator.questions.tooling import aspect_answers, tool_answer
@@ -295,6 +297,9 @@ class PythonTests(unittest.TestCase):
             "      - id: ruff-check\n"
         )
         self.assertEqual(self._run({".pre-commit-config.yaml": hooks}), Result.passed("ruff check runs"))
+        # A hook's fixes fail it, so fixing keeps the full credit.
+        fixing = hooks + "        args: [--fix]\n"
+        self.assertEqual(self._run({".pre-commit-config.yaml": fixing}), Result.passed("ruff check runs"))
 
     def test_ruff_lints_by_check_or_a_hook_running_ruff_but_not_ruff_format(self) -> None:
         hook = Origin(path=".pre-commit-config.yaml", at=("repos", 0, "hooks", 0))
@@ -435,3 +440,120 @@ class UnreadSettingsTests(unittest.TestCase):
         self.assertTrue(
             cpp.result.message.endswith("but whether its settings leave it in effect is unknown: a setting is not read")
         )
+
+
+_PY = {"pyproject.toml": "[project]\nname = 'a'\nversion = '0'\n", "a.py": "x = 1\n"}
+_JS = {"package.json": '{"name": "a", "version": "0.0.0"}\n', "a.js": "1\n"}
+_RB = {"Gemfile": "source 'https://rubygems.org'\n", "a.rb": "x = 1\n"}
+_SWIFT = {
+    "Package.swift": '// swift-tools-version:5.9\nimport PackageDescription\nlet package = Package(name: "a")\n',
+    "Sources/a/a.swift": "let x = 1\n",
+}
+_CELL: dict[str, object] = {
+    "cell_type": "code",
+    "source": ["x = 1\n"],
+    "metadata": {},
+    "outputs": [],
+    "execution_count": None,
+}
+_NOTEBOOK = {"a.ipynb": json.dumps({"cells": [_CELL], "metadata": {}, "nbformat": 4, "nbformat_minor": 5})}
+
+
+def _analysis(files: dict[str, str], *steps: str) -> Result:
+    return run_check(static_analysis, {**files, **github_job("ubuntu-latest", *steps)})
+
+
+class FixModeTests(unittest.TestCase):
+    """docs/rules.md section 8, fix mode: a linter whose fixes are thrown away is WARN, failing only on what it can't
+    fix; whose fixes fail the job or land, it runs the tool."""
+
+    CASES = (
+        (_PY, "ruff check --fix .", "ruff check"),
+        (_NOTEBOOK, "ruff check --fix a.ipynb", "ruff check"),
+        (_JS, "npx eslint --fix .", "eslint"),
+        (_JS, "npx standard --fix", "standard"),
+        (_JS, "npx oxlint --fix-suggestions", "oxlint"),
+        (_JS, "npx biome lint --write .", "biome"),
+        (_JS, "deno lint --fix", "deno lint"),
+        (_JS, "npx xo --fix", "xo"),
+        (_RB, "bundle exec rubocop -a", "RuboCop"),
+        (_RB, "rubocop --fix-layout", "RuboCop"),
+        (_RB, "standardrb --fix-unsafely", "Standard"),
+    )
+
+    def test_a_linter_fixing_what_nothing_keeps_warns(self) -> None:
+        for files, step, tool in self.CASES:
+            with self.subTest(step=step):
+                result = _analysis(files, step)
+                self.assertEqual(result.status, Status.WARN)
+                self.assertEqual(result.message, f"{tool} runs, but corrects what it can and fails only on the rest")
+
+    def test_a_linter_whose_fixes_fail_the_job_runs_the_tool(self) -> None:
+        for files, step, tool in self.CASES:
+            with self.subTest(step=step):
+                result = _analysis(files, step, "git diff --exit-code")
+                self.assertEqual(result.status, Status.PASS)
+                self.assertTrue(result.message.startswith(tool), result.message)
+
+    def test_ruff_fixes_by_its_options_or_settings(self) -> None:
+        """`--fix-only` reports nothing it leaves; `--exit-non-zero-on-fix` fails on the fixes; `fix = true` fixes."""
+        fixing = {**_PY, "pyproject.toml": _PY["pyproject.toml"] + "[tool.ruff]\nfix = true\n"}
+        fixes_only = "ruff check runs, but only fixes what it can, and fails on nothing it leaves"
+        corrects = "ruff check runs, but corrects what it can and fails only on the rest"
+        for files, step, status, message in (
+            (_PY, "ruff check --fix-only .", Status.WARN, fixes_only),
+            (_PY, "ruff check --fix-only --exit-non-zero-on-fix .", Status.WARN, fixes_only),
+            (_PY, "ruff check --fix --exit-non-zero-on-fix .", Status.PASS, "ruff check runs"),
+            (fixing, "ruff check .", Status.WARN, corrects),
+            (fixing, "ruff check --no-fix .", Status.PASS, "ruff check (pyproject.toml) runs"),
+            (_NOTEBOOK, "ruff check --fix-only a.ipynb", Status.WARN, fixes_only),
+        ):
+            with self.subTest(step=step, files=sorted(files)):
+                result = _analysis(files, step)
+                self.assertEqual((result.status, result.message), (status, message))
+        # nbQA running a formatter lints no notebook.
+        self.assertEqual(_analysis(_NOTEBOOK, "nbqa black a.ipynb").status, Status.FAIL)
+        # Another project's settings are not the run's: it reads those where it runs, or at the root.
+        elsewhere = {**_PY, "other/ruff.toml": "fix = true\n"}
+        self.assertEqual(_analysis(elsewhere, "ruff check .").status, Status.PASS)
+        # A setting other than fix, or fix off, fixes nothing.
+        for line in ("fix = false\n", "line-length = 100\n"):
+            other = {**_PY, "pyproject.toml": _PY["pyproject.toml"] + "[tool.ruff]\n" + line}
+            with self.subTest(line=line):
+                self.assertEqual(_analysis(other, "ruff check .").status, Status.PASS)
+
+    def test_swiftlint_fixing_fails_on_nothing(self) -> None:
+        """`swiftlint --fix` corrects and exits 0: it counts only when its fixes are kept."""
+        self.assertEqual(_analysis(_SWIFT, "swiftlint --fix").status, Status.FAIL)
+        for step in ("swiftlint autocorrect", "swiftlint autocorrect --format", "swiftlint lint --autocorrect"):
+            with self.subTest(step=step):
+                self.assertEqual(_analysis(_SWIFT, step).status, Status.FAIL)
+        self.assertEqual(_analysis(_SWIFT, "swiftlint --fix", "git diff --exit-code"), Result.passed("SwiftLint runs"))
+
+
+class RubyLinterPatternTests(unittest.TestCase):
+    def test_a_correcting_run_is_no_linter_run(self) -> None:
+        """The patterns refuse every option the tools' claims treat as correcting."""
+        for line in ("rubocop -a", "rubocop -x", "rubocop --fix-layout", "standardrb --fix-unsafely"):
+            with self.subTest(line=line):
+                self.assertIsNone(RUBY_LINTER.regex.search(line))
+        for line in ("rubocop --format progress", "rubocop -ab", "standardrb --fixed"):
+            with self.subTest(line=line):
+                self.assertIsNotNone(RUBY_LINTER.regex.search(line))
+
+
+class CombinedRunTests(unittest.TestCase):
+    def test_a_qualifier_holds_when_every_aspect_gives_it_or_a_fix_is_not_kept(self) -> None:
+        """A formatter's fixes nothing keeps enforce nothing either, so a linter's `CORRECTS` holds for the run."""
+        provides: dict[str, frozenset[str]] = {}
+        both = [Run(provides=provides, advisory="late"), Run(provides=provides, advisory="late")]
+        self.assertEqual(_agreed(both, "advisory"), "late")
+        fixing = [Run(provides=provides, advisory=CORRECTS), Run(provides=provides)]
+        self.assertEqual(_agreed(fixing, "advisory"), CORRECTS)
+        for field, runs in (
+            ("advisory", [Run(provides=provides, advisory="late"), Run(provides=provides)]),
+            ("inert", [Run(provides=provides, inert="it checks nothing"), Run(provides=provides)]),
+            ("inert", [Run(provides=provides, inert=CORRECTS), Run(provides=provides)]),
+        ):
+            with self.subTest(field=field, runs=runs):
+                self.assertEqual(_agreed(runs, field), "")
