@@ -2,7 +2,9 @@
 # section 7), by the tool its marker silences (`facts.suppressions.Marker.tool`). A suppression counts only where CI
 # runs that tool, or one of `honoured_by`, on the file; a compiler's always runs where the code is built.
 [checks]
+"black" = "code-formatting"
 "cargo-mutants" = "mutation-testing"
+"clang-format" = "code-formatting"
 "clang-tidy" = "static-analysis"
 "clippy" = "static-analysis"
 "compiler" = "compiler-warnings"
@@ -19,19 +21,21 @@
 "RuboCop" = "static-analysis"
 "ruff check" = "static-analysis"
 "rustc" = "compiler-warnings"
+"rustfmt" = "code-formatting"
 "Stryker.NET" = "mutation-testing"
 "StrykerJS" = "mutation-testing"
 "tsc" = "type-checking"
 
 # Other tools that obey a marker's syntax.
 [honoured_by]
+"black" = ["ruff format"]
 "mypy" = ["pyright", "basedpyright", "pyrefly", "ty"]
 "tsc" = ["deno check", "vue-tsc"]
 
 # Markers whose syntax can't name a rule: a reason alone allows them. A mutation skip marker skips every mutant of its
-# line or function (Stryker's names its mutators, or `all`).
+# line or function (Stryker's names its mutators, or `all`); a formatter has no rules.
 [unnamed]
-tools = ["cargo-mutants", "mutmut", "tsc"]
+tools = ["black", "cargo-mutants", "clang-format", "mutmut", "rustfmt", "tsc"]
 
 # Tools whose suppressions run wherever the code is built, without a run of their own to find.
 [always]

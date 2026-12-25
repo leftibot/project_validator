@@ -348,6 +348,53 @@ def _found(text: str, marker: Marker, language: str | None) -> tuple[tuple[Suppr
     return tuple(found), blanket
 
 
+def formatter_marker(
+    tool: str,
+    languages: frozenset[str],
+    language: str,
+    *,
+    switches: tuple[str, str] | None = None,
+    whole: tuple[str, str] | None = None,
+) -> Marker:
+    """A formatter's markers (docs/rules.md section 7): a region (`switches`, off then on) or one statement needs no
+    reason; an off never turned back on, or a whole-file skip, covers the rest of the file and needs one. `whole` is
+    the skip and the lines that may precede it in the file's header (comments, other inner attributes): further down
+    it skips only an inner item (Rust's `mod m { #![rustfmt::skip] }`). `language` names the comment syntax of the
+    reason above."""
+    toggles = re.compile(rf"(?P<off>{switches[0]})|(?P<on>{switches[1]})") if switches else None
+    skips, header = (re.compile(whole[0]), re.compile(whole[1])) if whole else (None, None)
+
+    def find(text: str) -> Iterator[Suppression]:
+        lines = text.splitlines()
+        left = None
+        heading = skips is not None
+        for number, line in enumerate(lines, 1):
+            if heading and skips and (found := skips.search(line)):
+                yield _file_wide(lines, number, line[found.end() :], language, found[0])
+            heading = heading and header is not None and header.match(line) is not None
+            for switch in toggles.finditer(line) if toggles is not None else ():
+                left = (number, line[switch.end() :], switch["off"]) if switch["off"] else None
+        if left is not None:
+            yield _file_wide(lines, *left[:2], language, left[2], unclosed=True)
+
+    return Marker(tool=tool, languages=languages, find=find)
+
+
+def _file_wide(
+    lines: list[str], number: int, after: str, language: str, marker: str, *, unclosed: bool = False
+) -> Suppression:
+    """A formatter marker covering the rest of a file, with the reason after it on its line or above it."""
+    after = _COMMENT_TEXT.sub("", after)
+    reason = _given(after, _reason_above(lines, number, language))
+    shown = re.sub(r"^(?:#(?!!)|//|/\*)\s*", "", marker.strip())  # a comment's opener; not Rust's `#![`
+    what = f"`{shown}` {'never turned back on' if unclosed else 'skipping the whole file'}"
+    return Suppression(justified=bool(reason), kind=BLANKET, line=number, reason=reason, what=what)
+
+
+# What separates a marker from the reason after it: `-`, `--`, `:`, a comment's end (`*/`).
+_COMMENT_TEXT = re.compile(r"^\s*(?:\*/|-->)?\s*(?:--?|:|#|//)?")
+
+
 def suppression_facts(project: Project, facts: Facts, markers: Iterable[Marker]) -> Iterator[Suppressions]:
     """The suppressions in each product source file, per tool."""
     from project_validator.facts.structure import SourceFile  # structure reads the profiles, which define markers
@@ -400,6 +447,7 @@ __all__ = [
     "configured_off",
     "diagnostics",
     "finding_bugs",
+    "formatter_marker",
     "keyed",
     "known_disablers",
     "known_markers",
