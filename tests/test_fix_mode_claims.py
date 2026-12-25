@@ -7,7 +7,7 @@ import re
 import unittest
 from collections.abc import Mapping
 
-from project_validator.ecosystems.javascript.analysis import _LAB_DEFAULT_FILES, _eslint
+from project_validator.ecosystems.javascript.analysis import _LAB_DEFAULT_FILES, _eslint, _eslint_security
 from project_validator.ecosystems.ruby.practices import _without
 from project_validator.ecosystems.swift import _swiftlint
 from project_validator.facts import Command, Facts, Origin, Setting
@@ -79,6 +79,24 @@ class EslintTests(unittest.TestCase):
             with self.subTest(directory=directory):
                 run = _eslint(_command("lab -L", directory), flat)
                 self.assertEqual(run.paths if run else None, paths)
+
+
+class EslintSecurityTests(unittest.TestCase):
+    """CI re-tests the module's claims this file reaches: eslint-plugin-security's too."""
+
+    def test_eslint_or_next_lint_scans_with_the_security_plugin_on(self) -> None:
+        plugin = Setting(origin=Origin(path="eslint.config.js"), tool="eslint", key="security plugin", value=True)
+        for line in ("eslint .", "next lint"):
+            with self.subTest(line=line):
+                found = _eslint_security(_command(line), Facts((plugin,)))
+                self.assertEqual(found.read if found else None, ("eslint.config.js",))
+        self.assertIsNone(_eslint_security(_command("next build"), Facts((plugin,))))
+        for other in (
+            Setting(origin=Origin(path="x"), tool="other", key="security plugin", value=True),
+            Setting(origin=Origin(path="x"), tool="eslint", key="other", value=True),
+        ):
+            with self.subTest(other=other):
+                self.assertIsNone(_eslint_security(_command("eslint ."), Facts((other,))))
 
 
 class SwiftlintTests(unittest.TestCase):
