@@ -593,7 +593,21 @@ def _scoped(tool: str, facts: Facts) -> _Scope:
         if tool in scoping.tools and scoping.read is None:
             settings = facts.where(Setting, tool=scoping.settings)
             found[scoping.single] += _set_by(scoping, ((directory_of(each.path), each) for each in settings))
-    return _Scope(single=tuple(found[True])).with_(found[False])
+    scope = _Scope(single=tuple(found[True])).with_(found[False])
+    off = _switched_off(tool, facts)
+    return replace(scope, excluded=(*scope.excluded, *off.excluded), said=(*scope.said, *off.said))
+
+
+def _switched_off(tool: str, facts: Facts) -> _Scope:
+    """The paths `tool`'s settings switch every rule off for: out of its reach, as an exclusion's (docs/rules.md
+    section 7)."""
+    from project_validator.facts.suppressions import Disabled
+
+    found = [off for off in facts.where(Disabled, tool=tool) if off.excludes]
+    return _Scope(
+        excluded=tuple((off.base, off.glob, GLOB) for off in found),
+        said=tuple(Detail.at(f"{off.origin.path}: every rule off for {off.glob}", off.origin) for off in found),
+    )
 
 
 def _read_alone(tool: str, command: Command, facts: Facts) -> tuple[_Set, ...] | None:

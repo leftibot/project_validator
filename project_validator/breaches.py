@@ -80,15 +80,23 @@ def allowed(suppressions: Suppressions, facts: Facts) -> Iterator[Suppression]:
 
 def _unreasoned(disabled: Disabled) -> bool:
     """Whether a rule configuration switches off is a suppression that breaches its tool's check where it covers
-    product code: off for some paths, with no reason beside it (docs/rules.md section 7)."""
-    return disabled.scope == FILE and not disabled.justified and disabled.tool in _policy().checks
+    product code: off for some paths, with no reason beside it (docs/rules.md section 7). Every rule off for them
+    puts them out of reach instead (`Disabled.excludes`)."""
+    return (
+        disabled.scope == FILE
+        and not disabled.excludes
+        and not disabled.justified
+        and disabled.tool in _policy().checks
+    )
 
 
-def breaching(disabled: Disabled, facts: Facts) -> bool:
-    """Whether `disabled` breaches its check for some product file: it loses their lines rather than its tool's
-    strength (#932). One covering test code alone weakens the tool as an allowed one does."""
+def costs_lines(disabled: Disabled, facts: Facts) -> bool:
+    """Whether `disabled` costs product files' lines rather than its tool's strength: it breaches its check there
+    (#932), or puts them out of the tool's reach (`Disabled.excludes`, #962). One covering test code alone, or no
+    file, weakens the tool instead."""
+    # A rule wrong for tests, off for tests alone (`TestCode.free`), covers no product file's rule.
     tests = facts.once(TestCode)
-    if not _unreasoned(disabled) or tests.free(disabled):
+    if not (disabled.excludes or _unreasoned(disabled)):
         return False
     languages = facts.once(_languages).get(disabled.tool, frozenset())
     return any(_covered(disabled, tests, product_files(language, None, facts)) for language in languages)
@@ -206,4 +214,4 @@ def _plural(why: str) -> str:
     return f"{verb.removesuffix('s')} {rest}"
 
 
-__all__ = ["allowed", "breached", "breaches", "breaching_files"]
+__all__ = ["allowed", "breached", "breaches", "breaching_files", "costs_lines"]

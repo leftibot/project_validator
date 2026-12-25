@@ -21,8 +21,9 @@ STAGE_NAMES = {
     "the CI jobs": "Working out what each CI job builds, and on what",
     "the settings": "Reading the tools' settings",
     "the tests CI selects": "Reading which tests each CI run selects",
+    "what configuration turns off": "Reading what the tools' settings turn off",
     "the tool runs": "Matching the tools CI runs",
-    "what the tools turn off": "Reading what the tools turn off and the suppressions in the code",
+    "the suppressions": "Reading the suppressions in the code and on compiler command lines",
 }
 
 

@@ -22,6 +22,7 @@ from project_validator.components import known
 from project_validator.core import Project
 from project_validator.facts import Command, Fact, Facts, Origin, Setting, resolved
 from project_validator.facts.arguments import COMPILERS
+from project_validator.facts.paths import directory_of
 from project_validator.facts.tools import GLOB, pattern_matches
 
 BLANKET, KEY, STYLISTIC = "blanket", "key", "stylistic"
@@ -40,12 +41,21 @@ class Disabled(Fact):
     why: str = ""  # what the diagnostic guards against, if known
     glob: str = ""  # the paths a `FILE` one covers, relative to its settings file (`tests/*`); see `covers`
 
+    @property
+    def excludes(self) -> bool:
+        """Whether it switches every rule off for some paths: they are out of the tool's reach, as an exclusion's
+        (docs/rules.md section 7), not a suppression."""
+        return self.scope == FILE and self.kind == BLANKET and bool(self.glob)
+
+    @property
+    def base(self) -> str:
+        """The folder `glob` is relative to: the settings file's, or for one in `.cargo/`, the package above it."""
+        folder = directory_of(self.origin.path)
+        return directory_of(folder) if PurePosixPath(folder).name == ".cargo" else folder
+
     def covers(self, path: str) -> bool:
-        """Whether `glob` matches project file `path`, from the folder its settings apply to: the settings file's, or
-        for one in `.cargo/`, the package above it."""
-        folder = PurePosixPath(self.origin.path).parent
-        base = folder.parent if folder.name == ".cargo" else folder
-        return bool(self.glob) and pattern_matches(path, str(base), self.glob, GLOB)
+        """Whether `glob` matches project file `path` (see `base`)."""
+        return bool(self.glob) and pattern_matches(path, self.base, self.glob, GLOB)
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -362,9 +372,14 @@ def known_markers() -> tuple[Marker, ...]:
     return known(Marker)
 
 
+def configured_off(project: Project, facts: Facts) -> Iterator[Disabled]:
+    """What the tools' settings turn off: read before the tool runs, as a rule off for some paths keeps them out of
+    the tool's reach (`facts.tools`, docs/rules.md section 7)."""
+    return disabled_facts(project, facts, known_disablers())
+
+
 def suppressions(project: Project, facts: Facts) -> Iterator[Fact]:
-    """Every `Disabled` and `Suppressions` fact of the project."""
-    yield from disabled_facts(project, facts, known_disablers())
+    """The project's other `Disabled` facts, on compiler command lines, and its `Suppressions`."""
     yield from compiler_disabled(facts.of(Command))
     yield from suppression_facts(project, facts, known_markers())
 
@@ -382,6 +397,7 @@ __all__ = [
     "Suppression",
     "Suppressions",
     "compiler_disabled",
+    "configured_off",
     "diagnostics",
     "finding_bugs",
     "keyed",

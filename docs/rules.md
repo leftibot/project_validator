@@ -368,7 +368,8 @@ narrow nothing.
 ## 7. Suppressions
 
 - Rules switched off inline, or for some paths in configuration: a suppression, judged below.
-- A path excluded from the tool entirely: missed code, FAIL (reach, section 4).
+- A path excluded from the tool entirely, or with every rule switched off for it in configuration (ruff `ALL`,
+  `-*` in a subfolder's `.clang-tidy`): missed code, FAIL (reach, section 4), whatever the reason.
 - A rule switched off everywhere: the project's own bar, priced in the tool's strength.
 - Unsafe Rust (`unsafe` block, fn, impl, trait) switches off the compiler's safety checks: a suppression, so each
   use needs a reason, a `// SAFETY:` comment (or `clippy::undocumented_unsafe_blocks` denied before merge). An
