@@ -11,7 +11,7 @@ from project_validator.core import Context, Project
 from project_validator.ecosystems.model import BuildSystem, Ecosystem, toolchain_patterns
 from project_validator.facts import Command, Facts, Origin, resolved
 from project_validator.facts.analysis import analysed, analyzer
-from project_validator.facts.arguments import program, starts_with
+from project_validator.facts.arguments import after_separator, program, starts_with
 from project_validator.facts.axes import ToolchainAxis, toolchain_versions
 from project_validator.facts.expansion import CommandExpander, Expansion, Invocation, Launched, joined
 from project_validator.facts.formatting import Enforcement, flagged, format_tool
@@ -272,7 +272,7 @@ def _nix_launched(command: Command, _context: Context) -> list[Expansion] | None
         installable = next((word for word in words if not word.startswith("-")), None)
         if installable is None or "--" not in words:
             return []
-        return [Launched(argv=(_installable_program(installable), *words[words.index("--") + 1 :]))]
+        return [Launched(argv=(_installable_program(installable), *after_separator(words)))]
     if starts_with(argv, ("nix", "develop"), ("nix", "shell")) is None:
         return None
     flag = next((word for word in argv if word in ("-c", "--command")), None)

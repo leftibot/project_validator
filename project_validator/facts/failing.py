@@ -21,9 +21,14 @@ def _alone(pipeline: Pipeline) -> tuple[str, ...] | None:
     return tuple(word.value for word in pipeline.commands[0].words)
 
 
-def _fails(words: tuple[str, ...]) -> bool:
-    """Whether a command only fails: `false`, or `exit` with a status that is not 0."""
-    return words in _ONLY_FAIL or (words[:1] == ("exit",) and len(words) == 2 and bool(_NOT_ZERO.fullmatch(words[1])))
+def fails(words: tuple[str, ...], *, after_failure: bool = False) -> bool:
+    """Whether a command can only fail: a program that only fails (`false`), or `exit` with a status that is not 0.
+    `after_failure` (`|| exit`), an `exit` or `return` other than `exit 0` too, which passes the failure on (#856)."""
+    if words[:1] in _ONLY_FAIL:
+        return True
+    if after_failure:
+        return words[:1] in (("exit",), ("return",)) and words[1:] != ("0",)
+    return words[:1] == ("exit",) and len(words) == 2 and bool(_NOT_ZERO.fullmatch(words[1]))
 
 
 def ends_in_failure(tree: Script) -> bool:
@@ -33,7 +38,7 @@ def ends_in_failure(tree: Script) -> bool:
     if tree.errors or not run or None in run or "||" in tree.items[-1].list.operators:
         return False
     *before, last = (words for words in run if words is not None)
-    return all(words[:1] in _PRINTS for words in before) and _fails(last)
+    return all(words[:1] in _PRINTS for words in before) and fails(last)
 
 
-__all__ = ["ends_in_failure"]
+__all__ = ["ends_in_failure", "fails"]

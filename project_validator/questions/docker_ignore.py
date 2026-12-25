@@ -17,6 +17,7 @@ from project_validator.ecosystems.docker import DOCKERFILE, IMAGE_BUILDS
 from project_validator.ecosystems.docker.ignore import DOCKERIGNORE, BuildContext, DockerIgnore
 from project_validator.facts import Command, Facts, resolved
 from project_validator.facts.arguments import starts_with
+from project_validator.facts.paths import directory_of
 from project_validator.facts.structure import SourceFile
 from project_validator.questions import Answer, LanguageAnswers, answer_dict
 
@@ -82,7 +83,7 @@ def _lacking(dockerfile: str, contexts: set[str], ignored: set[str]) -> Iterator
     if contexts:
         yield from sorted(context for context in contexts if _ignore_file(context) not in ignored)
         return
-    directory = str(PurePosixPath(dockerfile).parent)
+    directory = directory_of(dockerfile)
     if not {_ignore_file(directory), DOCKERIGNORE} & ignored:
         yield directory
 

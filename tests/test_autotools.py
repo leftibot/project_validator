@@ -6,7 +6,7 @@ import unittest
 import uuid
 from unittest import mock
 
-from project_validator.build_systems.autotools import configure, configure_syntax
+from project_validator.build_systems.autotools import _make_check, configure, configure_syntax
 from project_validator.build_systems.cmake.evaluation import TOO_COMPLEX
 from project_validator.checks.compiler_warnings import compiler_warnings
 from project_validator.checks.tests_run import tests_run
@@ -19,7 +19,7 @@ from project_validator.facts.structure import Unit
 from project_validator.parsing import Span
 from project_validator.runner import run_check
 from project_validator.tools.toolchains import GCC_LIKE
-from tests.support import github_job, make_context, temp_project
+from tests.support import command, github_job, make_context, temp_project
 
 C = frozenset({"C"})
 GCC = frozenset(GCC_LIKE)
@@ -156,6 +156,17 @@ class ConfigureSyntaxTests(unittest.TestCase):
 class ConfigureTests(unittest.TestCase):
     def _words(self, text: str, name: str) -> list[str]:
         return [item.text for item in configure.evaluate("configure.ac", text).variables.get(name) or ()]
+
+    def test_flags_configure_ac_sets_are_options_of_their_language(self) -> None:
+        files = {
+            "configure.ac": 'AC_INIT([a],[1])\nCFLAGS="$CFLAGS -Wall"\nAC_OUTPUT\n',
+            "Makefile.am": "bin_PROGRAMS = a\n",
+        }
+        with temp_project(files) as root:
+            found = [
+                (fact.option, fact.origin.path, fact.applies) for fact in make_context(root).facts.of(CompilerOption)
+            ]
+        self.assertEqual(found, [("-Wall", "configure.ac", Applies(languages=frozenset({"C"})))])
 
     def test_a_probe_that_restores_cflags_leaves_no_flag(self) -> None:
         """tmux's LTO probe sets `-Werror` for one compile check and restores CFLAGS: no -Werror is left."""
@@ -454,6 +465,26 @@ class MakeCheckTests(unittest.TestCase):
         files = {**JQ, "configure.ac": "AC_INIT([jq]\n"}
         notes = [(fact.subject, fact.reason) for fact in _facts(files) if isinstance(fact, PartlyRead)]
         self.assertIn(("the file configure.ac", "a macro call is never closed"), notes)
+
+
+class MakeCheckWhereTests(unittest.TestCase):
+    """`make check` runs the tests where a Makefile.am is, or in a build tree of a project whose top has one."""
+
+    def test_where_a_makefile_am_is_or_a_build_tree_of_one_at_the_top(self) -> None:
+        sub_only = {
+            "configure.ac": "AC_INIT([a],[1])\n",
+            "sub/Makefile.am": "TESTS = t\n",
+            "CMakeLists.txt": "project(x)\n",
+        }
+        top = {"Makefile.am": "SUBDIRS = sub\n", "sub/Makefile.am": "TESTS = t\n", "src/a.c": ""}
+        lines = ("make check", "make -C sub check", "make -C build check", "make -C src check", "make all")
+        for files, expected in (
+            (sub_only, [False, True, False, False, False]),
+            (top, [True, True, True, False, False]),
+        ):
+            with self.subTest(files=sorted(files)), temp_project(files) as root:
+                facts = make_context(root).facts
+                self.assertEqual([_make_check(command(line), facts) is not None for line in lines], expected)
 
 
 if __name__ == "__main__":

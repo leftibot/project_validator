@@ -262,6 +262,22 @@ def matched_settings(
             yield from settings(tool, path, ((key, match[1] if value is None else value),), heuristic=True)
 
 
+def parsed_reader[T](
+    *, name: str, files: tuple[str, ...], parse: Callable[[str], T], facts: Callable[[str, T], Iterable[Fact]]
+) -> SettingsReader:
+    """A reader that `parse`s each file's text and gives its `facts`; nothing from a file that does not parse (TOML
+    and JSON errors are ValueErrors; its own tool reports them; #862)."""
+
+    def read(path: str, text: str) -> Iterator[Fact]:
+        try:
+            parsed = parse(text)
+        except ValueError:
+            return
+        yield from facts(path, parsed)
+
+    return SettingsReader(name=name, files=files, read=read)
+
+
 __all__ = [
     "SettingsReader",
     "file_reader",
@@ -271,6 +287,7 @@ __all__ = [
     "key_value_settings",
     "known_settings_readers",
     "matched_settings",
+    "parsed_reader",
     "plain",
     "settings",
     "settings_facts",

@@ -25,3 +25,10 @@ standard = [
 # The targets that run Makefile.am's tests (`TESTS`, `check_PROGRAMS`); `distcheck` runs `check` on the built
 # distribution.
 tests = ["check", "distcheck", "recheck"]
+
+# The compiler flag variables configure.ac and Makefile.am set (`CFLAGS`, `AM_CFLAGS`, `app_CFLAGS`), and the languages
+# each applies to.
+[flag_variables]
+CFLAGS = ["C"]
+CXXFLAGS = ["C++"]
+CPPFLAGS = ["C", "C++"]

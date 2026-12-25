@@ -157,3 +157,76 @@ class JobFactsTests(unittest.TestCase):
         # An empty list is no value: the default image runs the job, and the name leaves it out.
         [default] = _facts({"image": [], "platform": "x64"}, "appveyor.yml").of(CiJob)
         self.assertEqual((default.name, default.os), ("x64", "windows"))
+
+
+SECTIONS = {
+    "image": ["Ubuntu", "Visual Studio 2019"],
+    "configuration": "Debug",
+    "platform": "x64",
+    "environment": {"G": "plain", "global": {"H": "glob"}, "matrix": [{"A": "1"}, {"A": "2"}, "junk"]},
+    "matrix": {"exclude": [{"image": "Ubuntu", "A": "2"}], "allow_failures": [{"A": "2"}]},
+    "for": [
+        "junk",
+        {"matrix": {"only": [{"image": "Ubuntu"}]}, "build_script": ["echo only $G $H %CONFIGURATION%"]},
+        {"matrix": {"except": [{"image": "Ubuntu"}]}, "build_script": ["echo win %A%"]},
+        {"matrix": "bad", "build_script": ["echo bad"]},
+    ],
+    "build_script": ["echo base"],
+    "install": ["false; echo z"],
+    "test_script": [5, {"other": "x"}, {"ps": "Write-Host 'p q'"}],
+    "on_finish": ["echo 'f g'"],
+}
+
+
+class SectionTests(unittest.TestCase):
+    def test_each_job_has_the_global_matrix_platform_and_configuration_variables(self) -> None:
+        facts = _facts(SECTIONS)
+        env = {"H": "glob", "G": "plain", "PLATFORM": "x64", "CONFIGURATION": "Debug"}
+        jobs = [(job.os, dict(job.env)) for job in facts.of(CiJob)]
+        self.assertEqual(
+            jobs, [(os, {**env, "A": a}) for os, a in (("linux", "1"), ("windows", "1"), ("windows", "2"))]
+        )
+        envs = {job.id: job.env for job in facts.of(CiJob)}
+        self.assertTrue(all(found.env == envs[found.job] for found in facts.of(Command)))
+
+    def test_for_sections_apply_to_the_jobs_they_name_and_lines_run_in_each_platforms_shell(self) -> None:
+        """`for:` applies to the jobs its `only:`/`except:` name (none without a matrix); sh on Linux, cmd on Windows"""
+        facts = _facts(SECTIONS)
+        commands = [f"{found.job[-2]} {found.origin.at} {found.argv}" for found in facts.of(Command)]
+        ps, linux, windows = "('Write-Host', 'p q')", "('echo', 'f g')", """('echo', "'f", "g'")"""
+        self.assertEqual(
+            commands,
+            [
+                "0 ('install', 0) ('false',)",
+                "0 ('install', 0) ('echo', 'z')",
+                "0 ('build_script', 0) ('echo', 'only', 'plain', 'glob', 'Debug')",
+                f"0 ('test_script', 2) {ps}",
+                f"0 ('on_finish', 0) {linux}",
+                *(
+                    line
+                    for n in "12"
+                    for line in (
+                        f"{n} ('install', 0) ('false;', 'echo', 'z')",
+                        f"{n} ('build_script', 0) ('echo', 'win', '{n}')",
+                        f"{n} ('test_script', 2) {ps}",
+                        f"{n} ('on_finish', 0) {windows}",
+                    )
+                ),
+            ],
+        )
+
+    def test_on_finish_an_allowed_failure_and_sh_without_errexit_cannot_fail_the_build(self) -> None:
+        finish, allowed = "in on_finish, whose failure AppVeyor ignores", "allowed to fail (matrix.allow_failures)"
+        advice = [found.advisory for found in _facts(SECTIONS).of(Command)]
+        self.assertEqual(
+            advice,
+            ["followed by other commands without set -e", "", "", "", finish, "", "", "", finish, *[allowed] * 4],
+        )
+
+    def test_an_ampersand_backgrounds_in_sh_and_runs_in_turn_in_cmd(self) -> None:
+        for image, advice in (("Ubuntu", "run in the background"), ("Visual Studio 2019", "")):
+            with self.subTest(image=image):
+                commands = _facts({"image": image, "install": ["false & echo z"]}).of(Command)
+                self.assertEqual(
+                    [(found.argv, found.advisory) for found in commands], [(("false",), advice), (("echo", "z"), "")]
+                )

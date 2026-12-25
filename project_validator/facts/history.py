@@ -14,7 +14,7 @@ from datetime import datetime, timedelta
 
 from project_validator.core import Project
 from project_validator.facts import Fact, Origin
-from project_validator.facts.settings import SettingsReader
+from project_validator.facts.settings import SettingsReader, parsed_reader
 from project_validator.facts.versions import Declares
 
 _ORIGIN = Origin(path=".", at=("git",))
@@ -57,14 +57,12 @@ class PackageVersion(Fact):
 def package_version_reader(*, name: str, files: tuple[str, ...], declares: Declares) -> SettingsReader:
     """A reader of package version (`declares`) from manifests `files`; nothing from one that does not parse."""
 
-    def read(path: str, text: str) -> Iterator[Fact]:
-        try:
-            found = [version for version, _pinned in declares(text)]
-        except ValueError:  # TOML and JSON errors are ValueErrors
-            return
-        yield from (PackageVersion(origin=Origin(path=path), version=version) for version in found if version)
+    def facts(path: str, found: list[str]) -> Iterator[Fact]:
+        return (PackageVersion(origin=Origin(path=path), version=version) for version in found if version)
 
-    return SettingsReader(name=name, files=files, read=read)
+    return parsed_reader(
+        name=name, files=files, parse=lambda text: [version for version, _pinned in declares(text)], facts=facts
+    )
 
 
 def top_manifests[F: Fact](found: Iterable[F]) -> list[F]:

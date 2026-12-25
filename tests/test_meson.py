@@ -7,7 +7,7 @@ from unittest import mock
 
 from project_validator.build_systems import meson
 from project_validator.build_systems.meson import evaluation, syntax
-from project_validator.build_systems.meson.build import meson_declared_languages
+from project_validator.build_systems.meson.build import meson_build_types, meson_declared_languages
 from project_validator.build_systems.meson.operations import binary, equal, indexed, method, text_of, written
 from project_validator.build_systems.meson.values import (
     FALSE,
@@ -27,7 +27,7 @@ from project_validator.facts import Command, Fact, PartlyRead, Setting
 from project_validator.facts import Unknown as UnknownFact
 from project_validator.facts.build import Applies, BuildSetting, BuildTarget, BuildUse, CompilerOption
 from project_validator.facts.conditions import ALWAYS, DIMENSIONS, NEVER, both, negated, only, requiring
-from tests.support import github_job, make_context, temp_project
+from tests.support import command, github_job, make_context, temp_project
 
 ANY = Applies()
 MSVC = only("compilers", ["msvc"])
@@ -602,3 +602,24 @@ class RunTargetEdgeTests(unittest.TestCase):
         with temp_project({"meson.build": build}) as root:
             [(argv, _, _)] = meson.meson_project(make_context(root)).targets["gen"]
         self.assertEqual(argv, ("tool", "--all"))
+
+
+class BuildTypeTests(unittest.TestCase):
+    """The build type `meson setup` or `meson configure` chooses; setup defaults to debug."""
+
+    def test_the_type_chosen_or_setup_s_default(self) -> None:
+        for line, expected in (
+            ("meson setup build", {"debug"}),
+            ("meson setup", {"debug"}),
+            ("meson setup build --buildtype release", {"release"}),
+            ("meson setup build -Dbuildtype=minsize", {"release"}),
+            ("meson setup build -D buildtype=debug", {"debug"}),
+            ("meson configure build", set()),
+            ("meson configure build -Dbuildtype=debugoptimized", {"release"}),
+            ("meson setup build --buildtype plain", set()),
+            ("meson compile -C build", set()),
+            ("meson", set()),
+            ("ninja setup", set()),
+        ):
+            with self.subTest(line=line):
+                self.assertEqual(meson_build_types(command(line)), expected)

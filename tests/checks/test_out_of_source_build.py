@@ -6,15 +6,19 @@ from __future__ import annotations
 
 import unittest
 
+from project_validator.c_family.layout import _on
 from project_validator.checks.compile_commands import compile_commands
 from project_validator.checks.out_of_source_build import out_of_source_build
 from project_validator.checks.top_level_guard import top_level_guard
 from project_validator.core import Result, Status
 from project_validator.ecosystems import C_FAMILY
+from project_validator.facts import Facts
+from project_validator.facts.practices import Evidence
 from tests.support import (
     BARE_PROJECT,
     CMAKE_PROJECT,
     WELL_CONFIGURED,
+    build_setting,
     c_family_layouts_built_with,
     in_cmake_project,
     in_meson_project,
@@ -58,6 +62,27 @@ class BuildLayoutTests(unittest.TestCase):
         for selected in (out_of_source_build, compile_commands, top_level_guard):
             with temp_project({"include/lib.hpp": "", "README.md": ""}) as root:
                 self.assertEqual(selected.run(make_context(root)), Result.skipped("no CMake or Meson build files"))
+
+
+class WholeBuildSwitchTests(unittest.TestCase):
+    """`_on` runs when its module loads, before any test: called here, it finds a variable set true for the whole
+    build, in a preset or not."""
+
+    def test_a_variable_set_true_for_the_whole_build(self) -> None:
+        name, option = "CMAKE_EXPORT_COMPILE_COMMANDS", frozenset({"DEV_MODE"})
+        facts = Facts(
+            [
+                build_setting(name, "ON", requires=option),
+                build_setting(name, "OFF", path="off/CMakeLists.txt"),
+                build_setting(name, "ON", path="CMakePresets.json"),
+                build_setting("OTHER", "ON", path="other/CMakeLists.txt"),
+            ]
+        )
+        outside, preset = Evidence("CMakeLists.txt", option), Evidence("CMakePresets.json")
+        for in_preset, found in ((None, [outside, preset]), (False, [outside]), (True, [preset])):
+            with self.subTest(preset=in_preset):
+                self.assertEqual(list(_on(name, preset=in_preset)(facts, None)), found)
+        self.assertEqual(list(_on(name)(facts, None)), [outside, preset])
 
 
 class OutOfSourceBuildTests(unittest.TestCase):

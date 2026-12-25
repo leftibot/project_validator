@@ -19,6 +19,7 @@ from project_validator.ecosystems import formats
 from project_validator.facts import Facts
 from project_validator.facts.analysis import ANALYSIS, TYPE_CHECK
 from project_validator.facts.formatting import FORMAT
+from project_validator.facts.paths import directory_of
 from project_validator.facts.skipped import SkippableFile
 from project_validator.facts.structure import BuildFile, SourceFile, Unit
 from project_validator.facts.tools import ToolRun, owner
@@ -110,7 +111,7 @@ def product_files(language: str, unit: str | None, facts: Facts, check: str | No
         and source.path not in builds
         and not _configuration(source.path)
         and not source.generator  # outside generators' output is not the project's to check
-        and (unit is None or owner(str(PurePosixPath(source.path).parent), units) == unit)
+        and (unit is None or owner(directory_of(source.path), units) == unit)
         and not (kinds and skipped_kind(source.path, facts) in kinds)
     ]
 

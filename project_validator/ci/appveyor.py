@@ -23,6 +23,7 @@ from project_validator.facts.shell import CMD, POSIX, POWERSHELL, Dialect
 from project_validator.platforms import detect_operating_systems
 from project_validator.templates import SHELL, known
 from project_validator.text import pattern
+from project_validator.yaml_support import one_or_many
 
 type _Job = dict[str, object]
 
@@ -34,17 +35,13 @@ _CMD_VARIABLE = re.compile(r"%(\w+)%")
 _SHELLS: dict[str, Dialect] = {"cmd": CMD, "ps": POWERSHELL, "pwsh": POWERSHELL, "sh": POSIX}
 
 
-def _values(value: object) -> list[object]:
-    return value if isinstance(value, list) else [] if value is None else [value]
-
-
 def _environment(root: Mapping[str, object]) -> tuple[dict[str, str], list[dict[str, str]]]:
     """The global variables (`global:`, and those beside `matrix:`) and the matrix entries of `environment:`."""
     environment = root.get("environment")
     if not isinstance(environment, Mapping):
         return {}, [{}]
     plain = strings({key: value for key, value in environment.items() if key not in ("global", "matrix")})
-    entries = [strings(entry) for entry in _values(environment.get("matrix")) if isinstance(entry, Mapping)]
+    entries = [strings(entry) for entry in one_or_many(environment.get("matrix")) if isinstance(entry, Mapping)]
     return {**strings(environment.get("global")), **plain}, entries or [{}]
 
 
@@ -58,13 +55,13 @@ def _matches(job: Mapping[str, object], env: Mapping[str, str], condition: objec
 def _sections(root: Mapping[str, object], job: _Job, env: Mapping[str, str]) -> _Job:
     """The job with the keys of each `for:` entry that names it."""
     merged = dict(job)
-    for entry in _values(root.get("for")):
+    for entry in one_or_many(root.get("for")):
         if not isinstance(entry, Mapping) or not isinstance(entry.get("matrix"), Mapping):
             continue
-        only, excepted = _values(entry["matrix"].get("only")), _values(entry["matrix"].get("except"))
+        only, excepted = one_or_many(entry["matrix"].get("only")), one_or_many(entry["matrix"].get("except"))
         named = any(_matches(job, env, condition) for condition in only) if only else True
         if named and not any(_matches(job, env, condition) for condition in excepted):
-            merged.update({str(key): value for key, value in entry.items() if key != "matrix"})
+            merged.update({str(key): value for key, value in entry.items()})  # no reader looks at a job's `matrix`
     return merged
 
 
@@ -73,15 +70,15 @@ def _jobs(root: Mapping[str, object]) -> Iterator[tuple[_Job, dict[str, str], di
     global_env, entries = _environment(root)
     found = root.get("matrix")
     matrix: Mapping[str, object] = found if isinstance(found, Mapping) else {}
-    keys = [key for key in _EXPANSION if _values(root.get(key))]
-    choices = [_values(root[key]) for key in keys]
+    keys = [key for key in _EXPANSION if one_or_many(root.get(key))]
+    choices = [one_or_many(root[key]) for key in keys]
     for combination, entry in itertools.product(itertools.product(*choices), entries):
-        job: _Job = {**root, **dict(zip(keys, combination, strict=True))}
+        job: _Job = {**root, **dict(zip(keys, combination, strict=True))}  # pragma: no mutate (lengths equal)
         env = {**global_env, **entry}
         env |= {name.upper(): str(job[name]) for name in ("platform", "configuration") if job.get(name) is not None}
-        if any(_matches(job, env, condition) for condition in _values(matrix.get("exclude"))):
+        if any(_matches(job, env, condition) for condition in one_or_many(matrix.get("exclude"))):
             continue
-        allowed = any(_matches(job, env, condition) for condition in _values(matrix.get("allow_failures")))
+        allowed = any(_matches(job, env, condition) for condition in one_or_many(matrix.get("allow_failures")))
         yield _sections(root, job, env), env, entry, "allowed to fail (matrix.allow_failures)" if allowed else ""
 
 
@@ -116,7 +113,7 @@ def _substituted(text: str, env: Mapping[str, str]) -> str:
 def _phase_facts(path: str, job: _Job, env: Mapping[str, str], identity: str, windows: bool) -> Iterator[Fact]:
     for phase in (*_PHASES, *_IGNORED_PHASES):
         ignored = f"in {phase}, whose failure AppVeyor ignores" if phase in _IGNORED_PHASES else ""
-        for number, entry in enumerate(_values(job.get(phase))):
+        for number, entry in enumerate(one_or_many(job.get(phase))):
             if (found := _line(entry, windows)) is None:
                 continue
             text, dialect = found
@@ -156,7 +153,7 @@ def appveyor_facts(path: str, document: object, _load: Load) -> Iterator[Fact]:
         identity = path if len(jobs) == 1 else f"{path}[{index}]"
         image = _image(job, env)
         os = _os(image)
-        shown = [str(job[key]) for key in _EXPANSION if job.get(key) is not None and _values(root.get(key))]
+        shown = [str(job[key]) for key in _EXPANSION if job.get(key) is not None and one_or_many(root.get(key))]
         name = ", ".join([*shown, *entry.values()][:4]) or image
         # The image names the OS, not a compiler: Visual Studio 2015 also has MinGW.
         matrix = {**{key: str(job[key]) for key in ("platform", "configuration") if job.get(key) is not None}, **entry}

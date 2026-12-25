@@ -13,7 +13,8 @@ from pathlib import PurePosixPath
 
 from project_validator.build_systems.meson import syntax
 from project_validator.build_systems.meson.evaluation import BUILD_FILE, Evaluation, Found, Frame
-from project_validator.core import Context, Project
+from project_validator.build_systems.model import own_build_files
+from project_validator.core import Context
 from project_validator.facts import Command, Fact, Origin, PartlyRead, Setting, Unknown, resolved
 from project_validator.facts.arguments import positional, starts_with
 from project_validator.facts.build import (
@@ -26,7 +27,6 @@ from project_validator.facts.build import (
 )
 from project_validator.facts.conditions import both
 from project_validator.facts.expansion import CommandExpander, Expansion, Script
-from project_validator.facts.roles import role
 from project_validator.facts.scopes import Links
 from project_validator.facts.settings import SettingsReader
 from project_validator.facts.shell import command_line
@@ -169,14 +169,13 @@ def _evaluated(files: Mapping[str, str]) -> MesonProject:
     return MesonProject(facts=tuple(dict.fromkeys((*collector.scoped(), *problems, *notes))), targets=targets)
 
 
-def _files(project: Project) -> dict[str, str]:
-    paths = (path for path in project.files() if role(path) != "vendored" and PurePosixPath(path).name in MESON_FILES)
-    return {path: project.read_text(path) for path in paths}
-
-
 def meson_project(context: Context) -> MesonProject:
     """The evaluation of the project's Meson files, made once."""
-    return context.shared(BUILD_SYSTEM, lambda: _evaluated(_files(context.project)))
+
+    def evaluated() -> MesonProject:
+        return _evaluated(own_build_files(context.project, MESON_FILES))
+
+    return context.shared(BUILD_SYSTEM, evaluated)  # pragma: no mutate (a cache key)
 
 
 def _read_meson(context: Context) -> Iterator[Fact]:

@@ -4,15 +4,13 @@ from __future__ import annotations
 
 from project_validator.build_systems.cmake.build import in_cmake_build_tree, target_run
 from project_validator.build_systems.meson import declared_languages
-from project_validator.build_systems.meson.evaluation import LANGUAGES
+from project_validator.build_systems.meson.evaluation import BUILD_FILE, LANGUAGES
 from project_validator.build_systems.model import BuildSystem
 from project_validator.facts import Command, Facts, Setting, resolved
 from project_validator.facts.arguments import option_values
 from project_validator.facts.dependencies import Lock, PackageManager, manifest_reader
 from project_validator.facts.testing import test_runner, tested
 from project_validator.facts.tools import Definition, Run, all_of, any_of, starts, with_option
-
-BUILD_FILE = "meson.build"
 
 # The languages Meson compiles that have no build system of their own: Rust has Cargo.
 COMPILED = frozenset(LANGUAGES.values()) - {"Rust"}
@@ -61,11 +59,11 @@ def meson_build_types(command: Command) -> frozenset[str]:
     argv = resolved(command)
     if argv[:1] != ("meson",) or len(argv) < 2 or argv[1] not in ("setup", "configure"):
         return frozenset()
-    chosen = [
-        *option_values(argv, "--buildtype"),
-        *(word.split("=", 1)[1] for word in argv if word.startswith("-Dbuildtype=")),
+    chosen = option_values(argv, "--buildtype")
+    # `-D buildtype=release` and `-Dbuildtype=release` alike.
+    chosen += [
+        value.removeprefix("buildtype=") for value in option_values(argv, "-D") if value.startswith("buildtype=")
     ]
-    chosen += [value.split("=", 1)[1] for value in option_values(argv, "-D") if value.startswith("buildtype=")]
     if not chosen and argv[1] == "setup":
         chosen = ["debug"]
     return frozenset(_MESON_BUILD_TYPES[value] for value in chosen if value in _MESON_BUILD_TYPES)

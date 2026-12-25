@@ -7,12 +7,12 @@ Its one job builds nothing (it is no platform). It runs `build: commands:`, or e
 
 from __future__ import annotations
 
-import posixpath
 from collections.abc import Iterator, Mapping
 
 from project_validator.ci import CiProvider, Load
 from project_validator.facts import CiJob, Fact, Origin
 from project_validator.facts.expansion import script_facts
+from project_validator.facts.paths import directory_of
 from project_validator.facts.shell import command_line
 from project_validator.text import pattern
 
@@ -34,7 +34,7 @@ def _generator(document: Mapping[str, object]) -> tuple[str, tuple[str, ...]]:
         named = ("--config-file", configuration) if configuration else ()
         return "mkdocs", ("mkdocs", "build", *named, *(("--strict",) if strict else ()))
     strict, configuration = _settings(document, "sphinx")
-    source = (posixpath.dirname(configuration) or ".") if configuration else "docs"
+    source = directory_of(configuration) if configuration else "docs"
     return "sphinx", ("sphinx-build", "-b", "html", *(("-W",) if strict else ()), source, "_readthedocs/html")
 
 

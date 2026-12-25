@@ -41,6 +41,7 @@ from project_validator.facts.arguments import option_reason, starts_with
 from project_validator.facts.build import disjuncts
 from project_validator.facts.conditions import ALWAYS, DIMENSIONS, NOT, Condition, both, only
 from project_validator.facts.exit_status import AFTER_MERGE, ON_LABEL, TESTED, Shell, masked
+from project_validator.facts.paths import joined
 from project_validator.facts.placed import Placed
 from project_validator.facts.shell import (
     POSIX,
@@ -158,6 +159,11 @@ class Selected:
     argv: tuple[str, ...]
     included: Selection = ()
     excluded: Selection = ()
+
+
+def fixed_runs(*commands: tuple[str, ...]) -> Callable[[Mapping[str, str]], tuple[tuple[str, ...], ...]]:
+    """An action's `runs` when its inputs change nothing: always `commands` (#860)."""
+    return lambda _inputs: commands
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -592,7 +598,7 @@ def _changed(directory: str | None, target: str, *, contained: bool, unset: Call
         return OUTSIDE
     if target.startswith("$"):
         return target
-    return posixpath.normpath(joined(directory, target))
+    return joined(directory, target)
 
 
 # `cd`'s options before its folder (`cd -P dir`).
@@ -1020,15 +1026,6 @@ def found_at(context: Context, directory: str | None, names: Iterable[str]) -> s
     return next((path for name in names if context.project.exists(path := joined(directory, name))), None)
 
 
-def joined(directory: str | None, path: str) -> str:
-    """`path` in `directory`, relative to the project root (`./tsconfig.json` is `tsconfig.json`)."""
-    while path.startswith("./"):
-        path = path[2:]
-    if directory in (None, "", "."):
-        return path
-    return f"{directory.strip('/').removeprefix('./')}/{path}"
-
-
 __all__ = [
     "CONTAINER",
     "ELSEWHERE",
@@ -1049,6 +1046,7 @@ __all__ = [
     "advised",
     "expand_command",
     "expanded",
+    "fixed_runs",
     "found_at",
     "from_hook",
     "joined",

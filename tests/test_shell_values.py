@@ -31,6 +31,9 @@ class ShellValuesTests(unittest.TestCase):
             "export X=1 Y\nrun $X": frozenset({"1"}),
             "X=1\n(X=2)\nrun $X": frozenset({"1"}),
             "X=1\nX=2 | cat\nrun $X": frozenset({"1"}),
+            "X=1\nprintf '%s' -v X\nrun $X": frozenset({"1"}),  # `-v` sets a variable only as the first option
+            "X=1\nprintf '%s' X\nrun $X": frozenset({"1"}),
+            "X=1\ngetopts ab Y X\nrun $X": frozenset({"1"}),  # `X` is an argument getopts parses
             "X=1\ntrue && X=2\nrun $X": frozenset({"1", "2"}),
             "X=1\nfalse || exit 1\nrun $X": frozenset({"1"}),
             "X=1\n{ X=2; }\nrun $X": frozenset({"2"}),
@@ -159,6 +162,8 @@ class ShellValuesTests(unittest.TestCase):
         self.assertIsNone(arguments('set -- "$X" b\nrun "$@"'))
         self.assertIsNone(arguments('set a b\nrun "$@"'))
         self.assertEqual(arguments('set -euo pipefail\nset -e\nrun "$@"'), frozenset({"--lint\x1fx"}))
+        # An `o` anywhere in a cluster takes the next word, as exit_status reads it (#856).
+        self.assertEqual(arguments('set -oe pipefail\nrun "$@"'), frozenset({"--lint\x1fx"}))
         self.assertIsNone(arguments('f() {\n  run "$@"\n}\nf a\n', line=2))
         self.assertEqual(arguments('f() {\n  :\n}\nf a\nrun "$@"\n'), frozenset({"--lint\x1fx"}))
 

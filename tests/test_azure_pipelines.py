@@ -283,3 +283,114 @@ class AzurePipelinesTests(unittest.TestCase):
 
     def test_a_document_that_is_not_a_mapping_has_no_jobs(self) -> None:  # duplicate: ok
         self.assertEqual(_facts(["a"]).of(CiJob), ())
+
+
+STAGES = {
+    "variables": {"A": "top"},
+    "pool": {"vmImage": "windows-latest"},
+    "stages": [
+        "not a stage",
+        {
+            "stage": "build",
+            "pool": {"vmImage": "ubuntu-latest"},
+            "variables": {"B": "bee"},
+            "jobs": [{"job": "compile", "steps": [{"script": "echo $(A) $(B)"}]}],
+        },
+        {"jobs": [{"job": "lint", "steps": [{"script": "echo lint"}]}]},
+        {"template": "both.yml"},
+        {"template": "missing.yml"},
+        {"template": "jobs-only.yml"},
+        {"stage": "after", "jobs": [{"job": "z", "steps": [{"script": "echo z"}]}]},
+    ],
+}
+
+# A template with both: each entry reads only the kind it asks for.
+BOTH = {
+    "stages": [{"stage": "t", "jobs": [{"job": "x", "steps": [{"script": "echo t"}]}]}],
+    "jobs": [{"job": "y", "steps": [{"script": "echo y"}]}],
+}
+
+
+class StageTests(unittest.TestCase):
+    def test_each_stage_names_its_jobs_and_gives_its_pool_and_variables(self) -> None:
+        """A stage's pool and variables hold for its jobs alone; an unnamed stage is named by its place; a template's
+        stages are read, not a jobs template's jobs; an entry that is no stage is skipped."""
+        jobs_only = {"jobs": BOTH["jobs"]}
+        facts = _facts(STAGES, **{"both.yml": json.dumps(BOTH), "jobs-only.yml": json.dumps(jobs_only)})
+        here = "azure-pipelines.yml"
+        jobs = [(job.id.removeprefix(f"{here}:"), job.os) for job in facts.of(CiJob)]
+        self.assertEqual(
+            jobs, [("build.compile", "linux"), ("2.lint", "windows"), ("t.x", "windows"), ("after.z", "windows")]
+        )
+        commands = [(found.argv, found.origin.path, found.origin.at) for found in facts.of(Command)]
+        script = ("jobs", 0, "steps", 0, "script")
+        self.assertEqual(
+            commands,
+            [
+                (("echo", "top", "bee"), here, ("stages", 1, *script)),
+                (("echo", "lint"), here, ("stages", 2, *script)),
+                (("echo", "t"), "both.yml", ("stages", 0, *script)),
+                (("echo", "z"), here, ("stages", 6, *script)),
+            ],
+        )
+        unknown = [(found.subject, found.origin.at, found.hides) for found in facts.of(Unknown)]
+        self.assertEqual(unknown, [("the template missing.yml", ("stages", 4), "jobs")])
+
+
+JOBS = {
+    "variables": [{"name": "V", "value": "vee"}, {"name": "E"}, {"group": "g"}, "junk"],
+    "jobs": [
+        {
+            "steps": [
+                "junk",
+                {"script": "echo $(V) $(E)"},
+                {"template": "steps.yml", "parameters": {"p": "${{ variables.V }}"}},
+            ]
+        },
+        {
+            "job": "win",
+            "pool": {"vmImage": "windows-latest"},
+            "variables": {"D": "9.0.x", "N": "22"},
+            "steps": [
+                {"task": "UseDotNet@2", "inputs": {"version": "$(D)"}},
+                {"task": "NodeTool@0", "inputs": {"versionSpec": "${{ variables.N }}"}},
+                {"task": "GoTool@0", "inputs": {"version": "$(UNSET)"}},
+                {"script": "echo 'a b'"},
+            ],
+        },
+        {"deployment": "d", "strategy": {}},
+        "junk",
+        {"job": "empty"},
+        {"template": "missing.yml"},
+        {"template": "both.yml"},
+        {"job": "last", "steps": [{"script": "echo last"}]},
+    ],
+}
+
+
+class JobTests(unittest.TestCase):
+    def test_jobs_read_listed_variables_toolchain_macros_step_templates_and_the_windows_shell(self) -> None:
+        """A listed variable without a value is empty; a job is an entry with `job:` or `steps:`; a step template sees
+        the variables; a jobs template's jobs are read; `script:` runs in cmd on Windows."""
+        steps = [{"script": "echo ${{ parameters.p }}"}, {"${{ if eq(variables.V, 'vee') }}": {"script": "echo when"}}]
+        template = {"parameters": [{"name": "p", "default": "x"}, "named"], "steps": steps}
+        facts = _facts(JOBS, **{"steps.yml": json.dumps(template), "both.yml": json.dumps(BOTH)})
+        here = "azure-pipelines.yml"
+        tools = {"steps[0] dotnet-version": "9.0.x", "steps[1] node-version": "22", "steps[2] go-version": "$(UNSET)"}
+        jobs = [(job.id.removeprefix(f"{here}:"), job.os, dict(job.matrix)) for job in facts.of(CiJob)]
+        expected = [("job", "linux", {}), ("win", "windows", tools), ("empty", "linux", {}), ("y", "linux", {})]
+        self.assertEqual(jobs, [*expected, ("last", "linux", {})])
+        commands = [(found.argv, found.origin.path, found.origin.at) for found in facts.of(Command)]
+        self.assertEqual(
+            commands,
+            [
+                (("echo", "vee"), here, ("jobs", 0, "steps", 1, "script")),
+                (("echo", "vee"), "steps.yml", ("steps", 0, "script")),
+                (("echo", "when"), "steps.yml", ("steps", 1, "script")),
+                (("echo", "'a", "b'"), here, ("jobs", 1, "steps", 3, "script")),
+                (("echo", "y"), "both.yml", ("jobs", 0, "steps", 0, "script")),
+                (("echo", "last"), here, ("jobs", 7, "steps", 0, "script")),
+            ],
+        )
+        unknown = [(found.subject, found.origin.at) for found in facts.of(Unknown)]
+        self.assertEqual(unknown, [("the template missing.yml", ("jobs", 5))])

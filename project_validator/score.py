@@ -27,13 +27,13 @@ import re
 from collections import defaultdict
 from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
 from dataclasses import dataclass, field, replace
-from pathlib import PurePosixPath
 from typing import TYPE_CHECKING
 
 from project_validator import policy_tables
 from project_validator.addresses import place_id, step_id, unread_step_id
 from project_validator.core import Detail, Histogram, Placed, Result, Status, filled, histogram_of, reworded, worth
 from project_validator.facts import Facts
+from project_validator.facts.paths import directory_of
 from project_validator.hints import hint
 from project_validator.judging import FLOOR, NOT_FOR_AUXILIARY
 from project_validator.policy import UNREAD, unread_action
@@ -482,7 +482,7 @@ def _product_lines(facts: Facts) -> tuple[dict[tuple[str, str], int], dict[str, 
     for source in facts.of(SourceFile):
         if source.language not in labels:
             continue
-        unit = owner(str(PurePosixPath(source.path).parent), units)
+        unit = owner(directory_of(source.path), units)
         key = (labels[source.language], unit)
         counted = source.lines if source.role == "product" else 0
         lines[key] = lines.get(key, 0) + counted

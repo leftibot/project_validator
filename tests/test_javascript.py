@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import unittest
+from dataclasses import replace
 
 from project_validator.checks.code_formatting import code_formatting
 from project_validator.checks.committed_artifacts import committed_artifacts
@@ -27,8 +28,9 @@ from project_validator.ecosystems.javascript import (
     NODE_MODULES,
     WARNINGS_AS_ERRORS,
     _instrumenter,
+    _typecheck_patterns,
 )
-from project_validator.facts import Command, Facts, Unknown
+from project_validator.facts import Command, Facts, Origin, Setting, Unknown
 from project_validator.facts.coverage import Granularity, reported
 from project_validator.facts.local import LOCAL
 from project_validator.facts.tools import ToolRun
@@ -832,3 +834,24 @@ class ScriptExpansionTests(unittest.TestCase):
             facts = make_context(root).facts
         self.assertEqual(facts.of(Unknown), ())
         self.assertEqual([command.argv for command in facts.of(Command) if command.via], [("vitest", "run")])
+
+
+class TypecheckPatternsTests(unittest.TestCase):
+    """The test files vitest type checks: its configuration's `typecheck.include`, from the configuration's folder,
+    else the default from where it runs (#858)."""
+
+    def test_the_include_of_the_configuration_it_reads_or_the_default(self) -> None:
+        def include(path: str, *globs: str) -> Setting:
+            return Setting(origin=Origin(path=path), tool="vitest typecheck", key="include", value=globs)
+
+        facts = Facts([include("web/vitest.config.ts", "src/{a,b}.test-d.ts"), include("other/vitest.config.ts", "x")])
+        run = one_command("vitest --typecheck")
+        found = _typecheck_patterns(run, facts, "web/vitest.config.ts")
+        self.assertEqual(found, ["web/src/a.test-d.ts", "web/src/b.test-d.ts"])
+        self.assertEqual(_typecheck_patterns(run, facts, "web/none.config.ts")[0], "web/**/*.test-d.ts")
+        self.assertEqual(_typecheck_patterns(run, facts, None)[0], "**/*.test-d.ts")
+        self.assertEqual(_typecheck_patterns(replace(run, directory="app"), facts, None)[0], "app/**/*.test-d.ts")
+        unset = Facts(
+            [Setting(origin=Origin(path="vitest.config.ts"), tool="vitest typecheck", key="include", value="x")]
+        )
+        self.assertEqual(_typecheck_patterns(run, unset, "vitest.config.ts")[0], "**/*.test-d.ts")

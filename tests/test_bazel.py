@@ -166,7 +166,8 @@ class TestRunTests(unittest.TestCase):
             return tests_run.run(make_context(root))
 
     def test_bazel_test_runs_the_tests_its_build_files_define(self) -> None:
-        for line in ("bazel test //...", "bazelisk --batch test --config=ci //test/...", "bazel coverage //..."):
+        lines = ("bazel test //...", "bazelisk --batch test --config=ci //test/...", "bazel coverage //...")
+        for line in (*lines, "bazel.exe test //..."):  # Windows' name (#857)
             with self.subTest(line=line):
                 self.assertEqual(
                     self._run({**CXX, **github_job("ubuntu-latest", line)}),

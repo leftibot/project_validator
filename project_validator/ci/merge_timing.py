@@ -7,13 +7,11 @@ import re
 from collections.abc import Callable, Iterable, Mapping
 from itertools import product
 
+from project_validator import policy_tables
 from project_validator.facts.exit_status import AFTER_MERGE, BY_HAND
 
-# Branch names that are the default or a release line: a push only to them runs after merge.
-_MERGED_BRANCH = re.compile(
-    r"^(main|master|trunk|develop|development|dev|stable|next|default|gh-pages|"
-    r"(release|releases|rel|support|maint|maintenance|hotfix|v?\d)[\w./*-]*)$"
-)
+# Branch names that are the default or a release line: a push only to them runs after merge (policy).
+_MERGED_BRANCH = re.compile(policy_tables.load("ci_triggers")["merged_branch"])
 # What makes an entry of a branch filter a pattern. An entry with none names one branch.
 _BRANCH_PATTERN = re.compile(r"[*?+\[]")
 

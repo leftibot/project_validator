@@ -7,7 +7,7 @@ from collections.abc import Iterable
 from dataclasses import replace
 
 from project_validator.facts import Setting
-from project_validator.facts.tools import Claim, Run, Tool, provided
+from project_validator.facts.tools import Claim, Run, Tool, aspect_tool, provided
 
 SECURITY = "security"
 SCANS = "scans"
@@ -15,7 +15,7 @@ SCANS = "scans"
 
 def scanner(*, name: str, languages: frozenset[str], how: str, scans: Claim, reads: tuple[str, ...] = ()) -> Tool:
     """A security scanner or lint for `languages`: `how` to run it."""
-    return Tool(name=name, languages=languages, can={SECURITY: {SCANS: how}}, claims=scans, reads=reads)
+    return aspect_tool(SECURITY, SCANS, name=name, languages=languages, how=how, claims=scans, reads=reads)
 
 
 def scanned(*, read: Iterable[Setting | str] = (), heuristic: bool = False, advisory: str = "") -> Run:

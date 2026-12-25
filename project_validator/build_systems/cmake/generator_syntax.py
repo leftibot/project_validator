@@ -14,21 +14,19 @@ START = "$<"
 
 @dataclass(frozen=True, slots=True)
 class Expression:
-    """`$<name:rest>` (`rest` None without a colon), as `written`, from `start` to `end` in the text parsed."""
+    """`$<name:rest>` (`rest` None without a colon), as `written`."""
 
     name: Template
     rest: Template | None
     written: str
-    start: int
-    end: int
 
 
 type Part = str | Expression
 type Template = tuple[Part, ...]
 
 
-def _end(text: str, start: int) -> int:
-    """The position of the `>` closing the expression whose content starts at `start`; -1 when it is not closed."""
+def _end(text: str, start: int) -> int | None:
+    """The position of the `>` closing the expression whose content starts at `start`; None when it is not closed."""
     depth = 1
     for position in range(start, len(text)):
         if text.startswith(START, position):
@@ -37,7 +35,7 @@ def _end(text: str, start: int) -> int:
             depth -= 1
             if depth == 0:
                 return position
-    return -1
+    return None
 
 
 def _colon(content: str) -> int:
@@ -53,18 +51,18 @@ def _colon(content: str) -> int:
     return -1
 
 
-def parse(text: str, offset: int = 0) -> Template:
-    """The parts of `text`, its literal text and its expressions, each placed from `offset`."""
+def parse(text: str) -> Template:
+    """The parts of `text`: its literal text and its expressions."""
     parts: list[Part] = []
     position = 0
-    while (start := text.find(START, position)) >= 0 and (end := _end(text, start + 2)) >= 0:
+    while (start := text.find(START, position)) >= 0 and (end := _end(text, start + 2)) is not None:
         if start > position:
             parts.append(text[position:start])
-        content, at = text[start + 2 : end], offset + start + 2
+        content = text[start + 2 : end]
         colon = _colon(content)
-        name = parse(content if colon < 0 else content[:colon], at)
-        rest = None if colon < 0 else parse(content[colon + 1 :], at + colon + 1)
-        parts.append(Expression(name, rest, text[start : end + 1], offset + start, offset + end + 1))
+        name = parse(content if colon < 0 else content[:colon])
+        rest = None if colon < 0 else parse(content[colon + 1 :])
+        parts.append(Expression(name, rest, text[start : end + 1]))
         position = end + 1
     if position < len(text):
         parts.append(text[position:])

@@ -26,7 +26,7 @@ from project_validator.limits import GITLAB_EXTENDS, GITLAB_INCLUDES, GITLAB_REF
 from project_validator.platforms import detect_operating_systems
 from project_validator.templates import SHELL, known
 from project_validator.text import pattern
-from project_validator.yaml_support import Tagged
+from project_validator.yaml_support import Tagged, one_or_many
 
 type Variables = dict[str, str]
 
@@ -218,7 +218,7 @@ def _reused(path: str, index: int, entry: object) -> Iterator[Fact]:
 
 def _include_entries(document: Mapping[str, object]) -> list[object]:
     includes = document.get("include")
-    return includes if isinstance(includes, list) else [] if includes is None else [includes]
+    return one_or_many(includes)
 
 
 _UNREAD = Refused("it is not read")
@@ -264,14 +264,14 @@ def _extended(name: str, pipeline: Mapping[str, object], depth: int = 0) -> Mapp
     if not isinstance(job, Mapping):
         return _UNDEFINED
     parents = job.get("extends")
-    names = parents if isinstance(parents, list) else [] if parents is None else [parents]
+    names = one_or_many(parents)
     merged: dict[str, object] = {}
     for parent in map(str, names):
         base = _extended(parent, pipeline, depth + 1) if GITLAB_EXTENDS.allows(depth + 1) else GITLAB_EXTENDS.reason
         if isinstance(base, str):
             return base
         merged = _merged(merged, base)
-    return _merged(merged, {key: value for key, value in job.items() if key != "extends"})
+    return _merged(merged, job)  # no reader looks at the merged job's `extends`
 
 
 def _unresolved(value: object) -> bool:

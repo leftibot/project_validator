@@ -18,6 +18,7 @@ from project_validator.facts import Command, Origin, Unknown, resolved
 from project_validator.facts.arguments import before_separator, positional, program
 from project_validator.facts.expansion import CommandExpander, Expansion, Script, found_at
 from project_validator.facts.manifests import Unreadable, nested, read_toml, table_at
+from project_validator.facts.paths import directory_of
 from project_validator.templates import Syntax
 
 _FILES = ("tox.ini", "tox.toml", "pyproject.toml")
@@ -194,9 +195,9 @@ def _env_list(found: configparser.ConfigParser | None, tables: Mapping[str, obje
 
 def _env_scripts(path: str, text: str, names: list[str] | None, factors: list[str]) -> Iterator[Expansion]:
     """The commands of environments `names` (default: the env list; with `factors`, its envs having them all)."""
-    directory = str(PurePosixPath(path).parent)
+    directory = directory_of(path)
     found = _ini(text) if path.endswith(".ini") else None
-    tables = None if found is not None else _toml_tables(path, text)
+    tables = None if found is not None else _toml_tables(path, text)  # pragma: no mutate (readers prefer `found`)
     if found is None and tables is None:
         yield Unknown(origin=Origin(path=path), subject="the tox environments", reason=f"{path} does not parse")
         return

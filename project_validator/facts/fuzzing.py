@@ -13,12 +13,12 @@ from functools import partial
 
 from project_validator.components import known
 from project_validator.facts import Command, Fact, Facts, Setting, resolved
-from project_validator.facts.arguments import program
+from project_validator.facts.arguments import after_separator, program
 from project_validator.facts.testing import TestFile, TestFiles
-from project_validator.facts.tools import Claim, Definition, Run, Tool, provided
+from project_validator.facts.tools import RUNS, Claim, Definition, Run, Tool, provided
+from project_validator.yaml_support import turned_off
 
 FUZZ = "fuzz"
-RUNS = "runs"
 LIBFUZZER_OPTION = re.compile(r"-(?:max_total_time|runs|max_len|jobs)=\d+")
 
 
@@ -100,18 +100,15 @@ def fuzzer(
     )
 
 
-_FALSE = frozenset({"", "0", "false", "no", "off"})
-
-
 def env_enabled(command: Command, name: str) -> bool:
     """Whether the command's environment sets `name` to a true value."""
-    return command.env.get(name, "0").strip().lower() not in _FALSE
+    return not turned_off(command.env.get(name, "0"))
 
 
 def dotnet_target(command: Command) -> bool:
     """Whether the words after `--` run `dotnet` or name a `.dll`: the fuzzed target is a .NET program."""
     argv = resolved(command)
-    words = argv[argv.index("--") + 1 :] if "--" in argv else ()
+    words = after_separator(argv)
     return program(words) == "dotnet" or any(word.lower().endswith(".dll") for word in words)
 
 

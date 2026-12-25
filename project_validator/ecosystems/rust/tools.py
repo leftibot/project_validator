@@ -23,6 +23,7 @@ from project_validator.facts.coverage import (
 )
 from project_validator.facts.expansion import Action, joined
 from project_validator.facts.formatting import Enforcement, flagged, format_tool, formatted
+from project_validator.facts.paths import directory_of
 from project_validator.facts.scopes import Reached
 from project_validator.facts.security import scanned, scanner
 from project_validator.facts.settings import SettingsReader, matched_settings, settings, toml_settings
@@ -110,7 +111,7 @@ def _tarpaulin_thresholds(command: Command, facts: Facts) -> tuple[Setting, ...]
     argv = _cargo(command, "tarpaulin") or ()
     if has_option(argv, "--ignore-config"):
         return ()
-    manifest = [str(PurePosixPath(path).parent) for path in option_values(argv, "--manifest-path")]
+    manifest = [directory_of(path) for path in option_values(argv, "--manifest-path")]
     root = (manifest or option_values(argv, "--root") or ["."])[-1]
     paths = _tarpaulin_named(command) or [
         joined(command.directory, str(PurePosixPath(root, name))) for name in TARPAULIN_SETTINGS.files
@@ -280,7 +281,7 @@ def _crate_of(path: str) -> str:
     parts = PurePosixPath(path).parts
     if "src" in parts:
         return "/".join(parts[: parts.index("src")]) or "."
-    return str(PurePosixPath(path).parent)
+    return directory_of(path)
 
 
 SECURITY_SCANNERS = (

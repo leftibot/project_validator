@@ -242,23 +242,24 @@ def _result(name: str, arguments: str) -> str:
 
 def _substituted(word: str, pattern: str, replacement: str) -> str:
     """A word after `patsubst`: the replacement with the matched stem, or the word if the pattern does not match."""
+    if (stem := _stem(word, pattern)) is None:
+        return word
+    return replacement.replace("%", stem, 1) if "%" in pattern else replacement
+
+
+def _stem(word: str, pattern: str) -> str | None:
+    """What a `%` pattern's `%` matches in `word` (`a` of `a.c` and `%.c`; "" for a pattern without `%` that is the
+    word); None if the pattern does not match."""
     prefix, percent, suffix = pattern.partition("%")
     if not percent:
-        return replacement if word == pattern else word
-    if not _matches(word)(pattern):
-        return word
-    stem = word[len(prefix) : len(word) - len(suffix)]
-    return replacement.replace("%", stem, 1) if "%" in replacement else replacement
+        return "" if word == pattern else None
+    if len(word) < len(prefix) + len(suffix) or not (word.startswith(prefix) and word.endswith(suffix)):
+        return None
+    return word[len(prefix) : len(word) - len(suffix)]
 
 
 def _matches(word: str) -> Callable[[str], bool]:
-    def matches(pattern: str) -> bool:
-        prefix, percent, suffix = pattern.partition("%")
-        if not percent:
-            return word == pattern
-        return len(word) >= len(prefix) + len(suffix) and word.startswith(prefix) and word.endswith(suffix)
-
-    return matches
+    return lambda pattern: _stem(word, pattern) is not None
 
 
 def _choices(text: str, lookup: _Lookup) -> Choices[str]:
@@ -394,7 +395,7 @@ class _Evaluation:
             if self.includes is None or self.chain is None or not (held := both(self.when, when)):
                 continue
             for name in files.split():
-                path = posixpath.normpath(joined(self.includes.directory, name))
+                path = joined(self.includes.directory, name)
                 found = follow(self.chain, path, MAKE_INCLUDES, self.includes.exists)
                 if isinstance(found, Refused):
                     # A missing one is skipped silently: generated `-include deps.d` files are common.
@@ -546,10 +547,9 @@ def _rule(makefile: Makefile, target: str) -> tuple[Rule, str] | None:
     if (rule := makefile.rules.get(target)) is not None:
         return rule, ""
     for pattern, rule in makefile.rules.items():
-        prefix, percent, suffix = pattern.partition("%")
-        long_enough = len(target) > len(prefix) + len(suffix)
-        if percent and long_enough and target.startswith(prefix) and target.endswith(suffix):
-            return rule, target[len(prefix) : len(target) - len(suffix)]
+        # A pattern rule's stem is never empty.
+        if "%" in pattern and (stem := _stem(target, pattern)):
+            return rule, stem
     return None
 
 
@@ -629,10 +629,6 @@ def _without_eval(text: str) -> str:
     return text
 
 
-# The name of the program a recipe line starts with, without the directory it is in.
-_PROGRAM = re.compile(r"\s*(?:\S*/)?(\S*)")
-
-
 def _recipe(expanded: str, origin: Origin, directory: str | None = None) -> Script | Unknown:
     """An expanded recipe line: its shell script, or unknown if its program is still a variable. A variable only in
     the program's directory (`$(HOME)/go/bin/x`, upstream #486) still names it."""
@@ -640,12 +636,12 @@ def _recipe(expanded: str, origin: Origin, directory: str | None = None) -> Scri
     unprefixed = expanded.lstrip("@-+ ")
     text = unprefixed.replace(_ESCAPED_DOLLAR, "$")
     ignored = _IGNORED if "-" in expanded[: len(expanded) - len(unprefixed)] else ""
-    name = _PROGRAM.findall(text)[0]
-    if (program := _REFERENCE.parse(name).leading) is not None:
+    name = program(tuple(text.split()))
+    if (variable := _REFERENCE.parse(name).leading) is not None:
         return Unknown(
             origin=origin,
             subject=f"the recipe {text!r}",
-            reason=f"its program is the variable {program.name}, which neither the makefile nor the command line sets",
+            reason=f"its program is the variable {variable.name}, which neither the makefile nor the command line sets",
         )
     # Each recipe line is its own `sh -c` script.
     return Script(text=text, origin=origin, directory=directory, opaque=VARIABLE, shell=POSIX, advisory=ignored)
@@ -680,7 +676,7 @@ def _joined_value(word: str) -> tuple[str, ...]:
 
 def _directory(command: Command, options: dict[str, str]) -> str:
     """Where make runs: `-C` is relative to the directory the command runs in."""
-    return posixpath.normpath(joined(command.directory, options.get("-C") or options.get("--directory") or "."))
+    return joined(command.directory, options.get("-C") or options.get("--directory") or ".")
 
 
 def _makefile(context: Context, directory: str, options: dict[str, str]) -> str | None:
@@ -773,21 +769,8 @@ def _read(context: Context, path: str, overrides: Mapping[str, str], environment
     return parse_makefile(written, overrides, environment, includes=includes, chain=Chain.start(path))
 
 
-# Targets PostgreSQL's PGXS defines for an extension (`include $(PGXS)`, not in the project); the test runners know
-# the make commands themselves (`installcheck` runs pg_regress).
-_PGXS_TARGETS = frozenset(
-    {
-        "all",
-        "install",
-        "uninstall",
-        "installdirs",
-        "clean",
-        "installcheck",
-        "prove_installcheck",
-        "prove_check",
-        "check",
-    }
-)
+# Targets PostgreSQL's PGXS defines for an extension (policy/make.toml, #864).
+_PGXS_TARGETS = frozenset(policy_tables.load("make")["pgxs"]["targets"])
 
 
 def _from_pgxs(makefile: Makefile, goal: str) -> bool:

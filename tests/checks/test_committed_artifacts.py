@@ -173,6 +173,20 @@ class PlaceholderTests(unittest.TestCase):
                 self.assertEqual(_run(files).status, Status.FAIL)
 
 
+class SourceTreeTests(unittest.TestCase):
+    def test_an_output_folder_inside_a_source_tree_is_the_code_s_own_folder(self) -> None:
+        """`src/build/` is a module named build; `app/build/` is no source tree of the same name, but an output (#861:
+        not the roles' source roots)."""
+        site = {"docusaurus.config.js": "module.exports = {};\n", "package.json": "{}\n"}
+        for top, status in (
+            ("src", Status.PASS),
+            ("lib", Status.PASS),
+            *((top, Status.FAIL) for top in ("app", "pkg", "include", "internal", "main")),
+        ):
+            with self.subTest(top=top):
+                self.assertEqual(_run({**site, f"{top}/build/index.html": "<html></html>\n"}).status, status)
+
+
 class OwnerUnitTests(unittest.TestCase):
     @unittest.skipUnless(shutil.which("git"), "git is not installed")
     def test_an_output_counts_for_a_language_of_the_unit_that_holds_it(self) -> None:

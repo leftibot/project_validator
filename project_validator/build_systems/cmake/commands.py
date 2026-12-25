@@ -18,11 +18,12 @@ from typing import cast
 
 from project_validator import policy_tables
 from project_validator.build_systems.cmake.conditions import CONFIGURATION, LANGUAGE, constant
-from project_validator.build_systems.cmake.evaluation import Frame, Scope
+from project_validator.build_systems.cmake.evaluation import Frame, Scope, first_searched
 from project_validator.build_systems.cmake.generator_expressions import generated
 from project_validator.build_systems.cmake.syntax import Invocation
 from project_validator.build_systems.cmake.values import Item, Value, elements
 from project_validator.facts import Fact, Origin, Setting
+from project_validator.facts.arguments import program
 from project_validator.facts.build import (
     BuildSetting,
     BuildTarget,
@@ -162,7 +163,8 @@ class _Link:
 def _really_evaluated(frame: Frame) -> bool:
     """Whether evaluation got here from a CMakeLists.txt or a file it includes: not a function nothing calls, nor a
     file nothing includes (a `cmake -P` script)."""
-    if frame.stack[:1] == () or not frame.stack[0].endswith((".txt", ".cmake")):
+    # Not an uncalled function or macro, nor one only they call (its stack starts at the uncalled one).
+    if not frame.stack or not frame.stack[0].endswith((".txt", ".cmake")):  # pragma: no mutate (unincluded: see below)
         return False
     unread = f"{frame.stack[0]} is included"
     return not all(unread in applies.requires for applies in disjuncts(frame.condition))
@@ -189,10 +191,10 @@ def _registered_test(words: list[str]) -> tuple[str, ...]:
 
 def _no_op(command: tuple[str, ...]) -> bool:
     """Whether a test's command cannot fail: `true`, `echo`, `cmake -E echo` (upstream #480)."""
-    program = PurePosixPath(command[0]).name if command else ""
-    if program == "cmake" and command[1:2] == ("-E",):
-        return command[2:3] != () and command[2] in _NO_OP["cmake_modes"]
-    return program in policy_tables.load("inert_commands")["programs_that_do_nothing"]
+    name = program(command)
+    if name == "cmake" and command[1:2] == ("-E",):
+        return len(command) > 2 and command[2] in _NO_OP["cmake_modes"]
+    return name in policy_tables.load("inert_commands")["programs_that_do_nothing"]
 
 
 @dataclass(slots=True)
@@ -638,10 +640,8 @@ def _set(collector: Collector, frame: Frame, invocation: Invocation, words: list
 def _find_program(collector: Collector, frame: Frame, invocation: Invocation, words: list[Value]) -> None:
     """`find_program(VAR name...)`: the variable holds the first name searched for, in the builds it runs in (CTest's
     `MEMORYCHECK_COMMAND` found as valgrind runs the tests under it)."""
-    texts = [word.text for word in words]
-    names = texts[texts.index("NAMES") + 1 :] if "NAMES" in texts else texts[1:2]
-    if texts and names:
-        collector.setting(frame, invocation, texts[0], Value(names[0], words[0].when), None)
+    if (found := first_searched([word.text for word in words])) is not None:
+        collector.setting(frame, invocation, words[0].text, Value(found, words[0].when), None)
 
 
 def _enable_testing(collector: Collector, frame: Frame, invocation: Invocation, _words: list[Value]) -> None:

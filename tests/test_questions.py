@@ -17,6 +17,7 @@ from project_validator.facts import Command, Facts, Origin, Unknown, tools
 from project_validator.facts.coverage import COVERAGE, Granularity, Rung, coverage_tool, measured, reported, rung_of
 from project_validator.facts.jobs import Job, Toolchain
 from project_validator.facts.structure import Unit
+from project_validator.facts.testing import TestedThrough
 from project_validator.facts.tools import InertRun, Run, Tool, ToolRun
 from project_validator.policy.coverage import judge_coverage, required_coverage
 from project_validator.questions import (
@@ -32,6 +33,8 @@ from project_validator.questions import (
 from project_validator.questions.answers import answers
 from project_validator.questions.coverage import coverage_answer
 from project_validator.questions.platforms import platform_answer
+from project_validator.questions.testing import _bound
+from project_validator.questions.tooling import ToolAnswer
 from tests.support import FORMAT_ECOSYSTEM, calls, github_job, make_context, temp_project
 
 ORIGIN = Origin(path="ci.yml", at=("jobs", "test"))
@@ -496,3 +499,18 @@ class UnitTests(unittest.TestCase):
         )
         answers = {unit: coverage_answer("Lang", facts, TOOLS, unit)[BRANCH].answer for unit in ("a", "b")}
         self.assertEqual(answers, {"a": Answer.YES, "b": Answer.NO})
+
+
+class BoundModuleTests(unittest.TestCase):
+    def test_the_native_modules_of_the_answer_s_language_its_unit_builds(self) -> None:
+        def module(path: str, language: str) -> TestedThrough:
+            return TestedThrough(origin=Origin(path=path), language=language, host="Python", module="m")
+
+        mine, other_unit, other_language = (
+            module("lib/src/m.rs", "Rust"),
+            module("app/m.rs", "Rust"),
+            module("lib/m.c", "C"),
+        )
+        facts = Facts([mine, other_unit, other_language])
+        answer = ToolAnswer(aspect="tests", language="Rust", unit="lib", level="runs", answer=Answer.YES)
+        self.assertEqual(_bound(answer, facts, ("lib", "app")), [mine])

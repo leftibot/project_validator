@@ -8,7 +8,7 @@ import re
 from collections.abc import Iterable
 
 from project_validator.facts import Command, Setting, resolved
-from project_validator.facts.tools import Claim, Run, Tool, provided
+from project_validator.facts.tools import Claim, Run, Tool, aspect_tool, provided
 
 SCHEMA = "schema"
 VALIDATES = "validates"
@@ -23,7 +23,7 @@ _EXAMPLE_PATH = re.compile(r"(?:^|/)(?:examples?|samples?|valid|invalid)(?:/|$)"
 
 def validator(*, name: str, languages: frozenset[str], how: str, validates: Claim, reads: tuple[str, ...] = ()) -> Tool:
     """A schema validator for documents in `languages`: `how` to run it."""
-    return Tool(name=name, languages=languages, can={SCHEMA: {VALIDATES: how}}, claims=validates, reads=reads)
+    return aspect_tool(SCHEMA, VALIDATES, name=name, languages=languages, how=how, claims=validates, reads=reads)
 
 
 def validated(*, read: Iterable[Setting | str] = (), heuristic: bool = False) -> Run:
@@ -34,7 +34,7 @@ def example_checker(
     *, name: str, languages: frozenset[str], how: str, checks: Claim, reads: tuple[str, ...] = ()
 ) -> Tool:
     """A checker of the schema examples of `languages`: `how` to run it."""
-    return Tool(name=name, languages=languages, can={EXAMPLES: {CHECKED: how}}, claims=checks, reads=reads)
+    return aspect_tool(EXAMPLES, CHECKED, name=name, languages=languages, how=how, claims=checks, reads=reads)
 
 
 def examples_checked(*, read: Iterable[Setting | str] = (), heuristic: bool = False) -> Run:
@@ -45,7 +45,7 @@ def compatibility_checker(
     *, name: str, languages: frozenset[str], how: str, checks: Claim, reads: tuple[str, ...] = ()
 ) -> Tool:
     """A checker of `languages` schemas for breaking changes since the last release: `how` to run it."""
-    return Tool(name=name, languages=languages, can={COMPATIBILITY: {BREAKING: how}}, claims=checks, reads=reads)
+    return aspect_tool(COMPATIBILITY, BREAKING, name=name, languages=languages, how=how, claims=checks, reads=reads)
 
 
 def compatibility_checked(*, read: Iterable[Setting | str] = (), heuristic: bool = False) -> Run:

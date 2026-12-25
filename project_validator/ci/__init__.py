@@ -47,6 +47,7 @@ from project_validator.platforms import (
     pinned_versions,
 )
 from project_validator.text import Pattern
+from project_validator.yaml_support import scalar, turned_off
 
 # Reads another configuration file of the project (a reusable workflow, an include), or None.
 type Load = Callable[[str], object | None]
@@ -187,7 +188,7 @@ def _job_with_compilers(
 
 def _enables(value: str) -> bool:
     """Whether an action input's value is known and switches something on (`vcvarsall: false` does not)."""
-    return "${{" not in value and value.strip().lower() not in ("", "false", "off", "no", "0")
+    return "${{" not in value and not turned_off(value)
 
 
 def _evidence(job: CiJob, facts: Iterable[Command | ActionStep]) -> str:
@@ -392,7 +393,7 @@ def strings(value: object) -> dict[str, str]:
     """A YAML mapping of scalars (an `env:` or `with:` block) as strings; empty for anything else."""
     if not isinstance(value, Mapping):
         return {}
-    return {str(key): str(item).lower() if isinstance(item, bool) else str(item) for key, item in value.items()}
+    return {str(key): scalar(item) for key, item in value.items()}
 
 
 _JOBS = "the jobs and commands"

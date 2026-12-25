@@ -257,14 +257,12 @@ class SecurityContactsTableTests(unittest.TestCase):
 
 class CommandLinesTableTests(unittest.TestCase):
     def test_each_table_says_how_a_command_line_is_read(self) -> None:
-        """How command lines name what they check (upstream #471): subcommand programs (a set) and path options; how
-        an action's input is known to be a command line (its first word); commands bounded by a Go module; program
-        lookups; programs whose words are no paths; interpreters' build scripts; reports of what was measured; options
-        with a value."""
+        """How command lines are read (upstream #471): the tables, and the word lists' shapes."""
         table = policy_tables.load("command_lines")
         self.assertEqual(
             sorted(table),
             [
+                "all_warnings_off",
                 "cargo_install_options_with_a_value",
                 "command_starts",
                 "filters",
@@ -389,11 +387,46 @@ class CodeqlLanguagesTableTests(unittest.TestCase):
         self.assertEqual(names["actions"], [])
 
 
+class CiTriggersTableTests(unittest.TestCase):
+    def test_merged_branches_and_events_that_check_no_change(self) -> None:
+        """#864: the default and release branches (a pattern), and GitHub events and activity that change no code."""
+        table = policy_tables.load("ci_triggers")
+        self.assertEqual(sorted(table), ["codeless_activity", "conversation_events", "merged_branch"])
+        merged = re.compile(table["merged_branch"])
+        self.assertTrue(all(map(merged.match, ("main", "release/1.2", "v2", "maint-3"))))
+        self.assertFalse(any(map(merged.match, ("feature/x", "fix-1"))))
+        for key in ("codeless_activity", "conversation_events"):
+            with self.subTest(key=key):
+                self.assertEqual(len(table[key]), len(set(table[key])))
+
+
+class RolesTableTests(unittest.TestCase):
+    def test_each_name_is_lower_case_and_tells_a_known_role(self) -> None:
+        """policy/roles.toml (#861): names compared in lower case; each role one `facts.roles` knows."""
+        from project_validator.facts.roles import ROLE_NAMES
+
+        table = policy_tables.load("roles")
+        self.assertEqual(sorted(table), ["directories", "fixtures", "source_roots", "top_level", "words"])
+        for group in ("directories", "top_level", "words"):
+            for found, names in table[group].items():
+                with self.subTest(group=group, role=found):
+                    self.assertIn(found, ROLE_NAMES)
+                    self.assertEqual(names, [name.lower() for name in names])
+        named = [name for names in table["directories"].values() for name in names]
+        self.assertEqual(len(named), len(set(named)))
+
+
+class PgxsTableTests(unittest.TestCase):
+    def test_pgxs_names_the_targets_it_defines(self) -> None:
+        self.assertIn("installcheck", policy_tables.load("make")["pgxs"]["targets"])
+
+
 class RetiredCiTableTests(unittest.TestCase):
     def test_each_provider_names_what_it_no_longer_runs_and_why(self) -> None:
         """Retired CI features (upstream #488): sets of lower-case values, each with the finding's reason."""
         table = policy_tables.load("retired_ci")
-        self.assertEqual(sorted(table), ["shut_down", "travis"])
+        self.assertEqual(sorted(table), ["fresh_hours", "shut_down", "stale_after_days", "travis"])
+        self.assertGreater(table["stale_after_days"] * 24, table["fresh_hours"])
         travis = table["travis"]
         self.assertEqual(sorted(travis), ["dist", "dist_why", "os", "os_why", "unproven"])
         for key in ("dist", "os"):

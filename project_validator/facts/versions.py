@@ -13,7 +13,7 @@ from dataclasses import dataclass
 from project_validator.components import known
 from project_validator.facts import Fact, Facts, Origin
 from project_validator.facts.manifests import load_toml, nested
-from project_validator.facts.settings import SettingsReader
+from project_validator.facts.settings import SettingsReader, parsed_reader
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -33,16 +33,12 @@ def declared_version_reader(*, name: str, files: tuple[str, ...], language: str,
     """A reader of `language` versions from `files`; a file that does not parse declares nothing (its own tool reports
     that)."""
 
-    def read(path: str, text: str) -> Iterator[Fact]:
-        try:
-            found = list(declares(text))
-        except ValueError:  # TOML and JSON errors are ValueErrors
-            return
+    def facts(path: str, found: list[tuple[str, bool]]) -> Iterator[Fact]:
         for version, pinned in found:
             if version := version.strip():
                 yield DeclaredVersion(origin=Origin(path=path), language=language, version=version, pinned=pinned)
 
-    return SettingsReader(name=name, files=files, read=read)
+    return parsed_reader(name=name, files=files, parse=lambda text: list(declares(text)), facts=facts)
 
 
 def pinned_file(text: str) -> Iterator[tuple[str, bool]]:

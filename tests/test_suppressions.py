@@ -287,6 +287,13 @@ class DisabledTests(unittest.TestCase):
         [found] = project_facts(files).of(Disabled)
         self.assertEqual(found.origin.path, ".github/workflows/ci.yml")
 
+    def test_every_spelling_of_all_warnings_off(self) -> None:
+        """MSVC's `-W0` as well as `/W0`, `/w` and `-w`: one policy list with flags.py (#862)."""
+        for word in ("-w", "-W0", "/w", "/W0"):
+            with self.subTest(word=word):
+                files = {"main.c": "", **github_job("windows-latest", f"cl {word} main.c")}
+                self.assertEqual(_disabled(files), [("compiler", word, BLANKET, GLOBAL, False)])
+
     def test_compiler_warnings_turned_off_on_a_command_line(self) -> None:
         files = {
             "main.c": "",

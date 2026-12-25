@@ -121,16 +121,21 @@ def _configured(configure: Configure, name: str) -> tuple[Item, ...] | None:
     return configure.variables.get(name) or ()
 
 
+# Each compiler flag variable's languages (policy/automake.toml).
+FLAG_LANGUAGES = {
+    name: frozenset(languages) for name, languages in policy_tables.load("automake")["flag_variables"].items()
+}
+
+
 def flag_variables(found: Automake) -> Mapping[str, tuple[str | None, frozenset[str]]]:
     """The compiler flag variables (`AM_CFLAGS`, `AM_CPPFLAGS`, each target's own), with their target (None: all) and
     languages."""
-    languages = {"CFLAGS": frozenset({"C"}), "CXXFLAGS": frozenset({"C++"}), "CPPFLAGS": frozenset({"C", "C++"})}
     found_names: dict[str, tuple[str | None, frozenset[str]]] = {}
-    for suffix, compiled in languages.items():
+    for suffix, compiled in FLAG_LANGUAGES.items():
         found_names[f"AM_{suffix}"] = (None, compiled)
         for target in found.built:
             found_names[f"{target}_{suffix}"] = (target, compiled)
     return found_names
 
 
-__all__ = ["Automake", "flag_variables", "read"]
+__all__ = ["FLAG_LANGUAGES", "Automake", "flag_variables", "read"]

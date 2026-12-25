@@ -8,9 +8,9 @@ a listing through `grep`) says why and keeps the paths: no file outside them is 
 from __future__ import annotations
 
 from dataclasses import dataclass, replace
-from pathlib import PurePosixPath
 
-from project_validator.facts.arguments import program
+from project_validator.facts.arguments import after_separator, program
+from project_validator.facts.paths import joined
 from project_validator.facts.shell import ShellCommand, split_script
 
 
@@ -64,12 +64,6 @@ def _unread(argv: tuple[str, ...]) -> Listed:
     return Listed(unread=f"the files `{' '.join(argv)}` lists")
 
 
-def _joined(directory: str, path: str) -> str:
-    """`path` relative to the project root ("." for the root)."""
-    found = str(PurePosixPath(directory) / path.removeprefix("./")).removeprefix("./")
-    return found if found not in ("", ".") else "."
-
-
 def _ls_files(argv: tuple[str, ...], directory: str) -> Listed:
     patterns = []
     for word in argv[2:]:
@@ -77,7 +71,7 @@ def _ls_files(argv: tuple[str, ...], directory: str) -> Listed:
             continue
         if word.startswith("-"):
             return _unread(argv)  # `-m`, `--others`, `--deleted`: a subset by git state
-        patterns.append(_joined(directory, word))
+        patterns.append(joined(directory, word))
     return Listed(paths=tuple(dict.fromkeys(patterns)) if "." not in patterns else ())
 
 
@@ -89,7 +83,7 @@ def _find(argv: tuple[str, ...], directory: str) -> Listed:
     words = list(argv[1:])
     roots = []
     while words and not words[0].startswith(("-", "!", "(")):
-        roots.append(_joined(directory, words.pop(0)))
+        roots.append(joined(directory, words.pop(0)))
     tests = _find_tests(words)
     if tests is None:
         return _unread(argv)
@@ -105,7 +99,7 @@ def _find_tests(words: list[str]) -> tuple[list[str], list[str]] | None:
     """The `-name` globs and `-not -path` exclusions of a `find` expression; None for any other test (`-newer`)."""
     names: list[str] = []
     excluded: list[str] = []
-    negated = False
+    negated = False  # pragma: no mutate (None is false too)
     while words:
         word = words.pop(0)
         if word in _FIND_GROUPING:
@@ -121,7 +115,7 @@ def _find_tests(words: list[str]) -> tuple[list[str], list[str]] | None:
             excluded.append(words.pop(0))
         else:
             return None
-        negated = False
+        negated = False  # pragma: no mutate (None is false too)
     return names, excluded
 
 
@@ -129,9 +123,9 @@ def _excluded(patterns: list[str], directory: str) -> tuple[str, ...]:
     """`-path` patterns as project patterns; `*/x/*` also matches at the top (find prints `./x/…`)."""
     found: list[str] = []
     for pattern in patterns:
-        found.append(_joined(directory, pattern))
+        found.append(joined(directory, pattern))
         if pattern.startswith("*/"):
-            found.append(_joined(directory, pattern[2:]))
+            found.append(joined(directory, pattern[2:]))
     return tuple(dict.fromkeys(found))
 
 
@@ -143,11 +137,11 @@ def _changed(argv: tuple[str, ...], directory: str) -> Listed:
     """
     words = argv[2:]
     if "--" in words:
-        paths = list(words[words.index("--") + 1 :])
+        paths = list(after_separator(words))
     else:
         first = next((at for at, word in enumerate(words) if word.endswith("/")), len(words))
         paths = [word for word in words[first:] if not word.startswith("-")]
-    paths = [_joined(directory, path) for path in paths]
+    paths = [joined(directory, path) for path in paths]
     return replace(_unread(argv), paths=tuple(paths) if "." not in paths else ())
 
 

@@ -9,7 +9,7 @@ import re
 from collections.abc import Iterable, Iterator
 
 from project_validator.facts import Facts, Setting
-from project_validator.facts.tools import Claim, Definition, Run, Tool, provided
+from project_validator.facts.tools import Claim, Definition, Run, Tool, aspect_tool, provided
 
 MIGRATIONS = "migrations"
 LINTED = "linted"
@@ -39,13 +39,15 @@ def migration_linter(
     *, name: str, languages: frozenset[str], how: str, checks: Claim, reads: tuple[str, ...] = ()
 ) -> Tool:
     """A linter of `languages` migrations for unsafe changes: `how` to run it. Not asked without migrations."""
-    return Tool(
+    return aspect_tool(
+        MIGRATIONS,
+        LINTED,
         name=name,
         languages=languages,
-        can={MIGRATIONS: {LINTED: how}},
+        how=how,
         claims=checks,
         reads=reads,
-        definitions={MIGRATIONS: MIGRATION_DEFINITION},
+        definition=MIGRATION_DEFINITION,
     )
 
 

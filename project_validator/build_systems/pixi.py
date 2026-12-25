@@ -10,9 +10,15 @@ the arguments appended. A task with an unset argument is unknown.
 from __future__ import annotations
 
 import posixpath
-import re
 from collections.abc import Iterator, Mapping
 
+from project_validator.build_systems.task_runners import (
+    PIXI_INTERPOLATION,
+    dependencies_first,
+    interpolated,
+    nearest_up,
+    runner_words,
+)
 from project_validator.core import Context
 from project_validator.facts import Command, Origin, Unknown, resolved
 from project_validator.facts.arguments import starts_with
@@ -22,7 +28,6 @@ from project_validator.facts.shell import quoted
 
 _MANIFESTS = ("pixi.toml", "pyproject.toml")
 _WITH_VALUES = frozenset({"-e", "--environment", "--manifest-path", "--color", "--executable"})
-_INTERPOLATION = re.compile(r"\{\{\s*(?P<name>[\w-]+)\s*\}\}")
 
 type Tasks = dict[str, Mapping[str, object]]
 
@@ -55,32 +60,11 @@ def _manifest(context: Context, command: Command, named: str | None) -> str | No
     """The named manifest, or the first pixi.toml (or pyproject.toml with pixi's table) where pixi runs or above."""
     if named:
         return found_at(context, command.directory, [named])
-    directory = posixpath.normpath(command.directory or ".")
-    while True:
-        for name in _MANIFESTS:
-            found = found_at(context, None if directory == "." else directory, [name])
-            if found is not None and (name == "pixi.toml" or "[tool.pixi" in context.project.read_text(found)):
-                return found
-        if directory in ("", "."):
-            return None
-        directory = posixpath.dirname(directory) or "."
 
+    def of_pixi(found: str) -> bool:
+        return posixpath.basename(found) == "pixi.toml" or "[tool.pixi" in context.project.read_text(found)
 
-def _words(argv: tuple[str, ...]) -> tuple[list[str], str | None]:
-    """The words after `pixi run` and its options, and the manifest it names."""
-    words: list[str] = []
-    manifest, rest = None, iter(argv[2:])
-    for word in rest:
-        if words:
-            words.append(word)
-            continue
-        name, equals, value = word.partition("=")
-        if name in _WITH_VALUES:
-            value = value if equals else next(rest, "")
-            manifest = value if name == "--manifest-path" else manifest
-        elif word == "--" or not word.startswith("-"):
-            words.extend(() if word == "--" else (word,))
-    return words, manifest
+    return nearest_up(context, command.directory and posixpath.normpath(command.directory), _MANIFESTS, of_pixi)
 
 
 def _argument(declared: object) -> tuple[str, str | None] | None:
@@ -102,26 +86,17 @@ def _arguments(task: Mapping[str, object], given: list[str]) -> dict[str, str | 
     return {name: given[index] if index < len(given) else default for index, (name, default) in enumerate(arguments)}
 
 
-def _command(task: Mapping[str, object], given: list[str]) -> str | bool | None:
-    """The task's command with its arguments; False for an alias without one, None when an argument is unset."""
+def _command(task: Mapping[str, object], given: list[str]) -> str | None:
+    """The task's command with its arguments; "" for an alias without one, None when an argument is unset."""
     cmd = task.get("cmd")
     if isinstance(cmd, list):
         cmd = " ".join(word for word in cmd if isinstance(word, str))
     if not isinstance(cmd, str):
-        return False
+        return ""
     values = _arguments(task, given)
     if values is None:
         return " ".join((cmd, *(quoted(word) for word in given)))
-    missing = False
-
-    def value(match: re.Match[str]) -> str:
-        nonlocal missing
-        found = values.get(match["name"])
-        missing = missing or found is None
-        return found or ""
-
-    text = _INTERPOLATION.sub(value, cmd)
-    return None if missing else text
+    return interpolated(cmd, values, PIXI_INTERPOLATION)
 
 
 def _dependency(entry: object) -> str | None:
@@ -137,18 +112,24 @@ def _dependencies(task: Mapping[str, object]) -> list[str]:
     return [name for entry in entries if (name := _dependency(entry)) is not None]
 
 
-def _run(tasks: Tasks, path: str, name: str, given: list[str], visited: set[str]) -> Iterator[Script | Unknown]:
-    if name in visited or name not in tasks:
-        return
-    visited.add(name)
-    task = tasks[name]
-    for dependency in _dependencies(task):
-        yield from _run(tasks, path, dependency, [], visited)
+def _run(tasks: Tasks, path: str, name: str, given: list[str]) -> Iterator[Script | Unknown]:
+    """A task, after its dependencies, each once."""
+
+    def body(name: str, given: list[str]) -> Iterator[Script | Unknown]:
+        return _body(tasks[name], path, name, given)
+
+    return dependencies_first(
+        name, given, known=tasks, dependencies=lambda found: _dependencies(tasks[found]), run=body, visited=set()
+    )
+
+
+def _body(task: Mapping[str, object], path: str, name: str, given: list[str]) -> Iterator[Script | Unknown]:
+    """A task's own command, in its directory."""
     text = _command(task, given)
     origin = Origin(path=path, at=("tasks", name))
     if text is None:
         yield Unknown(origin=origin, subject=f"the pixi task {name}", reason="an argument it interpolates is not set")
-    elif isinstance(text, str):
+    elif text:
         # A task runs in the manifest's directory, or in its `cwd` from there.
         cwd, home = task.get("cwd"), posixpath.dirname(path) or None
         yield Script(text=text, origin=origin, directory=joined(home, cwd) if isinstance(cwd, str) else home or ".")
@@ -158,7 +139,8 @@ def _pixi_run(command: Command, context: Context) -> Iterator[Expansion] | None:
     argv = resolved(command)
     if not starts_with(argv, ("pixi", "run")) or not inside(context, command.directory):
         return None
-    words, named = _words(argv)
+    words, options = runner_words(argv[2:], _WITH_VALUES)
+    named = options.get("--manifest-path")
     if not words:
         return None
     path = _manifest(context, command, named)
@@ -167,7 +149,7 @@ def _pixi_run(command: Command, context: Context) -> Iterator[Expansion] | None:
         return iter((tasks.unknown(str(path), f"the pixi task {words[0]}"),))
     if words[0] not in tasks:
         return iter((Launched(argv=tuple(words)),))  # a program, run in the environment
-    return _run(tasks, str(path), words[0], words[1:], set())
+    return _run(tasks, str(path), words[0], words[1:])
 
 
 PIXI_TASKS = CommandExpander(name="pixi tasks", expand=_pixi_run)

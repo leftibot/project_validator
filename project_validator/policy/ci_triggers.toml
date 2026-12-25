@@ -1,0 +1,13 @@
+# When CI's triggers run a job (rules §5; ci/merge_timing.py, ci/github_actions.py; #864).
+
+# Branch names that are the default or a release line, a regular expression: a push only to them runs after merge.
+merged_branch = '^(main|master|trunk|develop|development|dev|stable|next|default|gh-pages|(release|releases|rel|support|maint|maintenance|hotfix|v?\d)[\w./*-]*)$'
+
+# GitHub Actions' comment and issue events: a workflow run only on them checks no push.
+conversation_events = ["issue_comment", "issues", "pull_request_review_comment", "discussion", "discussion_comment"]
+
+# Pull request activity that changes no code (upstream #587): a workflow run only on it checks no change.
+codeless_activity = [
+    "labeled", "unlabeled", "assigned", "unassigned", "review_requested", "review_request_removed", "milestoned",
+    "demilestoned", "locked", "unlocked", "closed",
+]

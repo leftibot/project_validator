@@ -297,3 +297,46 @@ class SourceLinesTests(unittest.TestCase):
             },
             {"src/a.py": ("product", 2), "logo.png": ("product", 0), "lib/dav.js": ("vendored", 0)},
         )
+
+
+class BuiltLanguageTests(unittest.TestCase):
+    def test_a_tooling_build_file_s_languages_are_the_product_s(self) -> None:
+        """Rules §3: tooling is product, so C that tools/CMakeLists.txt builds is not auxiliary for being only in
+        tests (#861)."""
+        from project_validator.facts.auxiliary import AuxiliaryCode
+
+        files = {
+            "src/main.py": "print(1)\n",
+            "tests/check.c": "int main(void) { return 0; }\n",
+            "tools/CMakeLists.txt": "project(t LANGUAGES C)\n",
+        }
+        with temp_project(files) as root:
+            [auxiliary] = make_context(root).facts.of(AuxiliaryCode)
+        self.assertEqual(auxiliary.implied, ())
+
+    def test_a_test_unit_s_build_file_s_languages_stay_auxiliary(self) -> None:
+        """Only test units' build files are skipped (#861): C that tests/CMakeLists.txt builds is test code's."""
+        from project_validator.facts.auxiliary import AuxiliaryCode
+
+        files = {
+            "src/main.py": "print(1)\n",
+            "tests/check.c": "int main(void) { return 0; }\n",
+            "tests/CMakeLists.txt": "project(t LANGUAGES C)\n",
+        }
+        with temp_project(files) as root:
+            [auxiliary] = make_context(root).facts.of(AuxiliaryCode)
+        self.assertIn("C", auxiliary.implied)
+
+
+class ProjectFileTests(unittest.TestCase):
+    def test_a_vendored_test_file_is_no_test_of_the_project(self) -> None:
+        from project_validator.facts.testing import TestFile
+
+        files = {
+            "src/a.py": "def f():\n    return 1\n",
+            "tests/test_a.py": "def test_a():\n    assert 1\n",
+            "third_party/lib/tests/test_v.py": "def test_v():\n    assert 1\n",
+        }
+        with temp_project(files) as root:
+            found = make_context(root).facts.of(TestFile)
+        self.assertEqual([test.origin.path for test in found], ["tests/test_a.py"])

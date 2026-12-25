@@ -19,11 +19,14 @@ from project_validator.facts.expansion import (
     CommandExpander,
     advised,
     expanded,
+    fixed_runs,
+    joined,
     known_actions,
     known_expanders,
     script_facts,
     variable,
 )
+from project_validator.facts.paths import outermost_first
 from project_validator.facts.tools import REGEX, ToolRun
 from project_validator.parsing import Span
 from tests.support import GITHUB_WORKFLOW, github_job, github_steps, make_context, project_facts, temp_project
@@ -44,6 +47,45 @@ def _value(makefile: Makefile, name: str) -> str:
     if when != ALWAYS:
         raise AssertionError(f"{name} is set in only some builds")
     return setting.text
+
+
+class FixedRunsTests(unittest.TestCase):
+    def test_an_action_s_fixed_runs_ignore_its_inputs(self) -> None:
+        runs = fixed_runs(("clang-tidy",), ("cppcheck", "."))
+        self.assertEqual(runs({}), (("clang-tidy",), ("cppcheck", ".")))
+        self.assertEqual(runs({"args": "x"}), runs({}))
+        self.assertEqual(fixed_runs()({}), ())
+
+
+class JoinedTests(unittest.TestCase):
+    def test_a_path_in_a_folder_is_normalised(self) -> None:
+        """`sub` and `../src` give `src`, which a project path can match (#858)."""
+        for directory, path, found in (
+            ("sub", "../src", "src"),
+            ("a/b/.devcontainer", "../Dockerfile", "a/b/Dockerfile"),
+            (".devcontainer", "..", "."),
+            ("./a", "./b/./c", "a/b/c"),
+            ("a", "b/", "a/b"),
+            (None, "./x", "x"),
+            (".", ".", "."),
+            ("", "", ""),
+            (".", "", ""),
+            # Outside the project: an absolute folder or path stays absolute, and so unjudged.
+            ("/a/", "x", "/a/x"),
+            ("/srv/work", "tests/x.py", "/srv/work/tests/x.py"),
+            ("a", "/etc/x", "/etc/x"),
+            ("Xa", "b", "Xa/b"),
+        ):
+            with self.subTest(directory=directory, path=path):
+                self.assertEqual(joined(directory, path), found)
+
+    def test_outermost_paths_sort_first(self) -> None:
+        """#863: CMake and Meson read the top build file first."""
+        paths = ["b/x/CMakeLists.txt", "b/CMakeLists.txt", "CMakeLists.txt", "a/CMakeLists.txt"]
+        self.assertEqual(
+            sorted(paths, key=outermost_first),
+            ["CMakeLists.txt", "a/CMakeLists.txt", "b/CMakeLists.txt", "b/x/CMakeLists.txt"],
+        )
 
 
 class EngineTests(unittest.TestCase):
@@ -464,8 +506,9 @@ lint:
     def test_the_makefile_is_found_where_make_runs(self) -> None:
         files = {"docs/GNUmakefile": "lint:\n\tvale .\n", **github_job("ubuntu-latest", "make -C docs lint")}
         self.assertEqual(_expanded(project_facts(files)), [("vale", ".")])
-        named = {"build.mk": "test:\n\tctest\n", **github_job("ubuntu-latest", "make -f build.mk test")}
-        self.assertEqual(_expanded(project_facts(named)), [("ctest",)])
+        for line in ("make -f build.mk test", "make --file build.mk test"):
+            named = {"build.mk": "test:\n\tctest\n", **github_job("ubuntu-latest", line)}
+            self.assertEqual(_expanded(project_facts(named)), [("ctest",)], line)
 
     def test_comments_and_blank_lines_keep_a_recipe_open_and_other_lines_close_it(self) -> None:
         makefile = parse_makefile("a:\n\techo 1\n# note\n\n\techo 2\nvpath %.c src\n\techo 3\n")

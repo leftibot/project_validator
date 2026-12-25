@@ -17,6 +17,7 @@ from project_validator.facts.exit_status import shell_of
 from project_validator.facts.expansion import advised, script_facts
 from project_validator.facts.shell import command_line
 from project_validator.tools.shell_scripts import interpreter
+from project_validator.yaml_support import items
 
 _SUBSTITUTION = re.compile(r"\$\$|\$\{(_\w+)\}|\$(_\w+)")
 _BUILDER = re.compile(r"^gcr\.io/cloud-builders/(?P<tool>[\w-]+)(?:[:@].*)?$")
@@ -31,21 +32,17 @@ def _substituted(text: str, substitutions: Mapping[str, str]) -> str:
     return _SUBSTITUTION.sub(value, text)
 
 
-def _list(value: object) -> list[object]:
-    return value if isinstance(value, list) else []
-
-
 def _words(step: Mapping[str, object], substitutions: Mapping[str, str]) -> list[str]:
     """The command of a step without a script."""
-    args = [_substituted(str(arg), substitutions) for arg in _list(step.get("args")) if isinstance(arg, (str, int))]
+    args = [_substituted(str(arg), substitutions) for arg in items(step.get("args")) if isinstance(arg, (str, int))]
     if isinstance(step.get("entrypoint"), str):
         return [_substituted(str(step["entrypoint"]), substitutions), *args]
-    builder = _BUILDER.match(str(step.get("name", "")))
+    builder = _BUILDER.match(name) if isinstance(name := step.get("name"), str) else None
     return [builder["tool"], *args] if builder else args
 
 
 def _environment(step: Mapping[str, object], substitutions: Mapping[str, str]) -> dict[str, str]:
-    pairs = (_substituted(str(line), substitutions).partition("=") for line in _list(step.get("env")))
+    pairs = (_substituted(str(line), substitutions).partition("=") for line in items(step.get("env")))
     return {name: value for name, sign, value in pairs if sign}
 
 

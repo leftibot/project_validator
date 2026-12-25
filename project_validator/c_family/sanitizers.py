@@ -26,6 +26,7 @@ from project_validator.facts import ActionStep, CiJob, Command, Facts, resolved
 from project_validator.facts.arguments import option_values, program
 from project_validator.facts.build import Applies, BuildSetting, BuildUse, CompilerOption
 from project_validator.facts.flags import flag_requirement
+from project_validator.facts.paths import directory_of
 from project_validator.facts.practices import (
     Evidence,
     Found,
@@ -58,10 +59,7 @@ _OPTIONS = {
     TSAN.name: _option_names("THREAD"),
     MSAN.name: _option_names("MEMORY"),
 }
-_MESON_VALUES = {ASAN.name: "address", UBSAN.name: "undefined", TSAN.name: "thread", MSAN.name: "memory"}
-
-
-# Each sanitizer's option, by the name `-fsanitize=` gives it.
+# Each sanitizer's short name, as `-fsanitize=`, Meson's `b_sanitize` and the fuzzing actions' `sanitizer` give it.
 _SHORT = {ASAN.name: "address", UBSAN.name: "undefined", TSAN.name: "thread", MSAN.name: "memory"}
 
 
@@ -80,12 +78,12 @@ def option_sanitizers(facts: Facts, build: Build, definitions: Mapping[str, str]
 def _configured(flag: Flag) -> tuple[str, ...]:
     """CI command-line settings that turn the sanitizer on: the CMake option or Meson's `-Db_sanitize=...`."""
     option = _OPTIONS[flag.name].pattern.removeprefix("(?:^|_)").removesuffix("$")
-    return (rf"\w*{option}(?::BOOL)?={TRUE_CONSTANT}", rf"b_sanitize={_LIST.format(_MESON_VALUES[flag.name])}\b")
+    return (rf"\w*{option}(?::BOOL)?={TRUE_CONSTANT}", rf"b_sanitize={_LIST.format(_SHORT[flag.name])}\b")
 
 
 def _settings(flag: Flag) -> tuple[Found]:
     """Build settings that turn the sanitizer on: the option defaulting to on, or `b_sanitize` naming it."""
-    option, value = _OPTIONS[flag.name], _MESON_VALUES[flag.name]
+    option, value = _OPTIONS[flag.name], _SHORT[flag.name]
 
     def found(facts: Facts, _compiler: str | None) -> Iterator[Evidence]:
         for setting in facts.of(BuildSetting):
@@ -168,7 +166,7 @@ def _valgrind(facts: Facts, _compiler: str | None) -> Iterator[Evidence]:
 
 # The sanitizer ClusterFuzzLite and CIFuzz build fuzzers with, unless `sanitizer:` says.
 _FUZZ_DEFAULT = "address"
-_FUZZ_SANITIZERS = {ASAN.name: "address", UBSAN.name: "undefined"}
+_FUZZ_SANITIZERS = {name: _SHORT[name] for name in (ASAN.name, UBSAN.name)}
 # What fuzz targets running under a sanitizer is shown as: only what they reach (docs/rules.md section 2), so it warns.
 FUZZED = "fuzz targets"
 
@@ -208,7 +206,7 @@ def _threaded_units(facts: Facts) -> frozenset[str]:
     )
     paths = (marker.origin.path for marker in found if _tsan_runs(marker.applies))
     units = tuple(unit.directory for unit in facts.of(Unit))
-    return frozenset(owner(str(PurePosixPath(path).parent), units) for path in paths)
+    return frozenset(owner(directory_of(path), units) for path in paths)
 
 
 def _tsan_runs(applies: Applies) -> bool:

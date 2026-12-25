@@ -2,9 +2,12 @@
 
 from __future__ import annotations
 
+import functools
 import re
 from collections.abc import Iterator, Mapping
 from itertools import pairwise
+
+from project_validator import policy_tables
 
 # C and C++ compiler programs.
 COMPILERS = re.compile(
@@ -72,6 +75,11 @@ def option_reason(words: tuple[str, ...], reasons: Mapping[str, str]) -> str:
     return next((reasons[word] for word in before_separator(words) if word in reasons), "")
 
 
+def after_separator(words: tuple[str, ...]) -> tuple[str, ...]:
+    """The words after `--` (a wrapped command's or files); none without one (#857)."""
+    return words[words.index("--") + 1 :] if "--" in words else ()
+
+
 def _value(word: str, following: str | None, name: str) -> str | None:
     if word == name:
         return following
@@ -110,8 +118,34 @@ def positional(argv: tuple[str, ...], with_values: frozenset[str] = frozenset())
     return words, options
 
 
+@functools.cache
+def _valued_options() -> Mapping[str, frozenset[str]]:
+    """The options of each program that take a value (policy/inert_commands.toml's `valued_options`)."""
+    table = policy_tables.load("inert_commands")["valued_options"]
+    return {name: frozenset(options) for name, options in table.items()}
+
+
+def takes_value(argv: tuple[str, ...], before: str) -> bool:
+    """Whether the word after option `before` is its value (upstream #574).
+
+    True for the program's valued options (or their prefixes, where it accepts them), or, for an unlisted program,
+    any option written without `=`.
+    """
+    if not before.startswith("-") or "=" in before:
+        return False
+    name = program(argv)
+    options = _valued_options().get(name)
+    if options is None or before in options:
+        return True
+    # An unambiguous prefix of a long option is that option, where the program's parser says so.
+    abbreviates = name in policy_tables.load("inert_commands")["abbreviated_options"]["programs"]
+    return abbreviates and before.startswith("--") and any(found.startswith(before) for found in options)
+
+
 __all__ = [
     "COMPILERS",
+    "after_separator",
+    "before_separator",
     "given_options",
     "has_option",
     "option_values",
@@ -119,4 +153,5 @@ __all__ = [
     "program",
     "short_flags",
     "starts_with",
+    "takes_value",
 ]

@@ -9,6 +9,10 @@ from project_validator.ecosystems import C_FAMILY
 from project_validator.ecosystems.cpp import CXX
 from project_validator.ecosystems.python import PYTHON
 from project_validator.ecosystems.rust import RUST
+from project_validator.facts import Facts, Origin
+from project_validator.facts.build import Applies, CompilerOption
+from project_validator.facts.flags import build_options
+from project_validator.tools.toolchains import Flag
 from tests.support import (
     BARE_PROJECT,
     CI_FILES,
@@ -44,6 +48,15 @@ CMAKE_TEMPLATE = {
     "src/sample_library.cpp": "int f() { return 0; }\n",
     "src/main.cpp": "int main() { return 0; }\n",
 }
+
+
+def _set(flag: Flag, *options: str) -> bool:
+    """Whether a build file listing `options` sets `flag` (an option may take it back)."""
+    facts = Facts(
+        CompilerOption(origin=Origin(path="CMakeLists.txt"), build_system="CMake", option=option, applies=Applies())
+        for option in options
+    )
+    return bool(list(build_options(flag, frozenset({"C++"}))(facts, None)))
 
 
 class CompilerWarningsTests(unittest.TestCase):
@@ -410,3 +423,24 @@ class UnreadSettingsTests(unittest.TestCase):
         with temp_project(self._files()) as root:
             result = compiler_warnings.run(make_context(root, Options(allow_unknown=True)))
         self.assertEqual((result.status, result.message), (Status.PASS, self.FLAGS))
+
+
+class TakenBackTests(unittest.TestCase):
+    def test_a_warning_flag_is_taken_back_by_warnings_off_and_a_w_flag_by_its_no_form(self) -> None:
+        pedantic, w4, shadow = Flag("-pedantic", "-pedantic"), Flag("/W4", "/W4"), Flag("-Wshadow", "-Wshadow")
+        for flag, options, expected in (
+            (pedantic, ("-pedantic",), True),
+            (pedantic, ("-pedantic", "-w"), False),
+            (w4, ("/W4", "/W0"), False),
+            (w4, ("/W4", "-W0"), False),
+            (w4, ("/W4", "-w"), False),
+            # MSVC's switches leave GCC and Clang's flags: only `-w` turns those off.
+            (pedantic, ("-pedantic", "/w"), True),
+            (Flag("-Wall", "-Wall"), ("-Wall", "/W0"), True),
+            (shadow, ("-Wshadow", "-W0"), True),
+            (w4, ("/W4", "-Wno-4"), True),
+            (shadow, ("-Wshadow", "-Wno-shadow"), False),
+            (Flag("-fcf-protection", "-fcf-protection"), ("-fcf-protection", "-w"), True),
+        ):
+            with self.subTest(options=options):
+                self.assertEqual(_set(flag, *options), expected)

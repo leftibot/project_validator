@@ -4,7 +4,9 @@ from __future__ import annotations
 
 import unittest
 
-from project_validator.facts import Command
+from project_validator.build_systems.pixi import _body, _manifest, _pixi_run
+from project_validator.facts import Command, Origin, Unknown
+from project_validator.facts.expansion import Script
 from tests.support import github_job, make_context, run_through, temp_project
 
 # typst-fletcher's pixi.toml, with the other forms a task takes: a table with dependencies and a directory, a list,
@@ -93,3 +95,71 @@ class PixiTests(unittest.TestCase):
         self.assertEqual(_run("pixi run a hi", {"pixi.toml": odd}), ([("ls",), ("echo", "hi")], []))
         # `pixi run` alone lists the tasks: nothing runs.
         self.assertEqual(_run("pixi run --frozen"), ([], []))
+
+
+class TaskBodyTests(unittest.TestCase):
+    """A task's command, in the manifest's directory or its `cwd`; an alias runs nothing of its own."""
+
+    def test_the_command_runs_in_its_cwd_or_the_manifest_s_directory(self) -> None:
+        origin = Origin(path="py/pixi.toml", at=("tasks", "t"))
+        self.assertEqual(
+            list(_body({"cmd": "pytest", "cwd": "tests"}, "py/pixi.toml", "t", ["-x"])),
+            [Script(text="pytest -x", origin=origin, directory="py/tests")],
+        )
+        listed = list(_body({"cmd": ["pytest", "-q"]}, "py/pixi.toml", "t", []))
+        self.assertEqual(listed, [Script(text="pytest -q", origin=origin, directory="py")])
+        root = Origin(path="pixi.toml", at=("tasks", "t"))
+        self.assertEqual(
+            list(_body({"cmd": "ls"}, "pixi.toml", "t", [])), [Script(text="ls", origin=root, directory=".")]
+        )
+        self.assertEqual(list(_body({"depends-on": ["a"]}, "pixi.toml", "t", [])), [])
+
+    def test_only_an_argument_s_name_is_interpolated(self) -> None:
+        """Other template expressions stay as written (#863: not just's rule, where any is computed)."""
+        origin = Origin(path="pixi.toml", at=("tasks", "t"))
+        for cmd, text in (
+            ("pytest {{ pixi.platform }} {{ x }}", "pytest {{ pixi.platform }} a"),
+            ("echo {{ x | upper }}", "echo {{ x | upper }}"),
+        ):
+            with self.subTest(cmd=cmd):
+                found = list(_body({"cmd": cmd, "args": ["x"]}, "pixi.toml", "t", ["a"]))
+                self.assertEqual(found, [Script(text=text, origin=origin, directory=".")])
+
+    def test_an_argument_with_no_value_leaves_the_task_unknown(self) -> None:
+        task = {"cmd": "echo {{ name }}", "args": ["name"]}
+        reason = "an argument it interpolates is not set"
+        unknown = Unknown(origin=Origin(path="pixi.toml", at=("tasks", "t")), subject="the pixi task t", reason=reason)
+        self.assertEqual(list(_body(task, "pixi.toml", "t", [])), [unknown])
+
+
+class ManifestTests(unittest.TestCase):
+    def test_the_named_manifest_from_where_pixi_runs_or_the_nearest_of_pixi_above(self) -> None:
+        files = {
+            "pixi.toml": "[project]\n",
+            "app/pyproject.toml": "[project]\nname = 'app'\n",  # no pixi table: not pixi's
+            "app/sub/m.toml": "[project]\n",
+            "lib/pyproject.toml": "[tool.pixi.project]\n",
+        }
+        words = ("pixi", "run", "t")
+        with temp_project(files) as root:
+            context = make_context(root)
+            run = Command(origin=Origin(path="ci.yml"), job="j", argv=words, line="pixi run t", directory="app/sub")
+            self.assertEqual(
+                (_manifest(context, run, None), _manifest(context, run, "m.toml")), ("pixi.toml", "app/sub/m.toml")
+            )
+            self.assertEqual(
+                _manifest(context, Command(origin=Origin(path="ci.yml"), job="j", argv=words, line="pixi run t"), None),
+                "pixi.toml",
+            )
+            in_lib = Command(origin=Origin(path="ci.yml"), job="j", argv=words, line="pixi run t", directory="lib")
+            self.assertEqual(_manifest(context, in_lib, None), "lib/pyproject.toml")
+
+
+class OutsideTests(unittest.TestCase):
+    def test_a_run_outside_the_project_runs_none_of_its_tasks(self) -> None:
+        with temp_project({"pixi.toml": PIXI}) as root:
+            context = make_context(root)
+            words = ("pixi", "run", "test")
+            outside = Command(origin=Origin(path="ci.yml"), job="j", argv=words, line="pixi run test", directory="../x")
+            inside = Command(origin=Origin(path="ci.yml"), job="j", argv=words, line="pixi run test")
+            self.assertEqual((_pixi_run(outside, context), _pixi_run(inside, context) is not None), (None, True))

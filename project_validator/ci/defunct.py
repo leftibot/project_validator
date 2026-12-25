@@ -27,11 +27,11 @@ from project_validator import policy_tables, yaml_support
 from project_validator.ci import CiFile, CiProvider
 from project_validator.core import Detail, Project
 
-# How far behind another provider's configuration one may fall before it looks left behind.
-STALE_AFTER = 2 * 365 * 24 * 60 * 60
+# How far behind another provider's configuration one may fall before it looks left behind (policy, #864).
+STALE_AFTER = policy_tables.load("retired_ci")["stale_after_days"] * 24 * 60 * 60
 _YEAR = 365.25 * 24 * 60 * 60
 # Modification times this close together come from one checkout or unpacking, and tell nothing.
-FRESH = 24 * 60 * 60
+FRESH = policy_tables.load("retired_ci")["fresh_hours"] * 60 * 60
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)

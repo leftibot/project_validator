@@ -153,6 +153,7 @@ class NixTests(unittest.TestCase):
     def test_what_nix_runs_in_turn_is_what_the_tools_claim(self) -> None:
         for line in (
             "nix run nixpkgs#statix -- check .",
+            "nix run --impure nixpkgs#statix -- check .",
             "nix develop -c statix check .",
             "nix develop .#ci --command statix check .",
             "nix shell nixpkgs#statix -c statix check .",
@@ -164,6 +165,7 @@ class NixTests(unittest.TestCase):
         for line in (
             "nix run nixpkgs#statix",
             "nix run",
+            "nix run --impure --",
             "nix develop",
             "nix develop .#ci -c",
             "nix shell nixpkgs#x",

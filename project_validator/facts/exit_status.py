@@ -12,7 +12,7 @@ from dataclasses import dataclass, replace
 from pathlib import PurePosixPath
 
 from project_validator.facts.failing import ends_in_failure
-from project_validator.facts.shell import ShellCommand
+from project_validator.facts.shell import ShellCommand, set_words
 from project_validator.facts.shell_syntax import parse
 
 
@@ -32,7 +32,6 @@ ERREXIT = Shell(errexit=True)
 STRICT = Shell(errexit=True, pipefail=True)
 
 _SHELLS = frozenset({"sh", "bash", "dash", "ksh", "zsh"})
-_OPTIONS = {"e": "errexit"}
 
 
 def shell_of(command_line: str) -> Shell | None:
@@ -46,17 +45,9 @@ def shell_of(command_line: str) -> Shell | None:
 def set_options(shell: Shell, words: Sequence[str]) -> Shell:
     """`shell` after `set`-style options `words` (`-eu`, `+e`, `-euo pipefail`); long options are skipped and a
     non-option ends them."""
-    rest = iter(words)
-    for word in rest:
-        if word == "--" or len(word) < 2 or word[0] not in "-+":
-            break
-        if word.startswith("--"):
-            continue
-        on = word[0] == "-"
-        for letter in word[1:]:
-            name = next(rest, "") if letter == "o" else _OPTIONS.get(letter, "")
-            if name in ("errexit", "pipefail"):
-                shell = replace(shell, **{name: on})
+    for on, name in set_words(words)[0]:
+        if name in ("errexit", "pipefail"):
+            shell = replace(shell, **{name: on})
     return shell
 
 

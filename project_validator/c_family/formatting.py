@@ -8,7 +8,7 @@ from collections.abc import Mapping
 from project_validator.ecosystems.model import C_FAMILY
 from project_validator.facts import Command, Facts, resolved
 from project_validator.facts.arguments import has_option, program, starts_with
-from project_validator.facts.expansion import Action
+from project_validator.facts.expansion import Action, fixed_runs
 from project_validator.facts.formatting import Enforcement, format_tool, formatted
 from project_validator.facts.settings import file_reader
 from project_validator.facts.tools import Run, defined_by
@@ -45,10 +45,6 @@ CLANG_FORMAT = format_tool(
 _CHECKS = (("clang-format", "--dry-run", "-Werror"),)
 
 
-def _checks_formatting(_inputs: object) -> tuple[tuple[str, ...], ...]:
-    return _CHECKS
-
-
 # What `strtobool`, which the lint action's script reads `inplace` with, takes as true.
 _TRUE = frozenset({"1", "on", "t", "true", "y", "yes"})
 
@@ -60,7 +56,7 @@ def _lints_formatting(inputs: Mapping[str, str]) -> tuple[tuple[str, ...], ...]:
 
 
 CLANG_FORMAT_LINT_ACTION = Action(name="DoozyX/clang-format-lint-action", runs=_lints_formatting)
-CLANG_FORMAT_ACTION = Action(name="jidicula/clang-format-action", runs=_checks_formatting)
+CLANG_FORMAT_ACTION = Action(name="jidicula/clang-format-action", runs=fixed_runs(*_CHECKS))
 
 
 # Artistic Style and uncrustify are recognised, never suggested (clang-format is).

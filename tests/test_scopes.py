@@ -3,12 +3,22 @@
 
 from __future__ import annotations
 
+import re
 import unittest
 
 from project_validator.facts import Facts, Origin, as_dict
 from project_validator.facts.build import BuildTarget
-from project_validator.facts.scopes import Reached, applied, covering, missed, unset, unset_by
-from project_validator.facts.structure import SourceFile
+from project_validator.facts.scopes import (
+    Reached,
+    applied,
+    covering,
+    missed,
+    own_sources,
+    package_reader,
+    unset,
+    unset_by,
+)
+from project_validator.facts.structure import SourceFile, Unit
 from project_validator.facts.tools import ToolRun
 
 AT = ("C++", ".")
@@ -47,6 +57,21 @@ class OwnFilesTests(unittest.TestCase):
         app = _target("app", "b.cpp", "v.cpp", "g.cpp")
         facts = Facts([_target("lib", "a.cpp"), app, _source("a.cpp"), _source("b.cpp"), vendored, generated])
         self.assertEqual(unset([LIB], AT, facts), {"b.cpp"})
+
+    def test_own_sources_by_language_and_unit(self) -> None:
+        """One grouping for practices and scopes (#861): neither vendored, generated nor of no language."""
+        facts = Facts(
+            [
+                Unit(origin=Origin(path="lib"), build_systems=(), languages=frozenset({"C"})),
+                _source("a.cpp"),
+                _source("lib/b.c", "C"),
+                _source("lib/c.c", "C"),
+                SourceFile(origin=Origin(path="v.cpp"), language="C++", lines=10, role="vendored"),
+                SourceFile(origin=Origin(path="g.cpp"), language="C++", lines=10, generator="protoc"),
+                SourceFile(origin=Origin(path="README"), language=None),
+            ]
+        )
+        self.assertEqual(own_sources(facts), {("C++", "."): ("a.cpp",), ("C", "lib"): ("lib/b.c", "lib/c.c")})
 
 
 class CoveringTests(unittest.TestCase):
@@ -116,6 +141,23 @@ class UnsetByTests(unittest.TestCase):
         # Set per question: not recorded, and no other run.
         self.assertEqual(narrowed, run)
         self.assertNotIn("unset", as_dict(narrowed))
+
+
+class PackageReaderTests(unittest.TestCase):
+    def test_each_manifest_the_pattern_matches_is_a_target_named_by_its_path(self) -> None:
+        reader = package_reader("Cargo", ("Cargo.toml",), re.compile(r"^\[package\]", re.MULTILINE))
+        self.assertEqual((reader.name, reader.files), ("Cargo packages", ("Cargo.toml",)))
+        crate = BuildTarget(
+            origin=Origin(path="crates/a/Cargo.toml"),
+            build_system="Cargo",
+            name="crates/a/Cargo.toml",
+            directory="crates/a",
+        )
+        self.assertEqual(list(reader.read("crates/a/Cargo.toml", "[package]\nname = 'a'\n")), [crate])
+        self.assertEqual(list(reader.read("Cargo.toml", "[workspace]\n")), [])
+        every = package_reader("npm", ("package.json",))
+        root = BuildTarget(origin=Origin(path="package.json"), build_system="npm", name="package.json", directory=".")
+        self.assertEqual(list(every.read("package.json", "{}")), [root])
 
 
 if __name__ == "__main__":

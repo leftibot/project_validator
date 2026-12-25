@@ -121,8 +121,7 @@
       "kind": "AuxiliaryCode",
       "named": [],
       "origin": ".",
-      "primary": [],
-      "stray": []
+      "primary": []
     },
     {
       "build_systems": [

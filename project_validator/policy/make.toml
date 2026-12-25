@@ -20,6 +20,13 @@ cc = "C"
 "g++" = "C++"
 gcc = "C"
 
+# Targets PostgreSQL's PGXS defines for an extension (`include $(PGXS)`, not in the project); the test runners know
+# the make commands themselves (`installcheck` runs pg_regress).
+[pgxs]
+targets = [
+    "all", "install", "uninstall", "installdirs", "clean", "installcheck", "prove_installcheck", "prove_check", "check",
+]
+
 # Words that name a test goal (`test`, `check`, `test-unit`, `regress`). The recipe still decides: one that runs no
 # test (only echo, or another language's runner) is not a test run.
 [tests]

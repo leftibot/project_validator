@@ -540,6 +540,7 @@ class DotnetFuzzingTests(unittest.TestCase):
         for line in (
             "libfuzzer-dotnet --target_path=x -max_total_time=30",
             "afl-fuzz -i in -o out -- dotnet bin/App.Fuzz.dll",
+            "afl-fuzz -i in -o out -- dotnet run --project Fuzz",
         ):
             with self.subTest(line=line):
                 self.assertIsNotNone(SHARPFUZZ.claims(command(line), facts))

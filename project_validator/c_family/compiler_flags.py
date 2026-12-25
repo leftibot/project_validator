@@ -32,7 +32,6 @@ NATIVE_BUILD_FLAGS = requirement_reader(
 )
 # Readers of the build files that hold compiler flags.
 BUILD_FILES = ("CMake", "Meson", "Autotools", NATIVE_BUILD_FLAGS.name)
-PRESET_FILES = ("CMakePresets.json", "CMakeUserPresets.json")
 
 
 # --- warnings and warnings as errors

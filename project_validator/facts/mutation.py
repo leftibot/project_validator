@@ -15,7 +15,17 @@ from project_validator.facts.arguments import has_option, option_values, program
 from project_validator.facts.exit_status import AFTER_MERGE, ON_LABEL, TESTED
 from project_validator.facts.numbers import not_numbers, number
 from project_validator.facts.pins import normal, pins
-from project_validator.facts.tools import Claim, Definition, Run, Tool, advisory_of, provided, settings_read, starts
+from project_validator.facts.tools import (
+    RUNS,
+    Claim,
+    Definition,
+    Run,
+    Tool,
+    advisory_of,
+    provided,
+    settings_read,
+    starts,
+)
 
 MUTATION = "mutation"
 # A Stryker skip marker (StrykerJS, Stryker.NET): `// Stryker disable [next-line|once] <mutators|all>[: reason]`.
@@ -24,7 +34,6 @@ STRYKER_DISABLE = re.compile(
     r"(?::(?P<reason>[^\n*]*))?(?:\*/|$)",
     re.IGNORECASE | re.MULTILINE,
 )
-RUNS = "runs"
 INCREMENTAL = "incremental"
 
 

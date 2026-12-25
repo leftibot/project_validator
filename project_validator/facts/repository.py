@@ -6,6 +6,7 @@ from collections.abc import Iterable, Iterator
 from dataclasses import dataclass
 from pathlib import PurePosixPath
 
+from project_validator import policy_tables
 from project_validator.core import Project
 from project_validator.facts import Fact, Origin
 from project_validator.facts.outputs import BuildOutput, CommittedOutput
@@ -57,7 +58,8 @@ _PLACEHOLDERS = frozenset({".keep", ".gitkeep", ".gitignore", ".keepme", ".place
 _DOCUMENTS = frozenset({".md", ".markdown", ".rst", ".txt", ".adoc"})
 # Formats tools write into their outputs (package_config.json, project.assets.json).
 _WRITTEN_BY_TOOLS = frozenset({"JSON"})
-_SOURCE_ROOTS = frozenset({"src", "lib", "source", "sources"})
+# Source trees, where an output-named folder is a module (policy/roles.toml).
+_SOURCE_ROOTS = frozenset(policy_tables.load("roles")["source_roots"]["holding_modules"])
 # Tool settings committed on purpose in an output-like directory (Bundler's `.bundle/config`).
 _SETTINGS = ("/.bundle/config",)
 # What a build writes into an output directory when not the language's sources: `python -m build` writes only

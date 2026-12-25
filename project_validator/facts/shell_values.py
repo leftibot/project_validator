@@ -20,7 +20,7 @@ from itertools import product
 from typing import Literal
 
 from project_validator import policy_tables
-from project_validator.facts.shell import guard_of
+from project_validator.facts.shell import guard_of, set_words
 from project_validator.facts.shell_syntax import (
     Arithmetic,
     Assignment,
@@ -41,6 +41,7 @@ from project_validator.facts.shell_syntax import (
     Text,
     Word,
     parse,
+    words_in,
 )
 from project_validator.parsing import Span
 from project_validator.templates import SHELL
@@ -202,13 +203,19 @@ class _Analysis:
         matched = any(pattern.value == "*" for arm in command.items for pattern in arm.patterns)
         return self.joined(arms if matched else [state, *arms])
 
+    def record(self, span: Span, state: _State) -> None:
+        """Keep the state a command at `span` runs in, joined with any it ran in before (a loop's second pass)."""
+        self.at[span] = self.joined([self.at.get(span), state.copy()]) or state.copy()
+
     def noted(self, command: Function | Test | Arithmetic, state: _State, text: str) -> None:
         """Record a function's body, a `[[ … ]]`'s state, or the names arithmetic may set."""
         if isinstance(command, Function):
             body = command.body
-            self.functions[command.name] = body if isinstance(body, Simple) else Compounded(body, ())
+            # A function body is a compound command in valid shell; its redirections are not followed.
+            kept = body if isinstance(body, Simple) else Compounded(body, ())  # pragma: no mutate
+            self.functions[command.name] = kept
         elif isinstance(command, Test):  # `[[ … ]]`: its operands are read here (`shell.Guard`)
-            self.at[command.span] = self.joined([self.at.get(command.span), state.copy()]) or state.copy()
+            self.record(command.span, state)
         elif isinstance(command, Arithmetic):
             _unknown(state, _arithmetic_names(text[command.start : command.end]))
 
@@ -265,7 +272,7 @@ class _Analysis:
         return frozenset(found)  # joining the passes keeps no more than MOST_VALUES (`_joined_values`)
 
     def simple(self, command: Simple, state: _State, text: str) -> _State | None:
-        for word in _words(command):
+        for word in words_in(command):
             for substitution in word.substitutions():
                 self.script(substitution.script, state.copy(), text)  # a substitution sets nothing after it
             _unknown(state, _ASSIGNING.findall(word.value))
@@ -277,7 +284,7 @@ class _Analysis:
                     # A scalar assignment to an array sets its first element: what the rest are is not followed.
                     state.variables[assignment.name + ARRAY] = None if elements is False else elements
             return state
-        self.at[command.span] = self.joined([self.at.get(command.span), state.copy()]) or state.copy()
+        self.record(command.span, state)
         return self.builtin(tuple(word.value for word in command.words), command, state, text)
 
     def assigned(self, assignment: Assignment, state: _State, text: str) -> Values:
@@ -332,7 +339,7 @@ class _Analysis:
             self.declared(words, state, text)
         elif name in _READERS:
             _unknown(state, _read_names(name, argv[1:]))
-        elif name == "eval" and (set_only := lone_assignment(" ".join(argv[1:]))):
+        elif name == "eval" and (set_only := lone_assignment(" ".join(argv[1:]))):  # pragma: no mutate (one word)
             _unknown(state, [set_only])  # `eval "skip=\${SKIP_$1}"` sets only skip
         elif name in _OPENS:
             state.opened, state.variables = True, {}
@@ -342,11 +349,12 @@ class _Analysis:
             and all(_plain(word, text) and "$" not in word.value for word in words[1:])
         ):
             state.variables[ARGUMENTS] = frozenset({ARGUMENT_SEPARATOR.join(argv[2:])})  # `set -- -race ./...`
-        elif name == "shift" or (name == "set" and _sets_arguments(argv[1:])):
+        elif name == "shift" or (name == "set" and set_words(argv[1:])[1]):
             state.variables[ARGUMENTS] = None
         else:
             return False
-        return True
+        # A false return differs only for a function named as one of these: `builtin` follows it then.
+        return True  # pragma: no mutate
 
     def declared(self, words: tuple[Word, ...], state: _State, text: str) -> None:
         arrays = any(word.value.startswith("-") and set(word.value) & {"a", "A"} for word in words)
@@ -393,19 +401,8 @@ class _Analysis:
         return after
 
 
-def _sets_arguments(words: tuple[str, ...]) -> bool:
-    """Whether `set` replaces the arguments: `--` or a non-option word (not `set -e` or `set -o pipefail`)."""
-    rest = iter(words)
-    for word in rest:
-        if word == "--" or not word.startswith(("-", "+")):
-            return True
-        if word.endswith("o"):
-            next(rest, None)  # `-o pipefail`, and a cluster that ends with it (`-euo pipefail`)
-    return False
-
-
 def _key(state: _State) -> tuple[object, ...]:
-    return (state.opened, *sorted(state.variables.items(), key=lambda item: item[0]))
+    return (state.opened, *sorted(state.variables.items()))  # names are unique: values are never compared
 
 
 def _copy(state: _State | None) -> _State | None:
@@ -416,7 +413,7 @@ def _unsettled(state: _State, body: Simple | Compounded, text: str) -> _State:
     """An unfollowed function body's effect: what it assigns is unknown, or everything with `eval`/`source`."""
     if any(_opens(node) for node in _nodes(body)):
         return _State(opened=True)
-    start, end = (body.start, body.end) if isinstance(body, Simple) else (body.command.start, body.command.end)
+    start, end = body.start, body.end
     written = text[start:end]
     after = state.copy()
     _unknown(after, [*assigned(written), *_EVAL_ASSIGNED.findall(written)])
@@ -538,21 +535,13 @@ def _unknown(state: _State, names: Iterable[str]) -> None:
             state.variables[name + ARRAY] = None
 
 
-def _words(command: Simple) -> Iterator[Word]:
-    for assignment in command.assignments:
-        yield assignment.value
-        yield from assignment.elements or ()
-    yield from command.words
-    yield from (redirection.target for redirection in command.redirections if redirection.target is not None)
-
-
 def _read_names(name: str, words: tuple[str, ...]) -> list[str]:
     """The variables a reader sets: `read [-r] A B`, `getopts spec NAME`, `mapfile -t NAME`, `printf -v NAME`,
     `unset NAME`, `let x=1`."""
     if name == "let":
         return [found for word in words for found in _arithmetic_names(word)]
     if name == "printf":
-        return [words[index + 1] for index, word in enumerate(words[:-1]) if word == "-v"]
+        return list(words[1:2]) if words[:1] == ("-v",) else []  # `-v` is its first option
     names = [word for word in words if _NAME.fullmatch(word)]
     if name == "getopts":
         return names[1:2]
@@ -565,7 +554,7 @@ def _arithmetic_names(written: str) -> list[str]:
 
 def _locals(body: Simple | Compounded, text: str) -> list[str]:
     """The variables a function's body declares `local`."""
-    start, end = (body.start, body.end) if isinstance(body, Simple) else (body.command.start, body.command.end)
+    start, end = body.start, body.end
     return [name for line in _LOCAL.findall(text[start:end]) for name in _NAMES.findall(line)]
 
 

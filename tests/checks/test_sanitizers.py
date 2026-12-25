@@ -5,10 +5,11 @@ runs Miri or builds with -Zsanitizer; Go runs the race detector."""
 from __future__ import annotations
 
 import json
+import re
 import unittest
 from typing import ClassVar
 
-from project_validator.c_family.sanitizers import TSAN_HINT, threaded
+from project_validator.c_family.sanitizers import ASAN, TSAN_HINT, _configured, _settings, threaded
 from project_validator.checks.sanitizers import sanitizers
 from project_validator.core import Options, Result, Status
 from project_validator.ecosystems import C_FAMILY
@@ -16,6 +17,7 @@ from project_validator.ecosystems.go import GO, cgo
 from project_validator.ecosystems.rust import RUST
 from project_validator.facts import Facts, Origin, Setting
 from project_validator.facts.build import BuildUse
+from project_validator.facts.practices import Evidence
 from project_validator.facts.structure import Unit
 from project_validator.facts.tools import reports_only
 from project_validator.runner import run_check
@@ -24,6 +26,7 @@ from tests.support import (
     WELL_CONFIGURED,
     WELL_CONFIGURED_GO,
     WELL_CONFIGURED_RUST,
+    build_setting,
     c_family_layouts_built_with,
     github_job,
     layout_project,
@@ -52,6 +55,39 @@ def _cmake(
 class SanitizersTests(unittest.TestCase):
     def test_declares_the_languages_it_judges(self) -> None:
         self.assertEqual(sanitizers.languages, C_FAMILY | {"Rust", "Go", "Swift"})
+
+
+class SanitizerSettingsTests(unittest.TestCase):
+    """`_configured` and `_settings` run when their module loads, before any test: called here, for ASan."""
+
+    def test_the_command_line_settings_that_turn_it_on(self) -> None:
+        configured = re.compile("|".join(_configured(ASAN)))
+        words = {
+            "-DENABLE_SANITIZER_ADDRESS=ON": True,
+            "-Dmyproject_ENABLE_SANITIZER_ADDRESS:BOOL=TRUE": True,
+            "-Db_sanitize=undefined,address": True,
+            "-DENABLE_SANITIZER_ADDRESS=OFF": False,
+            "-DENABLE_SANITIZER_THREAD=ON": False,
+            "-Db_sanitize=undefined": False,
+        }
+        self.assertEqual({word: bool(configured.search(word)) for word in words}, words)
+
+    def test_the_build_settings_that_turn_it_on(self) -> None:
+        option = frozenset({"SANITIZE"})
+        facts = Facts(
+            [
+                build_setting("ENABLE_SANITIZER_ADDRESS", "ON", requires=option),
+                build_setting("myproject_ENABLE_SANITIZER_ADDRESS", "OFF", path="off/CMakeLists.txt"),
+                build_setting("ENABLE_SANITIZER_THREAD", "ON", path="thread/CMakeLists.txt"),
+                build_setting("ENABLE_SANITIZER_ADDRESS", "ON", build_system="Meson", path="m/meson.build"),
+                build_setting("b_sanitize", "undefined,address", build_system="Meson", path="meson.build"),
+                build_setting("b_sanitize", "undefined", build_system="Meson", path="ub/meson.build"),
+                build_setting("b_sanitize", "address", path="cmake/CMakeLists.txt"),
+                build_setting("other", "address", build_system="Meson", path="other/meson.build"),
+            ]
+        )
+        [found] = _settings(ASAN)
+        self.assertEqual(list(found(facts, None)), [Evidence("CMakeLists.txt", option), Evidence("meson.build")])
 
 
 class CAndCxxSanitizersTests(unittest.TestCase):

@@ -1,139 +1,40 @@
-"""Roles: what the code at a path is for (product, test, example, docs, tooling, benchmark, template, vendored),
-from its directories. A role only names code; every role but `vendored` is the product's until `--auxiliary` names
-it."""
+"""Roles: what the code at a path is for (product, test, example, docs, tooling, benchmark, ci, template, vendored),
+from its directories (policy/roles.toml). A role only names code: vendored code is never judged, and test units are
+auxiliary (`AUXILIARY_UNITS`); every other role is the product's until `--auxiliary` names it."""
 
 from __future__ import annotations
 
 import re
 from pathlib import PurePosixPath
 
-# Code the project carries but did not write: minified bundles and vendor directories.
+from project_validator import policy_tables
+
+_TABLE = policy_tables.load("roles")
+# Minified bundles: code the project carries but did not write, like a vendor directory's.
 _MINIFIED = re.compile(r"[.-]min\.[^.]+$")
-VENDOR_DIRECTORIES = (
-    "third_party",
-    "third-party",
-    "thirdparty",
-    "3rdparty",
-    "external",
-    "externals",
-    "extern",
-    "vendor",
-    "vendored",
-    "deps",
-)
+VENDOR_DIRECTORIES = tuple(_TABLE["directories"]["vendored"])
+
+
+def _by_name(table: dict[str, list[str]]) -> dict[str, str]:
+    """Each directory name's role, from a table of each role's names (policy/roles.toml)."""
+    return {name: found for found, names in table.items() for name in names}
+
+
 # The role of code below a directory with one of these names (see `role`).
-_ROLES = {
-    **dict.fromkeys(VENDOR_DIRECTORIES, "vendored"),
-    # `t` and `xt` are Perl's test directories; `tst` is a common abbreviation (EnergyPlus). `unittests` and `e2e` hold
-    # tests wherever the corpus has them (#720); `unittest` and `gtest` name the framework as often (its toolchain,
-    # a bundled copy), and tell nothing.
-    **dict.fromkeys(
-        (
-            "test",
-            "tests",
-            "unittests",
-            "e2e",
-            "tst",
-            "testing",
-            "testdata",
-            "spec",
-            "specs",
-            "__tests__",
-            "__test__",
-            "fixtures",
-            "t",
-            "xt",
-        ),
-        "test",
-    ),
-    # Jest's spellings: `__fixtures__` is test data; `__mocks__` is test code (module mocks), judged as tests.
-    **dict.fromkeys(("__fixtures__", "__mocks__"), "test"),
-    # Projects and inputs a test suite runs on; a corpus is code a tool is tested on (upstream #235).
-    **dict.fromkeys(("playground", "playgrounds", "inputs", "integration_test", "corpus"), "test"),
-    **dict.fromkeys(
-        ("fuzz", "fuzzing", "fuzz_test", "fuzz_tests", "fuzztest", "stress", "stress-test", "stress-tests"), "test"
-    ),
-    # `listings/`: a book's example programs.
-    **dict.fromkeys(("example", "examples", "sample", "samples", "demo", "demos", "listings"), "example"),
-    **dict.fromkeys(("doc", "docs", "documentation", "website"), "docs"),
-    # `hack/`: Kubernetes maintainer scripts. `vendor-bin/`: tools installed by composer-bin-plugin.
-    **dict.fromkeys(
-        ("tool", "tools", "tooling", "scripts", "hack", "build_tools", "build-tools", "_tools", "vendor-bin"), "tooling"
-    ),
-    # Editor integrations a tool ships; not `editor/`, which is an editor's own code.
-    **dict.fromkeys(("editors", "editor-integration"), "tooling"),
-    # An IDE's alternative build beside the project's own.
-    "visual_studio": "tooling",
-    **dict.fromkeys(("bench", "benches", "benchmark", "benchmarks"), "benchmark"),
-    # Dev-environment and CI-service folders: their code is product (docs/rules.md section 3); named apart, it is
-    # auxiliary.
-    **dict.fromkeys(
-        (
-            ".github",
-            ".gitlab",
-            ".gitlab-ci",
-            ".circleci",
-            ".azure-pipelines",
-            ".buildkite",
-            ".ci",
-            ".devcontainer",
-            ".vscode",
-            ".idea",
-            ".husky",
-        ),
-        "ci",
-    ),
-    # Files rendered before use (Helm manifests, Jinja pages): not well formed as they are.
-    **dict.fromkeys(("template", "templates", "blueprint", "blueprints"), "template"),
-}
-# Names that tell a role only at the top of the project (`ci/`, `script/`, .NET Arcade's `eng/`); deeper, they are
-# code of their own (`packages/ci`).
-_TOP_LEVEL_ROLES = dict.fromkeys(("ci", "script", "eng"), "tooling")
-# Roles told by a directory name's first or last word (`tests-build`, `clap_bench`). A last word `test` does not
-# count: a testing library (`bloc_test`) is a product.
-_WORDS = {
-    "tests": "test",
-    **dict.fromkeys(("example", "examples"), "example"),
-    **dict.fromkeys(("bench", "benchmark", "benchmarks"), "benchmark"),
-}
+_ROLES = _by_name(_TABLE["directories"])
+_TOP_LEVEL_ROLES = _by_name(_TABLE["top_level"])
+_WORDS = _by_name(_TABLE["words"])
 _WORD_BREAK = re.compile(r"[-_]")
 # Roles `--auxiliary` may name (see `project_validator.facts.auxiliary`); vendored code is never judged.
 AUXILIARY = frozenset({"test", "example", "docs", "tooling", "benchmark", "ci"})
-# Roles auxiliary without a flag: none. Tests are auxiliary as test units; examples, docs, tooling, benchmarks and the
-# code of CI and dev-environment folders are product (docs/rules.md section 3).
-DEFAULT_AUXILIARY: frozenset[str] = frozenset()
 # Roles of units that are not the product's: tests. Project templates (a generator's scaffold) are product in their
 # target language (docs/rules.md section 4, #811).
 AUXILIARY_UNITS = frozenset({"test"})
 
 
-# Source root directories: below them, directory names are the code's own (`com/example/App.java`), except test
-# directories (`src/test/resources`).
-_SOURCE_ROOTS = frozenset({"src", "lib", "source", "sources", "main", "include", "pkg", "internal", "app"})
-# Includes Gradle's `src/testFixtures`; parts are compared in lower case.
-_TESTS_BELOW_SOURCE_ROOTS = frozenset(
-    {
-        "test",
-        "tests",
-        "unittests",
-        "e2e",
-        "testdata",
-        "test-data",
-        "test_data",
-        "__tests__",
-        "__test__",
-        "fixtures",
-        "testfixtures",
-        "__fixtures__",
-        "__mocks__",
-    }
-)
-
-
-# Test data directories: projects in them are test inputs, not the repository's projects (vite's playground/).
-_FIXTURE_DIRECTORIES = frozenset(
-    {"fixtures", "__fixtures__", "testdata", "test-data", "test_data", "inputs", "corpus", "playground", "playgrounds"}
-)
+_SOURCE_ROOTS = frozenset(_TABLE["source_roots"]["roots"])
+_TESTS_BELOW_SOURCE_ROOTS = frozenset(_TABLE["source_roots"]["tests_below"])
+_FIXTURE_DIRECTORIES = frozenset(_TABLE["fixtures"]["directories"])
 
 
 def fixture_data(path: str) -> bool:
@@ -231,7 +132,6 @@ ROLE_NAMES = {
 __all__ = [
     "AUXILIARY",
     "AUXILIARY_UNITS",
-    "DEFAULT_AUXILIARY",
     "ROLE_NAMES",
     "VENDOR_DIRECTORIES",
     "fixture_data",

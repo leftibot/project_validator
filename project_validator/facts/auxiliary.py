@@ -1,9 +1,9 @@
 """Auxiliary code: code that is not the product's, judged at half weight (its failures are failures).
 
-Non-vendored code is the product's by default, except a language written only in auxiliary code (see `implied`): a
-C++ project's `scripts/release.py` is tooling. The repository file (`project_validator.named`) names exact files and
-directories; `--auxiliary` names more, for trying things, by role (`tooling`, `test`…), language or ecosystem
-(`python`), or directory (`scripts/`).
+Non-vendored code is the product's by default, tooling, docs and examples too (docs/rules.md section 3), except a
+language written only in tests (see `implied`): a Rust crate's Python test helpers. The repository file
+(`project_validator.named`) names exact files and directories; `--auxiliary` names more, for trying things, by role
+(`tooling`, `test`…), language or ecosystem (`python`), or directory (`scripts/`).
 """
 
 from __future__ import annotations
@@ -16,7 +16,6 @@ from project_validator.facts import Fact, Facts
 from project_validator.facts.roles import (
     AUXILIARY,
     AUXILIARY_UNITS,
-    DEFAULT_AUXILIARY,
     ROLE_NAMES,
     fixture_data,
     loose_example,
@@ -32,8 +31,6 @@ class AuxiliaryCode(Fact):
     named: tuple[str, ...]
     implied: tuple[str, ...] = ()
     primary: tuple[str, ...] = ()
-    # The languages written only in a few stray files (upstream #182; see `STRAY`).
-    stray: tuple[str, ...] = ()
 
 
 # The score scope's key for the lists given on the command line (`NamedCode.scope`; `--only` and `--skip` too).
@@ -65,11 +62,6 @@ class NamedCode(Fact):
         return found
 
 
-# Label for a language written only in a few stray files (a root helper script): auxiliary unless `--primary`
-# names it.
-STRAY = "only in a few stray files"
-
-
 def implied(role_: str) -> str:
     """The label for a language written only in code of `role_` (`only in test code`), auxiliary without
     `--auxiliary`."""
@@ -83,8 +75,8 @@ def _role_only(name: str) -> str | None:
 
 
 def auxiliary_label(named: tuple[str, ...]) -> str:
-    """A short label for auxiliary code beside its language (upstream #549): `tests only`, the `--primary` or stray
-    label as is, and `auxiliary: docs, tooling` for `--auxiliary` names."""
+    """A short label for auxiliary code beside its language (upstream #549): `tests only`, the `--primary` label as
+    is, and `auxiliary: docs, tooling` for `--auxiliary` names."""
     said = [only for name in named if (only := _role_only(name))]
     said += [name for name in named if not _role_only(name) and name.startswith(("only in ", "outside "))]
     if given := [name for name in named if not name.startswith(("only in ", "outside "))]:
@@ -119,8 +111,6 @@ class Selectors:
     primary_languages: frozenset[str] = frozenset()
     primary_directories: tuple[str, ...] = ()
     primary: str = ""
-    # Stray-file languages (see `STRAY`) not named by `--primary`.
-    stray: frozenset[str] = frozenset()
 
     @classmethod
     def parse(
@@ -128,7 +118,6 @@ class Selectors:
         named: Iterable[str],
         implied_: Iterable[str] = (),
         primary: Iterable[str] = (),
-        stray: Iterable[str] = (),
         listed: Iterable[str] = (),
     ) -> Selectors:
         """Resolve the names, and the repository file's `listed` paths; `ValueError` for an unknown name or a role
@@ -138,7 +127,8 @@ class Selectors:
         primary_directories: dict[str, str] = {}
         for name in (primary := tuple(primary)):
             _language_or_directory("--primary", name, primary_languages, primary_directories)
-        label = "outside " + " ".join(f"--primary {name}" for name in primary) if primary else ""
+        # Read only where `--primary` was given (`matching`).
+        label = "outside " + " ".join(f"--primary {name}" for name in primary)
         return cls(
             roles,
             languages,
@@ -147,7 +137,6 @@ class Selectors:
             frozenset(primary_languages),
             tuple(primary_directories),
             label,
-            frozenset(stray) - frozenset(primary_languages),
         )
 
     def matching(self, path: str, language: str | None, *, directory: bool = False) -> str:
@@ -158,12 +147,11 @@ class Selectors:
             return found
         if language is not None and (found := self.languages.get(language)):
             return found
-        if found := next((name for parent, name in self.directories.items() if within(path, parent)), ""):
-            return found
+        for parent, name in self.directories.items():
+            if within(path, parent):
+                return name
         if not self.is_primary(path, language):
             return self.primary
-        if language in self.stray:  # the whole language is auxiliary, tests and tools too
-            return implied(purpose) if purpose in AUXILIARY else STRAY
         return implied(purpose) if language in self.implied and purpose in AUXILIARY_UNITS else ""
 
     def is_primary(self, path: str, language: str | None) -> bool:
@@ -187,7 +175,7 @@ class Selectors:
 
 def _auxiliary(named: Iterable[str], listed: Iterable[str]) -> tuple[dict[str, str], dict[str, str], dict[str, str]]:
     """The `--auxiliary` roles, languages and directories (with the `listed` paths), each mapped to the name given."""
-    roles: dict[str, str] = {name: name for name in DEFAULT_AUXILIARY}
+    roles: dict[str, str] = {}
     languages: dict[str, str] = {}
     directories: dict[str, str] = {path: path for path in listed}
     for name in named:
@@ -212,17 +200,17 @@ def _language_or_directory(option: str, name: str, languages: dict[str, str], di
         raise ValueError(f"{option} {name}: not a role ({roles_}), a language or ecosystem, or a directory (with a /)")
 
 
+def _resolved(facts: Facts) -> Selectors:
+    named = facts.of(AuxiliaryCode)
+    if not named:
+        return Selectors.parse(())
+    found, listed = named[0], (path for code in facts.of(NamedCode) for path, _ in code.auxiliary)
+    return Selectors.parse(found.named, found.implied, found.primary, listed)
+
+
 def selectors(facts: Facts) -> Selectors:
     """The project's resolved `Selectors`, computed once."""
-
-    def resolve() -> Selectors:
-        named = facts.of(AuxiliaryCode)
-        if not named:
-            return Selectors.parse(())
-        found, listed = named[0], (path for code in facts.of(NamedCode) for path, _ in code.auxiliary)
-        return Selectors.parse(found.named, found.implied, found.primary, found.stray, listed)
-
-    return facts.shared("auxiliary", resolve)
+    return facts.once(_resolved)
 
 
-__all__ = ["STRAY", "AuxiliaryCode", "NamedCode", "Selectors", "auxiliary_label", "implied", "selectors"]
+__all__ = ["AuxiliaryCode", "NamedCode", "Selectors", "auxiliary_label", "implied", "selectors"]

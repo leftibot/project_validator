@@ -31,6 +31,7 @@ from project_validator.facts.history import package_version_reader
 from project_validator.facts.licenses import declared_license_reader, toml_license
 from project_validator.facts.manifests import Unreadable, load_toml, nested, read_toml
 from project_validator.facts.outputs import BuildOutput, directories, ignored_at_top_level
+from project_validator.facts.paths import directory_of
 from project_validator.facts.practices import Practice, PracticeName, Wording, always, required, requirement_reader
 from project_validator.facts.security import scanned, scanner
 from project_validator.facts.settings import SettingsReader, ini_settings, toml_settings
@@ -648,7 +649,7 @@ def _code_elsewhere(project: Project) -> dict[str, tuple[str, ...]]:
     for path in project.files():
         if PurePosixPath(path).name != "pyproject.toml":
             continue
-        directory = str(PurePosixPath(path).parent)
+        directory = directory_of(path)
         manifest = read_toml(project.read_text(path))
         if isinstance(manifest, Unreadable):
             continue

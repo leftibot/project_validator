@@ -16,6 +16,7 @@ from pathlib import PurePosixPath
 from project_validator import gitignore
 from project_validator.components import known
 from project_validator.facts import Fact
+from project_validator.facts.paths import directory_of
 
 
 class Syntax(enum.StrEnum):
@@ -120,7 +121,7 @@ class BuildOutput:
     def _beside_sources(self, units: tuple[str, ...]) -> list[str]:
         """The output's paths beside each `source/` unit (see `separate_build`)."""
         return [
-            _placed(path, str(PurePosixPath(unit).parent))
+            _placed(path, directory_of(unit))
             for unit in units
             if PurePosixPath(unit).name == _SOURCE_DIRECTORY
             for path in self.separate_build

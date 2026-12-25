@@ -4,7 +4,7 @@ suppressions in the code (`Suppressions`, per file and tool). The score uses the
 A disabled diagnostic is `BLANKET` (everything: ruff's `ALL`), `KEY` (bug-finding: clang-tidy's `bugprone-*`) or
 `STYLISTIC` (a lint rule not known to find bugs). Its scope is `GLOBAL` or `FILE` (per-file ignores). It is justified
 by a comment with a reason or link on its line or the line above; an inline suppression by text after it
-(`# noqa: E501 - a long URL`).
+(`# noqa: E501 - a long URL`), or by a comment above it or its run of attributes (docs/rules.md section 7).
 """
 
 from __future__ import annotations
@@ -237,8 +237,18 @@ def disabled_facts(project: Project, facts: Facts, disablers: Iterable[Disabler]
                 )
 
 
-# Compiler warnings turned off on a command line: all (`-w`, `/W0`) or one (`-Wno-conversion`, `/wd4244`).
-_COMPILER_OFF = re.compile(r"^(?:-w|/w|/W0|-Wno-(?:error=)?(?P<gnu>[\w=+-]+)|/wd(?P<msvc>\d+))$")
+# Compiler warnings turned off on a command line: all (policy/command_lines.toml's `all_warnings_off`) or one
+# (`-Wno-conversion`, `/wd4244`).
+_COMPILER_OFF = re.compile(
+    "^(?:"
+    + "|".join(
+        map(
+            re.escape,
+            sorted({word for off in policy_tables.load("command_lines")["all_warnings_off"].values() for word in off}),
+        )
+    )
+    + r"|-Wno-(?:error=)?(?P<gnu>[\w=+-]+)|/wd(?P<msvc>\d+))$"
+)
 
 
 def compiler_disabled(commands: Iterable[Command]) -> Iterator[Disabled]:

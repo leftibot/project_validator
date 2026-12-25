@@ -264,6 +264,8 @@ class SecurityLintTests(unittest.TestCase):
         }
         files = {**_workspace("unsafe_code = 'forbid'"), **named}
         self.assertEqual(checked_with_steps(security_scanning, files, "cargo build").status, Status.PASS)
+        nested = {**_workspace("unsafe_code = 'forbid'", members=("crates/a",)), **_crate("crates/a", opts_in=True)}
+        self.assertEqual(checked_with_steps(security_scanning, nested, "cargo build").status, Status.PASS)
 
     def test_the_root_package_s_own_lints_cover_only_its_crate(self) -> None:
         """A root package's `[lints]` apply to it alone; members need `[workspace.lints]` (found in 40cef7d3)."""

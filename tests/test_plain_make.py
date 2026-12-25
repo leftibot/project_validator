@@ -4,15 +4,28 @@ from __future__ import annotations
 
 import posixpath
 import unittest
+from dataclasses import replace
 
-from project_validator.build_systems.make import Includes, Makefile, parse_makefile, read_makefile
+from project_validator.build_systems.make import (
+    Includes,
+    Makefile,
+    Rule,
+    _directory,
+    _recipe,
+    _rule,
+    _stem,
+    _substituted,
+    parse_makefile,
+    read_makefile,
+)
 from project_validator.build_systems.model import C_FAMILY
+from project_validator.build_systems.plain_make import _program
 from project_validator.c_family.test_scripts import script
 from project_validator.checks.compiler_warnings import compiler_warnings
 from project_validator.checks.tests_run import tests_run
 from project_validator.checks.vcs_ignore import vcs_ignore
 from project_validator.core import Result, Status
-from project_validator.facts import Command, Origin, PartlyRead
+from project_validator.facts import Command, Origin, PartlyRead, Unknown
 from project_validator.facts.build import Applies, CompilerOption
 from project_validator.facts.conditions import ALWAYS
 from project_validator.facts.structure import Unit
@@ -68,6 +81,27 @@ def _options(found: tuple[object, ...]) -> dict[tuple[str, str | None], list[App
 def _units(files: dict[str, str]) -> list[tuple[str, tuple[str, ...]]]:
     with temp_project(files) as root:
         return [(unit.directory, unit.build_systems) for unit in make_context(root).facts.of(Unit)]
+
+
+class WindowsProgramTests(unittest.TestCase):
+    """A program named with a Windows folder or suffix is the program (#857: `facts.arguments.program`)."""
+
+    def test_a_recipe_line_s_compiler_by_its_name(self) -> None:
+        for line in (
+            "@gcc -c a.c",
+            "-gcc -c a.c",
+            "gcc -c a.c",
+            "gcc.exe -c a.c",
+            "C:\\mingw\\bin\\gcc -c a.c",
+            "@$(Q)/usr/bin/gcc -c a.c",
+        ):
+            with self.subTest(line=line):
+                self.assertEqual(_program(line), "gcc")
+
+    def test_a_variable_only_in_the_program_s_windows_folder_still_names_it(self) -> None:
+        origin = Origin(path="Makefile")
+        self.assertNotIsInstance(_recipe("$(TOOLS)\\bin\\gen.exe x", origin), Unknown)
+        self.assertIsInstance(_recipe("$(GEN) x", origin), Unknown)
 
 
 class MakefileReadingTests(unittest.TestCase):
@@ -374,6 +408,37 @@ class BuildOutputTests(unittest.TestCase):
         with temp_project({**STOCKFISH, "CMakeLists.txt": "project(x)\n", ".gitignore": "*.o\n"}) as root:
             result = run_check(vcs_ignore, make_context(root))
         self.assertIn("build directory", result.message)
+
+
+class MakeDirectoryTests(unittest.TestCase):
+    def test_make_runs_in_its_c_or_directory_folder_from_where_the_command_runs(self) -> None:
+        run = replace(command("make"), directory="a")
+        self.assertEqual(_directory(run, {"--directory": "b"}), "a/b")
+        self.assertEqual(_directory(run, {"-C": "c", "--directory": "b"}), "a/c")
+        self.assertEqual(_directory(run, {}), "a")
+        self.assertEqual(_directory(command("make"), {}), ".")
+
+
+class PatternTests(unittest.TestCase):
+    """make's `%` patterns: the stem the first `%` matches, and `patsubst`'s replacement."""
+
+    def test_the_stem_the_first_percent_matches(self) -> None:
+        self.assertEqual(
+            (_stem("a.c", "%.c"), _stem(".c", "%.c"), _stem("axb%c", "a%b%c"), _stem("all", "all")), ("a", "", "x", "")
+        )
+        self.assertEqual((_stem("abc", "ab%bc"), _stem("a.h", "%.c"), _stem("all", "al")), (None, None, None))
+
+    def test_patsubst_puts_the_stem_in_the_first_percent_of_the_replacement(self) -> None:
+        self.assertEqual(_substituted("a.c", "%.c", "%.%o"), "a.%o")
+        self.assertEqual(_substituted("a.c", "a.c", "%.o"), "%.o")  # a pattern without % replaces the word whole
+        self.assertEqual(_substituted("b.h", "%.c", "%.o"), "b.h")
+
+    def test_an_explicit_rule_before_a_pattern_rule_whose_stem_is_not_empty(self) -> None:
+        explicit, pattern = Rule(), Rule()
+        makefile = Makefile(rules={"all": explicit, "%.o": pattern})
+        found = [_rule(makefile, target) for target in ("all", "a.o", ".o")]
+        ids = [None if each is None else (id(each[0]), each[1]) for each in found]
+        self.assertEqual(ids, [(id(explicit), ""), (id(pattern), "a"), None])
 
 
 if __name__ == "__main__":

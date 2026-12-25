@@ -6,6 +6,11 @@
 # code.
 pathless_programs = ["gitlab-template", "cosmic-ray", "duplo"]
 
+# A C or C++ compiler's options that turn every warning off, by the flags' compiler: GCC and Clang's `-w`; MSVC's `/w`
+# and `/W0`, each also with `-`. Each takes back its own compiler's warning flags (facts/flags.py); any one counts as a
+# blanket suppression (facts/suppressions.py).
+all_warnings_off = { gcc = ["-w"], msvc = ["-w", "-W0", "/w", "/W0"] }
+
 # Interpreters whose first word, when it has a script's suffix, is a build script they run (`texlua l3build.lua
 # check`): no path the run reads. Not python and the like: there the script is often the test itself.
 script_interpreters = ["lua", "luajit", "texlua"]

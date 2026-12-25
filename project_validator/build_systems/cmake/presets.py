@@ -8,7 +8,8 @@ from collections.abc import Iterator, Mapping
 
 from project_validator.build_systems.cmake.commands import variable_facts
 from project_validator.build_systems.cmake.conditions import PLATFORM
-from project_validator.facts import Fact, Origin, Unknown
+from project_validator.facts import Fact, Facts, Origin, Unknown
+from project_validator.facts.build import BuildSetting
 from project_validator.facts.conditions import ALWAYS, NEVER, Condition, both, either, negated, requiring
 from project_validator.facts.manifests import load_json
 
@@ -84,7 +85,8 @@ def _condition(condition: object) -> Condition:
     return requiring(_UNKNOWN_CONDITION) if found is None else found
 
 
-def _presets(path: str, text: str) -> dict[str, Preset]:
+def _presets(text: str) -> dict[str, Preset]:
+    """The configure presets of a presets file, by name."""
     data = load_json(text)
     presets = data.get("configurePresets", []) if isinstance(data, Mapping) else []
     return {
@@ -99,7 +101,7 @@ def preset_facts(files: Mapping[str, str]) -> Iterator[Fact]:
     by_directory: dict[str, dict[str, tuple[str, Preset]]] = {}
     for path, text in files.items():
         try:
-            found = _presets(path, text)
+            found = _presets(text)
         except (json.JSONDecodeError, AttributeError) as error:
             yield Unknown(
                 origin=Origin(path=path),
@@ -123,4 +125,11 @@ def preset_facts(files: Mapping[str, str]) -> Iterator[Fact]:
                         yield from variable_facts(origin, variable, value, builds)
 
 
-__all__ = ["PRESET_FILES", "preset_facts"]
+def whole_build_settings(facts: Facts, name: str, *, preset: bool | None) -> Iterator[BuildSetting]:
+    """CMake's settings called `name` for the whole build: those in a preset, those not, or (None) both."""
+    for setting in facts.where(BuildSetting, build_system="CMake", name=name, target=None):
+        if preset in (None, posixpath.basename(setting.origin.path) in PRESET_FILES):
+            yield setting
+
+
+__all__ = ["PRESET_FILES", "preset_facts", "whole_build_settings"]

@@ -1,6 +1,11 @@
 # ci-current: what a CI service no longer runs (upstream #488). A configuration asking for it doesn't run. This is read
 # from the file itself because a shallow checkout has no history to show when it was abandoned.
 
+# How far behind another provider's configuration one may fall before it looks left behind (ci/defunct.py).
+stale_after_days = 730
+# Modification times this close together come from one checkout or unpacking, and tell nothing.
+fresh_hours = 24
+
 [travis]
 # Linux build environments (`dist:`) Travis CI has discontinued (https://docs.travis-ci.com/user/reference/precise/,
 # .../trusty/, .../xenial/). Bionic only has a deprecation warning, so it isn't listed.
