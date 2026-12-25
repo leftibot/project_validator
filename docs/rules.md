@@ -385,8 +385,8 @@ A suppression is an allowed exception only when it:
 1. **says what it switches off.** A tool with rules names them (`E501`, `no-console`); naming none is a breach
    where the syntax can name one (`# type: ignore[code]`). Where it can't (`@ts-expect-error`, `@ts-ignore`), the
    reason alone allows it. A formatter covers a marked region (`off`...`on`) or one statement or item (`fmt: skip`,
-   `prettier-ignore`, `#[rustfmt::skip]`) and needs no reason; an `off` never turned back on is file-wide, allowed
-   only with a reason.
+   `prettier-ignore`, `#[rustfmt::skip]`) and needs no reason; an `off` never turned back on (`fmt: off`,
+   `clang-format off`), or Rust's `#![rustfmt::skip]`, is file-wide, allowed only with a reason.
 2. **gives a reason:** non-empty text beyond the markers, in the tool's own syntax (ESLint `-- reason`,
    Rust `reason = "..."`) or a comment on the same line or the line above (doc comments too), in every language. The
    line above counts only as a comment of the file's own language (`policy/comments.toml`): `#pragma GCC diagnostic

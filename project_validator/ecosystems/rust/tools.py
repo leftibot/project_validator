@@ -28,7 +28,7 @@ from project_validator.facts.scopes import Reached
 from project_validator.facts.security import scanned, scanner
 from project_validator.facts.settings import SettingsReader, matched_settings, settings, toml_settings
 from project_validator.facts.shell import split_words
-from project_validator.facts.suppressions import GLOBAL, Disabler, Marker
+from project_validator.facts.suppressions import GLOBAL, Disabler, Marker, formatter_marker
 from project_validator.facts.testing import TestFiles, test_runner, tested, tests_of
 from project_validator.facts.tools import Run, defined_by, either, starts, when
 from project_validator.tools.audits import multi_ecosystem_audits
@@ -59,6 +59,11 @@ RUSTFMT = format_tool(
     reads=("rustfmt",),
 )
 
+
+# An item's `#[rustfmt::skip]` needs no reason; the inner `#![rustfmt::skip]` skips the whole file.
+RUSTFMT_SKIP = formatter_marker(
+    "rustfmt", RUST_LANGUAGE, "Rust", whole=(r"#!\[rustfmt::skip\]", r"\s*(?:$|//|/\*|\*|#!\[)")
+)
 
 RUSTFMT_ACTION = Action(name="actions-rust-lang/rustfmt", runs=lambda _inputs: (("cargo", "fmt", "--check"),))
 

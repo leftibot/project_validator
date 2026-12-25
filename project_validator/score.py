@@ -65,8 +65,9 @@ if TYPE_CHECKING:
 # reads (#866); 31 Go's sanitizers: -race is the rest, plus -asan in a unit with cgo code (#873); 32 a linter fixing
 # what nothing keeps warns (ruff, ESLint, Standard, oxlint, Biome, Deno, xo, RuboCop) (#880); 33 a rule
 # switched off for some paths in configuration, with no reason, breaches its check as an inline one does (#876); 34
-# every rule switched off for some paths in configuration puts them out of the tool's reach (#962).
-SCORE_VERSION = "34"
+# every rule switched off for some paths in configuration puts them out of the tool's reach (#962); 35 a formatter's
+# `off` never turned back on, or a whole-file skip, needs a reason (#883).
+SCORE_VERSION = "35"
 # Digest of the scored policy files (`policy_tables.SCORED`): a test fails if they change without a new SCORE_VERSION
 # and prints the new digest.
 POLICY_DIGEST = "a65f2d5e183dc011"

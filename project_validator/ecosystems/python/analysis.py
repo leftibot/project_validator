@@ -14,7 +14,7 @@ from project_validator.facts.analysis import Strictness, analysed, analyzer, lin
 from project_validator.facts.arguments import has_option, program
 from project_validator.facts.expansion import Action, from_hook
 from project_validator.facts.settings import Read, SettingsReader, ini_settings, json_settings, toml_settings
-from project_validator.facts.suppressions import GLOBAL, Disabler, Marker, keyed, listed
+from project_validator.facts.suppressions import GLOBAL, Disabler, Marker, formatter_marker, keyed, listed
 from project_validator.facts.tools import (
     ANCHORED,
     BY_SETTINGS,
@@ -115,6 +115,8 @@ def _mypy_disabled(setting: Setting) -> Iterator[tuple[str, str]]:
 MYPY_DISABLED = Disabler(tool="mypy", settings="mypy", disabled=_mypy_disabled)
 _NOQA = re.compile(r"#\s*noqa(?::\s*(?P<codes>[A-Z]+\d*(?:\s*,\s*[A-Z]+\d*)*))?(?P<reason>[^\n]*)")
 NOQA_RUFF = Marker(tool="ruff check", languages=PYTHON, pattern=_NOQA)
+# black's markers, which ruff format obeys too (`policy/suppression_checks.toml`): comments on lines of their own.
+FMT_OFF = formatter_marker("black", PYTHON, "Python", switches=(r"^\s*#\s*fmt:\s*off\b", r"^\s*#\s*fmt:\s*on\b"))
 NOQA_FLAKE8 = Marker(tool="flake8", languages=PYTHON, pattern=_NOQA)
 TYPE_IGNORE = Marker(
     tool="mypy",

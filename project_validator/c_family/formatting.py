@@ -11,6 +11,7 @@ from project_validator.facts.arguments import has_option, program, starts_with
 from project_validator.facts.expansion import Action, fixed_runs
 from project_validator.facts.formatting import Enforcement, format_tool, formatted
 from project_validator.facts.settings import file_reader
+from project_validator.facts.suppressions import formatter_marker
 from project_validator.facts.tools import Run, defined_by
 
 CLANG_FORMAT_FILES = file_reader("clang-format", (".clang-format", "_clang-format"))
@@ -39,6 +40,14 @@ CLANG_FORMAT = format_tool(
     can={Enforcement.CHECK: "clang-format --dry-run -Werror", Enforcement.APPLY: "clang-format -i"},
     formats=_clang_format,
     style=defined_by(files=("clang-format",), default=False),
+)
+
+
+CLANG_FORMAT_OFF = formatter_marker(
+    "clang-format",
+    C_FAMILY,
+    "C++",
+    switches=(r"(?://|/\*)\s*clang-format\s+off\b", r"(?://|/\*)\s*clang-format\s+on\b"),
 )
 
 
