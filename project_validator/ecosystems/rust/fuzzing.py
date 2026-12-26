@@ -4,8 +4,7 @@ from __future__ import annotations
 
 import re
 
-from project_validator.ecosystems.rust import RUST_LANGUAGE
-from project_validator.ecosystems.rust.tools import _cargo
+from project_validator.ecosystems.rust import RUST_LANGUAGE, cargo_subcommand
 from project_validator.facts import Command, Facts
 from project_validator.facts.fuzzing import FuzzTargets, PropertyTests, fuzzed, fuzzer
 from project_validator.facts.tools import Run
@@ -25,9 +24,9 @@ RUST_PROPERTY_TESTS = PropertyTests(
 
 
 def _cargo_fuzz(command: Command, _facts: Facts) -> Run | None:
-    """`cargo fuzz run <target>` and `cargo afl fuzz`, with or without a `+toolchain`."""
-    fuzz = _cargo(command, "fuzz") or ()
-    afl = _cargo(command, "afl") or ()
+    """`cargo fuzz run <target>` and `cargo afl fuzz`, whatever toolchain and global options precede them."""
+    fuzz = cargo_subcommand(command, "fuzz") or ()
+    afl = cargo_subcommand(command, "afl") or ()
     return fuzzed() if fuzz[1:2] == ("run",) or afl[1:2] == ("fuzz",) else None
 
 
