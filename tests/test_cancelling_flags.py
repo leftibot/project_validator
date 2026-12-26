@@ -36,9 +36,9 @@ UNDONE = (
     (
         "compiler-warnings",
         RUST,
-        "cargo clippy --all-targets -- -D warnings -W clippy::pedantic -A clippy::pedantic",
-        "cargo clippy --all-targets -- -D warnings -W clippy::pedantic",
-        ("-A clippy::pedantic", "-W clippy::pedantic"),
+        "cargo clippy --all-targets -- -W rust-2018-idioms -A rust-2018-idioms",
+        "cargo clippy --all-targets -- -W rust-2018-idioms",
+        ("-A rust-2018-idioms", "-W rust-2018-idioms"),
         Status.WARN,
     ),
     (

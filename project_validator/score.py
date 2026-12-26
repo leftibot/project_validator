@@ -67,11 +67,12 @@ if TYPE_CHECKING:
 # switched off for some paths in configuration, with no reason, breaches its check as an inline one does (#876); 34
 # every rule switched off for some paths in configuration puts them out of the tool's reach (#962); 35 a formatter's
 # `off` never turned back on, or a whole-file skip, needs a reason (#883); 36 compiler warnings without the
-# language's core (`policy/warning_cores.toml`) fail (#868).
-SCORE_VERSION = "36"
+# language's core (`policy/warning_cores.toml`) fail (#868); 37 Rust's are rustc's defaults not lowered and an
+# allow-by-default group, clippy no longer among them, and `-D clippy::all` denies warnings (#869).
+SCORE_VERSION = "37"
 # Digest of the scored policy files (`policy_tables.SCORED`): a test fails if they change without a new SCORE_VERSION
 # and prints the new digest.
-POLICY_DIGEST = "c176720da5d35bdd"
+POLICY_DIGEST = "6f5f6f6611b77b48"
 
 # The policy tables, with their reasons: policy/score.toml (upstream #440).
 _TABLE = policy_tables.load("score")

@@ -21,3 +21,6 @@ doc = false
 
 [lints.clippy]
 pedantic = { level = 'warn', priority = -1 }
+
+[lints.rust]
+rust_2018_idioms = { level = 'warn', priority = -1 }

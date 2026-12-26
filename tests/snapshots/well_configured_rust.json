@@ -290,13 +290,10 @@
               {
                 "compiler": null,
                 "found": {
-                  "-D warnings": [
-                    "CI (.github/workflows/ci.yml)"
+                  "an allow-by-default lint group": [
+                    "Cargo.toml"
                   ],
-                  "cargo clippy": [
-                    "CI (.github/workflows/ci.yml)"
-                  ],
-                  "clippy::pedantic": [
+                  "rustc's default warnings": [
                     "Cargo.toml"
                   ]
                 },
@@ -314,13 +311,10 @@
               {
                 "compiler": null,
                 "found": {
-                  "-D warnings": [
-                    "CI (.github/workflows/ci.yml)"
+                  "an allow-by-default lint group": [
+                    "fuzz/Cargo.toml"
                   ],
-                  "cargo clippy": [
-                    "CI (.github/workflows/ci.yml)"
-                  ],
-                  "clippy::pedantic": [
+                  "rustc's default warnings": [
                     "fuzz/Cargo.toml"
                   ]
                 },
@@ -1856,7 +1850,9 @@
                     "CI (.github/workflows/ci.yml)"
                   ]
                 },
-                "missing": []
+                "missing": [
+                  "-D clippy::all"
+                ]
               }
             ],
             "language": "Rust",
@@ -1874,7 +1870,9 @@
                     "CI (.github/workflows/ci.yml)"
                   ]
                 },
-                "missing": []
+                "missing": [
+                  "-D clippy::all"
+                ]
               }
             ],
             "language": "Rust",
@@ -1999,7 +1997,7 @@
     },
     "compiler-warnings": {
       "details": [],
-      "message": "strict Rust lint settings are enabled: cargo clippy -D warnings clippy::pedantic",
+      "message": "strict Rust warning settings are enabled: rustc's default warnings, an allow-by-default lint group",
       "status": "PASS"
     },
     "copy-paste-detection": {

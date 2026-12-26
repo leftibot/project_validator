@@ -549,17 +549,18 @@ INHERITED_PROFILE = {"Cargo.toml": '[package]\nname = "shop"\n\n[profile.fast]\n
 
 class RustTests(unittest.TestCase):
     def test_cargo_options_before_the_clippy_subcommand_are_skipped(self) -> None:
-        """`cargo --config .cargo/ci.toml clippy ...` runs clippy: the analyzer runs and `cargo clippy` is among the
-        lint settings (nushell/nushell)."""
-        for check in (static_analysis, compiler_warnings):
-            with self.subTest(check=check.name):
-                result = _run(check, RUST, github_job(CI, CONFIG_CLIPPY))
-                self.assertEqual(result.status, Status.PASS, result)
+        """`cargo --config .cargo/ci.toml clippy ...` runs clippy, the analyzer, and compiles with rustc's default
+        warnings, the core of `compiler-warnings` (nushell/nushell, #869)."""
+        self.assertEqual(_run(static_analysis, RUST, github_job(CI, CONFIG_CLIPPY)).status, Status.PASS)
+        result = _run(compiler_warnings, RUST, github_job(CI, CONFIG_CLIPPY))
+        self.assertEqual((result.status, result.details[0]), (Status.WARN, "found rustc's default warnings"))
 
-    def test_pedantic_denied_without_a_space_after_d_counts(self) -> None:
-        """`cargo clippy -- -Dwarnings -Dclippy::pedantic` enables every lint setting (serde-rs/serde)."""
-        result = _run(compiler_warnings, RUST, github_job(CI, "cargo clippy -- -Dwarnings -Dclippy::pedantic"))
-        self.assertEqual(result.status, Status.PASS, result)
+    def test_warnings_denied_without_a_space_after_d_count(self) -> None:
+        """`cargo clippy -- -Dwarnings -Dclippy::pedantic` denies warnings (serde-rs/serde); clippy's pedantic lints
+        are clippy's, not `compiler-warnings`' rest (#869)."""
+        line = github_job(CI, "cargo clippy -- -Dwarnings -Dclippy::pedantic")
+        self.assertEqual(_run(warnings_as_errors, RUST, line).status, Status.PASS)
+        self.assertEqual(_run(compiler_warnings, RUST, line).status, Status.WARN)
 
     def test_a_workspace_that_only_warns_on_unsafe_code_does_not_forbid_it(self) -> None:
         """With `[workspace.lints.rust] unsafe_code = "warn"` and `unsafe {` in one crate, one other crate's

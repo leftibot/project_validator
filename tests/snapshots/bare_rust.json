@@ -124,9 +124,8 @@
                 "compiler": null,
                 "found": {},
                 "missing": [
-                  "cargo clippy",
-                  "-D warnings",
-                  "clippy::pedantic"
+                  "rustc's default warnings",
+                  "an allow-by-default lint group"
                 ]
               }
             ],
@@ -877,7 +876,8 @@
                 "compiler": null,
                 "found": {},
                 "missing": [
-                  "-D warnings"
+                  "-D warnings",
+                  "-D clippy::all"
                 ]
               }
             ],
@@ -968,9 +968,9 @@
     },
     "compiler-warnings": {
       "details": [
-        "run cargo clippy, deny warnings (-D warnings or [lints.rust] warnings = \"deny\") and enable clippy::pedantic"
+        "compile with cargo in CI, keeping rustc's default warnings (no #![allow(warnings)], -A warnings or --cap-lints allow), and turn on an allow-by-default group ([lints.rust] rust_2018_idioms = \"warn\")"
       ],
-      "message": "no Rust lint settings found; enable at least cargo clippy -D warnings clippy::pedantic",
+      "message": "no Rust warning settings found; enable at least rustc's default warnings, an allow-by-default lint group",
       "status": "FAIL"
     },
     "copy-paste-detection": {
