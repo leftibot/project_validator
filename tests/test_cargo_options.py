@@ -4,14 +4,16 @@ from __future__ import annotations
 
 import unittest
 from dataclasses import replace
+from typing import ClassVar
 
 from project_validator.checks.code_formatting import code_formatting
 from project_validator.checks.sanitizers import sanitizers
+from project_validator.checks.tests_run import tests_run
 from project_validator.core import Status
 from project_validator.ecosystems.rust import RUST, cargo_build_types, cargo_profile_build_types, cargo_subcommand
 from project_validator.facts import Command, Origin
-from project_validator.facts.tools import ToolRun
-from tests.support import github_job, project_facts, run_as
+from project_validator.facts.tools import InertRun, ToolRun
+from tests.support import github_job, make_context, project_facts, run_as, temp_project
 
 CRATE = {"Cargo.toml": "[package]\nname = 'a'\nversion = '0.1.0'\n", "src/lib.rs": ""}
 GLOBALS = ("+nightly", "--locked", "--config ci.toml", "-Zunstable-options", "-q", "--color always")
@@ -117,3 +119,38 @@ class CargoDenyTests(unittest.TestCase):
             "cargo hack check": False,
         }
         self.assertEqual({line: "cargo deny" in _tools(line) for line in lines}, lines)
+
+
+class CargoPackageSelectionTests(unittest.TestCase):
+    """`-p` selects the packages a cargo test run tests; one naming none of ours tests none of them (#902)."""
+
+    WORKSPACE: ClassVar[dict[str, str]] = {
+        "Cargo.toml": '[workspace]\nmembers = ["one", "two"]\n',
+        "one/Cargo.toml": '[package]\nname = "one-crate"\n',
+        "two/Cargo.toml": '[package]\nname = "two-crate"\n',
+        "one/src/lib.rs": "",
+        "two/src/lib.rs": "",
+        "one/tests/t.rs": "#[test]\nfn t() {\n    assert_eq!(1 + 1, 2);\n}\n",
+        "two/tests/t.rs": "#[test]\nfn t() {\n    assert_eq!(1 + 1, 2);\n}\n",
+    }
+
+    def _units(self, line: str) -> dict[str, Status]:
+        with temp_project({**self.WORKSPACE, **github_job("ubuntu-latest", line)}) as root:
+            result = tests_run.run(make_context(root))
+        return {place.unit: place.result.status for place in result.places}
+
+    def test_a_test_run_reaches_the_packages_it_selects(self) -> None:
+        lines = ("cargo test", "cargo test -p one-crate", "cargo test --package 'o*'", "cargo test -p serde")
+        found = [self._units(line) for line in lines]
+        expected = [
+            {"one": Status.PASS, "two": Status.PASS},
+            {"one": Status.PASS, "two": Status.FAIL},
+            {"one": Status.PASS, "two": Status.FAIL},
+            {"one": Status.FAIL, "two": Status.FAIL},
+        ]
+        self.assertEqual(found, expected)
+
+    def test_a_run_of_other_packages_says_which_it_selects(self) -> None:
+        facts = project_facts({**self.WORKSPACE, **github_job("ubuntu-latest", "cargo test -p serde -p rand")})
+        reasons = [run.reason for run in facts.of(InertRun) if run.tool == "cargo test"]
+        self.assertEqual(reasons, ["-p serde, rand selects no package of this project"])

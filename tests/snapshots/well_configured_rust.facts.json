@@ -42,7 +42,7 @@
       "kind": "SourceFile",
       "language": "YAML",
       "license": "",
-      "lines": 28,
+      "lines": 30,
       "origin": ".github/workflows/ci.yml",
       "role": "ci"
     },
@@ -843,7 +843,7 @@
       "inputs": {},
       "job": ".github/workflows/ci.yml:test[0]",
       "kind": "ActionStep",
-      "origin": ".github/workflows/ci.yml:28:9 (jobs.test.steps[13])",
+      "origin": ".github/workflows/ci.yml:30:9 (jobs.test.steps[14])",
       "requires": "",
       "uses": "codecov/codecov-action@fb8b3582c8e4def4969c97caa2f19720cb33a72f"
     },
@@ -1136,7 +1136,7 @@
       "inputs": {},
       "job": ".github/workflows/ci.yml:test[1]",
       "kind": "ActionStep",
-      "origin": ".github/workflows/ci.yml:28:9 (jobs.test.steps[13])",
+      "origin": ".github/workflows/ci.yml:30:9 (jobs.test.steps[14])",
       "requires": "",
       "uses": "codecov/codecov-action@fb8b3582c8e4def4969c97caa2f19720cb33a72f"
     },
@@ -1448,6 +1448,29 @@
     },
     {
       "advisory": "",
+      "argv": [
+        "cargo",
+        "miri",
+        "test"
+      ],
+      "condition": null,
+      "directory": null,
+      "env": {
+        "RUSTFLAGS": "-D warnings "
+      },
+      "excluded": [],
+      "fed": null,
+      "included": [],
+      "job": ".github/workflows/ci.yml:test[2]",
+      "kind": "Command",
+      "line": "cargo miri test",
+      "origin": ".github/workflows/ci.yml:28:9 (jobs.test.steps[13].run)",
+      "piped": [],
+      "requires": "",
+      "via": []
+    },
+    {
+      "advisory": "",
       "condition": null,
       "env": {
         "RUSTFLAGS": "-D warnings "
@@ -1455,7 +1478,7 @@
       "inputs": {},
       "job": ".github/workflows/ci.yml:test[2]",
       "kind": "ActionStep",
-      "origin": ".github/workflows/ci.yml:28:9 (jobs.test.steps[13])",
+      "origin": ".github/workflows/ci.yml:30:9 (jobs.test.steps[14])",
       "requires": "",
       "uses": "codecov/codecov-action@fb8b3582c8e4def4969c97caa2f19720cb33a72f"
     },
@@ -1767,6 +1790,29 @@
     },
     {
       "advisory": "",
+      "argv": [
+        "cargo",
+        "miri",
+        "test"
+      ],
+      "condition": null,
+      "directory": null,
+      "env": {
+        "RUSTFLAGS": "-D warnings -Zsanitizer=address"
+      },
+      "excluded": [],
+      "fed": null,
+      "included": [],
+      "job": ".github/workflows/ci.yml:test[3]",
+      "kind": "Command",
+      "line": "cargo miri test",
+      "origin": ".github/workflows/ci.yml:28:9 (jobs.test.steps[13].run)",
+      "piped": [],
+      "requires": "",
+      "via": []
+    },
+    {
+      "advisory": "",
       "condition": null,
       "env": {
         "RUSTFLAGS": "-D warnings -Zsanitizer=address"
@@ -1774,7 +1820,7 @@
       "inputs": {},
       "job": ".github/workflows/ci.yml:test[3]",
       "kind": "ActionStep",
-      "origin": ".github/workflows/ci.yml:28:9 (jobs.test.steps[13])",
+      "origin": ".github/workflows/ci.yml:30:9 (jobs.test.steps[14])",
       "requires": "",
       "uses": "codecov/codecov-action@fb8b3582c8e4def4969c97caa2f19720cb33a72f"
     },
@@ -2067,7 +2113,7 @@
       "inputs": {},
       "job": ".github/workflows/ci.yml:test[4]",
       "kind": "ActionStep",
-      "origin": ".github/workflows/ci.yml:28:9 (jobs.test.steps[13])",
+      "origin": ".github/workflows/ci.yml:30:9 (jobs.test.steps[14])",
       "requires": "",
       "uses": "codecov/codecov-action@fb8b3582c8e4def4969c97caa2f19720cb33a72f"
     },
@@ -2360,7 +2406,7 @@
       "inputs": {},
       "job": ".github/workflows/ci.yml:test[5]",
       "kind": "ActionStep",
-      "origin": ".github/workflows/ci.yml:28:9 (jobs.test.steps[13])",
+      "origin": ".github/workflows/ci.yml:30:9 (jobs.test.steps[14])",
       "requires": "",
       "uses": "codecov/codecov-action@fb8b3582c8e4def4969c97caa2f19720cb33a72f"
     },
@@ -2672,6 +2718,29 @@
     },
     {
       "advisory": "",
+      "argv": [
+        "cargo",
+        "miri",
+        "test"
+      ],
+      "condition": null,
+      "directory": null,
+      "env": {
+        "RUSTFLAGS": "-D warnings "
+      },
+      "excluded": [],
+      "fed": null,
+      "included": [],
+      "job": ".github/workflows/ci.yml:test[6]",
+      "kind": "Command",
+      "line": "cargo miri test",
+      "origin": ".github/workflows/ci.yml:28:9 (jobs.test.steps[13].run)",
+      "piped": [],
+      "requires": "",
+      "via": []
+    },
+    {
+      "advisory": "",
       "condition": null,
       "env": {
         "RUSTFLAGS": "-D warnings "
@@ -2679,7 +2748,7 @@
       "inputs": {},
       "job": ".github/workflows/ci.yml:test[6]",
       "kind": "ActionStep",
-      "origin": ".github/workflows/ci.yml:28:9 (jobs.test.steps[13])",
+      "origin": ".github/workflows/ci.yml:30:9 (jobs.test.steps[14])",
       "requires": "",
       "uses": "codecov/codecov-action@fb8b3582c8e4def4969c97caa2f19720cb33a72f"
     },
@@ -2991,6 +3060,29 @@
     },
     {
       "advisory": "",
+      "argv": [
+        "cargo",
+        "miri",
+        "test"
+      ],
+      "condition": null,
+      "directory": null,
+      "env": {
+        "RUSTFLAGS": "-D warnings -Zsanitizer=address"
+      },
+      "excluded": [],
+      "fed": null,
+      "included": [],
+      "job": ".github/workflows/ci.yml:test[7]",
+      "kind": "Command",
+      "line": "cargo miri test",
+      "origin": ".github/workflows/ci.yml:28:9 (jobs.test.steps[13].run)",
+      "piped": [],
+      "requires": "",
+      "via": []
+    },
+    {
+      "advisory": "",
       "condition": null,
       "env": {
         "RUSTFLAGS": "-D warnings -Zsanitizer=address"
@@ -2998,7 +3090,7 @@
       "inputs": {},
       "job": ".github/workflows/ci.yml:test[7]",
       "kind": "ActionStep",
-      "origin": ".github/workflows/ci.yml:28:9 (jobs.test.steps[13])",
+      "origin": ".github/workflows/ci.yml:30:9 (jobs.test.steps[14])",
       "requires": "",
       "uses": "codecov/codecov-action@fb8b3582c8e4def4969c97caa2f19720cb33a72f"
     },
@@ -3291,7 +3383,7 @@
       "inputs": {},
       "job": ".github/workflows/ci.yml:test[8]",
       "kind": "ActionStep",
-      "origin": ".github/workflows/ci.yml:28:9 (jobs.test.steps[13])",
+      "origin": ".github/workflows/ci.yml:30:9 (jobs.test.steps[14])",
       "requires": "",
       "uses": "codecov/codecov-action@fb8b3582c8e4def4969c97caa2f19720cb33a72f"
     },
@@ -3584,7 +3676,7 @@
       "inputs": {},
       "job": ".github/workflows/ci.yml:test[9]",
       "kind": "ActionStep",
-      "origin": ".github/workflows/ci.yml:28:9 (jobs.test.steps[13])",
+      "origin": ".github/workflows/ci.yml:30:9 (jobs.test.steps[14])",
       "requires": "",
       "uses": "codecov/codecov-action@fb8b3582c8e4def4969c97caa2f19720cb33a72f"
     },
@@ -3896,6 +3988,29 @@
     },
     {
       "advisory": "",
+      "argv": [
+        "cargo",
+        "miri",
+        "test"
+      ],
+      "condition": null,
+      "directory": null,
+      "env": {
+        "RUSTFLAGS": "-D warnings "
+      },
+      "excluded": [],
+      "fed": null,
+      "included": [],
+      "job": ".github/workflows/ci.yml:test[10]",
+      "kind": "Command",
+      "line": "cargo miri test",
+      "origin": ".github/workflows/ci.yml:28:9 (jobs.test.steps[13].run)",
+      "piped": [],
+      "requires": "",
+      "via": []
+    },
+    {
+      "advisory": "",
       "condition": null,
       "env": {
         "RUSTFLAGS": "-D warnings "
@@ -3903,7 +4018,7 @@
       "inputs": {},
       "job": ".github/workflows/ci.yml:test[10]",
       "kind": "ActionStep",
-      "origin": ".github/workflows/ci.yml:28:9 (jobs.test.steps[13])",
+      "origin": ".github/workflows/ci.yml:30:9 (jobs.test.steps[14])",
       "requires": "",
       "uses": "codecov/codecov-action@fb8b3582c8e4def4969c97caa2f19720cb33a72f"
     },
@@ -4215,6 +4330,29 @@
     },
     {
       "advisory": "",
+      "argv": [
+        "cargo",
+        "miri",
+        "test"
+      ],
+      "condition": null,
+      "directory": null,
+      "env": {
+        "RUSTFLAGS": "-D warnings -Zsanitizer=address"
+      },
+      "excluded": [],
+      "fed": null,
+      "included": [],
+      "job": ".github/workflows/ci.yml:test[11]",
+      "kind": "Command",
+      "line": "cargo miri test",
+      "origin": ".github/workflows/ci.yml:28:9 (jobs.test.steps[13].run)",
+      "piped": [],
+      "requires": "",
+      "via": []
+    },
+    {
+      "advisory": "",
       "condition": null,
       "env": {
         "RUSTFLAGS": "-D warnings -Zsanitizer=address"
@@ -4222,7 +4360,7 @@
       "inputs": {},
       "job": ".github/workflows/ci.yml:test[11]",
       "kind": "ActionStep",
-      "origin": ".github/workflows/ci.yml:28:9 (jobs.test.steps[13])",
+      "origin": ".github/workflows/ci.yml:30:9 (jobs.test.steps[14])",
       "requires": "",
       "uses": "codecov/codecov-action@fb8b3582c8e4def4969c97caa2f19720cb33a72f"
     },
@@ -4238,7 +4376,7 @@
     },
     {
       "kind": "StepReference",
-      "origin": ".github/workflows/ci.yml:28:9 (jobs.test.steps[13].uses)",
+      "origin": ".github/workflows/ci.yml:30:9 (jobs.test.steps[14].uses)",
       "reference": "codecov/codecov-action@fb8b3582c8e4def4969c97caa2f19720cb33a72f"
     },
     {
@@ -5195,6 +5333,27 @@
     {
       "kind": "ConfigurationFile",
       "origin": "Cargo.toml",
+      "reader": "Cargo package names"
+    },
+    {
+      "heuristic": false,
+      "key": "name",
+      "kind": "Setting",
+      "origin": "Cargo.toml:name",
+      "tool": "Cargo package names",
+      "value": "app"
+    },
+    {
+      "heuristic": false,
+      "key": "license",
+      "kind": "Setting",
+      "origin": "Cargo.toml:license",
+      "tool": "Cargo package names",
+      "value": "MIT"
+    },
+    {
+      "kind": "ConfigurationFile",
+      "origin": "Cargo.toml",
       "reader": "Rust lints"
     },
     {
@@ -5349,6 +5508,51 @@
       "kind": "ConfigurationFile",
       "origin": "fuzz/Cargo.toml",
       "reader": "Rust build settings"
+    },
+    {
+      "kind": "ConfigurationFile",
+      "origin": "fuzz/Cargo.toml",
+      "reader": "Cargo package names"
+    },
+    {
+      "heuristic": false,
+      "key": "name",
+      "kind": "Setting",
+      "origin": "fuzz/Cargo.toml:name",
+      "tool": "Cargo package names",
+      "value": "app-fuzz"
+    },
+    {
+      "heuristic": false,
+      "key": "version",
+      "kind": "Setting",
+      "origin": "fuzz/Cargo.toml:version",
+      "tool": "Cargo package names",
+      "value": "0.0.0"
+    },
+    {
+      "heuristic": false,
+      "key": "publish",
+      "kind": "Setting",
+      "origin": "fuzz/Cargo.toml:publish",
+      "tool": "Cargo package names",
+      "value": false
+    },
+    {
+      "heuristic": false,
+      "key": "edition",
+      "kind": "Setting",
+      "origin": "fuzz/Cargo.toml:edition",
+      "tool": "Cargo package names",
+      "value": "2021"
+    },
+    {
+      "heuristic": false,
+      "key": "metadata.cargo-fuzz",
+      "kind": "Setting",
+      "origin": "fuzz/Cargo.toml:metadata.cargo-fuzz",
+      "tool": "Cargo package names",
+      "value": true
     },
     {
       "kind": "ConfigurationFile",
@@ -6559,6 +6763,36 @@
       "excluded": [],
       "heuristic": false,
       "included": [],
+      "job": ".github/workflows/ci.yml:test[2]",
+      "kind": "ToolRun",
+      "languages": [
+        "Rust"
+      ],
+      "names_rules": false,
+      "origin": ".github/workflows/ci.yml:28:9 (jobs.test.steps[13].run)",
+      "paths": [],
+      "provides": {
+        "test": [
+          "runs"
+        ]
+      },
+      "reached": null,
+      "read": [],
+      "scope": [
+        "."
+      ],
+      "stops": [],
+      "tool": "cargo test",
+      "ungated": "",
+      "unlanded": "",
+      "unread": "",
+      "via": []
+    },
+    {
+      "advisory": "",
+      "excluded": [],
+      "heuristic": false,
+      "included": [],
       "job": ".github/workflows/ci.yml:test[3]",
       "kind": "ToolRun",
       "languages": [
@@ -6965,6 +7199,36 @@
       "excluded": [],
       "heuristic": false,
       "included": [],
+      "job": ".github/workflows/ci.yml:test[3]",
+      "kind": "ToolRun",
+      "languages": [
+        "Rust"
+      ],
+      "names_rules": false,
+      "origin": ".github/workflows/ci.yml:28:9 (jobs.test.steps[13].run)",
+      "paths": [],
+      "provides": {
+        "test": [
+          "runs"
+        ]
+      },
+      "reached": null,
+      "read": [],
+      "scope": [
+        "."
+      ],
+      "stops": [],
+      "tool": "cargo test",
+      "ungated": "",
+      "unlanded": "",
+      "unread": "",
+      "via": []
+    },
+    {
+      "advisory": "",
+      "excluded": [],
+      "heuristic": false,
+      "included": [],
       "job": ".github/workflows/ci.yml:test[4]",
       "kind": "ToolRun",
       "languages": [
@@ -8123,6 +8387,36 @@
       "excluded": [],
       "heuristic": false,
       "included": [],
+      "job": ".github/workflows/ci.yml:test[6]",
+      "kind": "ToolRun",
+      "languages": [
+        "Rust"
+      ],
+      "names_rules": false,
+      "origin": ".github/workflows/ci.yml:28:9 (jobs.test.steps[13].run)",
+      "paths": [],
+      "provides": {
+        "test": [
+          "runs"
+        ]
+      },
+      "reached": null,
+      "read": [],
+      "scope": [
+        "."
+      ],
+      "stops": [],
+      "tool": "cargo test",
+      "ungated": "",
+      "unlanded": "",
+      "unread": "",
+      "via": []
+    },
+    {
+      "advisory": "",
+      "excluded": [],
+      "heuristic": false,
+      "included": [],
       "job": ".github/workflows/ci.yml:test[7]",
       "kind": "ToolRun",
       "languages": [
@@ -8529,6 +8823,36 @@
       "excluded": [],
       "heuristic": false,
       "included": [],
+      "job": ".github/workflows/ci.yml:test[7]",
+      "kind": "ToolRun",
+      "languages": [
+        "Rust"
+      ],
+      "names_rules": false,
+      "origin": ".github/workflows/ci.yml:28:9 (jobs.test.steps[13].run)",
+      "paths": [],
+      "provides": {
+        "test": [
+          "runs"
+        ]
+      },
+      "reached": null,
+      "read": [],
+      "scope": [
+        "."
+      ],
+      "stops": [],
+      "tool": "cargo test",
+      "ungated": "",
+      "unlanded": "",
+      "unread": "",
+      "via": []
+    },
+    {
+      "advisory": "",
+      "excluded": [],
+      "heuristic": false,
+      "included": [],
       "job": ".github/workflows/ci.yml:test[8]",
       "kind": "ToolRun",
       "languages": [
@@ -9687,6 +10011,36 @@
       "excluded": [],
       "heuristic": false,
       "included": [],
+      "job": ".github/workflows/ci.yml:test[10]",
+      "kind": "ToolRun",
+      "languages": [
+        "Rust"
+      ],
+      "names_rules": false,
+      "origin": ".github/workflows/ci.yml:28:9 (jobs.test.steps[13].run)",
+      "paths": [],
+      "provides": {
+        "test": [
+          "runs"
+        ]
+      },
+      "reached": null,
+      "read": [],
+      "scope": [
+        "."
+      ],
+      "stops": [],
+      "tool": "cargo test",
+      "ungated": "",
+      "unlanded": "",
+      "unread": "",
+      "via": []
+    },
+    {
+      "advisory": "",
+      "excluded": [],
+      "heuristic": false,
+      "included": [],
       "job": ".github/workflows/ci.yml:test[11]",
       "kind": "ToolRun",
       "languages": [
@@ -10083,6 +10437,36 @@
       ],
       "stops": [],
       "tool": "cargo-fuzz",
+      "ungated": "",
+      "unlanded": "",
+      "unread": "",
+      "via": []
+    },
+    {
+      "advisory": "",
+      "excluded": [],
+      "heuristic": false,
+      "included": [],
+      "job": ".github/workflows/ci.yml:test[11]",
+      "kind": "ToolRun",
+      "languages": [
+        "Rust"
+      ],
+      "names_rules": false,
+      "origin": ".github/workflows/ci.yml:28:9 (jobs.test.steps[13].run)",
+      "paths": [],
+      "provides": {
+        "test": [
+          "runs"
+        ]
+      },
+      "reached": null,
+      "read": [],
+      "scope": [
+        "."
+      ],
+      "stops": [],
+      "tool": "cargo test",
       "ungated": "",
       "unlanded": "",
       "unread": "",

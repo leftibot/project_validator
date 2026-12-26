@@ -36,7 +36,9 @@ The debug and release profiles.
 
 ## `sanitizers`
 
-Miri (`cargo +nightly miri test`) or a nightly sanitizer (`RUSTFLAGS=-Zsanitizer=address`). Build-time code is
+Miri (`cargo +nightly miri test`) passes; a nightly sanitizer alone (`RUSTFLAGS=-Zsanitizer=address`, or `rustflags`
+in `.cargo/config.toml`) is the core, WARN. Each counts for the packages its test run reaches (`-p one`,
+`cd one && ...`); Cargo configuration counts for every package below it (#902). Build-time code is
 skipped, named: build scripts (`build.rs`, or `package.build`), `proc-macro = true` crates, and the in-repo crates only
 those use (or used only as build-dependencies).
 

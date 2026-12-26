@@ -518,13 +518,15 @@ def _ci_definitions(facts: Facts) -> dict[str, set[bool]]:
 
 def _command_reaches(fact: Fact, requirement: Requirement, at: Place, facts: Facts) -> bool:
     """Whether a matched command meets `requirement` at `at`: one of its runs of the `reached_by` tools reaches it; a
-    command with no such run meets it wherever it is, as before."""
-    if not requirement.reached_by or not isinstance(fact, Command):
+    command with no such run meets it wherever it is, as before, unless such a run of it checks nothing
+    (`cargo miri test -p serde`, a dependency's tests: #902)."""
+    if not isinstance(fact, Command):
         return True
-    runs = [
-        run for run in _runs_by_command(facts).get((fact.origin, fact.job), ()) if run.tool in requirement.reached_by
-    ]
-    return not runs or any(run_reaches(run, at, facts) for run in runs)
+    key = (fact.origin, fact.job)
+    runs = [run for run in _runs_by_command(facts).get(key, ()) if run.tool in requirement.reached_by]
+    if runs:
+        return any(run_reaches(run, at, facts) for run in runs)
+    return not any((run.origin, run.job) == key and run.tool in requirement.reached_by for run in facts.of(InertRun))
 
 
 def _runs_by_command(facts: Facts) -> dict[tuple[Origin, str], tuple[ToolRun, ...]]:

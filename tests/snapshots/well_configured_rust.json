@@ -1367,11 +1367,12 @@
                 "found": {
                   "-Zsanitizer": [
                     "CI (.github/workflows/ci.yml)"
+                  ],
+                  "cargo miri test": [
+                    "CI (.github/workflows/ci.yml)"
                   ]
                 },
-                "missing": [
-                  "cargo miri test"
-                ]
+                "missing": []
               }
             ],
             "language": "Rust",
@@ -1387,11 +1388,12 @@
                 "found": {
                   "-Zsanitizer": [
                     "CI (.github/workflows/ci.yml)"
+                  ],
+                  "cargo miri test": [
+                    "CI (.github/workflows/ci.yml)"
                   ]
                 },
-                "missing": [
-                  "cargo miri test"
-                ]
+                "missing": []
               }
             ],
             "language": "Rust",
@@ -2113,7 +2115,7 @@
     },
     "sanitizers": {
       "details": [],
-      "message": "sanitizers run in CI: -Zsanitizer",
+      "message": "sanitizers run in CI: cargo miri test, -Zsanitizer",
       "status": "PASS"
     },
     "schema-compatibility": {

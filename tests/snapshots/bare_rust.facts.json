@@ -153,6 +153,35 @@
     {
       "kind": "ConfigurationFile",
       "origin": "Cargo.toml",
+      "reader": "Cargo package names"
+    },
+    {
+      "heuristic": false,
+      "key": "name",
+      "kind": "Setting",
+      "origin": "Cargo.toml:name",
+      "tool": "Cargo package names",
+      "value": "app"
+    },
+    {
+      "heuristic": false,
+      "key": "version",
+      "kind": "Setting",
+      "origin": "Cargo.toml:version",
+      "tool": "Cargo package names",
+      "value": "0.1.0"
+    },
+    {
+      "heuristic": false,
+      "key": "edition",
+      "kind": "Setting",
+      "origin": "Cargo.toml:edition",
+      "tool": "Cargo package names",
+      "value": "2021"
+    },
+    {
+      "kind": "ConfigurationFile",
+      "origin": "Cargo.toml",
       "reader": "Rust lints"
     },
     {
