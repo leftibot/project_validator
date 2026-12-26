@@ -14,8 +14,6 @@ from project_validator.facts import Facts
 from project_validator.facts.suppressions import Suppression, Suppressions, finding_bugs
 from project_validator.facts.tools import ToolRun
 
-# Counted without CI naming it: compilers run wherever the code is built.
-
 
 def _rules(counted: Counter[str]) -> str:
     """`E501 2 times, N802, every rule`."""

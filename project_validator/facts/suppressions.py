@@ -339,17 +339,26 @@ def _found(text: str, marker: Marker, language: str | None) -> tuple[tuple[Suppr
     for match in marker.pattern.finditer(text) if marker.pattern else ():
         codes = match.groupdict().get("codes") or ""
         own = _OWN_REASON.search(codes)
-        codes = _OWN_REASON.sub("", codes)
-        named = tuple(_CODE.findall(codes))
-        rules = marker.rules(codes)
-        tool = marker.tool
-        if marker.unprefixed and named and not any(code.startswith(marker.prefix) for code in named):
-            tool = marker.unprefixed
-        kind = KEY if finding_bugs(tool, rules) else STYLISTIC
         line = text[: match.start()].count("\n") + 1
         reason = _given(match["reason"] or "", own["text"] if own else "", _reason_above(lines, line, language))
-        found.append(Suppression(rules=rules, justified=bool(reason), kind=kind, line=line, tool=tool, reason=reason))
+        for tool, part in _by_tool(marker, _OWN_REASON.sub("", codes)):
+            rules = marker.rules(part)
+            kind = KEY if finding_bugs(tool, rules) else STYLISTIC
+            found.append(
+                Suppression(rules=rules, justified=bool(reason), kind=kind, line=line, tool=tool, reason=reason)
+            )
     return tuple(found), blanket
+
+
+def _by_tool(marker: Marker, codes: str) -> tuple[tuple[str, str], ...]:
+    """A suppression's codes by the tool each silences: those with the marker's prefix its tool's, the rest its
+    `unprefixed` tool's (`#[allow(unused_variables, clippy::all)]` is one of rustc's and one of clippy's, #898)."""
+    named = _CODE.findall(codes)
+    if not marker.unprefixed or not named:
+        return ((marker.tool, codes),)
+    own = [code for code in named if code.startswith(marker.prefix)]
+    other = [code for code in named if not code.startswith(marker.prefix)]
+    return tuple((tool, " ".join(part)) for tool, part in ((marker.tool, own), (marker.unprefixed, other)) if part)
 
 
 def formatter_marker(
