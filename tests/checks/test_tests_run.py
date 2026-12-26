@@ -259,10 +259,13 @@ class PythonTestsRunTests(unittest.TestCase):
 
     def test_passes_when_tests_exist_and_any_ci_runs_them(self) -> None:
         tests = {"tests/test_app.py": "", "app/io_test.py": ""}
+        # unittest discovers test*.py alone (#889).
+        unittest_tests = {"tests/test_app.py": "", "app/test_io.py": ""}
         for provider in CI_FILES:
             for runner, name in (("python -m pytest", "pytest"), ("python -m unittest discover", "unittest")):
                 with self.subTest(ci=provider, runner=runner):
-                    result = self._run({**tests, **ci_running(provider, runner)})
+                    found = tests if name == "pytest" else unittest_tests
+                    result = self._run({**found, **ci_running(provider, runner)})
                     assert_in_ci(self, provider, result, Result.passed(f"{PYTHON_TESTS}: 2 files, run by {name}"))
             with self.subTest(ci=provider, runner="nox"):
                 result = self._run({**tests, **ci_running(provider, "nox -s tests")})

@@ -8,11 +8,12 @@ import unittest
 
 from project_validator.checks.coverage import coverage
 from project_validator.checks.tests_run import tests_run
-from project_validator.core import Result, Status
+from project_validator.core import Options, Result, Status
+from project_validator.facts import Unknown
 from project_validator.facts.coverage import COVERAGE
 from project_validator.facts.testing import TEST
 from project_validator.facts.tools import InertRun, Run, Tool, ToolRun, tool_runs
-from tests.support import checked_with_steps, facts_with_steps
+from tests.support import checked_with_steps, ci, facts_with_steps, make_context, temp_project
 
 _POM = "<project><modelVersion>4.0.0</modelVersion><artifactId>shop</artifactId></project>\n"
 _NO_MATCH = "no test's name matches -k no_such_test"
@@ -126,16 +127,25 @@ class TestsThatSelectNothingTests(unittest.TestCase):
             with self.subTest(line=line):
                 self.assertEqual(_tests_run(files, line).status, Status.PASS)
 
-    def test_a_filter_the_validator_can_t_read_is_credited_and_is_no_unknown(self) -> None:
-        for files, line in (
-            (PYTHON, "pytest -k 'not slow'"),
-            (PHP, "vendor/bin/phpunit --filter '/::testBuy.*/'"),
-            (DOTNET, "dotnet test --filter 'Category!=Slow'"),
-            (RUST, "cargo test shop::tests::buys"),
-            (GO, "go test -run 'Test.*/sub' ./..."),
-        ):
-            with self.subTest(line=line):
-                self.assertEqual(_tests_run(files, line).status, Status.PASS)
+    def test_a_filter_the_validator_can_t_read_is_unknown(self) -> None:
+        """It may select no test: docs/rules.md section 8, the unknown rule (#889)."""
+        cases = (
+            (PYTHON, "pytest -k 'not slow'", "-k not slow"),
+            (PHP, "vendor/bin/phpunit --filter '/::testBuy.*/'", "--filter /::testBuy.*/"),
+            (DOTNET, "dotnet test --filter 'Category!=Slow'", "--filter Category!=Slow"),
+            (RUST, "cargo test shop::tests::buys", "shop::tests::buys"),
+            (GO, "go test -run 'Test.*/sub' ./...", "-run Test.*/sub"),
+        )
+        found = [_tests_run(files, line) for files, line, _given in cases]
+        self.assertEqual([result.status for result in found], [Status.UNKNOWN] * len(cases))
+        reasons = [f"which tests {given} selects is not read" for _files, _line, given in cases]
+        self.assertEqual(
+            [reason in " ".join(result.details) for result, reason in zip(found, reasons, strict=True)],
+            [True] * len(cases),
+        )
+
+    def test_beside_a_run_of_every_test_an_unread_filter_decides_nothing(self) -> None:
+        self.assertEqual(checked_with_steps(tests_run, PYTHON, "pytest -k 'not slow'", "pytest").status, Status.PASS)
 
     def test_the_coverage_such_a_run_measures_goes_too(self) -> None:
         """`phpunit --filter NoSuchTest --path-coverage` earns no path coverage."""
@@ -161,3 +171,203 @@ class TestsThatSelectNothingTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+_TEST = "def test_x():\n    assert 1 + 1 == 2\n"
+TWO_FOLDERS = {
+    "pyproject.toml": "[project]\nname = 'p'\n",
+    "p/__init__.py": "X = 1\n",
+    "tests/a/test_a.py": _TEST,
+    "tests/b/test_b.py": _TEST,
+}
+
+
+def _assert_leave_out_b(test: unittest.TestCase, steps: tuple[str, ...]) -> None:
+    """Each of `steps`, alone in CI, fails `tests-run` naming tests/b/test_b.py as left out."""
+    found = [checked_with_steps(tests_run, TWO_FOLDERS, step) for step in steps]
+    test.assertEqual(
+        [(result.status, result.details[0]) for result in found], [(Status.FAIL, "tests/b/test_b.py")] * len(steps)
+    )
+
+
+class PathSelectionTests(unittest.TestCase):
+    """Every test file is selected by a run: a run naming paths leaves the rest out (docs/rules.md section 8, #889)."""
+
+    def test_a_test_file_no_run_selects_fails_naming_it(self) -> None:
+        result = checked_with_steps(tests_run, TWO_FOLDERS, "pytest tests/a")
+        self.assertEqual(
+            result,
+            Result.failed(
+                "test_*.py, *_test.py or tests/*_tests.py files: 2 files, run by pytest, but no run selects 1 test "
+                "file",
+                "tests/b/test_b.py",
+                "run every test file in CI: add the paths left out, or run the whole suite",
+            ),
+        )
+
+    def test_runs_that_together_select_every_file_pass(self) -> None:
+        steps = (("pytest tests/a", "pytest tests/b"), ("pytest tests",), ("pytest tests/a", "pytest"))
+        found = [checked_with_steps(tests_run, TWO_FOLDERS, *each).status for each in steps]
+        self.assertEqual(found, [Status.PASS] * 3)
+
+    def test_a_path_not_read_may_select_the_files_left_out(self) -> None:
+        """`pytest "$SUITE"` may name tests/b, or not: unknown, unless allowed."""
+        steps = ('pytest "$SUITE"',), ("pytest tests/a", 'pytest "$SUITE"'), ('pytest tests/a "$MORE"',)
+        found = [checked_with_steps(tests_run, TWO_FOLDERS, *each) for each in steps]
+        reason = "not read: which test files `$SUITE` names is not read"
+        hint = "run every test file in CI: add the paths left out, or run the whole suite"
+        self.assertEqual(
+            [(result.status, result.details[0], result.details[-2]) for result in found[:2]],
+            [(Status.UNKNOWN, reason, hint)] * 2,
+        )
+        self.assertEqual(
+            (found[0].message, found[2].status),
+            ("whether CI runs every test file is unknown: some of what it runs could not be read", Status.UNKNOWN),
+        )
+        with temp_project({**TWO_FOLDERS, **ci('pytest "$SUITE"')}) as root:
+            allowed = tests_run.run(make_context(root, Options(allow_unknown=True)))
+        self.assertEqual(
+            allowed,
+            Result.failed(
+                "test_*.py, *_test.py or tests/*_tests.py files: 2 files, run by pytest, but no run selects 2 test "
+                "files",
+                "tests/a/test_a.py",
+                "tests/b/test_b.py",
+                "which test files `$SUITE` names is not read",
+                "run every test file in CI: add the paths left out, or run the whole suite",
+            ),
+        )
+
+    def test_a_runner_running_what_build_files_define_selects_by_no_path(self) -> None:
+        """`--target test` runs every test CTest registers; its word is no test file selected (`CMakeLists.txt`)."""
+        files = {
+            "CMakeLists.txt": (
+                "project(app CXX)\nenable_testing()\nadd_executable(t test/t.cpp)\nadd_test(NAME t COMMAND t)\n"
+            ),
+            "test/t.cpp": "int main() { return 0; }\n",
+        }
+        result = checked_with_steps(tests_run, files, "cmake -B build", "cmake --build build --target test")
+        self.assertEqual(result.status, Status.PASS)
+
+    def test_an_option_given_only_when_a_variable_is_set_is_no_path(self) -> None:
+        """`${CI:+-x}` is an option or nothing, as `--ignore=$SKIP` is one: the paths beside them are read (bats-core's
+        `${CI:+--tap}`), as are those a substitution lists."""
+        steps = (
+            "pytest ${CI:+-x} tests/a",
+            "pytest --ignore=$SKIP tests/a",
+            "cd tests && pytest $(git ls-files 'a/*.py')",
+        )
+        _assert_leave_out_b(self, steps)
+
+    def test_unittest_discovers_only_below_its_start_directory(self) -> None:
+        steps = (
+            "python -m unittest discover -s tests/a",
+            "python -m unittest discover tests/a",
+            "python -m unittest tests/a/test_a.py",
+        )
+        _assert_leave_out_b(self, steps)
+        whole = checked_with_steps(tests_run, TWO_FOLDERS, "python -m unittest discover -s tests")
+        self.assertEqual(whole.status, Status.PASS)
+
+    def test_a_pattern_unittest_is_given_picks_files_by_name(self) -> None:
+        """`-p "test_a*.py"` picks test_a.py alone, as `discover tests "test_a*.py"` does; a pattern by option wins."""
+        steps = (
+            'python -m unittest discover -s tests -p "test_a*.py"',
+            "python -m unittest discover --pattern=test_a*.py tests test_*.py",
+            'python -m unittest discover tests "test_a*.py"',
+        )
+        _assert_leave_out_b(self, steps)
+        every = checked_with_steps(tests_run, TWO_FOLDERS, 'python -m unittest discover -s tests -p "test_*.py"')
+        self.assertEqual(every.status, Status.PASS)
+
+    def test_with_no_pattern_unittest_discovers_its_default(self) -> None:
+        """`discover`, or `python -m unittest` alone, runs test*.py: c_test.py never runs; a file run by name is run
+        whatever its name."""
+        files = {**TWO_FOLDERS, "tests/c/c_test.py": _TEST}
+        for step in ("python -m unittest discover -s tests", "python -m unittest discover", "python -m unittest -v"):
+            result = checked_with_steps(tests_run, files, step)
+            self.assertEqual((result.status, result.details[0]), (Status.FAIL, "tests/c/c_test.py"))
+        self.assertEqual(checked_with_steps(tests_run, TWO_FOLDERS, "python -m unittest").status, Status.PASS)
+        named = checked_with_steps(
+            tests_run, files, "python -m unittest discover -s tests", "python -m unittest tests/c/c_test.py"
+        )
+        self.assertEqual(named.status, Status.PASS)
+
+    def test_unittest_s_dotted_names_select_their_files(self) -> None:
+        """A module, class or method selects its file; a package its folder (`tests.a`)."""
+        steps = (
+            "python -m unittest tests.a.test_a",
+            "python -m unittest -v tests.a.test_a.Shop.test_buy",
+            "python -m unittest tests.a",
+            "cd tests && python -m unittest a.test_a",
+        )
+        _assert_leave_out_b(self, steps)
+        both = checked_with_steps(tests_run, TWO_FOLDERS, "python -m unittest tests.a.test_a tests/b/test_b.py")
+        self.assertEqual(both.status, Status.PASS)
+        self.assertEqual(checked_with_steps(tests_run, TWO_FOLDERS, "python -m unittest tests").status, Status.PASS)
+        rooted = {**TWO_FOLDERS, "test_root.py": _TEST}
+        self.assertEqual(
+            checked_with_steps(tests_run, rooted, "python -m unittest test_root tests").status, Status.PASS
+        )
+        # A class is its module's alone, not its folder's.
+        three = {**TWO_FOLDERS, "tests/a/test_c.py": _TEST}
+        result = checked_with_steps(tests_run, three, "python -m unittest tests.a.test_a.Shop tests.b")
+        self.assertEqual((result.status, result.details[0]), (Status.FAIL, "tests/a/test_c.py"))
+
+    def test_unittest_s_k_filters_by_name(self) -> None:
+        """`-k` takes a value, no module: a word no source holds selects no test; a shell pattern is not read."""
+        files = {**TWO_FOLDERS, "tests/a/test_a.py": "def test_buy():\n    assert True\n"}
+        found = [
+            checked_with_steps(tests_run, files, step).status
+            for step in (
+                "python -m unittest -k buy tests.a.test_a",
+                "python -m unittest -k sell",
+                "python -m unittest -k '*buy*'",
+            )
+        ]
+        self.assertEqual(found, [Status.FAIL, Status.FAIL, Status.UNKNOWN])
+
+    def test_a_dotted_name_naming_no_test_file_is_not_read(self) -> None:
+        """`shop.tests` may be an installed package's: which files it runs is unknown."""
+        result = checked_with_steps(tests_run, TWO_FOLDERS, "python -m unittest shop.tests")
+        reason = "not read: which test files shop.tests names is not read"
+        self.assertEqual((result.status, result.details[0]), (Status.UNKNOWN, reason))
+
+    def test_a_pattern_that_is_a_variable_is_not_read(self) -> None:
+        result = checked_with_steps(tests_run, TWO_FOLDERS, 'python -m unittest discover -s tests -p "$PATTERN"')
+        reason = "not read: which test files unittest's pattern $PATTERN picks is not read"
+        self.assertEqual((result.status, result.details[0]), (Status.UNKNOWN, reason))
+        # Nor is a start directory that is a variable, with the default pattern.
+        unread = checked_with_steps(tests_run, TWO_FOLDERS, 'python -m unittest discover -s "$SUITE"')
+        self.assertEqual(unread.status, Status.UNKNOWN)
+
+    def test_a_path_not_read_beside_runs_selecting_every_file_is_known(self) -> None:
+        result = checked_with_steps(tests_run, TWO_FOLDERS, "pytest tests/a tests/b", 'pytest "$SUITE"')
+        self.assertEqual(result.status, Status.PASS)
+
+    def test_runs_in_auxiliary_code_select_its_test_files(self) -> None:
+        """Python tooling in a C++ project, named auxiliary: its own runs decide which of its test files run."""
+        files = {
+            "CMakeLists.txt": "project(app CXX)\nenable_testing()\nadd_test(NAME t COMMAND app)\n",
+            "src/main.cpp": "int main() { return 0; }\n",
+            "scripts/release.py": "import sys\n",
+            "scripts/tests/a/test_a.py": _TEST,
+            "scripts/tests/b/test_b.py": _TEST,
+            **ci("ctest", "cd scripts && pytest tests/a"),
+        }
+        with temp_project(files) as root:
+            result = tests_run.run(make_context(root, auxiliary=("tooling",)))
+        found = {place.ecosystem: (place.result.status, place.result.details[:1]) for place in result.places}
+        self.assertEqual(found["Python"], (Status.FAIL, ("scripts/tests/b/test_b.py",)))
+
+    def test_an_unread_filter_is_an_unread_command_of_its_tool(self) -> None:
+        facts = facts_with_steps(PYTHON, "pytest -k 'not slow'")
+        found = [
+            (fact.subject, fact.tools, fact.languages, fact.job, fact.hides)
+            for fact in facts.of(Unknown)
+            if "selects is not read" in fact.reason
+        ]
+        self.assertEqual(
+            found,
+            [("the pytest run", ("pytest",), frozenset({"Python"}), ".github/workflows/ci.yml:build", "commands")],
+        )

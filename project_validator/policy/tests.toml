@@ -1,3 +1,18 @@
+# Test runners whose run's paths are where they discover tests (`python -m unittest discover -s tests/a`): only test
+# files below them run (#889). Runners reading their arguments as test paths are `inert_commands.toml`'s
+# `test_run_paths`. A pattern given to the subcommand that discovers (by option, or as the positional argument at
+# `pattern_position`, from 0) picks the files there by name, else its `default_pattern` does; one that is a variable
+# is not read.
+[discover_below.unittest]
+subcommand = ["unittest", "discover"]
+with_values = ["-s", "--start-directory", "-p", "--pattern", "-t", "--top-level-directory", "-k"]
+pattern = ["-p", "--pattern"]
+start = ["-s", "--start-directory"]  # where it starts, a path: as a variable, not read
+pattern_position = 1
+default_pattern = "test*.py"
+bare = true  # `python -m unittest` alone discovers, as `discover` does
+# Not discovering, its arguments are paths or dotted names of modules, classes or methods (`tests.a.test_a.Shop`).
+
 # When a run of an executable built from product and test sources together runs its tests (upstream #482), e.g.
 # `app --run-unittests`. An executable built from test sources alone runs its tests whatever it is given.
 [test_executables]
