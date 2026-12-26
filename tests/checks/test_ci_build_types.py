@@ -132,6 +132,46 @@ class CiBuildTypesTests(unittest.TestCase):
         self.assertEqual(result.message, "1 OS/compiler combination does not build Debug and Release")
         self.assertIn("linux / gcc: no build type specified", result.details)
 
+    def test_a_preset_not_read_leaves_the_build_type_unknown(self) -> None:
+        """OpenStudio's `cmake --preset conan-release`, a preset Conan writes (#767): it may set the build type."""
+        files = _workflow({"os": ["ubuntu-latest"]}, "cmake --preset conan-release")
+        result = self._run(files)
+        self.assertEqual(result.status, Status.UNKNOWN)
+        unread = "not read: the build type preset conan-release sets (`cmake --preset conan-release`)"
+        self.assertIn(unread, result.details)
+        allowed = run_in_every_layout(self, ci_build_types, files, options=Options(allow_unknown=True))
+        self.assertEqual(allowed.status, Status.FAIL)
+        self.assertIn("linux / gcc: no build type specified", allowed.details)
+
+    def test_a_checked_in_preset_s_build_type_is_read(self) -> None:
+        """A preset in the project's CMakePresets.json is read: its build type is known (#767)."""
+        presets = (
+            '{"version": 3, "configurePresets": ['
+            '{"name": "debug", "binaryDir": "b/d", "cacheVariables": {"CMAKE_BUILD_TYPE": "Debug"}},'
+            '{"name": "release", "binaryDir": "b/r", "cacheVariables": {"CMAKE_BUILD_TYPE": "Release"}}]}'
+        )
+        matrix = {"os": ["ubuntu-latest"], "preset": ["debug", "release"]}
+        files = {**_workflow(matrix, "cmake --preset ${{ matrix.preset }}"), "CMakePresets.json": presets}
+        result = self._run(files)
+        self.assertEqual(result.status, Status.PASS, result)
+        # Read, it sets no build type: none is built, which is known. So too with no cache variables, or only inherited.
+        for bare in (
+            '{"version": 3, "configurePresets": [{"name": "ci", "cacheVariables": {"X": "1"}}]}',
+            '{"version": 3, "configurePresets": [{"name": "ci", "generator": "Ninja", "binaryDir": "b"}]}',
+            '{"version": 3, "configurePresets": [{"name": "base", "hidden": true}, '
+            '{"name": "ci", "inherits": "base"}]}',
+        ):
+            files = {**_workflow({"os": ["ubuntu-latest"]}, "cmake --preset ci"), "CMakePresets.json": bare}
+            with self.subTest(presets=bare):
+                read = self._run(files)
+                self.assertEqual(read.status, Status.FAIL, read)
+                self.assertIn("linux / gcc: no build type specified", read.details)
+
+    def test_a_build_type_given_beside_a_preset_is_known(self) -> None:
+        matrix = {"os": ["ubuntu-latest"], "build_type": ["Debug", "Release"]}
+        files = _workflow(matrix, "cmake --preset=ci -DCMAKE_BUILD_TYPE=${{ matrix.build_type }}")
+        self.assertEqual(self._run(files).status, Status.PASS)
+
     def test_counts_the_combinations_that_do_not_build_both(self) -> None:
         matrix = {"os": ["ubuntu-latest", "macos-latest", "windows-latest"]}
         types = "${{ matrix.os == 'ubuntu-latest' && '-DCMAKE_BUILD_TYPE=Debug' || '' }}"

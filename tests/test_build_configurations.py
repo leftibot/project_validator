@@ -6,7 +6,7 @@ import json
 import unittest
 
 from project_validator.build_configurations import UNNAMED, BuildConfiguration, build_type_kinds, named_sanitizers
-from project_validator.build_systems.cmake.build import cmake_build_types
+from project_validator.build_systems.cmake.build import cmake_build_types, unread_preset
 from project_validator.build_systems.meson.build import meson_build_types
 from project_validator.ecosystems.rust import cargo_build_types
 from project_validator.facts.arguments import option_values
@@ -41,6 +41,16 @@ class CMakeBuildTypeTests(unittest.TestCase):
             cmake_build_types(command("cmake -DCMAKE_BUILD_TYPE=${{ env.TYPE }} --config Coverage")), set()
         )
         self.assertEqual(cmake_build_types(command("echo -DCMAKE_BUILD_TYPE=Debug")), set())
+
+
+class UnreadPresetTests(unittest.TestCase):
+    def test_a_configure_naming_a_preset_and_no_build_type_takes_it_from_the_preset(self) -> None:
+        """Presets are not read, so the build type the preset sets is not known (#767)."""
+        self.assertEqual(unread_preset(("cmake", "--preset", "conan-release")), "conan-release")
+        self.assertEqual(unread_preset(("cmake", "--preset=ci", "-B", "build")), "ci")
+        self.assertIsNone(unread_preset(("cmake", "--preset", "ci", "-DCMAKE_BUILD_TYPE=Debug")))
+        self.assertIsNone(unread_preset(("cmake", "--build", "--preset", "ci")))
+        self.assertIsNone(unread_preset(("cmake", "-S", ".", "-B", "build")))
 
 
 class MesonBuildTypeTests(unittest.TestCase):

@@ -6350,6 +6350,11 @@
       "reader": "fortitude"
     },
     {
+      "kind": "ConfigurePreset",
+      "name": "ci",
+      "origin": "CMakePresets.json:configurePresets.ci"
+    },
+    {
       "heuristic": false,
       "key": "program",
       "kind": "Setting",
