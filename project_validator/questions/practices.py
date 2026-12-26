@@ -395,7 +395,6 @@ warning_answers = practice_answers(PracticeName.WARNINGS)
 error_answers = practice_answers(PracticeName.WARNINGS_AS_ERRORS)
 hardening_answers = practice_answers(PracticeName.HARDENING)
 extension_answers = practice_answers(PracticeName.EXTENSIONS)
-sanitizer_answers = practice_answers(PracticeName.SANITIZERS)
 out_of_source_answers = practice_answers(PracticeName.OUT_OF_SOURCE)
 compile_commands_answers = practice_answers(PracticeName.COMPILE_COMMANDS)
 top_level_guard_answers = practice_answers(PracticeName.TOP_LEVEL_GUARD)
@@ -421,11 +420,6 @@ EXTENSIONS_QUESTION = Question(
     description="Are compiler extensions to the language standard turned off for each compiled language?",
     answer=extension_answers,
 )
-SANITIZERS_QUESTION = Question(
-    name=PracticeName.SANITIZERS,
-    description="Which of the sanitizers each language asks for are used in some configuration?",
-    answer=sanitizer_answers,
-)
 OUT_OF_SOURCE_QUESTION = Question(
     name=PracticeName.OUT_OF_SOURCE,
     description="Does the build prevent in-source builds?",
@@ -447,7 +441,6 @@ __all__ = [
     "EXTENSIONS_QUESTION",
     "HARDENING_QUESTION",
     "OUT_OF_SOURCE_QUESTION",
-    "SANITIZERS_QUESTION",
     "TOP_LEVEL_GUARD_QUESTION",
     "WARNINGS_AS_ERRORS_QUESTION",
     "WARNINGS_QUESTION",
@@ -458,6 +451,5 @@ __all__ = [
     "out_of_source_answers",
     "practice_answer",
     "practice_answers",
-    "sanitizer_answers",
     "top_level_guard_answers",
 ]

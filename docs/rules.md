@@ -507,9 +507,10 @@ lost (#558). Switched off for product code, it is one like any other.
   does not matter. A toolchain that can't run a sanitizer (MSVC: no UBSan or TSan; MinGW; AVR, bare-metal) is never
   asked for it, and a note says so.
 - **Platform-only code** (sources the build files add under a platform condition): a sanitizer its toolchain supports
-  but no run reaches is missed (reach FAIL); reached, the rest is asked only where its toolchain supports it (WARN if
-  supported and not run); no sanitizer on its toolchain: SKIP for that code, saying so. `#ifdef` blocks in shared
-  files are judged with the shared code.
+  but no run reaches is missed (reach FAIL, its lines alone); reached, the rest is asked only where its toolchain
+  supports it (WARN if supported and not run); no sanitizer on its toolchain: SKIP for that code, saying so. Code only
+  another platform (FreeBSD, bare metal) builds, which no CI job runs on, is UNKNOWN: its toolchain is not known.
+  `#ifdef` blocks in shared files are judged with the shared code.
 - **`ci-build-types`:** core: every OS/compiler combination builds Debug and Release. Rest: each sanitizer that runs,
   runs in an unoptimized and in an optimized build, somewhere: each finds bugs the other misses. Optimized is read
   from the optimization flags where the build sets them, else the build type (Release, RelWithDebInfo, MinSizeRel).

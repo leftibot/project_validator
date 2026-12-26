@@ -6,6 +6,7 @@
 linux = ["address", "undefined", "thread", "memory", "leak"]
 macos = ["address", "undefined", "thread"]
 windows = ["address", "undefined"]
+freebsd = ["address", "undefined", "thread", "memory"]
 
 [appleclang]
 macos = ["address", "undefined", "thread"]
@@ -18,6 +19,7 @@ windows = ["address", "leak", "undefined"]
 
 [gcc]
 linux = ["address", "undefined", "thread", "leak"]
+freebsd = ["address", "undefined"]
 
 [msvc]
 windows = ["address"]

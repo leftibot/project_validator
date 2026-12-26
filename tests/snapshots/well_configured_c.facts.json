@@ -6050,6 +6050,7 @@
       "kind": "BuildTarget",
       "name": "tests",
       "origin": "test/CMakeLists.txt:1:1 (add_executable)",
+      "platform_sources": [],
       "requires": [
         []
       ],
@@ -6067,6 +6068,7 @@
       "kind": "BuildTarget",
       "name": "fuzz_tester",
       "origin": "fuzz_test/CMakeLists.txt:1:1 (add_executable)",
+      "platform_sources": [],
       "requires": [
         []
       ],

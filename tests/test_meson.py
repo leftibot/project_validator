@@ -137,6 +137,22 @@ EXPRESSIONS = (
 )
 
 
+# A target whose every argument is a variable or holds a call (which needs the frame: `dependency()` records where it
+# is), under a platform condition.
+_FROM_VARIABLES = (
+    "project('p', 'cpp')",
+    "nm = 'app'",
+    "src = ['main.cpp']",
+    "flags = ['-Wall']",
+    "if host_machine.system() == 'windows'",
+    "  executable(nm, src, ['more.cpp', dependency('a')], sources: ['extra.cpp', dependency('b')],"
+    " cpp_args: [flags, dependency('c')], link_args: ['-static', dependency('d')],"
+    " override_options: ['warning_level=3', dependency('e')],"
+    " dependencies: declare_dependency(compile_args: ['-Wextra']))",
+    "endif",
+)
+
+
 class SyntaxTests(unittest.TestCase):
     def test_statements(self) -> None:
         nodes = syntax.parse(STATEMENTS)
@@ -483,6 +499,60 @@ class ScopeTests(unittest.TestCase):
         targets = {fact.name: fact.sources for fact in found if isinstance(fact, BuildTarget)}
         self.assertEqual(targets, {"lib": ("lib.c",), "app": ("app.c",)})
 
+    def test_a_target_keeps_the_sources_only_some_platforms_build(self) -> None:
+        """#694: a source added under a platform condition, with the platforms that build it."""
+        found = _facts(
+            "project('p', 'cpp')",
+            "src = ['main.cpp']",
+            "if host_machine.system() == 'windows'",
+            "  src += 'win.cpp'",
+            "endif",
+            "executable('app', src)",
+            "executable('mac', 'mac.cpp', sources: host_machine.system() == 'darwin' ? ['cocoa.cpp'] : [])",
+        )
+        targets = {fact.name: fact.platform_sources for fact in found if isinstance(fact, BuildTarget)}
+        self.assertEqual(
+            targets, {"app": (("win.cpp", frozenset({"windows"})),), "mac": (("cocoa.cpp", frozenset({"macos"})),)}
+        )
+
+    def test_a_target_s_sources_may_come_from_a_variable_or_hold_a_call(self) -> None:
+        """Under the `if`, each source keeps its platforms; a target without a name builds nothing."""
+        windows = frozenset({"windows"})
+        [target] = [fact for fact in _facts(*_FROM_VARIABLES) if isinstance(fact, BuildTarget)]
+        sources = ("main.cpp", "more.cpp", "extra.cpp")
+        self.assertEqual((target.name, target.sources), ("app", sources))
+        self.assertEqual(target.platform_sources, tuple((source, windows) for source in sources))
+        unnamed = _facts("project('p', 'cpp')", "executable(sources: 'a.cpp')")
+        self.assertEqual([fact for fact in unnamed if isinstance(fact, BuildTarget)], [])
+
+    def test_a_target_each_branch_builds_keeps_the_sources_of_both(self) -> None:
+        found = _facts(
+            "project('p', 'cpp')",
+            "if host_machine.system() == 'windows'",
+            "  executable('app', 'main.cpp', 'win.cpp')",
+            "else",
+            "  executable('app', 'main.cpp', 'posix.cpp')",
+            "endif",
+        )
+        [target] = [fact for fact in found if isinstance(fact, BuildTarget)]
+        self.assertEqual((target.build_system, target.sources), ("Meson", ("main.cpp", "win.cpp", "posix.cpp")))
+        self.assertEqual([path for path, _ in target.platform_sources], ["win.cpp", "posix.cpp"])
+
+    def test_a_target_s_arguments_may_come_from_a_variable_or_hold_a_call(self) -> None:
+        """What a target sets is from its call; its declared dependency's options reach it."""
+        found = _facts(*_FROM_VARIABLES)
+        app = [fact for fact in found if isinstance(fact, CompilerOption) and fact.target == "app"]
+        self.assertEqual(
+            [(fact.origin.at, fact.option) for fact in app][:2],
+            [(("executable",), "-Wall"), (("executable",), "-static")],
+        )
+        settings = [
+            (fact.origin.at, fact.name, fact.value) for fact in found if isinstance(fact, BuildSetting) and fact.target
+        ]
+        self.assertEqual(settings, [(("executable",), "warning_level", "3")])
+        declared = [fact for fact in found if isinstance(fact, CompilerOption) and fact.target != "app"]
+        self.assertEqual([fact.reaches for fact in declared if fact.option == "-Wextra"], [frozenset({"app"})])
+
     def test_without_targets_options_reach_is_not_worked_out(self) -> None:
         found = _facts("project('p', 'c')")
         self.assertEqual({fact.reaches for fact in found if isinstance(fact, CompilerOption)}, {None})
@@ -603,6 +673,11 @@ class RunTargetEdgeTests(unittest.TestCase):
         with temp_project({"meson.build": build}) as root:
             [(argv, _, _)] = meson.meson_project(make_context(root)).targets["gen"]
         self.assertEqual(argv, ("tool", "--all"))
+        # An executable with no name (Meson refuses it) is no word of the command.
+        build = "project('app')\nexe = executable(sources: 'tool.c')\nrun_target('gen', command: [exe, '--all'])\n"
+        with temp_project({"meson.build": build}) as root:
+            [(argv, _, _)] = meson.meson_project(make_context(root)).targets["gen"]
+        self.assertEqual(argv, ("", "--all"))
 
 
 class BuildTypeTests(unittest.TestCase):

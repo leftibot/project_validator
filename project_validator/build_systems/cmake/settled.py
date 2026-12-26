@@ -17,8 +17,8 @@ from project_validator.build_systems.cmake.build import cmake_configures
 from project_validator.build_systems.cmake.build import definitions as configure_definitions
 from project_validator.build_systems.cmake.conditions import constant
 from project_validator.facts import Command, Facts, resolved
-from project_validator.facts.build import BuildSetting
-from project_validator.facts.conditions import DIMENSIONS, EMSCRIPTEN, NOT, OTHER
+from project_validator.facts.build import Applies, BuildSetting
+from project_validator.facts.conditions import EMSCRIPTEN, NOT, OTHER, known_value
 
 # An expression CI leaves unresolved in a `-D` name (`${{ env.PROJECT_NAME }}_X`, `${PREFIX}_X`).
 _UNRESOLVED = re.compile(r"\$\{\{.*?\}\}|\$\{\w+\}|\$\w+")
@@ -116,7 +116,7 @@ def _values[T](
     return {
         read(setting.value)
         for setting in settings
-        if _applies(setting, build) and _holds(setting, build, definitions, facts, seen)
+        if applies_in(setting.applies, build) and _holds(setting, build, definitions, facts, seen)
     }
 
 
@@ -143,18 +143,13 @@ def _one[T](values: set[T | None]) -> T | None:
     return values.pop() if len(values) == 1 else None
 
 
-def _applies(setting: BuildSetting, build: Build) -> bool:
-    applies = setting.applies
+def applies_in(applies: Applies, build: Build) -> bool:
+    """Whether what `applies` allows includes `build` (any build type, where it has none)."""
     return (
-        _known("compilers", build.compiler) in applies.allowed("compilers")
-        and _known("platforms", build.platform) in applies.allowed("platforms")
+        known_value("compilers", build.compiler) in applies.allowed("compilers")
+        and known_value("platforms", build.platform) in applies.allowed("platforms")
         and (build.configuration is None or build.configuration in applies.allowed("configurations"))
     )
-
-
-def _known(dimension: str, value: str) -> str:
-    """`value` as the dimension names it: one it does not name is "other"."""
-    return value if value in DIMENSIONS[dimension] else OTHER
 
 
 def _holds(
@@ -169,4 +164,4 @@ def _holds(
     return True
 
 
-__all__ = ["UNKNOWN_BUILD", "Build", "defined", "job_definitions", "may_hold", "settled", "settled_text"]
+__all__ = ["UNKNOWN_BUILD", "Build", "applies_in", "defined", "job_definitions", "may_hold", "settled", "settled_text"]

@@ -2586,6 +2586,7 @@
       "kind": "BuildTarget",
       "name": "fuzz/App.Fuzz/App.Fuzz.csproj",
       "origin": "fuzz/App.Fuzz/App.Fuzz.csproj",
+      "platform_sources": [],
       "requires": [
         []
       ],
@@ -2674,6 +2675,7 @@
       "kind": "BuildTarget",
       "name": "src/App/App.csproj",
       "origin": "src/App/App.csproj",
+      "platform_sources": [],
       "requires": [
         []
       ],
@@ -2784,6 +2786,7 @@
       "kind": "BuildTarget",
       "name": "tests/App.Tests/App.Tests.csproj",
       "origin": "tests/App.Tests/App.Tests.csproj",
+      "platform_sources": [],
       "requires": [
         []
       ],

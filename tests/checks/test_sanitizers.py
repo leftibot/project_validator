@@ -7,8 +7,10 @@ from __future__ import annotations
 import json
 import re
 import unittest
+from dataclasses import replace
 from typing import ClassVar
 
+from project_validator.build_configurations import UNNAMED
 from project_validator.c_family.sanitizers import ASAN, TSAN_HINT, _configured, _settings, threaded
 from project_validator.checks.sanitizers import sanitizers
 from project_validator.core import Options, Result, Status
@@ -20,6 +22,13 @@ from project_validator.facts.build import BuildUse
 from project_validator.facts.practices import Evidence
 from project_validator.facts.structure import Unit
 from project_validator.facts.tools import reports_only
+from project_validator.questions.sanitizers import (
+    PlatformCode,
+    _supported,
+    platform_code,
+    sanitizer_answers,
+    sanitizer_names,
+)
 from project_validator.runner import run_check
 from tests.support import (
     BARE_PROJECT,
@@ -233,6 +242,310 @@ NO_TSAN = Result.warned(
 )
 ALL_THREE = Result.passed("sanitizers are enabled: AddressSanitizer, UndefinedBehaviorSanitizer, ThreadSanitizer")
 ASAN_UBSAN = "add_compile_options(-fsanitize=address,undefined)\n"
+
+
+class PlatformOnlyCodeTests(unittest.TestCase):
+    """Code the build adds only on some platforms is judged by the sanitizers its toolchains support, run by CI jobs on
+    those platforms (docs/rules.md, Sanitizers, #694)."""
+
+    WINDOWS = "add_executable(app src/main.cpp)\nif(WIN32)\n  target_sources(app PRIVATE src/win32.cpp)\nendif()\n"
+    SANITIZED = (
+        "if(MSVC)\n  add_compile_options(/fsanitize=address)\n"
+        "else()\n  add_compile_options(-fsanitize=address,undefined)\nendif()\n"
+    )
+    BUILD = "cmake -B build && cmake --build build"
+    UNREACHED = Result.failed(
+        f"{BOTH.message}; code only windows builds (src/win32.cpp): no sanitizer run reaches it",
+        "run a sanitizer in a CI job on windows",
+    )
+
+    def _run(self, build: str, runners: list[str], files: dict[str, str] | None = None) -> Result:
+        ci = github_job("${{ matrix.os }}", self.BUILD, matrix={"os": runners})
+        return _cmake(self, build, {"src/win32.cpp": "", **(files or {}), **ci})
+
+    def test_code_no_sanitizer_run_reaches_fails(self) -> None:
+        self.assertEqual(self._run(self.SANITIZED + self.WINDOWS, ["ubuntu-latest"]), self.UNREACHED)
+
+    def test_only_the_code_no_run_reaches_is_absent(self) -> None:
+        """#694: the shared code the sanitizers reach keeps its lines; only the Windows-only file's are absent."""
+        code = {"src/main.cpp": "int a;\n" * 30, "src/win32.cpp": "int b;\n" * 10}
+        result = self._run(self.SANITIZED + self.WINDOWS, ["ubuntu-latest"], code)
+        self.assertEqual(result.status, Status.FAIL, result)
+        self.assertEqual(dict(result.histogram), {(): 0.75, ("absent",): 0.25})
+
+    def test_code_of_another_platform_no_job_runs_on_is_unknown(self) -> None:
+        """#694: which toolchain builds FreeBSD-only (or bare-metal) code no job runs on is not known, nor what it
+        supports: unknown, and with --allow-unknown skipped, saying so."""
+        build = self.SANITIZED + (
+            'add_executable(app src/main.cpp)\nif(CMAKE_SYSTEM_NAME STREQUAL "FreeBSD")\n'
+            "  target_sources(app PRIVATE src/bsd.cpp)\nendif()\n"
+        )
+        result = self._run(build, ["ubuntu-latest"], {"src/bsd.cpp": ""})
+        self.assertEqual(result.status, Status.UNKNOWN, result)
+        self.assertIn("no CI job runs on other platforms", " ".join(result.details))
+        ci = github_job("${{ matrix.os }}", self.BUILD, matrix={"os": ["ubuntu-latest"]})
+        files = {"src/win32.cpp": "", "src/bsd.cpp": "", **ci}
+        allowed = _cmake(self, build, files, Options(allow_unknown=True))
+        skipped = "code only other platforms build (src/bsd.cpp): no CI job runs on them, so it is skipped"
+        self.assertEqual(allowed, BOTH.with_details(skipped))
+
+    def test_a_job_on_its_platform_without_sanitizers_reaches_nothing(self) -> None:
+        build = "if(NOT WIN32)\n  add_compile_options(-fsanitize=address,undefined)\nendif()\n" + self.WINDOWS
+        self.assertEqual(self._run(build, ["ubuntu-latest", "windows-latest"]), self.UNREACHED)
+
+    def test_reached_it_is_asked_only_what_its_toolchain_supports(self) -> None:
+        """MSVC has ASan alone: the Windows job's ASan is all it is asked."""
+        self.assertEqual(self._run(self.SANITIZED + self.WINDOWS, ["ubuntu-latest", "windows-latest"]), BOTH)
+
+    def test_a_supported_sanitizer_not_run_on_its_platform_warns(self) -> None:
+        build = (
+            "if(APPLE)\n  add_compile_options(-fsanitize=address)\nelse()\n"
+            "  add_compile_options(-fsanitize=address,undefined)\nendif()\n"
+            "add_executable(app src/main.cpp)\nif(APPLE)\n  target_sources(app PRIVATE src/mac.cpp)\nendif()\n"
+        )
+        result = self._run(build, ["ubuntu-latest", "macos-latest"], {"src/mac.cpp": ""})
+        expected = Result.warned(
+            f"{BOTH.message}; code only macos builds (src/mac.cpp) runs AddressSanitizer alone: "
+            "UndefinedBehaviorSanitizer missing",
+            "run UndefinedBehaviorSanitizer in a CI job on macos",
+            cause="core-only",
+        )
+        self.assertEqual(result, expected)
+
+    def test_code_whose_toolchain_runs_no_sanitizer_is_skipped_saying_so(self) -> None:
+        build = self.SANITIZED + (
+            'add_executable(app src/main.cpp)\nif(CMAKE_SYSTEM_NAME STREQUAL "Generic")\n'
+            "  target_sources(app PRIVATE src/avr.cpp)\nendif()\n"
+        )
+        ci = github_job("${{ matrix.os }}", self.BUILD, matrix={"os": ["ubuntu-latest"]})
+        files = {"src/win32.cpp": "", "src/avr.cpp": "", **ci}
+        result = _cmake(self, build, files, Options(allow_unknown=True))
+        skipped = "code only other platforms build (src/avr.cpp): no CI job runs on them, so it is skipped"
+        self.assertEqual(result, BOTH.with_details(skipped))
+
+    def test_a_job_on_an_os_the_build_names_other_reaches_its_code(self) -> None:
+        """#694: code only FreeBSD builds is the build's "other" platform: a FreeBSD job's sanitizers reach it."""
+        build = self.SANITIZED + (
+            'add_executable(app src/main.cpp)\nif(CMAKE_SYSTEM_NAME STREQUAL "FreeBSD")\n'
+            "  target_sources(app PRIVATE src/bsd.cpp)\nendif()\n"
+        )
+        cirrus = f"task:\n  freebsd_instance:\n    image_family: freebsd-14-0\n  script: {self.BUILD}\n"
+        files = {"src/bsd.cpp": "", ".cirrus.yml": cirrus, **github_job("ubuntu-latest", self.BUILD)}
+        result = _cmake(self, build, {"src/win32.cpp": "", **files})
+        self.assertEqual((result.status, result.details), (Status.PASS, ()), result)
+        # The FreeBSD job's clang runs AddressSanitizer alone: UndefinedBehaviorSanitizer is missing there.
+        alone = cirrus.replace(self.BUILD, "cmake -B build -DCMAKE_CXX_FLAGS=-fsanitize=address && cmake --build build")
+        unsanitized = build.replace(self.SANITIZED, "")
+        result = _cmake(self, unsanitized, {"src/win32.cpp": "", "src/bsd.cpp": "", ".cirrus.yml": alone})
+        alone = "code only other platforms build (src/bsd.cpp) runs AddressSanitizer alone"
+        self.assertIn(f"{alone}: UndefinedBehaviorSanitizer missing", result.details)
+
+    def test_a_sanitizer_run_on_an_unknown_os_leaves_it_unknown(self) -> None:
+        result = self._run(self.SANITIZED + self.WINDOWS, ["ubuntu-latest", "self-hosted"])
+        self.assertEqual(result.status, Status.UNKNOWN)
+        self.assertIn("whether a sanitizer run reaches the code only windows builds", result.message)
+
+
+class PlatformCodeAnswerTests(unittest.TestCase):
+    """The answer's code only some platforms build (#694)."""
+
+    WINDOWS = PlatformOnlyCodeTests.SANITIZED + PlatformOnlyCodeTests.WINDOWS
+
+    def _code(self, files: dict[str, str], runners: list[str]) -> tuple[PlatformCode, ...]:
+        ci = github_job("${{ matrix.os }}", PlatformOnlyCodeTests.BUILD, matrix={"os": runners})
+        facts = project_facts({"src/main.cpp": "", **files, **ci})
+        return platform_code("C++", ".", facts)
+
+    def test_it_is_grouped_by_platform_with_its_toolchains_and_runs(self) -> None:
+        build = (
+            PROJECT + self.WINDOWS + "if(UNIX AND NOT APPLE)\n  target_sources(app PRIVATE src/linux.cpp)\nendif()\n"
+        )
+        files = {"CMakeLists.txt": build, "src/win32.cpp": "", "src/linux.cpp": ""}
+        [windows, linux] = self._code(files, ["ubuntu-latest", "windows-latest"])
+        self.assertEqual(
+            windows,
+            PlatformCode(
+                platforms=frozenset({"windows"}),
+                files=("src/win32.cpp",),
+                supported=frozenset({"address"}),
+                ran=frozenset({"address"}),
+                missing=frozenset(),
+                share=1.0,
+            ),
+        )
+        self.assertEqual(
+            (linux.files, linux.supported, linux.ran),
+            (
+                ("src/linux.cpp",),
+                frozenset({"address", "undefined", "thread", "leak"}),
+                frozenset({"address", "undefined"}),
+            ),
+        )
+
+    def test_where_no_job_builds_any_compiler_may(self) -> None:
+        [windows] = self._code({"CMakeLists.txt": PROJECT + self.WINDOWS, "src/win32.cpp": ""}, ["ubuntu-latest"])
+        self.assertEqual(
+            (windows.supported, windows.ran, windows.missing),
+            ({"address", "undefined"}, frozenset(), {"address", "undefined"}),
+        )
+
+    def test_only_the_language_and_the_unit_asked(self) -> None:
+        build = PROJECT.replace("CXX", "C CXX") + (
+            "add_executable(app src/main.cpp)\nif(WIN32)\n"
+            "  target_sources(app PRIVATE src/win32.c src/win32.cpp)\nendif()\n"
+        )
+        ci = github_job("windows-latest", PlatformOnlyCodeTests.BUILD)
+        facts = project_facts(
+            {"CMakeLists.txt": build, "src/main.cpp": "", "src/win32.c": "", "src/win32.cpp": "", **ci}
+        )
+        self.assertEqual([code.files for code in platform_code("C++", ".", facts)], [("src/win32.cpp",)])
+        self.assertEqual([code.files for code in platform_code("C", ".", facts)], [("src/win32.c",)])
+        self.assertEqual(platform_code("C++", "lib", facts), ())
+
+    def test_each_unit_has_its_own_code_threads_and_lines(self) -> None:
+        """A unit's code, the thread sanitizer its threads ask for and its share of the unit's product lines; test
+        code is a line at least."""
+        root = (
+            PROJECT
+            + self.WINDOWS.replace("WIN32", "APPLE")
+            + "if(UNIX AND NOT APPLE)\n  target_sources(app PRIVATE tests/a_test.cpp tests/b_test.cpp)\nendif()\n"
+        )
+        lib = "project(lib CXX)\nfind_package(Threads)\nadd_library(l a.cpp)\n"
+        lib += "if(APPLE)\n  target_sources(l PRIVATE mac.cpp)\nendif()\n"
+        ci = github_job(
+            "${{ matrix.os }}", PlatformOnlyCodeTests.BUILD, matrix={"os": ["macos-latest", "ubuntu-latest"]}
+        )
+        files = {"CMakeLists.txt": root, "lib/CMakeLists.txt": lib, "src/main.cpp": "a\nb\nc\n", "src/win32.cpp": "w\n"}
+        tests = {"tests/a_test.cpp": "t\n", "tests/b_test.cpp": "t\n"}
+        found = project_facts({**files, **tests, "lib/a.cpp": "1\n" * 9, "lib/mac.cpp": "x\n", **ci})
+        facts = Facts((*found, Unit(origin=Origin(path="lib"), build_systems=("CMake",), languages=frozenset({"C++"}))))
+        shown = [
+            (code.files, code.missing, code.share)
+            for unit in (".", "lib")
+            for code in platform_code("C++", unit, facts)
+        ]
+        self.assertEqual(
+            shown,
+            [
+                (("src/win32.cpp",), frozenset(), 0.25),
+                (("tests/a_test.cpp", "tests/b_test.cpp"), frozenset(), 0.25),
+                (("lib/mac.cpp",), {"thread"}, 0.1),
+            ],
+        )
+
+    def test_a_file_several_targets_build_is_named_once(self) -> None:
+        build = PROJECT + (
+            "add_executable(app src/main.cpp)\nadd_executable(two src/main.cpp)\nif(APPLE)\n"
+            "  target_sources(app PRIVATE src/mac.cpp)\n  target_sources(two PRIVATE src/mac.cpp)\nendif()\n"
+        )
+        [mac] = self._code({"CMakeLists.txt": build, "src/main.cpp": "m\n", "src/mac.cpp": "x\n"}, ["macos-latest"])
+        self.assertEqual((mac.files, mac.share), (("src/mac.cpp",), 0.5))
+
+    def test_sanitizers_switched_on_unnamed_miss_none_and_a_compiler_without_any_leaves_it_run(self) -> None:
+        """Not `unrun`: that is code only other platforms build, with no job on them."""
+        build = {"CMakeLists.txt": PROJECT + PlatformOnlyCodeTests.WINDOWS, "src/main.cpp": "", "src/win32.cpp": ""}
+        for line, expected in (
+            ("cmake -B build -DENABLE_SANITIZERS=ON", ({UNNAMED}, frozenset(), {"address"})),
+            ("cmake -B build -DCMAKE_CXX_COMPILER=g++", (frozenset(), frozenset(), frozenset())),
+        ):
+            with self.subTest(line=line):
+                facts = project_facts({**build, **github_job("windows-latest", f"{line} && cmake --build build")})
+                [windows] = platform_code("C++", ".", facts)
+                self.assertEqual((windows.ran, windows.missing, windows.supported), expected)
+                self.assertFalse(windows.unrun)
+
+    def test_code_emscripten_and_another_platform_build_is_reached_by_what_either_supports(self) -> None:
+        both = _supported(frozenset({"emscripten", "windows"}), ())
+        self.assertEqual(both, _supported(frozenset({"emscripten"}), ()) | _supported(frozenset({"windows"}), ()))
+        self.assertEqual(both, {"address", "leak", "undefined"})
+
+    def test_the_answers_keep_the_auxiliary_code_named(self) -> None:
+        # Only the named examples hold C++.
+        build = PROJECT + "add_executable(app src/a.c)\n"
+        files = {"CMakeLists.txt": build, "src/a.c": "int main(void) {}\n", "examples/e.cpp": "int main() {}\n"}
+        with temp_project(files) as root:
+            found = sanitizer_answers("C++", make_context(root, auxiliary=("examples/",)).facts)
+        self.assertEqual(dict(found.auxiliary), {".": ("examples/",)})
+
+    def test_threads_ask_for_thread_sanitizer_too(self) -> None:
+        build = PROJECT + "find_package(Threads)\n" + self.WINDOWS.replace("WIN32", "APPLE")
+        [mac] = self._code({"CMakeLists.txt": build, "src/win32.cpp": ""}, ["macos-latest"])
+        self.assertEqual(mac.missing, {"thread"})
+
+    def test_emscripten_code_is_reached_by_emscripten_builds_on_any_os(self) -> None:
+        build = (
+            PROJECT + "add_compile_options(-fsanitize=address)\nadd_executable(app src/main.cpp)\n"
+            "if(EMSCRIPTEN)\n  target_sources(app PRIVATE src/web.cpp)\nendif()\n"
+        )
+        files = {"CMakeLists.txt": build, "src/web.cpp": ""}
+        ci = github_job("macos-latest", "emcmake cmake -B build")
+        [web] = platform_code("C++", ".", project_facts({"src/main.cpp": "", **files, **ci}))
+        self.assertEqual(
+            (web.platforms, web.supported, web.ran), ({"emscripten"}, {"address", "leak", "undefined"}, {"address"})
+        )
+
+    def test_how_it_is_named_and_reached(self) -> None:
+        code = PlatformCode(
+            platforms=frozenset({"windows"}),
+            files=("a.cpp", "b.cpp"),
+            supported=frozenset({"address"}),
+            ran=frozenset(),
+            missing=frozenset(),
+        )
+        self.assertEqual(
+            (code.where, code.shown, code.reached), ("windows", "code only windows builds (a.cpp, b.cpp)", False)
+        )
+        several = replace(code, platforms=frozenset({"macos", "linux", "other"}), files=("c.cpp",))
+        self.assertEqual(several.shown, "code only linux, macos and other platforms build (c.cpp)")
+        self.assertEqual(
+            replace(code, platforms=frozenset({"other"})).shown, "code only other platforms build (a.cpp, b.cpp)"
+        )
+        self.assertTrue(replace(code, ran=frozenset({"address", "thread"})).reached)
+        self.assertFalse(replace(code, ran=frozenset({"thread"})).reached)
+        self.assertTrue(replace(code, ran=frozenset({UNNAMED})).reached)
+
+    def test_it_is_in_the_answer(self) -> None:
+        code = PlatformCode(
+            platforms=frozenset({"windows", "macos"}),
+            files=("a.cpp",),
+            supported=frozenset({"undefined", "address"}),
+            ran=frozenset({"address"}),
+            missing=frozenset({"undefined"}),
+            unknown=True,
+        )
+        self.assertEqual(
+            code.as_dict(),
+            {
+                "platforms": ["macos", "windows"],
+                "files": ["a.cpp"],
+                "supported": ["address", "undefined"],
+                "ran": ["address"],
+                "missing": ["undefined"],
+                "unknown": True,
+                "unrun": False,
+                "share": 0.0,
+            },
+        )
+        facts = project_facts({"CMakeLists.txt": PROJECT + self.WINDOWS, "src/main.cpp": "", "src/win32.cpp": ""})
+        [answer] = sanitizer_answers("C++", facts).units
+        self.assertEqual(answer.as_dict()["platform_code"], [found.as_dict() for found in answer.platform_code])
+        self.assertEqual(len(answer.platform_code), 1)
+        self.assertEqual(
+            sanitizer_names(["undefined", "address", "leak"]),
+            ["AddressSanitizer", "LeakSanitizer", "UndefinedBehaviorSanitizer"],
+        )
+
+    def test_meson_code_only_some_platforms_build(self) -> None:
+        build = (
+            "project('app', 'cpp', default_options: ['b_sanitize=address,undefined'])\n"
+            "src = ['src/main.cpp']\nif host_machine.system() == 'windows'\n  src += 'src/win32.cpp'\nendif\n"
+            "executable('app', src)\n"
+        )
+        for runners, status in ((["ubuntu-latest"], Status.FAIL), (["ubuntu-latest", "windows-latest"], Status.PASS)):
+            with self.subTest(runners=runners):
+                ci = github_job("${{ matrix.os }}", "meson setup build", matrix={"os": runners})
+                files = {"meson.build": build, "src/win32.cpp": "", **ci}
+                self.assertEqual(run_in_layout(self, "Meson C++", sanitizers, files).status, status)
 
 
 class ThreadSanitizerTests(unittest.TestCase):

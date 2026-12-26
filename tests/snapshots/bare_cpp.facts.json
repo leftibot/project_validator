@@ -111,6 +111,7 @@
       "kind": "BuildTarget",
       "name": "bare",
       "origin": "CMakeLists.txt:3:1 (add_executable)",
+      "platform_sources": [],
       "requires": [
         []
       ],

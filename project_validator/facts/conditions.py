@@ -277,6 +277,11 @@ def only(dimension: str, values: Iterable[str]) -> Condition:
     return Condition(_DIAGRAM.node(variable, tuple(int(value in allowed) for value in DIMENSIONS[dimension])))
 
 
+def known_value(dimension: str, value: str) -> str:
+    """`value` as the dimension names it: one it does not name is "other"."""
+    return value if value in DIMENSIONS[dimension] else OTHER
+
+
 def requiring(requirement: str) -> Condition:
     """The builds in which `requirement`, a condition the build system cannot decide, holds."""
     return Condition(_DIAGRAM.node(_DIAGRAM.requirement(requirement), (_FALSE, _TRUE)))
@@ -373,6 +378,7 @@ __all__ = [
     "combined",
     "either",
     "extend",
+    "known_value",
     "negated",
     "only",
     "paths",

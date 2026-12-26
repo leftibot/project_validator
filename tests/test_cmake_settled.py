@@ -5,7 +5,7 @@ from __future__ import annotations
 import unittest
 from dataclasses import replace
 
-from project_validator.build_systems.cmake.settled import Build, defined, settled, settled_text
+from project_validator.build_systems.cmake.settled import Build, applies_in, defined, settled, settled_text
 from project_validator.facts import Facts, Origin
 from project_validator.facts.build import Applies, BuildSetting
 
@@ -34,6 +34,20 @@ class BuildTests(unittest.TestCase):
         facts = Facts([_setting("WASM", "ON", platforms=frozenset({"emscripten"}))])
         self.assertIs(settled("WASM", Build.of("emscripten", "linux"), {}, facts), True)
         self.assertIsNone(settled("WASM", Build.of("clang", "linux"), {}, facts))
+
+    def test_what_applies_in_a_build(self) -> None:
+        """Its compiler and platform, as the dimensions name them (one not named is "other"), and its build type if
+        known."""
+        msvc = Applies(compilers=frozenset({"msvc"}), platforms=frozenset({"windows"}))
+        self.assertTrue(applies_in(msvc, Build.of("msvc", "windows")))
+        self.assertFalse(applies_in(msvc, Build.of("clang", "windows")))
+        self.assertFalse(applies_in(msvc, Build.of("msvc", "linux")))
+        other = Applies(compilers=frozenset({"other"}), platforms=frozenset({"other"}))
+        self.assertTrue(applies_in(other, Build.of("tcc", "haiku")))
+        release = Applies(configurations=frozenset({"release"}))
+        self.assertTrue(applies_in(release, Build.of("gcc", "linux")))
+        self.assertTrue(applies_in(release, Build.of("gcc", "linux", "release")))
+        self.assertFalse(applies_in(release, Build.of("gcc", "linux", "debug")))
 
 
 class SettledTests(unittest.TestCase):

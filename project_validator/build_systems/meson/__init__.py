@@ -24,8 +24,9 @@ from project_validator.facts.build import (
     CompilerOption,
     disjuncts,
     implied_options,
+    platform_only,
 )
-from project_validator.facts.conditions import both
+from project_validator.facts.conditions import Condition, both
 from project_validator.facts.expansion import CommandExpander, Expansion, Script
 from project_validator.facts.scopes import Links
 from project_validator.facts.settings import SettingsReader
@@ -60,6 +61,8 @@ class Collector:
     targets: dict[str, list[tuple[tuple[str, ...], Origin, str]]] = field(default_factory=dict)
     # Build targets (with their facts) and declared dependencies, and who uses which, for each option's reach.
     compiled: dict[str, BuildTarget] = field(default_factory=dict)
+    # Each target's sources, with the condition each is added under.
+    added: dict[str, list[tuple[str, Condition]]] = field(default_factory=dict)
     links: Links = field(default_factory=Links)
 
     def options(self, frame: Frame, name: str, found: Found, target: str | None, *, linking: bool) -> None:
@@ -111,14 +114,24 @@ class Collector:
     def run_target(self, frame: Frame, name: str, command: tuple[str, ...]) -> None:
         self.targets.setdefault(name, []).append((command, frame.origin("run_target"), frame.directory))
 
-    def built(self, frame: Frame, name: str, sources: tuple[str, ...], uses: tuple[str, ...]) -> None:
+    def built(self, frame: Frame, name: str, sources: tuple[tuple[str, Condition], ...], uses: tuple[str, ...]) -> None:
         target = BuildTarget(
             origin=frame.origin("target"), build_system=BUILD_SYSTEM, name=name, directory=frame.directory
         )
         found = self.compiled.setdefault(name, target)
-        self.compiled[name] = replace(found, sources=tuple(dict.fromkeys((*found.sources, *sources))))
+        added = self.added.setdefault(name, [])
+        added += sources
+        paths = (path for path, _when in sources)
+        self.compiled[name] = replace(
+            found, sources=tuple(dict.fromkeys((*found.sources, *paths))), platform_sources=platform_only(added)
+        )
         for used in uses:
-            self.links.add(name, used, uses=True, passes=False)
+            self.links.add(
+                name,
+                used,
+                uses=True,
+                passes=False,  # pragma: no mutate (no target is another's library here: `link_with` is not read)
+            )
 
     def declared(self, _frame: Frame, name: str, uses: tuple[str, ...]) -> None:
         for used in uses:

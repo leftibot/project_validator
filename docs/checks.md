@@ -24,7 +24,7 @@ and units'.
 | `coverage` | A coverage tool CI runs measures branch coverage, or the finest coverage any known tool measures for the language. The result says how far CI takes it and the next rung: measured, reported (a report, or an upload to Codecov or Coveralls) or gated (a threshold, or a Codecov status target); path or MC/DC coverage is a bonus |
 | `platform-matrix` | CI covers at least 2 operating systems, 2 toolchains (compilers or language versions) and 3 OS/toolchain combinations, counting only jobs that may build or test the project. SQL needs 2 database engine versions; browser JavaScript 2 browser engines its tests run in. A vmactions virtual machine counts as the system it boots |
 | `ci-build-types` | every OS/toolchain combination in CI builds Debug and Release; each sanitizer CI runs, runs in a Debug and in a Release build. Fails otherwise; warns when a sanitizer runs in one of them only |
-| `sanitizers` | sanitizers run in some configuration |
+| `sanitizers` | sanitizers run in some configuration; code the build adds only on some platforms needs one run on them, asked only what its toolchains support |
 | `compiler-warnings` | a strict warning set is enabled. Fails with none; warns listing what is missing. Fails for a product source file no CI build compiles, naming it; unknown where a target's sources are not all read (CMake; `reading.md`, "What a build compiles") |
 | `warnings-as-errors` | warnings fail the build, the lint or the tests. Fails for a product source file no CI build compiles, as `compiler-warnings` does |
 | `compiler-extensions` | compiler extensions are off (`-std=c++NN`, not `-std=gnu++NN`). `cxx-extensions` is its old name |

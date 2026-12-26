@@ -908,6 +908,7 @@
               }
             ],
             "language": "Go",
+            "platform_code": [],
             "practice": "sanitizers",
             "unit": ".",
             "unknowns": []

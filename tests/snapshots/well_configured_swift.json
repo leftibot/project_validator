@@ -1309,6 +1309,7 @@
             "named": [
               "only in test code"
             ],
+            "platform_code": [],
             "practice": "sanitizers",
             "unit": ".",
             "unknowns": []
@@ -1336,6 +1337,7 @@
               }
             ],
             "language": "Swift",
+            "platform_code": [],
             "practice": "sanitizers",
             "unit": ".",
             "unknowns": []

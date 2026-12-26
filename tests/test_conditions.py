@@ -4,7 +4,7 @@ import unittest
 from unittest import mock
 
 from project_validator.facts import conditions
-from project_validator.facts.build import Applies, disjuncts
+from project_validator.facts.build import Applies, disjuncts, platform_only, platforms_of
 from project_validator.facts.conditions import (
     ALWAYS,
     DIMENSIONS,
@@ -87,6 +87,25 @@ class BoundTests(unittest.TestCase):
             conditions.step()
             self.assertEqual(len(paths(self._exponential(11))), conditions.MOST_DISJUNCTS)
         self.assertEqual(conditions.approximations(), before)
+
+
+class PlatformTests(unittest.TestCase):
+    """#694: the platforms a condition allows, and the sources only some platforms build."""
+
+    def test_the_platforms_a_condition_holds_on(self) -> None:
+        windows = only("platforms", ["windows"])
+        self.assertEqual(platforms_of(ALWAYS), frozenset(DIMENSIONS["platforms"]))
+        self.assertEqual(platforms_of(NEVER), frozenset())
+        self.assertEqual(platforms_of(both(windows, MSVC)), {"windows"})
+        self.assertEqual(platforms_of(either(windows, only("platforms", ["macos"]))), {"windows", "macos"})
+
+    def test_a_source_any_platform_builds_is_not_platform_only(self) -> None:
+        windows, macos = only("platforms", ["windows"]), only("platforms", ["macos"])
+        added = [("win.cpp", windows), ("both.cpp", windows), ("both.cpp", negated(windows)), ("os.cpp", windows)]
+        added += [("os.cpp", macos), ("all.cpp", MSVC), ("all.cpp", negated(MSVC))]
+        self.assertEqual(
+            platform_only(added), (("win.cpp", frozenset({"windows"})), ("os.cpp", frozenset({"windows", "macos"})))
+        )
 
 
 class DisjunctTests(unittest.TestCase):

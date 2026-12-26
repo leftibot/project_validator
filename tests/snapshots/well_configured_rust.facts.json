@@ -5264,6 +5264,7 @@
       "kind": "BuildTarget",
       "name": "Cargo.toml",
       "origin": "Cargo.toml",
+      "platform_sources": [],
       "requires": [
         []
       ],
@@ -5452,6 +5453,7 @@
       "kind": "BuildTarget",
       "name": "fuzz/Cargo.toml",
       "origin": "fuzz/Cargo.toml",
+      "platform_sources": [],
       "requires": [
         []
       ],

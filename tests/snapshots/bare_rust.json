@@ -626,6 +626,7 @@
               }
             ],
             "language": "Rust",
+            "platform_code": [],
             "practice": "sanitizers",
             "unit": ".",
             "unknowns": []

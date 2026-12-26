@@ -97,6 +97,7 @@
       "kind": "BuildTarget",
       "name": "src/App/App.csproj",
       "origin": "src/App/App.csproj",
+      "platform_sources": [],
       "requires": [
         []
       ],

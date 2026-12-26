@@ -24,6 +24,11 @@ def supported_sanitizers(compiler: str, os: str) -> frozenset[str]:
     return frozenset(_SUPPORT.get(compiler, {}).get(os, ()))
 
 
+def supported_anywhere(compiler: str) -> frozenset[str]:
+    """The sanitizers `compiler` can run on some OS: Emscripten's builds are a platform of their own (#725)."""
+    return frozenset(name for names in _SUPPORT.get(compiler, {}).values() for name in names)
+
+
 _NAMES = "|".join(SANITIZER_NAMES)
 _OFF = {"off", "false", "no", "none", "0", ""}
 _FLAGS = re.compile(
@@ -103,4 +108,6 @@ __all__ = [
     "BuildConfiguration",
     "build_type_kinds",
     "named_sanitizers",
+    "supported_anywhere",
+    "supported_sanitizers",
 ]

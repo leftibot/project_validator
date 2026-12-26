@@ -714,6 +714,7 @@
               }
             ],
             "language": "C",
+            "platform_code": [],
             "practice": "sanitizers",
             "unit": ".",
             "unknowns": []

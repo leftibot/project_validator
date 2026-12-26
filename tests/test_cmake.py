@@ -960,6 +960,26 @@ class BuiltTargetTests(unittest.TestCase):
             {"demo": (".",), "inner": (".",), "shared": (".", "examples"), "used": ("examples",)},
         )
 
+    def test_a_target_keeps_the_sources_only_some_platforms_build(self) -> None:
+        """#694: a source added under a platform condition, with the platforms that build it; one any platform
+        builds is not kept."""
+        found = self._targets(
+            _listed(
+                "add_executable(x main.cpp)",
+                "if(WIN32)",
+                "  target_sources(x PRIVATE win.cpp)",
+                "elseif(UNIX)",
+                "  target_sources(x PRIVATE posix.cpp main.cpp)",
+                "endif()",
+                "if(APPLE)",
+                "  add_library(mac mac.cpp)",
+                "endif()",
+            )
+        )
+        not_windows = frozenset(DIMENSIONS["platforms"]) - {"windows"}
+        self.assertEqual(found["x"].platform_sources, (("win.cpp", frozenset({"windows"})), ("posix.cpp", not_windows)))
+        self.assertEqual(found["mac"].platform_sources, (("mac.cpp", frozenset({"macos"})),))
+
     def test_a_platform_guard_is_no_switch(self) -> None:
         found = self._targets(
             _listed("if(WIN32)", "  add_library(x win.cpp)", "elseif(APPLE)", "  add_library(x mac.cpp)", "endif()")
