@@ -21,7 +21,7 @@ from project_validator.build_systems.cmake.conditions import CONFIGURATION, LANG
 from project_validator.build_systems.cmake.evaluation import Frame, Scope, first_searched
 from project_validator.build_systems.cmake.generator_expressions import generated
 from project_validator.build_systems.cmake.syntax import Invocation
-from project_validator.build_systems.cmake.values import Item, Value, by_argument, elements
+from project_validator.build_systems.cmake.values import Item, Value, by_argument, elements, project_path
 from project_validator.facts import Fact, Origin, Setting
 from project_validator.facts.arguments import program
 from project_validator.facts.build import (
@@ -721,7 +721,7 @@ def _sources(frame: Frame, words: Iterable[Value]) -> Iterator[tuple[str, bool]]
         for text in elements(word.text):
             if text in _SOURCE_KEYWORDS or text.startswith("$<"):
                 continue
-            path = posixpath.normpath(posixpath.join(frame.directory, text))
+            path = project_path(frame.directory, text)
             yield path, role(path) == "test" or bool(_TEST_SOURCE.fullmatch(PurePosixPath(text).stem))
 
 

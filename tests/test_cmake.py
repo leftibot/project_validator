@@ -1016,6 +1016,85 @@ class BuiltTargetTests(unittest.TestCase):
         self.assertEqual(modules, ["fast", "quick", None, None])
 
 
+class DirectoryVariableTests(unittest.TestCase):
+    """CMake's directory variables hold absolute paths: a path that starts with one is read from the project's root,
+    not joined to the folder of the file naming it (#784)."""
+
+    def test_a_source_named_through_a_directory_variable_is_read_from_the_root(self) -> None:
+        files = {
+            "CMakeLists.txt": _lines("project(p C CXX)", "add_subdirectory(sub)"),
+            "sub/CMakeLists.txt": _lines(
+                "add_library(lib ${CMAKE_CURRENT_SOURCE_DIR}/a.cpp ${CMAKE_CURRENT_LIST_DIR}/b.cpp local.cpp)",
+                "add_executable(t ${PROJECT_SOURCE_DIR}/tst/a.c ${CMAKE_SOURCE_DIR}/tst/b.c ${p_SOURCE_DIR}/tst/c.c)",
+                "add_executable(outside /usr/src/x.cpp ${CMAKE_SOURCE_DIR}/../y.cpp)",
+            ),
+        }
+        sources = {fact.name: fact.sources for fact in _facts(files) if isinstance(fact, BuildTarget)}
+        self.assertEqual(sources["lib"], ("sub/a.cpp", "sub/b.cpp", "sub/local.cpp"))
+        self.assertEqual(sources["t"], ("tst/a.c", "tst/b.c", "tst/c.c"))
+        self.assertEqual(sources["outside"], ("/usr/src/x.cpp", "../y.cpp"))
+
+    def test_a_file_or_folder_named_through_a_directory_variable_is_read_from_the_root(self) -> None:
+        """Each is evaluated where it is named: what it sets reaches the file naming it, and the reverse."""
+        files = {
+            "CMakeLists.txt": _lines("project(p CXX)", "add_subdirectory(sub)"),
+            "sub/CMakeLists.txt": _lines(
+                "include(${CMAKE_CURRENT_LIST_DIR}/flags.cmake)",
+                "list(APPEND CMAKE_MODULE_PATH ${CMAKE_CURRENT_SOURCE_DIR}/cmake)",
+                "include(Mod)",
+                "set(INNER -Winner)",
+                "add_subdirectory(${CMAKE_CURRENT_SOURCE_DIR}/inner)",
+                "add_compile_options(${FLAGS} ${MOD})",
+            ),
+            "sub/flags.cmake": _lines("set(FLAGS -Wflags)"),
+            "sub/cmake/Mod.cmake": _lines("set(MOD -Wmod)"),
+            "sub/inner/CMakeLists.txt": _lines("add_compile_options(${INNER})"),
+        }
+        options = [option for option, _, _ in _options(_facts(files))]
+        self.assertEqual(sorted(options), ["-Wflags", "-Winner", "-Wmod"])
+
+    def test_a_generator_expression_or_keyword_among_the_sources_is_no_source(self) -> None:
+        """Also within one quoted list: `"$<TARGET_OBJECTS:p>;b.cpp"` keeps b.cpp."""
+        listed = _listed(
+            "project(p CXX)", 'add_library(lib STATIC $<TARGET_OBJECTS:o> a.cpp "$<TARGET_OBJECTS:p>;b.cpp")'
+        )
+        self.assertEqual([fact.sources for fact in listed if isinstance(fact, BuildTarget)], [("a.cpp", "b.cpp")])
+
+    def test_project_says_whether_it_is_the_top_level_where_it_is_set(self) -> None:
+        """A whole value takes the origin of the `project()` setting it; `-${name_IS_TOP_LEVEL}` is the command's."""
+        files = {
+            "CMakeLists.txt": _lines(
+                "project(p CXX)",
+                "add_compile_options(${PROJECT_IS_TOP_LEVEL} -${p_IS_TOP_LEVEL})",
+                "add_subdirectory(s)",
+            ),
+            "s/CMakeLists.txt": _lines(
+                "project(s CXX)", "add_compile_options(${PROJECT_IS_TOP_LEVEL} -${s_IS_TOP_LEVEL})"
+            ),
+        }
+        options = [(fact.option, fact.origin) for fact in _facts(files) if isinstance(fact, CompilerOption)]
+        root, inner = _At("CMakeLists.txt", "project", 1), _At("s/CMakeLists.txt", "project", 1)
+        expected = [("ON", root), ("-ON", _At("CMakeLists.txt", "add_compile_options", 2))]
+        expected += [("OFF", inner), ("-OFF", _At("s/CMakeLists.txt", "add_compile_options", 2))]
+        self.assertEqual(options, expected)
+
+    def test_cmake_s_own_programs_are_named_as_it_names_them(self) -> None:
+        listed = "add_custom_target(t COMMAND ${CMAKE_CTEST_COMMAND} COMMAND ${CMAKE_CPACK_COMMAND})"
+        files = {"CMakeLists.txt": _lines(listed), **github_job("build", "cmake --build build --target t")}
+        with temp_project(files) as root:
+            facts = make_context(root).facts
+        self.assertEqual([fact.argv for fact in facts.of(Command) if fact.via], [("ctest",), ("cpack",)])
+
+    def test_a_directory_variable_in_a_setting_reads_as_a_path_from_the_root(self) -> None:
+        files = {
+            "CMakeLists.txt": _lines(
+                "project(p CXX)", "add_compile_options(-I${CMAKE_SOURCE_DIR})", "add_subdirectory(sub)"
+            ),
+            "sub/CMakeLists.txt": _lines("add_compile_options(-I${CMAKE_CURRENT_SOURCE_DIR}/include)"),
+        }
+        self.assertEqual([option for option, _, _ in _options(_facts(files))], ["-I.", "-Isub/include"])
+
+
 class ScopeTests(unittest.TestCase):
     """Each option reaches the targets the build applies it to (docs/reading.md, 2026-12-11)."""
 
