@@ -3,11 +3,12 @@
 from __future__ import annotations
 
 import unittest
+from functools import partial
 
 from project_validator.checks.code_formatting import code_formatting
 from project_validator.checks.static_analysis import static_analysis
 from project_validator.core import Check, Result, Status
-from tests.support import ci, make_context, run_in_layout, temp_project
+from tests.support import assert_rewriting_enforces_nothing, ci, make_context, run_in_layout, temp_project
 
 MODULES = "Bazel modules"
 
@@ -61,11 +62,8 @@ class BuildifierTests(unittest.TestCase):
         )
 
     def test_buildifier_rewriting_the_files_enforces_nothing(self) -> None:
-        for line in ("buildifier -r .", "buildifier -mode=fix -r .", "buildifier -mode=check -mode=fix -r ."):
-            with self.subTest(line=line):
-                self.assertEqual(self._run(code_formatting, ci(line)).status, Status.FAIL)
-                # Unless the job fails on what it changed.
-                self.assertEqual(self._run(code_formatting, ci(line, "git diff --exit-code")).status, Status.PASS)
+        lines = ("buildifier -r .", "buildifier -mode=fix -r .", "buildifier -mode=check -mode=fix -r .")
+        assert_rewriting_enforces_nothing(self, partial(self._run, code_formatting), lines)
 
     def test_buildifier_printing_what_it_would_change_formats_nothing(self) -> None:
         result = self._run(code_formatting, ci("buildifier -mode=print_if_changed -r .", "git diff --exit-code"))

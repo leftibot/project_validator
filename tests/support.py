@@ -425,6 +425,17 @@ def github_job(
     return {GITHUB_WORKFLOW: json.dumps({**({} if on is None else {"on": on}), "jobs": {"build": job}})}
 
 
+def assert_rewriting_enforces_nothing(
+    test: unittest.TestCase, run: Callable[[dict[str, str]], Result], lines: Iterable[str]
+) -> None:
+    """A formatter rewriting the files in CI (each of `lines`) enforces nothing, unless the job then fails on what it
+    changed."""
+    for line in lines:
+        with test.subTest(line=line):
+            test.assertEqual(run(ci(line)).status, Status.FAIL)
+            test.assertEqual(run(ci(line, "git diff --exit-code")).status, Status.PASS)
+
+
 def ci(*steps: str) -> dict[str, str]:
     """A GitHub workflow whose one job, on Ubuntu, runs `steps`."""
     return github_job("ubuntu-latest", *steps)

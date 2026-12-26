@@ -17,13 +17,10 @@ from project_validator.questions.practices import warning_answers
 from project_validator.tools.toolchains import Flag
 from tests.support import (
     BARE_PROJECT,
-    CI_FILES,
     GITHUB_WORKFLOW,
-    OUTSIDE_TRIGGER,
     WELL_CONFIGURED,
     WELL_CONFIGURED_RUST,
     c_family_layouts_built_with,
-    ci_running,
     github_job,
     make_context,
     run_as,
@@ -250,6 +247,14 @@ class CompilerWarningsTests(unittest.TestCase):
         self.assertEqual(result, Result.passed(f"strict compiler warning flags are enabled: {self.GCC_FLAGS}"))
 
 
+def _web_and_api(files: dict[str, str]) -> tuple[Status, Status]:
+    """compiler-warnings' status in the units web/ and api/."""
+    with temp_project(files) as root:
+        result = compiler_warnings.run(make_context(root))
+    statuses = {place.unit: place.result.status for place in result.places}
+    return statuses["web"], statuses["api"]
+
+
 class JavaScriptLinterReachTests(unittest.TestCase):
     def test_a_linter_counts_in_the_units_its_run_reaches(self) -> None:
         """Its command and its run reach web/ only, so api/ has no linter (ground-truth rule, 2026-12-07)."""
@@ -260,43 +265,116 @@ class JavaScriptLinterReachTests(unittest.TestCase):
             "eslint.config.js": "export default [];\n",
             **github_job("ubuntu-latest", "cd web && npx eslint ."),
         }
-        with temp_project(files) as root:
-            result = compiler_warnings.run(make_context(root))
-        statuses = {place.unit: place.result.status for place in result.places}
-        self.assertEqual((statuses["web"], statuses["api"]), (Status.PASS, Status.FAIL))
+        self.assertEqual(_web_and_api(files), (Status.PASS, Status.FAIL))
 
 
 class PythonCompilerWarningsTests(unittest.TestCase):
+    """Python's core is the test run's default warnings not lowered, its rest -X dev; warnings made errors are
+    warnings-as-errors (docs/rules.md section 2, #872)."""
+
+    CORE = "the test run's default warnings"
+    UNITS: ClassVar[dict[str, str]] = {
+        **{f"{unit}/pyproject.toml": "[project]\nname = 'p'\n" for unit in ("web", "api")},
+        "web/a.py": "",
+        "api/b.py": "",
+    }
+    HINT = (
+        "run the tests in CI keeping Python's default warnings (no -W ignore or -p no:warnings), in dev mode: "
+        "PYTHONDEVMODE=1 in the step's environment (pytest-xdist's workers do not inherit -X dev)"
+    )
+    NO_CORE = f"no Python warning settings found; enable at least {CORE}, -X dev"
+
     def _run(self, files: dict[str, str]) -> Result:
         return run_as(self, compiler_warnings, files, PYTHON)
 
-    def test_warnings_as_errors_in_any_spelling_passes(self) -> None:
-        spellings = {
-            "python -W error": github_job("ubuntu-latest", "python3.14 -X dev -W error -m unittest"),
-            "pytest -W error": github_job("ubuntu-latest", "pytest -q -W error"),
-            "PYTHONWARNINGS": github_job("ubuntu-latest", "PYTHONWARNINGS=error python -m pytest"),
-            "pyproject filterwarnings": {"pyproject.toml": "[tool.pytest.ini_options]\nfilterwarnings = ['error']\n"},
-            "pytest.ini filterwarnings": {"pytest.ini": "[pytest]\nfilterwarnings =\n    error\n"},
-        }
-        for spelling, files in spellings.items():
-            with self.subTest(spelling):
-                # Named for what it does, not by one spelling: filterwarnings is no -W error (#248).
-                expected = Result.passed("strict Python warning settings are enabled: warnings as errors")
-                self.assertEqual(self._run(files), expected)
+    def _job(self, *steps: str, **files: str) -> Result:
+        return self._run({**github_job("ubuntu-latest", *steps), **files})
 
-    def test_warnings_as_errors_in_any_ci_passes(self) -> None:
-        """Unknown where a trigger set outside the repository runs it."""
-        for provider in CI_FILES:
-            with self.subTest(ci=provider):
-                expected = Status.UNKNOWN if provider in OUTSIDE_TRIGGER else Status.PASS
-                self.assertEqual(self._run(ci_running(provider, "python -W error -m pytest")).status, expected)
-
-    def test_fails_when_warnings_are_not_errors(self) -> None:
-        result = self._run(github_job("ubuntu-latest", "python -W ignore -m pytest && cmake -DCMAKE_CXX_FLAGS=-Werror"))
-        hint = 'run the tests with -W error (or filterwarnings = ["error"] in the pytest settings)'
-        self.assertEqual(
-            result, Result.failed("no Python warning settings found; enable at least warnings as errors", hint)
+    def test_a_test_run_with_dev_mode_passes(self) -> None:
+        lines = (
+            "python -X dev -m pytest",
+            "python3.14 -Xdev -m unittest",
+            "PYTHONDEVMODE=1 pytest -q",
+            "python -X dev -m coverage run -m pytest",
         )
+        passed = Result.passed(f"strict Python warning settings are enabled: {self.CORE}, -X dev")
+        self.assertEqual([self._job(line) for line in lines], [passed] * len(lines))
+
+    def test_a_test_run_alone_is_the_core(self) -> None:
+        warned = Result.warned(
+            "missing Python warning settings: -X dev", f"found {self.CORE}", "enable -X dev", cause="core-only"
+        )
+        lines = ("pytest", "python -m unittest discover", "python -W error -m pytest", "py.test -q")
+        self.assertEqual([self._job(line) for line in lines], [warned] * len(lines))
+
+    def test_without_a_test_run_there_is_no_core(self) -> None:
+        failed = Result.failed(self.NO_CORE, self.HINT)
+        lines = ("python -m build", "ruff check .", "python -m pip install -e .")
+        self.assertEqual([self._job(line) for line in lines], [failed] * len(lines))
+
+    def test_lowered_on_the_command_line_no_core(self) -> None:
+        lines = (
+            "python -W ignore -m pytest",
+            "pytest -p no:warnings",
+            "pytest --disable-warnings",
+            "PYTHONWARNINGS=ignore python -m pytest",
+            "python -W error -W ignore -m unittest",
+        )
+        found = [self._job(line).message for line in lines]
+        self.assertEqual(found, [self.NO_CORE] * len(lines))
+
+    def test_dev_mode_without_the_core_is_no_core(self) -> None:
+        result = self._job("python -X dev -W ignore -m pytest")
+        self.assertEqual(
+            (result.status, result.message, result.details),
+            (
+                Status.FAIL,
+                f"the core of the Python warning settings is missing: {self.CORE}",
+                ("found -X dev", f"enable {self.CORE}"),
+            ),
+        )
+
+    def test_one_category_ignored_or_ignoring_overridden_keeps_the_core(self) -> None:
+        lines = ("python -W ignore::DeprecationWarning -m pytest", "python -W ignore -W default -m pytest")
+        self.assertEqual([self._job(line).status for line in lines], [Status.WARN] * 2)
+
+    def test_pytest_settings_lowering_them_fail_naming_where(self) -> None:
+        lowering = {
+            "pytest.ini": "[pytest]\nfilterwarnings =\n    error\n    ignore\n",
+            "pyproject.toml": '[tool.pytest.ini_options]\nfilterwarnings = ["ignore"]\n',
+            "setup.cfg": "[tool:pytest]\naddopts = -p no:warnings\n",
+            "tox.ini": "[pytest]\naddopts = -q -W ignore\n",
+        }
+        found = [self._job("python -X dev -m pytest", **{path: text}).details[-1] for path, text in lowering.items()]
+        self.assertEqual(found, [f"{self.CORE}: missing in {path}" for path in lowering])
+
+    def test_pytest_settings_lower_pytest_s_runs_only(self) -> None:
+        settings = {"pytest.ini": "[pytest]\nfilterwarnings = ignore\n"}
+        found = [self._job(line, **settings).status for line in ("pytest", "python -m unittest")]
+        self.assertEqual(found, [Status.FAIL, Status.WARN])
+
+    def test_pytest_settings_lower_the_runs_below_them_only(self) -> None:
+        files = {
+            **self.UNITS,
+            "api/pytest.ini": "[pytest]\nfilterwarnings = ignore\n",
+            **github_job("ubuntu-latest", "cd web && python -X dev -m pytest", "cd api && python -X dev -m pytest"),
+        }
+        self.assertEqual(_web_and_api(files), (Status.PASS, Status.FAIL))
+
+    def test_a_later_filter_overrides_ignoring(self) -> None:
+        kept = (
+            {"pytest.ini": "[pytest]\nfilterwarnings =\n    ignore\n    error\n"},
+            {"pyproject.toml": '[tool.pytest.ini_options]\nfilterwarnings = ["ignore", "default"]\n'},
+            {"pyproject.toml": '[tool.pytest.ini_options]\nfilterwarnings = ["ignore::UserWarning"]\n'},
+        )
+        self.assertEqual([self._job("pytest", **files).status for files in kept], [Status.WARN] * 3)
+
+    def test_a_test_run_counts_in_the_units_it_reaches(self) -> None:
+        files = {
+            **self.UNITS,
+            **github_job("ubuntu-latest", "cd web && python -X dev -m pytest"),
+        }
+        self.assertEqual(_web_and_api(files), (Status.PASS, Status.FAIL))
 
     def test_c_and_cxx_flags_do_not_count(self) -> None:  # duplicate: ok
         self.assertEqual(self._run(WELL_CONFIGURED).status, Status.FAIL)
@@ -445,7 +523,7 @@ class MixedLanguageCompilerWarningsTests(unittest.TestCase):
         result = run_as(self, compiler_warnings, dict(WELL_CONFIGURED), CXX, PYTHON)
         self.assertEqual(result.status, Status.FAIL)
         self.assertTrue(result.message.startswith("C++: strict compiler warning flags are enabled: -Wall"))
-        missing = "; Python: no Python warning settings found; enable at least warnings as errors"
+        missing = "; Python: no Python warning settings found; enable at least the test run's default warnings, -X dev"
         self.assertTrue(result.message.endswith(missing))
 
 

@@ -17,7 +17,7 @@ jobs:
       - run: ruff check
       - run: mypy src
       - run: lizard --length 30 --warnings_only .
-      - run: python -W error -m coverage run -m pytest
+      - run: python -X dev -W error -m coverage run -m pytest
       - run: python -m coverage report
       - run: mutmut run
       - run: test -z "$(mutmut results)"

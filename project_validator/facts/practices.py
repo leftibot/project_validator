@@ -100,6 +100,10 @@ def _everywhere(_facts: Facts, _at: Place | None) -> bool:
     return True
 
 
+def _never(_run: ToolRun, _facts: Facts) -> bool:
+    return False
+
+
 @dataclass(frozen=True, slots=True, kw_only=True)
 class Requirement:
     """A setting a practice asks for, `name`d as messages show it.
@@ -127,6 +131,9 @@ class Requirement:
     # What narrows a settings-file match without cancelling it (an analyzer category turned off), else "": shown beside
     # the requirement (upstream #477).
     noted: Callable[[Setting, Facts], str] = _kept
+    # Whether a run of `tools` is undone by its command line or a setting it reads (`pytest -W ignore`, pytest's
+    # `filterwarnings = ignore`): it meets nothing (#872).
+    undone: Callable[[ToolRun, Facts], bool] = _never
     # Whether a tool run must fail on every finding; a run failing only on new findings (see `new_findings_only`) is
     # then in place but not enforced (upstream #487).
     every_finding: bool = False
@@ -445,6 +452,7 @@ def _ci_runs(requirement: Requirement, facts: Facts, at: Place | None) -> tuple[
         and (not requirement.aspect or requirement.aspect in run.provides)
         and not run.advisory
         and not _partly(requirement, run, facts)
+        and not requirement.undone(run, facts)
         and (at is None or run_reaches(run, at, facts))
     )
 

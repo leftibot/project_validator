@@ -37,6 +37,8 @@
 # erlc warns by default; each `warn_*` option adds one named warning, and elvis goes beyond them.
 "Erlang" = []
 "Rust" = ["rustc's default warnings"]
+# Python shows its default warnings in a test run that keeps them; -X dev shows them all (#872).
+"Python" = ["the test run's default warnings"]
 # swiftc warns by default; SwiftLint and complete concurrency checking go beyond it.
 "Swift" = []
 
