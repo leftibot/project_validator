@@ -31,7 +31,10 @@ class CiPresentTests(unittest.TestCase):
         self.assertIn("GitHub Actions", result.message)
 
     def test_pre_commit_ci_is_a_pre_commit_configuration_with_a_ci_section(self) -> None:
-        configured = self._run({".pre-commit-config.yaml": "ci:\n  autofix_prs: false\nrepos: []\n"})
+        badge = "[![pre-commit.ci](https://results.pre-commit.ci/badge/github/o/r/main.svg)](https://results.pre-commit.ci)\n"
+        configured = self._run(
+            {".pre-commit-config.yaml": "ci:\n  autofix_prs: false\nrepos: []\n", "README.md": badge}
+        )
         self.assertEqual(configured.message, "CI configuration found for pre-commit.ci")
         # Without a ci: section the hooks run locally, by hand (#931).
         for text in ("repos: []\n", "ci: ["):
@@ -40,13 +43,16 @@ class CiPresentTests(unittest.TestCase):
                 self.assertEqual((local.status, local.causes), (Status.FAIL, ("by-hand",)))
                 self.assertIn("pre-commit run --all-files", local.message)
 
-    def test_passes_with_every_ci_provider(self) -> None:
+    def test_passes_with_every_ci_provider_unknowns_allowed(self) -> None:
+        allowed = Options(allow_unknown=True)
         for provider, path in CI_FILES.items():
             with self.subTest(ci=provider):
-                result = self._run(ci_running(provider, "make test"))
+                result = run_in_every_layout(
+                    self, ci_present, ci_running(provider, "make test"), PROJECT_LAYOUTS, allowed
+                )
                 self.assertEqual(result.status, Status.PASS)
                 self.assertEqual(result.message, f"CI configuration found for {provider}")
-                self.assertEqual(result.details, (path,))
+                self.assertEqual(result.details[0], path)
 
     def test_ci_that_runs_no_build_test_or_check_step_is_none(self) -> None:
         """A placeholder workflow that only checks out and echoes is no CI (upstream #480)."""
@@ -157,3 +163,53 @@ class CiPresentTests(unittest.TestCase):
             with self.subTest(defunct=defunct), temp_project(files) as root:
                 message = ci_present.run(make_context(root)).message
                 self.assertEqual(message, f"only defunct CI configuration found: {defunct}; see ci-current")
+
+
+APPVEYOR_BADGE = "[![Build](https://ci.appveyor.com/api/projects/status/abc)](https://ci.appveyor.com/project/o/r)\n"
+
+
+class UnprovenCiPresentTests(unittest.TestCase):
+    """An outside service no README badge or history shows running is unproven: as the only CI, ci-present is UNKNOWN,
+    naming it and the proof it needs (docs/rules.md section 6, #887)."""
+
+    def _run(self, files: dict[str, str], *, allow_unknown: bool = False) -> Result:
+        with temp_project(files) as root:
+            return ci_present.run(make_context(root, Options(allow_unknown=allow_unknown)))
+
+    def test_an_unproven_service_alone_is_unknown(self) -> None:
+        found = [self._run(ci_running(provider, "make test")) for provider in ("Travis CI", "AppVeyor")]
+        self.assertEqual([(result.status, result.causes) for result in found], [(Status.UNKNOWN, ("unproven",))] * 2)
+        self.assertEqual(
+            (found[1].message, found[1].details),
+            (
+                "whether AppVeyor runs is unknown: nothing in the repository shows it",
+                (
+                    "appveyor.yml: no README badge or history shows that AppVeyor runs it: AppVeyor builds a "
+                    "repository only once a project is added for it on appveyor.com",
+                    "pass --allow-unknown to judge only what could be read",
+                ),
+            ),
+        )
+
+    def test_a_badge_proves_it(self) -> None:
+        result = self._run({**ci_running("AppVeyor", "make test"), "README.md": APPVEYOR_BADGE})
+        self.assertEqual(result, Result.passed("CI configuration found for AppVeyor", "appveyor.yml"))
+
+    def test_beside_ci_its_host_runs_it_decides_nothing(self) -> None:
+        files = {**ci_running("AppVeyor", "make test"), **ci_running("GitHub Actions", "make test")}
+        self.assertEqual(self._run(files).status, Status.PASS)
+
+    def test_allowed_unknown_passes_saying_why(self) -> None:
+        result = self._run(ci_running("AppVeyor", "make test"), allow_unknown=True)
+        reason = (
+            "appveyor.yml: no README badge or history shows that AppVeyor runs it: AppVeyor builds a repository only "
+            "once a project is added for it on appveyor.com"
+        )
+        self.assertEqual(result, Result.passed("CI configuration found for AppVeyor", "appveyor.yml", reason))
+
+    def test_several_unproven_services_are_named_together(self) -> None:
+        files = {**ci_running("AppVeyor", "make test"), **ci_running("Travis CI", "make test")}
+        self.assertEqual(
+            self._run(files).message,
+            "whether AppVeyor and Travis CI run is unknown: nothing in the repository shows it",
+        )
