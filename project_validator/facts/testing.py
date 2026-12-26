@@ -222,22 +222,27 @@ def of_the_compiled_code(runner: Tool, languages: frozenset[str]) -> Tool:
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class NoTestSelected(Fact):
-    """A CI command that selects no test, by a skip flag or a filter no test matches (upstream #477).
+    """A CI command that selects no test, by a skip flag or a filter no test matches (upstream #477); or, `unread`, a
+    filter not read (`-k 'not slow'`), which may select none (docs/rules.md section 8, #889).
 
-    Its run of the tool's `aspects` (tests and their coverage) is inert, for `reason`."""
+    Its run of the tool's `aspects` (tests and their coverage) is inert, or unknown when `unread`, for `reason`."""
 
     job: str
     words: tuple[str, ...]
     reason: str
     aspects: frozenset[str] = frozenset({TEST, COVERAGE})
+    unread: bool = False
 
 
 def unselected(project: Project, facts: Facts) -> Iterator[NoTestSelected]:
     """The commands that select no test (policy/inert_commands.toml)."""
     text = cache(lambda: _source_text(project, facts))
     for command in facts.of(Command):
-        if why := _skipped(command.words) or _filtered_out(command.words, text):
+        if why := _skipped(command.words):
             yield NoTestSelected(origin=command.origin, job=command.job, words=command.words, reason=why)
+        elif filtered := _filtered_out(command.words, text):
+            why, unread = filtered
+            yield NoTestSelected(origin=command.origin, job=command.job, words=command.words, reason=why, unread=unread)
 
 
 def _from(words: tuple[str, ...], prefix: Iterable[str]) -> tuple[str, ...] | None:
@@ -256,8 +261,9 @@ def _skipped(words: tuple[str, ...]) -> str:
     return ""
 
 
-def _filtered_out(words: tuple[str, ...], text: Callable[[], tuple[str, ...]]) -> str:
-    """Why a command's test filter selects no test: one word no source file holds; else ""."""
+def _filtered_out(words: tuple[str, ...], text: Callable[[], tuple[str, ...]]) -> tuple[str, bool] | None:
+    """Why a command's test filter selects no test (one word no source file holds), or may select none (one not
+    read: True); else None."""
     for found in policy_tables.load("inert_commands")["test_filters"]:
         if (argv := _from(words, found["program"])) is None:
             continue
@@ -265,10 +271,11 @@ def _filtered_out(words: tuple[str, ...], text: Callable[[], tuple[str, ...]]) -
             # A command is one runner's: no later entry matches it.
             continue  # pragma: no mutate
         given, value = filtered
-        word = re.fullmatch(found["pattern"], value)
-        if word is not None and not any(word[1].lower() in part for part in text()):
-            return f"no test's name matches {given}"
-    return ""
+        if (word := re.fullmatch(found["pattern"], value)) is None:
+            return f"which tests {given} selects is not read", True
+        if not any(word[1].lower() in part for part in text()):
+            return f"no test's name matches {given}", False
+    return None
 
 
 def _filter(argv: tuple[str, ...], found: Mapping[str, Any]) -> tuple[str, str] | None:
