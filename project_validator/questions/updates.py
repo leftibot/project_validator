@@ -154,19 +154,19 @@ class Configured:
         return tuple(dict.fromkeys(found.label for found in self.updaters if found.updates(subject, directory)))
 
     def without_cooldown(self, subject: str, directory: str) -> tuple[str, ...]:
-        """Why each updater of `subject` in `directory` adopts releases at once: "" when it waits.
+        """Why each updater of `subject` in `directory` adopts releases at once; empty when any of them waits.
 
-        Empty when any updater of it waits, or none can (pre-commit.ci, Scala Steward)."""
+        One with no configuration read (pre-commit.ci, the Scala Steward action) cannot wait (docs/rules.md decision
+        2026-12-10, #888)."""
         found = [updater for updater in self.updaters if updater.updates(subject, directory)]
-        able = [updater for updater in found if updater.fact is not None]
-        if not able or any(updater.fact is not None and updater.fact.cooldown == "yes" for updater in able):
+        if any(updater.fact is not None and updater.fact.cooldown == "yes" for updater in found):
             return ()
         return tuple(
             dict.fromkeys(
                 f"{updater.label}: cooldown {updater.fact.cooldown}"
                 if updater.fact is not None and updater.fact.cooldown
                 else f"{updater.label}: no cooldown"
-                for updater in able
+                for updater in found
             )
         )
 

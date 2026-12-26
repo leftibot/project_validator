@@ -75,8 +75,9 @@ if TYPE_CHECKING:
 # #[allow] weakens rustc, not clippy, and its lints all find bugs (#898); 42 undocumented_unsafe_blocks denied counts
 # only in its own package and run (#900); 43 cargo's global options hide no test, coverage, fuzz or Miri run (#901);
 # 45 a Rust sanitizer alone is the core, Miri the rest, each counting where its test run or Cargo configuration
-# reaches (#902); 49 an outside CI service nothing shows running, as the only CI, makes ci-present UNKNOWN (#887).
-SCORE_VERSION = "49"
+# reaches (#902); 49 an outside CI service nothing shows running, as the only CI, makes ci-present UNKNOWN (#887);
+# 50 pre-commit.ci and the Scala Steward action, which cannot wait, warn as updaters without a cooldown (#888).
+SCORE_VERSION = "50"
 # Digest of the scored policy files (`policy_tables.SCORED`): a test fails if they change without a new SCORE_VERSION
 # and prints the new digest.
 POLICY_DIGEST = "e2fa97d863d1a85f"

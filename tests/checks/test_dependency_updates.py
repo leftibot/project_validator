@@ -280,7 +280,9 @@ class ReusedTests(unittest.TestCase):
         self.assertEqual(run({**PRE_COMMIT, **renovate()}).status, Status.FAIL)
         self.assertEqual(run({**PRE_COMMIT, **renovate(**{"pre-commit": {"enabled": True}})}).status, Status.PASS)
         with_ci = {".pre-commit-config.yaml": PRE_COMMIT[".pre-commit-config.yaml"] + "ci:\n  skip: []\n"}
-        self.assertEqual(run(with_ci).message, "the references are updated by pre-commit.ci")
+        self.assertEqual(
+            run(with_ci).message, "the references are updated by pre-commit.ci, but releases are adopted at once"
+        )
         self.assertEqual(run({**PRE_COMMIT, **dependabot(("pip", "/"))}).places[0].ecosystem, PRE_COMMIT_HOOKS)
 
     def test_local_pre_commit_hooks_are_not_asked(self) -> None:
@@ -607,3 +609,32 @@ class PolicyTableTests(unittest.TestCase):
     def test_what_no_updater_updates_is_not_named(self) -> None:
         self.assertEqual(updated_by("R packages"), {})
         self.assertEqual(updated_by("Cargo"), {"Dependabot": ("cargo",), "Renovate": ("cargo",)})
+
+
+class UpdatersThatCannotWaitTests(unittest.TestCase):
+    """Scala Steward's action and pre-commit.ci adopt releases at once: WARN, like any updater without a cooldown
+    (docs/rules.md decision 2026-12-10, #888)."""
+
+    def test_the_scala_steward_action_warns(self) -> None:
+        result = run({**MAVEN, **github_action("scala-steward-org/scala-steward-action@v2")})
+        self.assertIn(
+            "packages: the dependencies are updated by Scala Steward, but releases are adopted at once", result.message
+        )
+        self.assertIn("packages: Scala Steward: no cooldown", result.details)
+
+    def test_pre_commit_ci_warns(self) -> None:
+        with_ci = {".pre-commit-config.yaml": PRE_COMMIT[".pre-commit-config.yaml"] + "ci:\n  skip: []\n"}
+        result = run(with_ci)
+        self.assertEqual(
+            (result.status, result.message),
+            (Status.WARN, "the references are updated by pre-commit.ci, but releases are adopted at once"),
+        )
+        self.assertIn("pre-commit.ci: no cooldown", result.details)
+
+    def test_another_updater_that_waits_settles_it(self) -> None:
+        with_ci = {".pre-commit-config.yaml": PRE_COMMIT[".pre-commit-config.yaml"] + "ci:\n  skip: []\n"}
+        self.assertEqual(run({**with_ci, **dependabot(("pre-commit", "/"))}).status, Status.PASS)
+
+    def test_a_cooldown_from_an_outside_preset_is_named(self) -> None:
+        files = {**PYTHON, "renovate.json": json.dumps({"extends": ["github>o/presets"]})}
+        self.assertIn("Renovate: cooldown depends on github>o/presets", run(files).details)
