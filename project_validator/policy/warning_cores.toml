@@ -29,8 +29,9 @@
 # lintr's default linters; failing CI on them goes beyond.
 "R" = ["lintr"]
 "Ruby" = ["Ruby warnings"]
-# -unchecked joins the core with #871.
-"Scala" = ["-deprecation", "-feature"]
+"Scala" = ["-deprecation", "-feature", "-unchecked"]
+# javac's -Xlint turns the recommended warnings on; -Xlint:all goes beyond them. One named (-Xlint:unchecked) is not.
+"Java" = ["-Xlint"]
 "C#" = ["C#'s default warnings"]
 "F#" = ["F#'s default warnings"]
 # erlc warns by default; each `warn_*` option adds one named warning, and elvis goes beyond them.
@@ -43,6 +44,15 @@
 # csc's is 4; levels above add warning waves, beyond the defaults. fsc's is 3.
 [dotnet]
 default_warning_levels = { "C#" = 4, "F#" = 3 }
+
+# What compiles Kotlin in CI (#871): kotlinc, a Gradle task or a Maven phase from compile on.
+[kotlin]
+# Gradle tasks as globs (`assembleDebug`, `compileKotlin`, `testDebugUnitTest`).
+gradle_tasks = [
+    "build", "assemble*", "check", "test*", "classes", "jar", "compile*", "install*", "publish*", "run", "bootJar",
+    "shadowJar", "connected*",
+]
+maven_phases = ["compile", "test-compile", "test", "package", "verify", "install", "deploy"]
 
 # rustc's allow-by-default lint groups: one turned on (warn, deny or forbid) is Rust's rest.
 [rust]

@@ -2043,6 +2043,14 @@
     },
     {
       "heuristic": true,
+      "key": "-unchecked",
+      "kind": "Setting",
+      "origin": "build.sbt",
+      "tool": "Scala compiler options",
+      "value": true
+    },
+    {
+      "heuristic": true,
       "key": "-Xlint or -Wunused",
       "kind": "Setting",
       "origin": "build.sbt",

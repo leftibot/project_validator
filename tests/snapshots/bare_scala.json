@@ -111,6 +111,7 @@
                 "missing": [
                   "-deprecation",
                   "-feature",
+                  "-unchecked",
                   "-Xlint or -Wunused"
                 ]
               }
@@ -830,9 +831,9 @@
     },
     "compiler-warnings": {
       "details": [
-        "add -deprecation, -feature and -Xlint (Scala 2) or -Wunused:all (Scala 3) to scalacOptions, or use sbt-tpolecat, which sets them all"
+        "add -deprecation, -feature, -unchecked and -Xlint (Scala 2) or -Wunused:all (Scala 3) to scalacOptions, or use sbt-tpolecat, which sets them all"
       ],
-      "message": "no scalac warning options found; enable at least -deprecation, -feature, -Xlint or -Wunused",
+      "message": "no scalac warning options found; enable at least -deprecation, -feature, -unchecked, -Xlint or -Wunused",
       "status": "FAIL"
     },
     "copy-paste-detection": {

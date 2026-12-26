@@ -367,8 +367,10 @@ _TPOLECAT = (
 )
 DEPRECATION = _setting("-deprecation", rf"-deprecation\b|{_TPOLECAT}")
 FEATURE = _setting("-feature", rf"-feature\b|{_TPOLECAT}")
+UNCHECKED = _setting("-unchecked", rf"-unchecked\b|{_TPOLECAT}")
 LINT = _setting("-Xlint or -Wunused", rf"-Xlint\b|-Wunused\b|-Ywarn-unused\b|-Wall\b|{_TPOLECAT}")
-SCALA_LINTS = (DEPRECATION, FEATURE, LINT)
+# The core (-deprecation, -feature, -unchecked; policy/warning_cores.toml), then the rest (#871).
+SCALA_LINTS = (DEPRECATION, FEATURE, UNCHECKED, LINT)
 
 FATAL_WARNINGS = _setting("-Werror", r"-Werror\b|-Xfatal-warnings\b")
 TPOLECAT_CI_MODE = _setting("sbt-tpolecat's CI mode", r"\bSBT_TPOLECAT_CI\b|\bCiMode\b|\btpolecatCiMode\b")
@@ -434,8 +436,8 @@ WARNINGS = Practice(
     reads=(SCALA_COMPILER_OPTIONS.name,),
     words=Wording(
         kind="scalac warning options",
-        hint="add -deprecation, -feature and -Xlint (Scala 2) or -Wunused:all (Scala 3) to scalacOptions, or use "
-        "sbt-tpolecat, which sets them all",
+        hint="add -deprecation, -feature, -unchecked and -Xlint (Scala 2) or -Wunused:all (Scala 3) to scalacOptions, "
+        "or use sbt-tpolecat, which sets them all",
         searched="the build or CI configuration",
     ),
 )

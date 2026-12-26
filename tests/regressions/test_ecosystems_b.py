@@ -239,11 +239,17 @@ class ScalaTests(unittest.TestCase):
 
     def test_scalac_options_in_the_build_definitions_scala_code_count(self) -> None:
         """`scalacOptions ++= Seq("-Werror", "-Wunused:all", ...)` in `project/*.scala` are the build's warning
-        settings and make warnings fatal (scalameta/scalafmt)."""
-        for check in (compiler_warnings, warnings_as_errors):
-            with self.subTest(check=check.name):
-                result = _run(check, SBT, PROJECT_OPTIONS)
-                self.assertEqual(result.status, Status.PASS, result)
+        settings and make warnings fatal (scalameta/scalafmt). Without -unchecked the core is missing (#871); the
+        others are found."""
+        self.assertEqual(_run(warnings_as_errors, SBT, PROJECT_OPTIONS).status, Status.PASS)
+        result = _run(compiler_warnings, SBT, PROJECT_OPTIONS)
+        self.assertEqual(
+            (result.message, result.details[0]),
+            (
+                "the core of the scalac warning options is missing: -unchecked",
+                "found -deprecation, -feature, -Xlint or -Wunused",
+            ),
+        )
 
     def test_text_that_is_not_a_compiler_setting_is_not_credited(self) -> None:
         """`-Werror` inside a string literal (an sbt command text) is no setting, and `project/build.sbt` sets the

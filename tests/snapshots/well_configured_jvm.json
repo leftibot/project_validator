@@ -266,6 +266,9 @@
               {
                 "compiler": null,
                 "found": {
+                  "-Xlint": [
+                    "pom.xml"
+                  ],
                   "-Xlint:all": [
                     "pom.xml"
                   ]
@@ -1321,7 +1324,7 @@
     },
     "compiler-warnings": {
       "details": [],
-      "message": "strict JVM compiler warnings are enabled: -Xlint:all",
+      "message": "strict JVM compiler warnings are enabled: -Xlint, -Xlint:all",
       "status": "PASS"
     },
     "copy-paste-detection": {

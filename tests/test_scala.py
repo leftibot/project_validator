@@ -42,7 +42,7 @@ GATE_HINT = (
     "fail CI when branch coverage falls below a threshold "
     "(coverageMinimumBranchTotal with coverageFailOnMinimum := true, a Codecov status target)"
 )
-STRICT_BUILD = {"build.sbt": 'scalacOptions ++= Seq("-deprecation", "-feature", "-Xlint", "-Werror")\n'}
+STRICT_BUILD = {"build.sbt": 'scalacOptions ++= Seq("-deprecation", "-feature", "-unchecked", "-Xlint", "-Werror")\n'}
 JDK_SCALA_MATRIX = """\
     jobs:
       test:
@@ -252,21 +252,25 @@ class ScalaTests(unittest.TestCase):
         result = self._run(compiler_warnings, STRICT_BUILD)
         self.assertEqual(
             result,
-            Result.passed("strict scalac warning options are enabled: -deprecation, -feature, -Xlint or -Wunused"),
+            Result.passed(
+                "strict scalac warning options are enabled: -deprecation, -feature, -unchecked, -Xlint or -Wunused"
+            ),
         )
         scala3 = {
             "build.mill": "object shop extends ScalaModule {\n"
-            '  def scalacOptions = Seq("-deprecation", "-feature", "-Wunused:all")\n}\n'
+            '  def scalacOptions = Seq("-deprecation", "-feature", "-unchecked", "-Wunused:all")\n}\n'
         }
         self.assertEqual(self._run(compiler_warnings, scala3).status, Status.PASS)
-        directives = {"project.scala": "//> using scala 3.3.5\n//> using options -deprecation -feature -Wall\n"}
+        directives = {
+            "project.scala": "//> using scala 3.3.5\n//> using options -deprecation -feature -unchecked -Wall\n"
+        }
         self.assertEqual(self._run(compiler_warnings, directives).status, Status.PASS)
         tpolecat = {"project/plugins.sbt": 'addSbtPlugin("org.typelevel" % "sbt-tpolecat" % "0.5.2")\n'}
         self.assertEqual(self._run(compiler_warnings, tpolecat).status, Status.PASS)
         some = {"build.sbt": 'scalacOptions += "-deprecation"\n'}
         result = self._run(compiler_warnings, some)
         self.assertEqual(result.status, Status.FAIL)
-        self.assertEqual(result.message, "the core of the scalac warning options is missing: -feature")
+        self.assertEqual(result.message, "the core of the scalac warning options is missing: -feature, -unchecked")
 
     def test_warnings_as_errors_in_the_build_or_tpolecats_ci_mode(self) -> None:
         self.assertEqual(self._run(warnings_as_errors, STRICT_BUILD).status, Status.PASS)

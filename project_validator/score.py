@@ -69,11 +69,12 @@ if TYPE_CHECKING:
 # `off` never turned back on, or a whole-file skip, needs a reason (#883); 36 compiler warnings without the
 # language's core (`policy/warning_cores.toml`) fail (#868); 37 Rust's are rustc's defaults not lowered and an
 # allow-by-default group, clippy no longer among them, and `-D clippy::all` denies warnings (#869); 38 C# and F#'s
-# are a CI build keeping the defaults, and EnforceCodeStyleInBuild is code-formatting (#870).
-SCORE_VERSION = "38"
+# are a CI build keeping the defaults, and EnforceCodeStyleInBuild is code-formatting (#870); 39 Java's core is
+# -Xlint, Scala's gains -unchecked, and Kotlin's is a CI build keeping kotlinc's defaults (#871).
+SCORE_VERSION = "39"
 # Digest of the scored policy files (`policy_tables.SCORED`): a test fails if they change without a new SCORE_VERSION
 # and prints the new digest.
-POLICY_DIGEST = "bbe31183929f0ada"
+POLICY_DIGEST = "1726ccf047c36da3"
 
 # The policy tables, with their reasons: policy/score.toml (upstream #440).
 _TABLE = policy_tables.load("score")
