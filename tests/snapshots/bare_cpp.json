@@ -2,6 +2,17 @@
   "about": [
     {
       "data": {
+        "declared": [
+          "conanfile.txt"
+        ],
+        "locked": []
+      },
+      "group": "Dependencies",
+      "subject": "Conan",
+      "text": "declared in conanfile.txt; no lockfile"
+    },
+    {
+      "data": {
         "files": 1,
         "folders": [
           "third_party/"
@@ -77,7 +88,7 @@
             ],
             "inside": 1,
             "language": "C++",
-            "tracked": 3,
+            "tracked": 4,
             "unit": "."
           }
         ]
@@ -313,15 +324,38 @@
         "units": [
           {
             "advisory": {},
-            "answer": "impossible",
+            "answer": "no",
             "defined": {},
-            "known": {},
+            "known": {
+              "osv-scanner": {
+                "can": {
+                  "runs": "osv-scanner"
+                },
+                "needs_definition": false,
+                "required": false
+              },
+              "trivy": {
+                "can": {
+                  "runs": "trivy fs"
+                },
+                "needs_definition": false,
+                "required": false
+              }
+            },
             "language": "C++",
             "level": "runs",
             "runs": {},
             "unit": ".",
             "unknown_definitions": [],
-            "unknowns": []
+            "unknowns": [],
+            "unlocked": [
+              [
+                "Conan",
+                "conan.lock",
+                "conan lock create",
+                "conanfile.txt"
+              ]
+            ]
           }
         ]
       }
@@ -333,7 +367,12 @@
         "units": [
           {
             "answer": "yes",
-            "declared": [],
+            "declared": [
+              {
+                "manager": "Conan",
+                "manifest": "conanfile.txt"
+              }
+            ],
             "language": "C++",
             "lock_required": false,
             "locked": [],
@@ -349,9 +388,20 @@
         "language": "C++",
         "units": [
           {
-            "answer": "yes",
-            "declared": [],
-            "found": [],
+            "answer": "no",
+            "declared": [
+              "Conan"
+            ],
+            "found": [
+              {
+                "by": [],
+                "directory": ".",
+                "paths": [
+                  "conanfile.txt"
+                ],
+                "subject": "Conan"
+              }
+            ],
             "language": "C++",
             "unit": ".",
             "unknowns": []
@@ -1233,22 +1283,26 @@
       "status": "SKIP"
     },
     "dependency-audit": {
-      "details": [],
-      "message": "not applicable to C++",
-      "status": "SKIP"
+      "details": [
+        "consider running in CI: osv-scanner or trivy fs",
+        "commit conan.lock (`conan lock create`): the auditors read it, not conanfile.txt"
+      ],
+      "message": "no dependency vulnerability audit found in what CI runs",
+      "status": "FAIL"
     },
     "dependency-management": {
       "details": [
-        "if the project has dependencies, consider a dependency manager: CPM, FetchContent, Meson wraps, vcpkg or Conan",
         "fetch third-party code with the ecosystem's package manager instead of committing a copy of it"
       ],
-      "message": "third-party code is committed (third_party/); no dependencies are declared",
+      "message": "third-party code is committed (third_party/); dependencies are declared in conanfile.txt (Conan)",
       "status": "WARN"
     },
     "dependency-updates": {
-      "details": [],
-      "message": "no dependencies are declared, so there are none to update",
-      "status": "SKIP"
+      "details": [
+        "add a Renovate configuration (renovate.json)"
+      ],
+      "message": "no automated dependency updates configured",
+      "status": "FAIL"
     },
     "file-soundness": {
       "details": [],

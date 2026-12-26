@@ -6256,6 +6256,20 @@
         }
       },
       "languages": [
+        "C",
+        "C++"
+      ],
+      "name": "osv-scanner",
+      "reads": [],
+      "required": []
+    },
+    {
+      "can": {
+        "audit": {
+          "runs": "osv-scanner"
+        }
+      },
+      "languages": [
         "C#",
         "F#"
       ],
@@ -8101,6 +8115,20 @@
       },
       "languages": [
         "Terraform"
+      ],
+      "name": "trivy",
+      "reads": [],
+      "required": []
+    },
+    {
+      "can": {
+        "audit": {
+          "runs": "trivy fs"
+        }
+      },
+      "languages": [
+        "C",
+        "C++"
       ],
       "name": "trivy",
       "reads": [],

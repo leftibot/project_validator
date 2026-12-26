@@ -36,7 +36,9 @@ class NoManifestTests(unittest.TestCase):
         result = run_check(dependency_audit, SCRIPTS)
         self.assertEqual(result.status, Status.SKIP, said(result))
         self.assertEqual(
-            result.message, "JavaScript, PHP and Ruby: no dependencies are declared, so there are none to audit"
+            # C++ too: its dependencies are audited where Conan declares them (#734).
+            result.message,
+            "C++, JavaScript, PHP and Ruby: no dependencies are declared, so there are none to audit",
         )
 
     def test_a_language_declaring_dependencies_is_asked_for_an_audit_alone(self) -> None:

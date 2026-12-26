@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from tests.layouts.c import NOTHING_DECLARED
 from tests.layouts.model import ProjectLayout
 
 CXX = frozenset({"C++"})
@@ -13,6 +14,7 @@ LAYOUTS = (
         files={"CMakeLists.txt": "", "src/main.cpp": "", "include/app/app.hpp": ""},
         languages=CXX,
         build_systems=frozenset({"CMake"}),
+        skipped=NOTHING_DECLARED,
     ),
     ProjectLayout(
         name="CMake C++ with Python bindings",
@@ -26,6 +28,7 @@ LAYOUTS = (
         files={"meson.build": "project('app', 'cpp')\n", "src/main.cpp": ""},
         languages=CXX,
         build_systems=frozenset({"Meson"}),
+        skipped=NOTHING_DECLARED,
     ),
     ProjectLayout(
         name="Header-only C++",
@@ -33,6 +36,6 @@ LAYOUTS = (
         languages=CXX,
         build_systems=frozenset(),
         # Without a build file there is no build to lay out: nothing to export, guard or keep out of the source tree.
-        skipped=frozenset({"out-of-source-build", "compile-commands", "top-level-guard"}),
+        skipped=frozenset({"out-of-source-build", "compile-commands", "top-level-guard"}) | NOTHING_DECLARED,
     ),
 )

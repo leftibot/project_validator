@@ -66,6 +66,7 @@
       "origin": ".",
       "paths": [
         "CMakeLists.txt",
+        "conanfile.txt",
         "main.o",
         "third_party/cjson/cJSON.c",
         "third_party/cjson/cJSON.h"
@@ -102,6 +103,18 @@
       "kind": "ConfigurationFile",
       "origin": "CMakeLists.txt",
       "reader": "Fortran programs"
+    },
+    {
+      "kind": "ConfigurationFile",
+      "origin": "conanfile.txt",
+      "reader": "Conan recipe"
+    },
+    {
+      "development": [],
+      "direct": null,
+      "kind": "Declared",
+      "manager": "Conan",
+      "origin": "conanfile.txt"
     },
     {
       "build_system": "CMake",

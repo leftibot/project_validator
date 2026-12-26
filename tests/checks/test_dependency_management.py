@@ -54,7 +54,7 @@ class DependencyManagementTests(unittest.TestCase):
 
     def test_the_fixtures(self) -> None:
         cases = {
-            "well_configured_cpp": _declared("cmake/Dependencies.cmake", "FetchContent"),
+            "well_configured_cpp": _declared("cmake/Dependencies.cmake, conanfile.txt", "Conan, FetchContent"),
             "well_configured_python": _declared("pyproject.toml", "Python packages", "uv.lock"),
             # The fuzz crate is a unit of its own, not judged for the product's dependencies (upstream #188): its
             # fuzz/Cargo.toml is not named. A library need not commit its lock file.
@@ -119,7 +119,7 @@ class VendoringTests(unittest.TestCase):
         )
         expected = Result.warned(
             "third-party code is committed (git submodules (.gitmodules)); dependencies are declared in "
-            "cmake/Dependencies.cmake (FetchContent)",
+            "cmake/Dependencies.cmake, conanfile.txt (Conan, FetchContent)",
             VENDOR_HINT,
             cause="core-only",
         )

@@ -33,6 +33,17 @@
     {
       "data": {
         "declared": [
+          "conanfile.txt"
+        ],
+        "locked": []
+      },
+      "group": "Dependencies",
+      "subject": "Conan",
+      "text": "declared in conanfile.txt; no lockfile"
+    },
+    {
+      "data": {
+        "declared": [
           "cmake/Dependencies.cmake"
         ],
         "locked": []
@@ -63,6 +74,9 @@
           "cmakelint",
           "cppcheck"
         ],
+        "audit": [
+          "osv-scanner"
+        ],
         "copy-paste": [
           "PMD CPD"
         ],
@@ -90,7 +104,7 @@
       },
       "group": "Tools",
       "subject": "CI",
-      "text": "format: clang-format, gersemi; analysis: clang-tidy, cmakelint, cppcheck; test: ctest; coverage: gcc -fcondition-coverage, gcovr; mutation: Mull; security: CodeQL, semgrep; function-length: clang-tidy's readability-function-size; copy-paste: PMD CPD"
+      "text": "format: clang-format, gersemi; analysis: clang-tidy, cmakelint, cppcheck; test: ctest; coverage: gcc -fcondition-coverage, gcovr; mutation: Mull; security: CodeQL, semgrep; audit: osv-scanner; function-length: clang-tidy's readability-function-size; copy-paste: PMD CPD"
     },
     {
       "data": {
@@ -235,7 +249,7 @@
             "committed": [],
             "inside": 0,
             "language": "C",
-            "tracked": 17,
+            "tracked": 20,
             "unit": "."
           }
         ]
@@ -813,15 +827,37 @@
         "apart": [
           {
             "advisory": {},
-            "answer": "impossible",
+            "answer": "yes",
             "defined": {},
-            "known": {},
+            "known": {
+              "osv-scanner": {
+                "can": {
+                  "runs": "osv-scanner"
+                },
+                "needs_definition": false,
+                "required": false
+              },
+              "trivy": {
+                "can": {
+                  "runs": "trivy fs"
+                },
+                "needs_definition": false,
+                "required": false
+              }
+            },
             "language": "C",
             "level": "runs",
             "named": [
               "only in test code"
             ],
-            "runs": {},
+            "runs": {
+              "osv-scanner": {
+                "levels": [
+                  "runs"
+                ],
+                "read": []
+              }
+            },
             "unit": ".",
             "unknown_definitions": [],
             "unknowns": []
@@ -832,12 +868,34 @@
         "units": [
           {
             "advisory": {},
-            "answer": "impossible",
+            "answer": "yes",
             "defined": {},
-            "known": {},
+            "known": {
+              "osv-scanner": {
+                "can": {
+                  "runs": "osv-scanner"
+                },
+                "needs_definition": false,
+                "required": false
+              },
+              "trivy": {
+                "can": {
+                  "runs": "trivy fs"
+                },
+                "needs_definition": false,
+                "required": false
+              }
+            },
             "language": "C",
             "level": "runs",
-            "runs": {},
+            "runs": {
+              "osv-scanner": {
+                "levels": [
+                  "runs"
+                ],
+                "read": []
+              }
+            },
             "unit": ".",
             "unknown_definitions": [],
             "unknowns": []
@@ -853,6 +911,10 @@
           {
             "answer": "yes",
             "declared": [
+              {
+                "manager": "Conan",
+                "manifest": "conanfile.txt"
+              },
               {
                 "manager": "FetchContent",
                 "manifest": "cmake/Dependencies.cmake"
@@ -877,11 +939,23 @@
         "language": "C",
         "units": [
           {
-            "answer": "impossible",
+            "answer": "yes",
             "declared": [
+              "Conan",
               "FetchContent"
             ],
-            "found": [],
+            "found": [
+              {
+                "by": [
+                  "Renovate"
+                ],
+                "directory": ".",
+                "paths": [
+                  "conanfile.txt"
+                ],
+                "subject": "Conan"
+              }
+            ],
             "language": "C",
             "unit": ".",
             "unknowns": []
@@ -2662,6 +2736,27 @@
       },
       {
         "auxiliary": {},
+        "language": "JSON",
+        "units": [
+          {
+            "answer": "yes",
+            "checked_by": [
+              "check-jsonschema"
+            ],
+            "language": "JSON",
+            "parsed": [
+              "renovate.json"
+            ],
+            "problems": [],
+            "test_data": [],
+            "test_problems": [],
+            "unit": ".",
+            "unread": {}
+          }
+        ]
+      },
+      {
+        "auxiliary": {},
         "language": "YAML",
         "units": [
           {
@@ -2753,24 +2848,25 @@
     },
     "data-wellformed": {
       "details": [],
-      "message": "5 YAML files parse, and CI reads them with GitHub Actions, check-jsonschema",
+      "message": "JSON: 1 JSON file parses, and CI checks it with check-jsonschema; YAML: 5 YAML files parse, and CI reads them with GitHub Actions, check-jsonschema",
       "status": "PASS"
     },
     "dependency-audit": {
       "details": [],
-      "message": "not applicable to C",
-      "status": "SKIP"
+      "message": "CI audits the dependencies with osv-scanner",
+      "status": "PASS"
     },
     "dependency-management": {
       "details": [],
-      "message": "dependencies are declared in cmake/Dependencies.cmake (FetchContent)",
+      "message": "dependencies are declared in cmake/Dependencies.cmake, conanfile.txt (Conan, FetchContent)",
       "status": "PASS"
     },
     "dependency-updates": {
       "details": [
-        ".github/dependabot.yml"
+        "GitHub Actions and packages: .github/dependabot.yml",
+        "GitHub Actions and packages: renovate.json"
       ],
-      "message": "the references are updated by Dependabot (github-actions)",
+      "message": "packages: the dependencies are updated by Renovate; GitHub Actions: the references are updated by Dependabot (github-actions)",
       "status": "PASS"
     },
     "file-soundness": {
@@ -2883,7 +2979,7 @@
     },
     "schema-validation": {
       "details": [],
-      "message": "CI validates all 2 files with a published schema",
+      "message": "CI validates all 3 files with a published schema",
       "status": "PASS"
     },
     "secret-scanning": {

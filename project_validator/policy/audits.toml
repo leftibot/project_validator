@@ -1,0 +1,8 @@
+# Package managers whose declarations no known auditor reads (#734): a unit whose dependencies only these declare is
+# not asked for an audit, and says so. osv-scanner and trivy read Conan's lock file, none of these.
+unread_managers = ["CPM", "FetchContent", "Meson wraps", "fpm", "vcpkg"]
+
+# Package managers whose auditors read only their lock file (#734): without it committed beside a manifest, a run reads
+# none of what the manager declares. Manager -> [lock file, the command writing it].
+[read_locks]
+Conan = ["conan.lock", "conan lock create"]

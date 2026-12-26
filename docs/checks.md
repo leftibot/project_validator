@@ -44,7 +44,7 @@ and units'.
 | `security-scanning` | CI scans each language's code in each unit for security problems: a multi-language scanner where it reads the language (CodeQL: the `languages` it is given), or its own security lints. A SARIF upload checked on pull requests warns |
 | `secret-scanning` | CI or a pre-commit hook runs a secret scanner (gitleaks, TruffleHog, detect-secrets, ggshield, Nosey Parker). Fails otherwise; unknown when an unread command may run one. GitHub's own secret scanning is a setting a checkout cannot show |
 | `dependency-management` | dependencies come from a package manager and are locked where the ecosystem expects it, in each unit. Warns when they are not locked or third-party code is committed (`third_party/`, `vendor/`, submodules) |
-| `dependency-audit` | CI checks each language's dependencies in each unit against known vulnerabilities: the language's auditor, or osv-scanner, `trivy fs`, `snyk test`, GitLab Dependency Scanning or dependency-review where they read its lock file. Fails otherwise |
+| `dependency-audit` | CI checks each language's dependencies in each unit against known vulnerabilities: the language's auditor, or osv-scanner, `trivy fs`, `snyk test`, GitLab Dependency Scanning or dependency-review where they read its lock file. Fails otherwise; skips where nothing is declared, or only what no known auditor reads (FetchContent) |
 | `schema-validation` | CI validates each format's documents in each unit against their schemas. Fails otherwise |
 | `schema-declared` | every schema declares its dialect and identifier. Fails listing what each leaves out |
 | `schema-examples` | CI checks each format's schema examples in each unit: valid ones pass and invalid ones fail, or contract tests run. Fails otherwise |

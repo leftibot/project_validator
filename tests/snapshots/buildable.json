@@ -300,11 +300,27 @@
         "units": [
           {
             "advisory": {},
-            "answer": "impossible",
+            "answer": "no",
             "defined": {},
-            "known": {},
+            "known": {
+              "osv-scanner": {
+                "can": {
+                  "runs": "osv-scanner"
+                },
+                "needs_definition": false,
+                "required": false
+              },
+              "trivy": {
+                "can": {
+                  "runs": "trivy fs"
+                },
+                "needs_definition": false,
+                "required": false
+              }
+            },
             "language": "C",
             "level": "runs",
+            "none_declared": true,
             "runs": {},
             "unit": ".",
             "unknown_definitions": [],
@@ -1217,7 +1233,7 @@
     },
     "dependency-audit": {
       "details": [],
-      "message": "not applicable to C",
+      "message": "no dependencies are declared, so there are none to audit",
       "status": "SKIP"
     },
     "dependency-management": {

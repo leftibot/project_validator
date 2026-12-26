@@ -3,10 +3,11 @@ from __future__ import annotations
 import json
 import unittest
 from collections.abc import Mapping
+from typing import ClassVar
 
 from project_validator.checks.dependency_audit import dependency_audit
 from project_validator.core import Options, Result, Status
-from project_validator.ecosystems import C_FAMILY, Ecosystem
+from project_validator.ecosystems import Ecosystem
 from project_validator.ecosystems.go import GO
 from project_validator.ecosystems.python import PYTHON
 from project_validator.ecosystems.rust import RUST
@@ -22,7 +23,9 @@ from tests.support import (
     WELL_CONFIGURED_PYTHON,
     ci_running,
     github_job,
+    make_context,
     run_as,
+    temp_project,
 )
 
 ECOSYSTEMS = (PYTHON, RUST, GO)
@@ -45,8 +48,9 @@ class DependencyAuditTests(unittest.TestCase):
     def test_declares_the_languages_it_judges(self) -> None:
         # Profiles and plugins add languages, so only stable ones are pinned.
         self.assertLessEqual({"Python", "Rust", "Go"}, dependency_audit.languages)
-        # C and C++ have no common dependency manifest to audit.
-        self.assertFalse(C_FAMILY & dependency_audit.languages)
+        # C and C++: osv-scanner and trivy read Conan's lock file (#734); Objective-C's dependencies none reads.
+        self.assertLessEqual({"C", "C++"}, dependency_audit.languages)
+        self.assertNotIn("Objective-C", dependency_audit.languages)
 
     def test_each_ecosystems_auditor_counts(self) -> None:
         auditors = {
@@ -132,6 +136,49 @@ class DependencyAuditTests(unittest.TestCase):
     def test_passes_with_the_well_configured_fixture(self) -> None:
         result = self._run(PYTHON, dict(WELL_CONFIGURED_PYTHON))
         self.assertEqual(result, Result.passed("CI audits the dependencies with pip-audit"))
+
+
+class ConanAuditTests(unittest.TestCase):
+    """seasocks (#734): C and C++ are asked where Conan declares dependencies; FetchContent alone no auditor reads."""
+
+    CMAKE: ClassVar[dict[str, str]] = {
+        "CMakeLists.txt": "cmake_minimum_required(VERSION 3.20)\nproject(a CXX)\nadd_executable(a a.cpp)\n",
+        "a.cpp": "int main() { return 0; }\n",
+    }
+    CONAN: ClassVar[dict[str, str]] = {"conanfile.txt": "[requires]\nzlib/1.3\n", "conan.lock": "{}\n"}
+
+    def _status(self, files: dict[str, str], *steps: str) -> Result:
+        with temp_project({**self.CMAKE, **files, **github_job("ubuntu-latest", "cmake -B build", *steps)}) as root:
+            return dependency_audit.run(make_context(root))
+
+    def test_conan_dependencies_are_audited_by_osv_scanner_or_trivy(self) -> None:
+        for audit in ("osv-scanner -r .", "trivy fs ."):
+            with self.subTest(audit=audit):
+                self.assertEqual(self._status(self.CONAN, audit).status, Status.PASS)
+        self.assertEqual(self._status(self.CONAN).status, Status.FAIL)
+
+    def test_without_conan_lock_the_auditors_read_nothing(self) -> None:
+        """osv-scanner and trivy read conan.lock, not the recipe: without it CI audits nothing (#734)."""
+        recipe = {"conanfile.txt": self.CONAN["conanfile.txt"]}
+        found = self._status(recipe, "osv-scanner -r .")
+        self.assertEqual(found.status, Status.FAIL, found)
+        self.assertIn("commit conan.lock (`conan lock create`): the auditors read it, not conanfile.txt", found.details)
+        self.assertEqual(found.message, "no auditor CI runs reads what Conan declares")
+
+    def test_a_lock_file_beside_its_recipe_in_a_folder_is_read(self) -> None:
+        files = {f"app/{name}": text for name, text in {**self.CMAKE, **self.CONAN}.items()}
+        with temp_project(
+            {**files, **github_job("ubuntu-latest", "cmake -S app -B build", "osv-scanner -r .")}
+        ) as root:
+            self.assertEqual(dependency_audit.run(make_context(root)).status, Status.PASS)
+
+    def test_dependencies_only_fetchcontent_declares_no_auditor_reads(self) -> None:
+        fetched = "include(FetchContent)\nFetchContent_Declare(fmt GIT_REPOSITORY https://github.com/fmtlib/fmt)\n"
+        found = self._status({"CMakeLists.txt": self.CMAKE["CMakeLists.txt"] + fetched})
+        self.assertEqual(
+            (found.status, found.message),
+            (Status.SKIP, "dependencies are declared only with FetchContent, which no known auditor reads"),
+        )
 
 
 class AnswerTests(unittest.TestCase):

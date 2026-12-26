@@ -161,6 +161,12 @@ PMD CPD (`pmd cpd`), jscpd with a `threshold`, Duplo, Simian or CCFinderX (`ccfx
 
 CPM, FetchContent, vcpkg (`vcpkg.json`), Conan (`conanfile.txt`, `conanfile.py`) or Meson wraps (`subprojects/*.wrap`).
 
+## `dependency-audit`
+
+osv-scanner or `trivy fs`, which read Conan's `conan.lock`. Asked where Conan declares dependencies; without a
+`conan.lock` beside the recipe they read nothing, so the check fails, saying to commit one. Dependencies only CPM,
+FetchContent, vcpkg or Meson wraps declare no known auditor reads, so the check skips, saying so.
+
 ## `committed-artifacts`
 
 `*.o`, `*.obj`, `*.a`, `*.lib`, `*.so`, `*.dylib`, `*.dll`, `*.exe`, `*.pdb`, `CMakeCache.txt`, `CMakeFiles/`,

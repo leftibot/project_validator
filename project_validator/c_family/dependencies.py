@@ -1,12 +1,15 @@
-"""C and C++ package managers: vcpkg and Conan, without lockfiles, suggested to projects that declare no dependencies.
+"""C and C++ package managers: vcpkg and Conan, without lockfiles, suggested to projects that declare no dependencies;
+and the auditors reading Conan's lock file (osv-scanner, trivy, #734).
 
 CPM, FetchContent and Meson wraps belong to the build systems (`project_validator.build_systems`)."""
 
 from __future__ import annotations
 
+from project_validator.build_systems.model import C_AND_CXX
 from project_validator.ecosystems.model import C_FAMILY
 from project_validator.facts.dependencies import Dependencies, Lock, PackageManager, manifest_reader
 from project_validator.facts.manifests import load_json
+from project_validator.tools.audits import multi_ecosystem_audits
 
 
 def _declares(_path: str, _text: str) -> bool:
@@ -31,3 +34,4 @@ CONAN_MANIFESTS = manifest_reader(
 C_FAMILY_PACKAGE_MANAGERS = tuple(
     PackageManager(name=name, languages=C_FAMILY, lock=Lock.NEVER, suggested=True) for name in ("vcpkg", "Conan")
 )
+AUDITORS = multi_ecosystem_audits(C_AND_CXX)

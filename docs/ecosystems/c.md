@@ -91,6 +91,10 @@ PMD CPD (`pmd cpd`), jscpd with a `threshold`, Duplo, Simian or CCFinderX (`ccfx
 
 As [C++](cpp.md#dependency-management).
 
+## `dependency-audit`
+
+As [C++](cpp.md#dependency-audit).
+
 ## `committed-artifacts`
 
 As [C++](cpp.md#committed-artifacts).
