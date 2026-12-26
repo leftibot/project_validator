@@ -262,6 +262,9 @@
                   ],
                   "-feature": [
                     "build.sbt"
+                  ],
+                  "-unchecked": [
+                    "build.sbt"
                   ]
                 },
                 "missing": []
@@ -1127,7 +1130,7 @@
     },
     "compiler-warnings": {
       "details": [],
-      "message": "strict scalac warning options are enabled: -deprecation, -feature, -Xlint or -Wunused",
+      "message": "strict scalac warning options are enabled: -deprecation, -feature, -unchecked, -Xlint or -Wunused",
       "status": "PASS"
     },
     "copy-paste-detection": {

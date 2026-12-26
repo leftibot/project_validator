@@ -13,6 +13,7 @@ from project_validator.facts import Command, Facts, Setting, Unknown
 from project_validator.facts.coverage import Granularity, reported
 from project_validator.facts.settings import settings, xml_root
 from project_validator.facts.tools import Run, ToolRun
+from project_validator.questions.practices import warning_answers
 from tests.support import (
     GITHUB_WORKFLOW,
     checks_named,
@@ -529,7 +530,7 @@ class WarningTests(unittest.TestCase):
     def test_java_needs_xlint_all(self) -> None:
         flags = _pom("<plugin><compilerArgs><arg>-Xlint:all</arg><arg>-Werror</arg></compilerArgs></plugin>")
         result = _maven(self, COMPILER_WARNINGS, {**flags, **ci("mvn test")})
-        self.assertEqual(result, Result.passed("strict JVM compiler warnings are enabled: -Xlint:all"))
+        self.assertEqual(result, Result.passed("strict JVM compiler warnings are enabled: -Xlint, -Xlint:all"))
         self.assertEqual(_maven(self, WARNINGS_AS_ERRORS, {**flags, **ci("mvn test")}).status, Status.PASS)
         # The build's settings are the project's, whether or not CI builds it.
         self.assertEqual(_maven(self, COMPILER_WARNINGS, flags).status, Status.PASS)
@@ -547,7 +548,7 @@ class WarningTests(unittest.TestCase):
         result = _gradle_kotlin(self, COMPILER_WARNINGS, files)
         self.assertEqual(
             result.message,
-            "Java: no JVM compiler warnings found; enable at least -Xlint:all; "
+            "Java: no JVM compiler warnings found; enable at least -Xlint, -Xlint:all; "
             "Kotlin: strict JVM compiler warnings are enabled: Kotlin's default warnings",
         )
 
@@ -953,3 +954,101 @@ class MavenPluginTests(unittest.TestCase):
         expected = [("plugin.jacoco-maven-plugin", ("check",)), ("plugin.pitest-maven", ())]
         found = self._read(self._POM)
         self.assertEqual(found, [("sub/pom.xml", "Maven", key, value, True) for key, value in expected])
+
+
+class KotlinDefaultWarningsTests(unittest.TestCase):
+    """kotlinc warns by default: the core is CI compiling Kotlin with its defaults not lowered, and there is no rest
+    (docs/rules.md section 2, #871)."""
+
+    HINT = "compile Kotlin in CI (Gradle or Maven), keeping its default warnings (no suppressWarnings or -nowarn)"
+    PLUGIN = 'plugins { kotlin("jvm") }\n'
+
+    def _run(self, build: str, line: str) -> Result:
+        return _gradle_kotlin(self, COMPILER_WARNINGS, {**_gradle(build), **ci(line)})
+
+    def test_a_ci_build_compiling_kotlin_keeps_the_defaults(self) -> None:
+        lines = (
+            "./gradlew build",
+            "gradle assembleDebug",
+            "./gradlew :app:testDebugUnitTest",
+            "./gradlew compileKotlin",
+            "./gradlew connectedCheck",
+            "mvn verify",
+            "./mvnw -B package",
+            "kotlinc src -d out",
+        )
+        passed = Result.passed("strict JVM compiler warnings are enabled: Kotlin's default warnings")
+        self.assertEqual([self._run(self.PLUGIN, line) for line in lines], [passed] * len(lines))
+
+    def test_the_ci_build_is_where_they_are_found(self) -> None:
+        """The JVM builds are judged whole: the core is found in CI."""
+        with temp_project(
+            {**_gradle(self.PLUGIN), "src/main/kotlin/A.kt": "class A\n", **ci("./gradlew build")}
+        ) as root:
+            [answer] = warning_answers("Kotlin", make_context(root).facts).units
+        self.assertEqual(answer.compiled[0].found, (("Kotlin's default warnings", ("CI",)),))
+
+    def test_any_plugin_spelling_counts_once_ci_compiles(self) -> None:
+        builds = ("plugins { alias(libs.plugins.kotlin.multiplatform) }\n", 'plugins { kotlin("android") }\n', "")
+        found = [self._run(build, "./gradlew check").status for build in builds]
+        self.assertEqual(found, [Status.PASS] * 3)
+
+    def test_without_a_compiling_ci_command_there_is_no_core(self) -> None:
+        lines = ("./gradlew clean", "./gradlew dependencies", "./gradlew", "mvn validate", "sdk install gradle")
+        failed = Result.failed("no JVM compiler warnings found; enable at least Kotlin's default warnings", self.HINT)
+        self.assertEqual([self._run(self.PLUGIN, line) for line in lines], [failed] * len(lines))
+
+    def test_settings_lowering_them_fail_naming_where(self) -> None:
+        lowered = (
+            "kotlin { compilerOptions { suppressWarnings.set(true) } }\n",
+            "kotlinOptions { suppressWarnings = true }\n",
+            'kotlin { compilerOptions { freeCompilerArgs.add("-nowarn") } }\n',
+        )
+        failed = Result.failed(
+            "no JVM compiler warnings found; enable at least Kotlin's default warnings",
+            self.HINT,
+            "Kotlin's default warnings: missing in build.gradle.kts",
+        )
+        found = [self._run(self.PLUGIN + more, "./gradlew build") for more in lowered]
+        self.assertEqual(found, [failed] * 3)
+        kept = (
+            "kotlinOptions { suppressWarnings = false }\n",
+            "kotlin { compilerOptions { allWarningsAsErrors = true } }\n",
+        )
+        self.assertEqual([self._run(self.PLUGIN + more, "./gradlew build").status for more in kept], [Status.PASS] * 2)
+
+    def test_the_maven_plugin_s_nowarn_lowers_them(self) -> None:
+        configured = "<plugin><artifactId>kotlin-maven-plugin</artifactId><configuration>{}</configuration></plugin>"
+        lowered = ("<nowarn>true</nowarn>", "<args><arg>-nowarn</arg></args>")
+        files = [
+            {**_pom(configured.format(each)), "src/main/kotlin/A.kt": "class A\n", **ci("mvn verify")}
+            for each in lowered
+        ]
+        found = []
+        for each in files:
+            with temp_project(each) as root:
+                found.append(COMPILER_WARNINGS.run(make_context(root)).details[-1])
+        self.assertEqual(found, ["Kotlin's default warnings: missing in pom.xml"] * 2)
+
+
+class JavaLintTests(unittest.TestCase):
+    """javac's core is -Xlint, the recommended warnings; -Xlint:all is the rest (docs/rules.md section 2, #871)."""
+
+    def _run(self, args: str) -> Result:
+        flags = _pom(f"<plugin><compilerArgs>{args}</compilerArgs></plugin>")
+        return _maven(self, COMPILER_WARNINGS, {**flags, **ci("mvn test")})
+
+    def test_bare_xlint_is_the_core_alone(self) -> None:
+        self.assertEqual(
+            self._run("<arg>-Xlint</arg>"),
+            Result.warned(
+                "missing JVM compiler warnings: -Xlint:all", "found -Xlint", "enable -Xlint:all", cause="core-only"
+            ),
+        )
+
+    def test_xlint_all_is_both_and_one_named_warning_neither(self) -> None:
+        found = [
+            self._run(args).status
+            for args in ("<arg>-Xlint:all</arg>", "<arg>-Xlint:all,-serial</arg>", "<arg>-Xlint:unchecked</arg>")
+        ]
+        self.assertEqual(found, [Status.PASS, Status.PASS, Status.FAIL])

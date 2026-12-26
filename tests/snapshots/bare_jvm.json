@@ -120,6 +120,7 @@
                 "compiler": null,
                 "found": {},
                 "missing": [
+                  "-Xlint",
                   "-Xlint:all"
                 ]
               }
@@ -996,7 +997,7 @@
       "details": [
         "add -Xlint:all to javac's compilerArgs"
       ],
-      "message": "no JVM compiler warnings found; enable at least -Xlint:all",
+      "message": "no JVM compiler warnings found; enable at least -Xlint, -Xlint:all",
       "status": "FAIL"
     },
     "copy-paste-detection": {

@@ -39,7 +39,12 @@ The toolchains are JDK versions. A test toolchain property overrides the JDK set
 
 ## `compiler-warnings`
 
-javac's `-Xlint:all`. A Kotlin-only project passes on Kotlin's defaults.
+Java: the core is javac's `-Xlint` (the recommended warnings), the rest `-Xlint:all`; one named warning
+(`-Xlint:unchecked`) is neither. Kotlin: the core is kotlinc's default warnings, with no rest. CI compiles Kotlin
+(`kotlinc`, a Gradle task such as `build`, `assemble*`, `test*` or `compile*`, or a Maven phase from `compile` on;
+`policy/warning_cores.toml` `[kotlin]`), and nothing lowers them: `suppressWarnings = true`, `-nowarn` or the Maven
+plugin's `<nowarn>true</nowarn>`. Lowered, the check fails naming the file
+([#871](https://github.com/found-empty/emptyproof/issues/871)).
 
 ## `warnings-as-errors`
 

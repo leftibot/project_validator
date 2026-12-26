@@ -1620,7 +1620,7 @@
     },
     {
       "heuristic": true,
-      "key": "-Xlint:all",
+      "key": "-Xlint",
       "kind": "Setting",
       "origin": "pom.xml",
       "tool": "JVM warning settings",
@@ -1628,7 +1628,7 @@
     },
     {
       "heuristic": true,
-      "key": "Kotlin's default warnings",
+      "key": "-Xlint:all",
       "kind": "Setting",
       "origin": "pom.xml",
       "tool": "JVM warning settings",
