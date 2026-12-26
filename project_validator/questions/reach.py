@@ -159,7 +159,7 @@ def reach(
     how, reasons = _reached_files(files, tuple(runs))
     found = _by_place(files, how, unit)
     lost = sum(found[_MISSED].values())
-    if not lost and not found[_UNREAD]:
+    if not total or (not lost and not found[_UNREAD]):
         return None
     return Reach(
         share=(total - lost) / total,

@@ -868,7 +868,7 @@ def _global_value(argv: tuple[str, ...], option: str) -> bool:
     return takes_value(argv, option) if listed is None else option in listed
 
 
-def _variable(word: str) -> bool:
+def unexpanded(word: str) -> bool:
     """Whether a word is still a variable (see `_VARIABLE`)."""
     return _VARIABLE.search(word) is not None
 
@@ -928,7 +928,7 @@ def _judged_words(argv: tuple[str, ...], directory: str, listings: list[Listed])
     unknown_folder = _LONE_VARIABLE.fullmatch(directory) is not None
     for before, word in _candidates(argv):
         valued = takes_value(argv, before)
-        if _variable(word) and not _OUTSIDE.match(word):
+        if unexpanded(word) and not _OUTSIDE.match(word):
             listings.extend(_listing(valued, word, directory))
         elif not unknown_folder:
             yield before, word, valued
@@ -1065,7 +1065,7 @@ def _named_paths(command: Command) -> Iterator[str]:
     for word in (*resolved(command)[1:], *written_paths(command.line)):
         _, equals, value = word.partition("=")
         found = value if equals else word[2:] if word.startswith("-") and not word.startswith("--") else word
-        if found and not _variable(found):  # an option (`--verbose`) names no project path
+        if found and not unexpanded(found):  # an option (`--verbose`) names no project path
             yield joined(directory, found)
 
 
@@ -1235,7 +1235,7 @@ class _Sources:
         Not judged: variables, bare words that may be test names, paths outside the project.
         """
         # An unresolved variable is not judged (upstream #476).
-        if _variable(word) or (command.directory is not None and command.directory.startswith("$")):
+        if unexpanded(word) or (command.directory is not None and command.directory.startswith("$")):
             return ""
         if word.startswith("/") or "://" in word:
             return _MISSING if word == "/dev/null" else ""
@@ -1634,6 +1634,7 @@ __all__ = [
     "tool_runs",
     "tools_for",
     "undone",
+    "unexpanded",
     "unless_off",
     "unscoped",
     "when",

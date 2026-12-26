@@ -2013,7 +2013,7 @@
               },
               "cppcheck": {
                 "can": {
-                  "checks": "cppcheck (CMAKE_CXX_CPPCHECK)"
+                  "checks": "cppcheck --error-exitcode=1 (CMAKE_CXX_CPPCHECK)"
                 },
                 "needs_definition": false,
                 "required": false
@@ -2078,7 +2078,7 @@
               },
               "cppcheck": {
                 "can": {
-                  "checks": "cppcheck (CMAKE_CXX_CPPCHECK)"
+                  "checks": "cppcheck --error-exitcode=1 (CMAKE_CXX_CPPCHECK)"
                 },
                 "needs_definition": false,
                 "required": false

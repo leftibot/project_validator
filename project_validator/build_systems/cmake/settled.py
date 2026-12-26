@@ -33,6 +33,10 @@ class Build:
     configuration: str | None = None
 
 
+# A build whose compiler and platform are not known: a switch only they settle may hold.
+UNKNOWN_BUILD = Build(compiler=OTHER, platform=OTHER)
+
+
 def defined(names: Mapping[str, str], facts: Facts) -> dict[str, str]:
     """`-D` definitions by the names the build files give them: a name with an unresolved part matches the one
     variable the build files set or test it can be (`${{ env.PROJECT_NAME }}_X` is `myproject_X`); else it is kept
@@ -119,6 +123,14 @@ def may_hold(requires: Iterable[str], build: Build, definitions: Mapping[str, st
     return True
 
 
+def must_hold(requires: Iterable[str], build: Build, definitions: Mapping[str, str], facts: Facts) -> bool:
+    """Whether the switches `requires` all hold in `build`: each is settled their way."""
+    return all(
+        settled(switch.removeprefix(NOT), build, definitions, facts) is (switch == switch.removeprefix(NOT))
+        for switch in requires
+    )
+
+
 def _one[T](values: set[T | None]) -> T | None:
     """The value all agree on; None when they disagree or there is none."""
     return values.pop() if len(values) == 1 else None
@@ -150,4 +162,4 @@ def _holds(
     return True
 
 
-__all__ = ["Build", "defined", "job_definitions", "may_hold", "settled", "settled_text"]
+__all__ = ["UNKNOWN_BUILD", "Build", "defined", "job_definitions", "may_hold", "settled", "settled_text"]

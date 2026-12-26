@@ -1447,7 +1447,7 @@
         }
       ],
       "id": "check-static-analysis",
-      "message": "CMake: cmake-lint is configured (.cmake-format.yaml) but does not run; C++: clang-tidy (.clang-tidy) and cppcheck run, but 11 suppressions name no rule and 1 gives no reason; C++ (tests only): clang-tidy (.clang-tidy) and cppcheck run; Docker: no static analyzer runs",
+      "message": "CMake: cmake-lint is configured (.cmake-format.yaml) but does not run; C++: clang-tidy (.clang-tidy) runs, but 11 suppressions name no rule and 1 gives no reason; C++ (tests only): clang-tidy (.clang-tidy) runs; Docker: no static analyzer runs",
       "status": "FAIL"
     },
     {

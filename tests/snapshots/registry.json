@@ -3533,7 +3533,7 @@
     {
       "can": {
         "analysis": {
-          "checks": "cppcheck (CMAKE_CXX_CPPCHECK)"
+          "checks": "cppcheck --error-exitcode=1 (CMAKE_CXX_CPPCHECK)"
         }
       },
       "languages": [

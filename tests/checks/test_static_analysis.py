@@ -44,7 +44,7 @@ from tests.test_uncompiled import _demo
 
 C_HINT = (
     "consider running clang-tidy (CMAKE_CXX_CLANG_TIDY, checks chosen in a .clang-tidy), cppcheck "
-    "(CMAKE_CXX_CPPCHECK) or scan-build --status-bugs (the Clang Static Analyzer) in CI"
+    "--error-exitcode=1 (CMAKE_CXX_CPPCHECK) or scan-build --status-bugs (the Clang Static Analyzer) in CI"
 )
 PYTHON_HINT = "consider running ruff check, pylint or flake8 in CI"
 RUST_HINT = "consider running cargo clippy in CI"
@@ -52,6 +52,7 @@ DEFAULTS = "{} has no configuration of its checks, so it runs only its defaults"
 CLANG_TIDY_CONFIG = {".clang-tidy": "Checks: 'bugprone-*'\n"}
 GOLANGCI_CI = github_job("ubuntu-latest", "golangci-lint run ./...")
 CONFIGURES = github_job("ubuntu-latest", "cmake -S . -B build")
+BOTH_ANALYZERS = "set(CMAKE_CXX_CLANG_TIDY clang-tidy)\nset(CMAKE_CXX_CPPCHECK cppcheck --error-exitcode=2)\n"
 
 
 class StaticAnalysisTests(unittest.TestCase):
@@ -84,11 +85,11 @@ class CAndCxxTests(unittest.TestCase):
     def test_either_analyzer_alone_passes(self) -> None:
         result = self._run({**CLANG_TIDY_CONFIG, **github_job("ubuntu-latest", "run-clang-tidy -p build")})
         self.assertEqual(result, Result.passed("clang-tidy (.clang-tidy) runs"))
-        cmake = {"CMakeLists.txt": "set(CMAKE_CXX_CPPCHECK cppcheck)\n", **CONFIGURES}
+        cmake = {"CMakeLists.txt": "set(CMAKE_CXX_CPPCHECK cppcheck --error-exitcode=2)\n", **CONFIGURES}
         self.assertEqual(self._run(cmake), Result.passed("cppcheck runs"))
 
     def test_a_configured_analyzer_that_does_not_run_beside_one_that_does_passes(self) -> None:
-        cmake = {"CMakeLists.txt": "set(CMAKE_CXX_CPPCHECK cppcheck)\n", **CONFIGURES}
+        cmake = {"CMakeLists.txt": "set(CMAKE_CXX_CPPCHECK cppcheck --error-exitcode=2)\n", **CONFIGURES}
         self.assertEqual(self._run({**CLANG_TIDY_CONFIG, **cmake}), Result.passed("cppcheck runs"))
 
     def test_fails_when_only_a_configuration_exists(self) -> None:
@@ -96,16 +97,16 @@ class CAndCxxTests(unittest.TestCase):
         self.assertEqual(self._run(CLANG_TIDY_CONFIG), expected)
 
     def test_a_cmake_variable_runs_an_analyzer_only_where_ci_configures_the_build(self) -> None:
-        cmake = {"CMakeLists.txt": "set(CMAKE_CXX_CPPCHECK cppcheck)\n"}
+        cmake = {"CMakeLists.txt": "set(CMAKE_CXX_CPPCHECK cppcheck --error-exitcode=2)\n"}
         self.assertEqual(self._run(cmake), Result.failed("no static analyzer runs", C_HINT))
         on_the_command_line = github_job(
-            "ubuntu-latest", "cmake -S . -B b -DCMAKE_CXX_CLANG_TIDY=clang-tidy && cppcheck ."
+            "ubuntu-latest", "cmake -S . -B b -DCMAKE_CXX_CLANG_TIDY=clang-tidy && cppcheck --error-exitcode=1 ."
         )
         self.assertEqual(self._run({**CLANG_TIDY_CONFIG, **on_the_command_line}).status, Status.PASS)
 
     def test_warns_when_clang_tidy_runs_without_a_configuration(self) -> None:
         files = {
-            "CMakeLists.txt": "set(CMAKE_CXX_CLANG_TIDY clang-tidy)\nset(CMAKE_CXX_CPPCHECK cppcheck)\n",
+            "CMakeLists.txt": BOTH_ANALYZERS,
             **CONFIGURES,
         }
         expected = Result.warned(
@@ -116,7 +117,7 @@ class CAndCxxTests(unittest.TestCase):
     def test_a_rest_warning_beside_a_command_not_read_is_unknown(self) -> None:
         """The command may define its checks (docs/rules.md section 1, rule 2)."""
         files = {
-            "CMakeLists.txt": "set(CMAKE_CXX_CLANG_TIDY clang-tidy)\nset(CMAKE_CXX_CPPCHECK cppcheck)\n",
+            "CMakeLists.txt": BOTH_ANALYZERS,
             **github_job("ubuntu-latest", "cmake -S . -B build && ${{ inputs.more }}"),
         }
         result = self._run(files)
@@ -265,11 +266,133 @@ class DotnetTests(unittest.TestCase):
                 self.assertTrue(result.message.startswith(message), result)
 
 
+CANNOT_FAIL = "cppcheck runs in CI but cannot fail it (no --error-exitcode)"
+
+
+class CppcheckExitCodeTests(unittest.TestCase):
+    """cppcheck exits 0 on findings unless `--error-exitcode=<n>` gives another code (#781)."""
+
+    def _run(self, files: dict[str, str]) -> Result:
+        return run_in_every_layout(self, static_analysis, files)
+
+    def test_variables_that_may_give_the_exit_code_are_named(self) -> None:
+        result = run_in_every_layout(self, static_analysis, github_job("ubuntu-latest", "cppcheck $A $B src"))
+        self.assertIn("whether cppcheck can fail CI: $A, $B may give its --error-exitcode", " ".join(result.details))
+
+    def test_a_run_without_an_error_exit_code_cannot_fail_ci(self) -> None:
+        for line in ("cppcheck --enable=all src", "cppcheck --error-exitcode=0 src"):
+            with self.subTest(line=line):
+                result = self._run(github_job("ubuntu-latest", line))
+                self.assertEqual(result.status, Status.FAIL, result)
+                self.assertIn(CANNOT_FAIL, result.details)
+
+    def test_a_variable_exit_code_or_argument_is_unknown(self) -> None:
+        """A variable may give the exit code: whether the run can fail CI is not known (#781)."""
+        for line in (
+            "cppcheck --error-exitcode=$RC src",
+            "cppcheck $CPPCHECK_ARGS src",
+            "cppcheck ${{ inputs.opts }} src",
+        ):
+            with self.subTest(line=line):
+                result = self._run(github_job("ubuntu-latest", line))
+                self.assertEqual(result.status, Status.UNKNOWN, result)
+                self.assertNotIn(CANNOT_FAIL, result.details)
+
+    def test_a_run_with_one_is_a_gate(self) -> None:
+        result = self._run(github_job("ubuntu-latest", "cppcheck --enable=all --error-exitcode=2 src"))
+        self.assertEqual(result, Result.passed("cppcheck runs"))
+
+    def test_the_build_s_cppcheck_needs_one_too(self) -> None:
+        """CMake fails the build only on cppcheck's own non-zero exit; cmake_template appends --error-exitcode=2."""
+        without = self._run({"CMakeLists.txt": "set(CMAKE_CXX_CPPCHECK cppcheck --enable=all)\n", **CONFIGURES})
+        self.assertIn(CANNOT_FAIL, without.details, without)
+        given = {"CMakeLists.txt": "set(CMAKE_CXX_CPPCHECK cppcheck --error-exitcode=2)\n", **CONFIGURES}
+        self.assertEqual(self._run(given), Result.passed("cppcheck runs"))
+        appended = "set(CMAKE_CXX_CPPCHECK cppcheck --enable=all)\nlist(APPEND CMAKE_CXX_CPPCHECK --error-exitcode=2)\n"
+        self.assertEqual(self._run({"CMakeLists.txt": appended, **CONFIGURES}), Result.passed("cppcheck runs"))
+
+    def test_an_exit_code_behind_a_switch_the_configure_turns_off_is_none(self) -> None:
+        """A `list(APPEND)` under `if(STRICT)` counts only where STRICT may hold (#781)."""
+        lists = (
+            'option(STRICT "fail on findings" ON)\nset(CMAKE_CXX_CPPCHECK cppcheck)\n'
+            "if(STRICT)\n  list(APPEND CMAKE_CXX_CPPCHECK --error-exitcode=2)\nendif()\n"
+        )
+        off = self._run({"CMakeLists.txt": lists, **github_job("ubuntu-latest", "cmake -S . -B b -DSTRICT=OFF")})
+        self.assertIn(CANNOT_FAIL, off.details, off)
+        on = self._run({"CMakeLists.txt": lists, **github_job("ubuntu-latest", "cmake -S . -B b")})
+        self.assertEqual(on, Result.passed("cppcheck runs"))
+        # A `list(APPEND)` the configure settles to happen adds to the one line there is.
+        negated = (
+            'option(LAX "x" ON)\nset(CMAKE_CXX_CPPCHECK cppcheck)\n'
+            "if(NOT LAX)\n  list(APPEND CMAKE_CXX_CPPCHECK --error-exitcode=2)\nendif()\n"
+        )
+        strict = self._run({"CMakeLists.txt": negated, **github_job("ubuntu-latest", "cmake -S . -B b -DLAX=OFF")})
+        self.assertEqual(strict, Result.passed("cppcheck runs"))
+        guarded = 'option(STRICT "x" ON)\nif(STRICT)\n  set(CMAKE_CXX_CPPCHECK cppcheck --error-exitcode=2)\nendif()\n'
+        only = self._run({"CMakeLists.txt": guarded, **github_job("ubuntu-latest", "cmake -S . -B b -DSTRICT=OFF")})
+        self.assertNotEqual(only.status, Status.PASS, only)
+
+    def test_each_branch_s_cppcheck_is_one_command_line(self) -> None:
+        """#781: an if/else's two `set`s are two command lines, not one; a switch not settled may leave either."""
+        branches = (
+            "if(STRICT)\n  set(CMAKE_CXX_CPPCHECK cppcheck --error-exitcode=2)\n"
+            "else()\n  set(CMAKE_CXX_CPPCHECK cppcheck)\nendif()\n"
+        )
+        result = self._run({"CMakeLists.txt": branches, **CONFIGURES})
+        self.assertIn(CANNOT_FAIL, result.details, result)
+        strict = self._run({"CMakeLists.txt": branches, **github_job("ubuntu-latest", "cmake -S . -B b -DSTRICT=ON")})
+        self.assertEqual(strict, Result.passed("cppcheck runs"))
+        unsettled = (
+            "set(CMAKE_CXX_CPPCHECK cppcheck)\n"
+            "if(STRICT)\n  list(APPEND CMAKE_CXX_CPPCHECK --error-exitcode=2)\nendif()\n"
+        )
+        result = self._run({"CMakeLists.txt": unsettled, **CONFIGURES})
+        self.assertIn(CANNOT_FAIL, result.details, result)
+
+    def test_each_language_s_cppcheck_needs_its_own_exit_code(self) -> None:
+        """C's `CMAKE_C_CPPCHECK` exit code does not make C++'s fail (#781)."""
+        lists = "set(CMAKE_C_CPPCHECK cppcheck --error-exitcode=1)\nset(CMAKE_CXX_CPPCHECK cppcheck)\n"
+        result = self._run({"CMakeLists.txt": lists, **CONFIGURES})
+        self.assertIn(CANNOT_FAIL, result.details, result)
+        appended = "set(CMAKE_C_CPPCHECK cppcheck)\nset(CMAKE_CXX_CPPCHECK cppcheck)\n"
+        appended += "list(APPEND CMAKE_CXX_CPPCHECK --error-exitcode=1)\n"
+        result = self._run({"CMakeLists.txt": appended, **CONFIGURES})
+        self.assertIn(CANNOT_FAIL, result.details, result)
+
+    def test_a_setting_that_cannot_hold_leaves_the_rest(self) -> None:
+        lists = 'option(LINT "x" ON)\nif(LINT)\n  set(CMAKE_CXX_CPPCHECK cppcheck)\nendif()\n'
+        lists += "set(CMAKE_C_CPPCHECK cppcheck --error-exitcode=1)\n"
+        result = self._run({"CMakeLists.txt": lists, **github_job("ubuntu-latest", "cmake -S . -B b -DLINT=OFF")})
+        self.assertEqual(result, Result.passed("cppcheck runs"))
+
+    def test_a_setting_only_some_compiler_or_platform_gives_may_hold(self) -> None:
+        """The job's compilers and platforms are not known to the configure."""
+        for switch in ("MSVC", "WIN32"):
+            with self.subTest(switch=switch):
+                lists = f"if({switch})\n  set(CMAKE_CXX_CPPCHECK cppcheck --error-exitcode=1)\nendif()\n"
+                self.assertEqual(self._run({"CMakeLists.txt": lists, **CONFIGURES}), Result.passed("cppcheck runs"))
+
+    def test_one_given_on_the_configure_command_line_counts(self) -> None:
+        line = 'cmake -S . -B build "-DCMAKE_CXX_CPPCHECK=cppcheck;--error-exitcode=1"'
+        self.assertEqual(self._run(github_job("ubuntu-latest", line)), Result.passed("cppcheck runs"))
+        bare = self._run(github_job("ubuntu-latest", "cmake -S . -B build -DCMAKE_CXX_CPPCHECK=cppcheck"))
+        self.assertIn(CANNOT_FAIL, bare.details, bare)
+
+    def test_the_action_fails_only_with_one_in_its_other_options(self) -> None:
+        """deep5050/cppcheck-action passes `other_options` to cppcheck, and adds no exit code of its own."""
+        step = "jobs:\n  l:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: deep5050/cppcheck-action@v3\n"
+        bare = self._run({GITHUB_WORKFLOW: step})
+        self.assertIn(CANNOT_FAIL, bare.details, bare)
+        given = self._run({GITHUB_WORKFLOW: step + "        with:\n          other_options: --error-exitcode=1\n"})
+        self.assertEqual(given, Result.passed("cppcheck runs"))
+
+
 class ActionAndAnswerTests(unittest.TestCase):
     def test_analyzer_actions_run_their_analyzers(self) -> None:
         workflow = {
             GITHUB_WORKFLOW: "jobs:\n  l:\n    runs-on: ubuntu-latest\n    steps:\n"
             "      - uses: cpp-linter/cpp-linter-action@v2\n      - uses: deep5050/cppcheck-action@v3\n"
+            "        with:\n          other_options: --error-exitcode=1\n"
         }
         result = run_in_every_layout(self, static_analysis, {**CLANG_TIDY_CONFIG, **workflow})
         self.assertEqual(result, Result.passed("clang-tidy (.clang-tidy) and cppcheck run"))

@@ -80,8 +80,9 @@ if TYPE_CHECKING:
 # test filter not read is unknown, and a test file no run naming paths selects fails tests-run (#889); 52 a suppression
 # marker inside a string literal is none (#969); 53 each role is judged as the table of section 3 says: tests and named
 # code beside the product and the site's code in places of their own, and the failsafe (#714); 54 inline suppressions in
-# examples, tooling and tests are judged, test data's are not (#712).
-SCORE_VERSION = "54"
+# examples, tooling and tests are judged, test data's are not (#712); 55 cppcheck without a non-zero --error-exitcode
+# cannot fail CI (#781).
+SCORE_VERSION = "55"
 # Digest of the scored policy files (`policy_tables.SCORED`): a test fails if they change without a new SCORE_VERSION
 # and prints the new digest.
 POLICY_DIGEST = "ab11595e56a7a4da"
