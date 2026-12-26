@@ -2658,7 +2658,7 @@
     },
     "data-wellformed": {
       "details": [],
-      "message": "TOML in the root: 1 TOML file parses, and CI reads it with cargo; TOML in fuzz (tests only): 1 TOML file parses, and CI reads it with cargo; YAML in the root: 7 YAML files parse, and CI reads them with GitHub Actions, check-jsonschema",
+      "message": "TOML in the root, TOML in fuzz (tests only): 1 TOML file parses, and CI reads it with cargo; YAML in the root: 7 YAML files parse, and CI reads them with GitHub Actions, check-jsonschema",
       "status": "PASS"
     },
     "dependency-audit": {
@@ -2673,8 +2673,7 @@
     },
     "dependency-updates": {
       "details": [
-        "packages: .github/dependabot.yml",
-        "GitHub Actions: .github/dependabot.yml"
+        "packages, GitHub Actions: .github/dependabot.yml"
       ],
       "message": "packages: the dependencies are updated by Dependabot (cargo); GitHub Actions: the references are updated by Dependabot (github-actions)",
       "status": "PASS"

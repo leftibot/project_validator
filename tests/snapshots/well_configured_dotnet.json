@@ -2071,8 +2071,7 @@
     },
     "dependency-updates": {
       "details": [
-        "packages: .github/dependabot.yml",
-        "GitHub Actions: .github/dependabot.yml"
+        "packages, GitHub Actions: .github/dependabot.yml"
       ],
       "message": "packages: the dependencies are updated by Dependabot (nuget); GitHub Actions: the references are updated by Dependabot (github-actions)",
       "status": "PASS"

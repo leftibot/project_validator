@@ -2542,7 +2542,7 @@
     },
     "static-analysis": {
       "details": [],
-      "message": "PowerShell: PSScriptAnalyzer (PSScriptAnalyzerSettings.psd1) runs; PowerShell (tests only): PSScriptAnalyzer (PSScriptAnalyzerSettings.psd1) runs; Shell: shellcheck (.shellcheckrc) runs; Shell (tests only): shellcheck (.shellcheckrc) runs",
+      "message": "PowerShell, PowerShell (tests only): PSScriptAnalyzer (PSScriptAnalyzerSettings.psd1) runs; Shell, Shell (tests only): shellcheck (.shellcheckrc) runs",
       "status": "PASS"
     },
     "tests-run": {
@@ -2567,7 +2567,7 @@
     },
     "warnings-as-errors": {
       "details": [],
-      "message": "PowerShell: warnings are treated as errors with Invoke-ScriptAnalyzer -EnableExit; PowerShell (tests only): warnings are treated as errors with Invoke-ScriptAnalyzer -EnableExit; Shell: warnings are treated as errors with shellcheck, which fails on any finding; Shell (tests only): warnings are treated as errors with shellcheck, which fails on any finding",
+      "message": "PowerShell, PowerShell (tests only): warnings are treated as errors with Invoke-ScriptAnalyzer -EnableExit; Shell, Shell (tests only): warnings are treated as errors with shellcheck, which fails on any finding",
       "status": "PASS"
     }
   }

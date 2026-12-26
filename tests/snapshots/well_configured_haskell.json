@@ -1627,8 +1627,7 @@
     },
     "dependency-updates": {
       "details": [
-        "packages: renovate.json",
-        "GitHub Actions: renovate.json"
+        "packages, GitHub Actions: renovate.json"
       ],
       "message": "packages: the dependencies are updated by Renovate; GitHub Actions: the references are updated by Renovate",
       "status": "PASS"

@@ -2381,7 +2381,7 @@
     },
     "code-formatting": {
       "details": [],
-      "message": "Elixir: .formatter.exs is defined and CI runs mix format; Elixir (tests only): .formatter.exs is defined and CI runs mix format; Erlang: CI enforces the erlfmt style",
+      "message": "Elixir, Elixir (tests only): .formatter.exs is defined and CI runs mix format; Erlang: CI enforces the erlfmt style",
       "status": "PASS"
     },
     "committed-artifacts": {
@@ -2401,7 +2401,7 @@
     },
     "compiler-warnings": {
       "details": [],
-      "message": "Elixir: strict Elixir linters are enabled: mix credo --strict; Elixir (tests only): strict Elixir linters are enabled: mix credo --strict; Erlang: strict Erlang warnings are enabled: warn_* erl_opts, elvis",
+      "message": "Elixir, Elixir (tests only): strict Elixir linters are enabled: mix credo --strict; Erlang: strict Erlang warnings are enabled: warn_* erl_opts, elvis",
       "status": "PASS"
     },
     "copy-paste-detection": {
@@ -2431,8 +2431,7 @@
     },
     "dependency-updates": {
       "details": [
-        "packages: .github/dependabot.yml",
-        "GitHub Actions: .github/dependabot.yml"
+        "packages, GitHub Actions: .github/dependabot.yml"
       ],
       "message": "packages: the dependencies are updated by Dependabot (mix); GitHub Actions: the references are updated by Dependabot (github-actions)",
       "status": "PASS"
@@ -2547,7 +2546,7 @@
     },
     "static-analysis": {
       "details": [],
-      "message": "Elixir: Credo (.credo.exs) runs; Elixir (tests only): Credo (.credo.exs) runs; Erlang: elvis runs",
+      "message": "Elixir, Elixir (tests only): Credo (.credo.exs) runs; Erlang: elvis runs",
       "status": "PASS"
     },
     "tests-run": {
@@ -2572,7 +2571,7 @@
     },
     "warnings-as-errors": {
       "details": [],
-      "message": "Elixir: warnings are treated as errors with --warnings-as-errors; Elixir (tests only): warnings are treated as errors with --warnings-as-errors; Erlang: warnings are treated as errors with warnings_as_errors",
+      "message": "Elixir, Elixir (tests only): warnings are treated as errors with --warnings-as-errors; Erlang: warnings are treated as errors with warnings_as_errors",
       "status": "PASS"
     }
   }

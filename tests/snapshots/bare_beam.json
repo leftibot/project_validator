@@ -1501,7 +1501,7 @@
         "Elixir: consider measuring line coverage in CI: mix test --cover, mix coveralls (excoveralls)",
         "Erlang: consider measuring line coverage in CI: mix test --cover, mix coveralls (excoveralls), rebar3 cover (after eunit or ct with --cover)"
       ],
-      "message": "Elixir: no line coverage measurement found in what CI runs; Erlang: no line coverage measurement found in what CI runs",
+      "message": "Elixir, Erlang: no line coverage measurement found in what CI runs",
       "status": "FAIL"
     },
     "data-wellformed": {
@@ -1647,7 +1647,7 @@
         "Elixir: consider running mix credo or mix recode in CI",
         "Erlang: consider running rebar3 lint (elvis) or rebar3 xref in CI"
       ],
-      "message": "Elixir: no static analyzer runs; Erlang: no static analyzer runs",
+      "message": "Elixir, Erlang: no static analyzer runs",
       "status": "FAIL"
     },
     "tests-run": {
@@ -1655,7 +1655,7 @@
         "Elixir: add tests (ExUnit tests (test/**/*_test.exs), EUnit tests (*_test() functions) or Common Test suites (*_SUITE.erl)), and run them in CI with mix test",
         "Erlang: add tests (ExUnit tests (test/**/*_test.exs), EUnit tests (*_test() functions) or Common Test suites (*_SUITE.erl)), and run them in CI with mix test or rebar3 eunit (or rebar3 ct)"
       ],
-      "message": "Elixir: no tests found (ExUnit tests (test/**/*_test.exs), EUnit tests (*_test() functions) or Common Test suites (*_SUITE.erl)); Erlang: no tests found (ExUnit tests (test/**/*_test.exs), EUnit tests (*_test() functions) or Common Test suites (*_SUITE.erl))",
+      "message": "Elixir, Erlang: no tests found (ExUnit tests (test/**/*_test.exs), EUnit tests (*_test() functions) or Common Test suites (*_SUITE.erl))",
       "status": "FAIL"
     },
     "top-level-guard": {
@@ -1668,7 +1668,7 @@
         "Elixir: consider running a type checker in CI: mix dialyzer (dialyxir) or rebar3 dialyzer",
         "Erlang: consider running a type checker in CI: mix dialyzer (dialyxir) or rebar3 dialyzer or elp eqwalize-all (eqWAlizer)"
       ],
-      "message": "Elixir: no type checker runs; Erlang: no type checker runs",
+      "message": "Elixir, Erlang: no type checker runs",
       "status": "FAIL"
     },
     "vcs-ignore": {

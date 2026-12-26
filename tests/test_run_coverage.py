@@ -543,7 +543,7 @@ class AdvisoryReachTests(unittest.TestCase):
         said = [str(detail) for detail in result.details]
         self.assertIn("JavaScript: no run reaches tools/ (10 lines, 100% of the JavaScript lines)", said)
         self.assertIn("JavaScript: make its runs reach tools/ too", said)
-        self.assertIn("JavaScript: remove `|| true` so that its failure fails CI", said)
+        self.assertIn("JavaScript, TypeScript: remove `|| true` so that its failure fails CI", said)
         self.assertEqual([line for line in said if "reach" in line and line.startswith("TypeScript")], [])
 
     def test_each_tool_is_named_once(self) -> None:

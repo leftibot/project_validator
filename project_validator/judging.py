@@ -6,7 +6,7 @@ out unless all skip, agreeing results are said once, otherwise each is labelled 
 
 from __future__ import annotations
 
-from collections.abc import Callable, Collection, Mapping
+from collections.abc import Callable, Collection, Iterable, Mapping
 from dataclasses import replace
 from functools import partial
 from pathlib import PurePosixPath
@@ -18,6 +18,7 @@ from project_validator.components import component_cache
 from project_validator.core import (
     Check,
     Context,
+    Detail,
     Histogram,
     Placed,
     Result,
@@ -48,13 +49,33 @@ def labelled(results: Mapping[str, Result], weights: Mapping[str, float] | None 
     #877), as the mean of their histograms by `weights` (each subject's lines; the same when not given or all 0)."""
     status = max((result.status for result in results.values()), key=lambda status: status.severity)
     shares = _shares(tuple(results), weights or {})
+    # A message holds for each label (`Elixir, Elixir (tests only): 1 build output is committed`); an item, a
+    # detail, is one, named once (#786).
+    messages = _joined((label, result.message) for label, result in results.items())
+    details = _joined(((label, detail) for label, result in results.items() for detail in result.details), item=True)
     return Result(
         status=status,
-        message="; ".join(_prefixed(label, result.message) for label, result in results.items()),
-        details=tuple(
-            reworded(_prefixed(label, detail), detail) for label, result in results.items() for detail in result.details
-        ),
+        message="; ".join(_prefixed(label, message) for label, message in messages),
+        details=tuple(reworded(_prefixed(label, detail), detail) for label, detail in details),
         **_folded(status, tuple((shares[label], result) for label, result in results.items())),
+    )
+
+
+def _joined[T: str](items: Iterable[tuple[str, T]], *, item: bool = False) -> list[tuple[str, T]]:
+    """Each text once, under the labels of every subject giving it, where it first comes: a result names each item
+    once, with every language it concerns (docs/rules.md, G5, #786). An item is its text at its file and line."""
+    groups: dict[tuple[str, str | None, int | None], tuple[list[str], T]] = {}
+    for label, text in items:
+        place = (text.file, text.line) if isinstance(text, Detail) else (None, None)
+        groups.setdefault((str(text), *place), ([], text))[0].append(label)
+    return [(_together(labels, item=item), text) for labels, text in groups.values()]
+
+
+def _together(labels: list[str], *, item: bool) -> str:
+    """The labels in one; an `item` of `Elixir` and `Elixir (tests only)` is Elixir's (#786)."""
+    plain = {label for label in labels if " (" not in label}
+    return ", ".join(
+        dict.fromkeys(label for label in labels if not (item and label.partition(" (")[0] in plain - {label}))
     )
 
 

@@ -1437,7 +1437,7 @@
         "PowerShell: consider running Invoke-ScriptAnalyzer -Path . -Recurse -EnableExit in CI",
         "Shell: consider running shellcheck <scripts> (or ludeeus/action-shellcheck) in CI"
       ],
-      "message": "PowerShell: no static analyzer runs; Shell: no static analyzer runs",
+      "message": "PowerShell, Shell: no static analyzer runs",
       "status": "FAIL"
     },
     "tests-run": {
@@ -1468,7 +1468,7 @@
         "PowerShell: give Invoke-ScriptAnalyzer -EnableExit, so that a finding fails the job",
         "Shell: run shellcheck in CI: it fails on any finding"
       ],
-      "message": "PowerShell: warnings are not treated as errors in CI configuration; Shell: warnings are not treated as errors in CI configuration",
+      "message": "PowerShell, Shell: warnings are not treated as errors in CI configuration",
       "status": "FAIL"
     }
   }

@@ -9,7 +9,7 @@ from types import MappingProxyType
 
 from project_validator.checks.coverage import coverage
 from project_validator.checks.static_analysis import static_analysis
-from project_validator.core import Check, Options, Placed, Result, Status
+from project_validator.core import Check, Detail, Options, Placed, Result, Status
 from project_validator.ecosystems.cpp import CXX
 from project_validator.ecosystems.python import PYTHON
 from project_validator.facts import Facts, Origin, Unknown
@@ -60,6 +60,39 @@ class ResultTests(unittest.TestCase):
             (folded.message, folded.details),
             (f"{message}; C++: clang-tidy runs", ("CMake (tests only): lint test/", "C++: a detail")),
         )
+
+    def test_a_text_several_subjects_give_is_named_once_with_all_of_them(self) -> None:
+        """EnergyPlus's committed binaries (#786): each named once, with every language it concerns."""
+        hint = "remove them from version control"
+        c = Result.failed("2 build outputs are committed", "bin/a.exe", "bin/b.dylib", hint)
+        fortran = Result.failed("1 build output is committed", "bin/a.exe", hint)
+        folded = labelled({"C": c, "C++": c, "Fortran": fortran})
+        self.assertEqual(folded.message, "C, C++: 2 build outputs are committed; Fortran: 1 build output is committed")
+        self.assertEqual(
+            folded.details, ("C, C++, Fortran: bin/a.exe", "C, C++: bin/b.dylib", f"C, C++, Fortran: {hint}")
+        )
+
+    def test_a_text_a_subject_gives_in_and_out_of_its_auxiliary_code_names_it_once(self) -> None:
+        """#786: an item is `Elixir`'s, never `Elixir, Elixir (tests only)`'s; a message holds for each."""
+        hint = "remove them from version control"
+        product = Result.failed("1 build output is committed", "bin/a.beam", hint)
+        tests = Result.failed("1 build output is committed", "test/b.beam", hint)
+        folded = labelled({"Elixir": product, "Elixir (tests only)": tests})
+        self.assertIn(f"Elixir: {hint}", folded.details)
+        # The message holds for each.
+        self.assertEqual(folded.message, "Elixir, Elixir (tests only): 1 build output is committed")
+
+    def test_one_text_at_two_places_is_two_items(self) -> None:
+        """#786: an item is its text at its place; the same text about another file is another item."""
+        c = Result.failed("1 file", Detail("no -Werror", file="a/CMakeLists.txt", line=3))
+        cpp = Result.failed("1 file", Detail("no -Werror", file="b/meson.build", line=9))
+        details = labelled({"C": c, "C++": cpp}).details
+        places = [(d.file, d.line) for d in details if isinstance(d, Detail)]
+        self.assertEqual(places, [("a/CMakeLists.txt", 3), ("b/meson.build", 9)])
+        self.assertEqual(details, ("C: no -Werror", "C++: no -Werror"))
+        same = labelled({"C": c, "C++": c}).details
+        self.assertEqual(same, ("C and C++: no -Werror",))
+        self.assertEqual([d.file for d in same if isinstance(d, Detail)], ["a/CMakeLists.txt"])
 
     def test_folding_keeps_each_language_s_lines(self) -> None:
         """Upstream #877: a FAIL that reaches part of its code keeps that part when folded beside another language."""

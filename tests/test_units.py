@@ -238,7 +238,7 @@ class MonorepoCoverageTests(unittest.TestCase):
 
     def test_a_run_outside_the_project_covers_none_of_it(self) -> None:
         result = _coverage({**MIXED, **_workflow(("cd /tmp/other && gcovr --xml x", None))})
-        self.assertIn("C++: no branch coverage measurement found in what CI runs", result.message)
+        self.assertIn("C++, Python: no branch coverage measurement found in what CI runs", result.message)
 
     def test_a_run_from_the_root_covers_every_unit(self) -> None:
         result = _coverage({**WORKSPACES, **_workflow(("npx c8 --check-coverage --branches 80 node --test", None))})
@@ -750,7 +750,7 @@ class AuxiliaryCodeTests(unittest.TestCase):
 
     def test_the_label_names_everything_that_named_the_code(self) -> None:
         result = _check("static-analysis", {**HELPER_SCRIPTS, "docs/conf.py": ""}, ("tooling", "docs"))
-        self.assertIn("; Python (auxiliary: docs, tooling): ", result.message)
+        self.assertIn(", Python (auxiliary: docs, tooling): ", result.message)
 
     def test_auxiliary_code_beside_the_product_s_in_one_unit_has_its_own_place(self) -> None:
         """Kotlin named auxiliary beside Java, both JVM in the root: a place each, only Kotlin's auxiliary (#934)."""
@@ -759,7 +759,7 @@ class AuxiliaryCodeTests(unittest.TestCase):
         java, kotlin = (place for place in result.places if place.ecosystem == "JVM")
         self.assertEqual((java.auxiliary, kotlin.auxiliary), ((), ("kotlin",)))
         self.assertTrue(java.result.message.startswith("no static analyzer runs"), java.result.message)
-        self.assertIn("; Kotlin (auxiliary: kotlin): no static analyzer runs", result.message)
+        self.assertIn("Java, Kotlin (auxiliary: kotlin): no static analyzer runs", result.message)
         self.assertNotIn(REPEATED, "".join(kotlin.result.details))
 
     def test_a_run_in_the_scripts_directory_or_from_the_root_counts(self) -> None:
