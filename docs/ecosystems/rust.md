@@ -62,8 +62,10 @@ Each `unsafe` block, fn, impl, trait and extern block in product code is a suppr
 naming file and line. The reason is a `// SAFETY:` comment on its line, the lines above it or above the statement
 holding it (a multi-line `let`, a method chain; as clippy reads it; attributes between are fine) or inside the block;
 for a fn or trait also a doc comment's `# Safety` section. A clippy run before merge with
-`clippy::undocumented_unsafe_blocks` denied (its level, `-D`, or warned with `-D warnings`) meets it for the files it
-reaches. The report lists each with its reason.
+`clippy::undocumented_unsafe_blocks` denied meets it for the files it reaches. The lint is denied by its level in the
+file's own package (its `[lints]`, inherited `[workspace.lints]` too, or its crate root's attribute), by `-D` on that
+run, or warned with `-D warnings` on it. Another crate's level or another run's flag excuses nothing
+([#900](https://github.com/found-empty/emptyproof/issues/900)). The report lists each with its reason.
 
 An `#[allow]` naming no `clippy::` lint (`#[allow(dead_code)]`) silences rustc, not clippy: it weakens rustc and is
 listed under rustc wherever the code is built, a clippy run or not. rustc has no table in `policy/diagnostics.toml`,

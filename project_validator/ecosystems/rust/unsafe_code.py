@@ -14,11 +14,13 @@ from collections.abc import Iterator
 from dataclasses import dataclass
 
 from project_validator.ecosystems.rust import RUST_LANGUAGE, cargo_argv
+from project_validator.ecosystems.rust.lints import package_reach
 from project_validator.facts import Command, Facts, Setting, resolved
 from project_validator.facts.arguments import starts_with
+from project_validator.facts.paths import directory_of
 from project_validator.facts.practices import command_text
 from project_validator.facts.suppressions import KEY, Marker, Suppression
-from project_validator.facts.tools import ToolRun
+from project_validator.facts.tools import ToolRun, owner
 
 
 @dataclass(frozen=True, slots=True)
@@ -253,30 +255,47 @@ def _level(setting: Setting) -> str:
     return str(setting.value) if setting.key in (_LINT, f"{_LINT}.level") else ""
 
 
-def _clippy_commands(facts: Facts) -> Iterator[str]:
+def _clippy_lines(run: ToolRun, facts: Facts) -> Iterator[str]:
+    """The CI commands behind a clippy run, as run (with their environment)."""
     for command in facts.of(Command):
-        argv = cargo_argv(resolved(command))
-        if not command.advisory and starts_with(argv, ("cargo", "clippy"), ("cargo-clippy",)):
-            yield command_text(command)
+        if (command.origin, command.job) == (run.origin, run.job):
+            argv = cargo_argv(resolved(command))
+            if starts_with(argv, ("cargo", "clippy"), ("cargo-clippy",)):
+                yield command_text(command)
 
 
-def _denied(facts: Facts) -> bool:
-    """Whether a CI clippy run denies `undocumented_unsafe_blocks`: by its level (settings, a crate attribute or
-    flags), or warned with warnings denied."""
-    levels = {_level(setting) for setting in facts.settings("clippy")}
-    for line in _clippy_commands(facts):
+def _levels(facts: Facts, path: str) -> set[str]:
+    """The levels clippy's settings give `undocumented_unsafe_blocks` in `path`'s package: its manifest's `[lints]`
+    (inherited `[workspace.lints]` too) and its crate roots' attributes (docs/rules.md section 4, #900)."""
+    package = package_reach(path, facts).targets
+    return {
+        _level(setting) for setting in facts.settings("clippy") if package_reach(setting.path, facts).targets & package
+    }
+
+
+def _reaching(run: ToolRun, path: str, facts: Facts) -> bool:
+    """Whether a clippy run reaches `path`: it covers the unit holding it (`cd a && cargo clippy` covers a only; one
+    in `a/src` covers a). A clippy run names no paths, so the unit decides."""
+    from project_validator.facts.structure import Unit  # structure imports the ecosystems, which import this
+
+    units = tuple(unit.directory for unit in facts.of(Unit))
+    return run.covers(owner(directory_of(path), units), units)
+
+
+def reasons_enforced(facts: Facts, path: str) -> bool:
+    """Whether a clippy run before merge on `path` denies `undocumented_unsafe_blocks` there: by its level in the
+    package's settings or the run's flags, or warned with warnings denied. It then fails a change whose `unsafe` gives
+    no reason (docs/rules.md section 7)."""
+    levels = _levels(facts, path)
+    runs = (
+        run for run in facts.of(ToolRun) if run.tool == "clippy" and not run.advisory and _reaching(run, path, facts)
+    )
+    for line in (line for run in runs for line in _clippy_lines(run, facts)):
         if levels & _DENIED or _DENY_FLAG.search(line):
             return True
         if ("warn" in levels or _WARN_FLAG.search(line)) and _DENY_WARNINGS.search(line):
             return True
     return False
-
-
-def reasons_enforced(facts: Facts, path: str) -> bool:
-    """Whether clippy runs before merge on `path` with `undocumented_unsafe_blocks` denied: it then fails a change
-    whose `unsafe` gives no reason (docs/rules.md section 7)."""
-    reached = any(run.tool == "clippy" and not run.advisory and run.reaches(path) for run in facts.of(ToolRun))
-    return reached and _denied(facts)
 
 
 UNSAFE_RUST = Marker(tool="rustc", languages=RUST_LANGUAGE, find=unsafe_uses, enforced=reasons_enforced)

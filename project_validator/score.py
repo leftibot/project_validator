@@ -72,8 +72,9 @@ if TYPE_CHECKING:
 # are a CI build keeping the defaults, and EnforceCodeStyleInBuild is code-formatting (#870); 39 Java's core is
 # -Xlint, Scala's gains -unchecked, and Kotlin's is a CI build keeping kotlinc's defaults (#871); 40 Python's core is a
 # test run keeping the default warnings and -X dev the rest; one category as errors warns (#872); 41 an unprefixed
-# #[allow] weakens rustc, not clippy, and its lints all find bugs (#898).
-SCORE_VERSION = "41"
+# #[allow] weakens rustc, not clippy, and its lints all find bugs (#898); 42 undocumented_unsafe_blocks denied counts
+# only in its own package and run (#900).
+SCORE_VERSION = "42"
 # Digest of the scored policy files (`policy_tables.SCORED`): a test fails if they change without a new SCORE_VERSION
 # and prints the new digest.
 POLICY_DIGEST = "e2fa97d863d1a85f"
