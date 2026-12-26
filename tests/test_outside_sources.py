@@ -10,7 +10,7 @@ from tests.support import ci, run_check, said
 
 WARNINGS = "-Wall -Wextra -Wpedantic -Wshadow -Wconversion"
 # The files a target may compile without the warnings lack them (#938).
-UNSET = "but a target compiles 1 file without the setting"
+UNSET = "but more compiles 1 file without the setting"
 
 
 def _beside(other: str, **files: str) -> dict[str, str]:

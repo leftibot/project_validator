@@ -109,7 +109,7 @@ class CompilerWarningsTests(unittest.TestCase):
         result = run_in_layout(self, "CMake C++", compiler_warnings, unlinked)
         # The lines of the target built without them are absent; the rest keep theirs (#938).
         self.assertEqual(result.status, Status.FAIL)
-        self.assertTrue(result.message.endswith(", but a target compiles 1 file without the setting"), result)
+        self.assertTrue(result.message.endswith(", but intro compiles 1 file without the setting"), result)
         self.assertEqual(
             result.details, ("src/main.cpp", "apply the setting to every target compiling them (docs/reading.md)")
         )

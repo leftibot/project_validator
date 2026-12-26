@@ -264,9 +264,9 @@ Bars that are not flags:
   build compiles is read from its build files ([reading.md](reading.md#what-a-build-compiles)).
 - **A setting counts where the build applies it:** a practice setting (warnings, pedantic, warnings as errors,
   hardening, sanitizers and like compiler or lint settings) counts for the code it reaches through the build's own
-  scoping: the lines of a file a target compiles without it are absent, the rest keep its causes (#938); a
-  build-run analyzer set on some targets reaches only their files. Each build system's scoping is in
-  [reading.md](reading.md#where-a-build-applies-a-setting).
+  scoping: the lines of a file a target compiles without it are absent, the rest keep its causes (#938), and the
+  result names those targets (#727); a build-run analyzer set on some targets reaches only their files. Each build
+  system's scoping is in [reading.md](reading.md#where-a-build-applies-a-setting).
 - **Declarations** (`.d.ts`, `.pyi`) hold nothing that executes: `coverage` and `sanitizers` SKIP them, naming
   their files and lines. Type tests (tsd, `lab -Y`, Vitest typecheck, `*.test-d.ts`, mypy `stubtest`) count as
   their tests: `tests-run` asks a unit and language holding only declarations for them; beside tested code they

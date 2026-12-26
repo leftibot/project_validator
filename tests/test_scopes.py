@@ -17,6 +17,7 @@ from project_validator.facts.scopes import (
     package_reader,
     unset,
     unset_by,
+    without,
 )
 from project_validator.facts.structure import SourceFile, Unit
 from project_validator.facts.tools import ToolRun
@@ -103,6 +104,18 @@ class UnsetTests(unittest.TestCase):
         self.assertEqual(unset([APP, Reached("Meson", frozenset({"other"}))], AT, FACTS), {"a.cpp", "shared.cpp"})
 
 
+class WithoutTests(unittest.TestCase):
+    def test_the_targets_compiling_the_unit_s_files_without_the_setting_are_named(self) -> None:
+        """#727: each file with the targets that miss it there, so the result can say which miss it."""
+        self.assertEqual(without([LIB], AT, FACTS), {("b.cpp", "app"), ("shared.cpp", "app")})
+        self.assertEqual(without([APP], AT, FACTS), {("a.cpp", "lib"), ("shared.cpp", "lib")})
+        self.assertEqual(without([LIB, APP], AT, FACTS), frozenset())
+        self.assertEqual(without([], AT, FACTS), frozenset())
+        # Each build answers for its own targets only, and only for the language's files in the unit.
+        self.assertEqual(without([Reached("Meson", frozenset({"tests"}))], AT, FACTS), {("a.cpp", "other")})
+        self.assertEqual(without([LIB], ("C", "."), FACTS), frozenset())
+
+
 class MissedTests(unittest.TestCase):
     def test_a_tool_reaches_the_files_any_target_running_it_compiles(self) -> None:
         # shared.cpp: `app` runs it there, though `lib` does not.
@@ -125,9 +138,9 @@ class MissedTests(unittest.TestCase):
 
 class UnsetByTests(unittest.TestCase):
     def test_a_setting_the_build_does_not_scope_reaches_every_file(self) -> None:
-        self.assertEqual(unset_by([LIB, None], lambda each: each, AT, FACTS), frozenset())
-        self.assertEqual(unset_by([], lambda each: each, AT, FACTS), frozenset())
-        self.assertEqual(unset_by([LIB], lambda each: each, AT, FACTS), {"b.cpp", "shared.cpp"})
+        self.assertEqual(unset_by([LIB, None], lambda each: each, AT, FACTS, unset), frozenset())
+        self.assertEqual(unset_by([], lambda each: each, AT, FACTS, unset), frozenset())
+        self.assertEqual(unset_by([LIB], lambda each: each, AT, FACTS, unset), {"b.cpp", "shared.cpp"})
 
     def test_a_run_reaches_no_file_its_setting_is_unset_for(self) -> None:
         run = ToolRun(

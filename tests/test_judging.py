@@ -599,6 +599,26 @@ class PlacesTests(unittest.TestCase):
         )
 
 
+class CompilingTests(unittest.TestCase):
+    def test_up_to_three_targets_compiling_the_files_are_named(self) -> None:
+        """#727: the targets compiling the paths without the setting; an answer that keeps none names no target."""
+        from types import SimpleNamespace
+
+        from project_validator.judging import _compiling
+
+        without = (("a.c", "app"), ("b.c", "lib"), ("c.c", "x"), ("d.c", "y"))
+        # An answer that is no unit answer keeps no target.
+        self.assertEqual(_compiling(object(), ["a.c"]), "a target compiles")  # type: ignore[arg-type]
+        cases = (
+            (["a.c"], "app compiles"),
+            (["a.c", "b.c", "c.c"], "app, lib and x compile"),
+            (["a.c", "b.c", "c.c", "d.c"], "4 targets compile"),
+        )
+        for paths, said in cases:
+            with self.subTest(paths=paths):
+                self.assertEqual(_compiling(SimpleNamespace(without=without), paths), said)
+
+
 PRODUCT = MappingProxyType(
     {
         "pyproject.toml": "[project]\nname = 'app'\n\n[tool.ruff]\nline-length = 100\n",

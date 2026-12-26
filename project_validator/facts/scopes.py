@@ -59,6 +59,17 @@ def unset(reached: Iterable[Reached], at: Place, facts: Facts) -> frozenset[str]
     )
 
 
+def without(reached: Iterable[Reached], at: Place, facts: Facts) -> frozenset[tuple[str, str]]:
+    """(file, target) for each target of a build compiling the language's files in the unit that its settings
+    `reached` miss: the targets those `unset` files lack the setting by (#727)."""
+    return frozenset(
+        (path, name)
+        for build, targets in _by_build(reached).items()
+        for path, names in _files(build, facts).get(at, {}).items()
+        for name in names - targets
+    )
+
+
 def missed(reached: Iterable[Reached], at: Place, facts: Facts) -> frozenset[str]:
     """The language's files in the unit that no build runs a tool on (`reached`: the targets of each build it runs
     on): those a build compiles that no target running it compiles, in any build. A file one target of one build runs
@@ -81,13 +92,13 @@ def applied[T](found: Iterable[T], reached: Callable[[T], Reached | None], at: P
     return tuple(each for each, where in scoped if where is None or where in counted)
 
 
-def unset_by[T](
+def unset_by[T, U](
     found: Iterable[T],
     reached: Callable[[T], Reached | None],
     at: Place,
     facts: Facts,
-    files: Callable[[Iterable[Reached], Place, Facts], frozenset[str]] = unset,
-) -> frozenset[str]:
+    files: Callable[[Iterable[Reached], Place, Facts], frozenset[U]],
+) -> frozenset[U]:
     """The files at `at` that `found` (as `applied` keeps them) leaves without the setting: none when the build does
     not scope one of them (it reaches all the code), else those `files` names (`unset`, or `missed` for a tool)."""
     scoped = [reached(each) for each in found]
@@ -210,4 +221,5 @@ __all__ = [
     "reached_below",
     "unset",
     "unset_by",
+    "without",
 ]

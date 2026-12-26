@@ -46,6 +46,8 @@ class Compiled:
     shown: tuple[tuple[str, str], ...] = ()
     # The files of the unit a target compiles without a requirement found (`met_reaching`, #938).
     unset: frozenset[str] = frozenset()
+    # (file, target) for the targets compiling them without it (#727).
+    without: frozenset[tuple[str, str]] = frozenset()
     # The requirements found that meet only the core (`Requirement.core_only`).
     core_only: frozenset[str] = frozenset()
 
@@ -98,6 +100,13 @@ class PracticeAnswer:
             return frozenset()
         return frozenset().union(*(compiled.unset for compiled in self.compiled))
 
+    @property
+    def without(self) -> frozenset[tuple[str, str]]:
+        """(file, target) for the targets compiling those files without it (#727)."""
+        if self.practice.forbids:
+            return frozenset()
+        return frozenset().union(*(compiled.without for compiled in self.compiled))
+
     def unread_settings(self) -> tuple[str, ...]:
         return self.unsettled
 
@@ -136,12 +145,14 @@ def _compiled(practice: Practice, facts: Facts, compiler: str | None, language: 
     missing: list[str] = []
     shown: list[tuple[str, str]] = []
     unset: set[str] = set()
+    targets: set[tuple[str, str]] = set()
     core: set[str] = set()
     for requirement in practice.requirements(facts, compiler):
-        found_for, unset_for = met_reaching(practice, requirement, facts, compiler, at=at)
+        found_for, unset_for, without_for = met_reaching(practice, requirement, facts, compiler, at=at)
         if evidence := tuple(where for where in found_for if not where.languages or language in where.languages):
             found.append((requirement.name, tuple(str(where) for where in evidence)))
             unset.update(unset_for)
+            targets.update(without_for)
             if requirement.core_only:
                 core.add(requirement.name)
             # Shown as found only when all of it says the same kind of thing (valgrind alone, not beside an ASan flag).
@@ -155,6 +166,7 @@ def _compiled(practice: Practice, facts: Facts, compiler: str | None, language: 
         missing=tuple(missing),
         shown=tuple(shown),
         unset=frozenset(unset),
+        without=frozenset(targets),
         core_only=frozenset(core),
     )
 

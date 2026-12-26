@@ -36,7 +36,7 @@ from project_validator.facts.exit_status import BY_HAND
 from project_validator.facts.roles import AUXILIARY_UNITS
 from project_validator.facts.structure import SourceFile, Unit, host_built
 from project_validator.facts.tools import AFTER_MERGE, ON_LABEL, WEAKER, WEAKER_CAUSES, by_settings, handling
-from project_validator.policy import UNREAD, Judge, files, lifted, unknown
+from project_validator.policy import UNREAD, Judge, both, files, lifted, unknown
 from project_validator.questions import AdvisedTools, InertTools, LanguageAnswers, RanTools, UnitAnswer, UnreadSettings
 from project_validator.questions.compiled import uncompiled
 from project_validator.questions.reach import Reach, product_files, skipped_files, skipped_kind, skipped_why
@@ -620,12 +620,25 @@ def _set_on_part(
     paths = sorted(source.path for source in missing)
     more = len(paths) - _FILES_SHOWN
     said = (*paths[:_FILES_SHOWN], *([f"and {more} more"] if more > 0 else ()))
-    message = f"{result.message}{joined} a target compiles {counted(len(paths), 'file')} without the setting"
+    message = f"{result.message}{joined} {_compiling(answer, paths)} {counted(len(paths), 'file')} without the setting"
     failed = relined(result, lost(result.histogram, kept), status=Status.FAIL, message=message, causes=())
     return failed.with_details(*said, _UNSET), frozenset(paths)
 
 
+def _compiling(answer: UnitAnswer, paths: Iterable[str]) -> str:
+    """`app compiles`, `app and lib compile`, `4 targets compile`: the targets compiling `paths` without the setting
+    (#727), up to `_TARGETS_SHOWN` by name."""
+    shown = frozenset(paths)
+    targets = sorted({target for path, target in getattr(answer, "without", ()) if path in shown})
+    if not targets:
+        return "a target compiles"
+    if len(targets) > _TARGETS_SHOWN:
+        return f"{len(targets)} targets compile"
+    return f"{both(targets)} {'compiles' if len(targets) == 1 else 'compile'}"
+
+
 _FILES_SHOWN = 5
+_TARGETS_SHOWN = 3
 _COMPILE = "compile each in a CI build, or remove it"
 _LIST = "list each target's sources by name, or compile each file in a CI build"
 
