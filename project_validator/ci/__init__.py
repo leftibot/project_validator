@@ -35,7 +35,7 @@ from project_validator.facts import (
 from project_validator.facts.expansion import action_repository, required, script_facts
 from project_validator.facts.jobs import Job, Toolchain
 from project_validator.facts.shell import CMD, POSIX
-from project_validator.facts.tools import Condition, Run, Tool, known_tools, provided, when
+from project_validator.facts.tools import Condition, Run, Tool, known_tools, provided, runs_nothing, when
 from project_validator.platforms import (
     COMPILING_ECOSYSTEMS,
     RUNNER_DEFAULT_COMPILERS,
@@ -195,16 +195,16 @@ def _evidence(job: CiJob, facts: Iterable[Command | ActionStep]) -> str:
     """What a job shows about its tools: image, environment, commands (variables substituted), and actions with their
     known, switched-on inputs.
 
-    Step names, conditions, unevaluated inputs, and variables naming an image (the job's own image is already there)
-    show nothing.
+    Step names, conditions, unevaluated inputs, variables naming an image (the job's own image is already there), and
+    commands that only print or ignore their words (`echo "Clang Format"`, #923) show nothing.
     """
-    lines = [f"image: {job.image}"] if job.image else []
+    lines = [f"image: {image}" for image in (job.image,) if image]
     lines += [f"{name}: {value}" for name, value in job.env.items() if not name.upper().endswith("IMAGE")]
     for fact in facts:
         if isinstance(fact, ActionStep):
             lines.append(f"uses: {fact.uses}")
             lines += [f"{name}: {value}" for name, value in fact.inputs.items() if _enables(value)]
-        else:
+        elif not runs_nothing(fact):
             assignments = (f"{name}={value}" for name, value in fact.env.items() if job.env.get(name) != value)
             lines.append(" ".join((*assignments, *_compiler_evidence(resolved(fact)))))
     return "\n".join(lines)

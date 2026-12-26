@@ -104,6 +104,17 @@ class HeuristicJobsTests(unittest.TestCase):
         [job] = ci_jobs({".drone.yml": "os: osx\n"})
         self.assertEqual((job.compilers, job.default_compiler), (frozenset({"appleclang"}), True))
 
+    def test_words_a_job_prints_name_no_compiler(self) -> None:
+        """EnergyPlus's `code_integrity_checks` echoes "Clang Format" (#923); the compiler a command runs counts."""
+        [job] = ci_jobs(github_job("ubuntu-latest", 'echo "Clang Format"', "cmake -B build"))
+        self.assertEqual((job.compilers, job.default_compiler), (frozenset({"gcc"}), True))
+        for printed in ("printf 'gcc %s' x", ": msvc"):
+            with self.subTest(printed=printed):
+                [job] = ci_jobs(github_job("ubuntu-latest", printed, "cmake -B build"))
+                self.assertEqual((job.compilers, job.default_compiler), (frozenset({"gcc"}), True))
+        [job] = ci_jobs(github_job("ubuntu-latest", 'echo "Clang Format"', "CC=clang cmake -B build"))
+        self.assertEqual(job.compilers, frozenset({"clang"}))
+
     def test_unknown_operating_system(self) -> None:
         [job] = ci_jobs({".drone.yml": "script: make\n"})
         self.assertEqual((job.os, job.compilers), ("unknown", frozenset()))
