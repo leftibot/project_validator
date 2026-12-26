@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import unittest
 from dataclasses import replace
+from typing import ClassVar
 
 from project_validator.breaches import allowed, breached, breaches, breaching_files, costs_lines
 from project_validator.checks.compiler_warnings import compiler_warnings
@@ -427,6 +428,55 @@ class UnsafeRustTests(unittest.TestCase):
                 with temp_project(files) as root:
                     found = list(breaches(make_context(root).facts, "Rust", ".", "compiler-warnings", ()))
                 self.assertEqual(found, ["src/lib.rs:2: an unsafe block gives no reason"])
+
+    PACKAGES: ClassVar[dict[str, str]] = {
+        "Cargo.toml": '[workspace]\nmembers = ["a", "b"]\n',
+        "a/Cargo.toml": "[package]\nname = 'a'\n",
+        "b/Cargo.toml": "[package]\nname = 'b'\n",
+        "a/src/lib.rs": UNSAFE,
+        "b/src/lib.rs": UNSAFE,
+    }
+
+    def test_a_crate_s_own_level_excuses_its_own_unsafe_only(self) -> None:
+        """docs/rules.md section 4: a manifest's `[lints]` reaches its own package (#900)."""
+        files = {
+            "Cargo.toml": '[workspace]\nmembers = ["a", "b"]\n',
+            "a/Cargo.toml": "[package]\nname = 'a'\n" + '[lints.clippy]\nundocumented_unsafe_blocks = "deny"\n',
+            "b/Cargo.toml": "[package]\nname = 'b'\n",
+            "a/src/lib.rs": UNSAFE,
+            "b/src/lib.rs": UNSAFE,
+            **CLIPPY,
+        }
+        self.assertEqual(_unsafe_breaches(files), ["b: b/src/lib.rs:2: an unsafe block gives no reason"])
+
+    def test_a_flag_excuses_the_unsafe_its_own_run_reaches(self) -> None:
+        flag = "cargo clippy -- -D warnings -D clippy::undocumented_unsafe_blocks"
+        files = {
+            "a/Cargo.toml": "[package]\nname = 'a'\n",
+            "b/Cargo.toml": "[package]\nname = 'b'\n",
+            "a/src/lib.rs": UNSAFE,
+            "b/src/lib.rs": UNSAFE,
+            **github_job("ubuntu-latest", f"cd a && {flag}", "cd b && cargo clippy -- -D warnings"),
+        }
+        with temp_project(files) as root:
+            found = list(breaches(make_context(root).facts, "Rust", "b", "compiler-warnings", ()))
+            other = list(breaches(make_context(root).facts, "Rust", "a", "compiler-warnings", ()))
+        self.assertEqual((found, other), (["b/src/lib.rs:2: an unsafe block gives no reason"], []))
+
+    def test_a_run_in_the_package_s_folder_reaches_it_and_either_spelling_counts(self) -> None:
+        lines = (
+            "cd b/src && cargo clippy -- -D clippy::undocumented_unsafe_blocks",
+            "cd b && cargo-clippy -- -D clippy::undocumented_unsafe_blocks",
+        )
+        found = [
+            _unsafe_breaches({**self.PACKAGES, **github_job("ubuntu-latest", "cargo build", line)}) for line in lines
+        ]
+        self.assertEqual(found, [["a: a/src/lib.rs:2: an unsafe block gives no reason"]] * 2)
+
+    def test_the_lint_warned_in_the_package_with_warnings_denied_on_its_run(self) -> None:
+        files = {**self.PACKAGES, **github_job("ubuntu-latest", "cargo clippy -- -D warnings")}
+        files["b/Cargo.toml"] += '[lints.clippy]\nundocumented_unsafe_blocks = "warn"\n'
+        self.assertEqual(_unsafe_breaches(files), ["a: a/src/lib.rs:2: an unsafe block gives no reason"])
 
     def test_unsafe_in_tests_and_vendored_code_is_not_judged(self) -> None:
         self.assertEqual(_unsafe_breaches({"src/lib.rs": "", "tests/it.rs": UNSAFE, "vendor/x/src/lib.rs": UNSAFE}), [])
