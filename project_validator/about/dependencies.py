@@ -8,8 +8,10 @@ from pathlib import PurePosixPath
 from project_validator.about.detail import Detail, and_more, in_product
 from project_validator.facts import Fact, Facts
 from project_validator.facts.dependencies import Declared, Locked
+from project_validator.facts.licenses import OtherHolders
 from project_validator.facts.roles import VENDOR_DIRECTORIES
 from project_validator.facts.structure import SourceFile
+from project_validator.named import FILE_NAME
 from project_validator.words import counted, folder
 
 # How many paths are named before the rest are counted.
@@ -48,6 +50,26 @@ def _vendored(facts: Facts) -> Detail | None:
     )
 
 
+def _other_holders(facts: Facts) -> Detail | None:
+    """The sources naming only other copyright holders: product, unless named vendored (#721)."""
+    found = sorted(facts.of(OtherHolders), key=lambda fact: fact.origin.path)
+    if not found:
+        return None
+    named = _named(f"{fact.origin.path} ({', '.join(fact.holders)})" for fact in found)
+    one = len(found) == 1
+    return Detail(
+        group="Dependencies",
+        subject="other copyright holders",
+        text=f"{counted(len(found), 'file')} {'names' if one else 'name'} a copyright holder the license does not: "
+        f"{named}; if {'it is' if one else 'they are'} another project's code, name {'it' if one else 'them'} "
+        f"vendored in {FILE_NAME}",
+        data={
+            "files": [fact.origin.path for fact in found],
+            "holders": {f.origin.path: list(f.holders) for f in found},
+        },
+    )
+
+
 def _counts(declared: list[Declared]) -> tuple[str, dict[str, list[str]]]:
     """`12 direct dependencies and 3 for development, ` and the names; nothing unless every manifest was read. A name
     in both counts as direct."""
@@ -62,7 +84,8 @@ def _counts(declared: list[Declared]) -> tuple[str, dict[str, list[str]]]:
 
 
 def dependencies(facts: Facts) -> Iterator[Detail]:
-    """Each package manager's manifests and lockfiles, then the vendored code."""
+    """Each package manager's manifests and lockfiles, then the vendored code, then code that may be another
+    project's."""
     managers = sorted({fact.manager for fact in facts.of(Declared)})
     for manager in managers:
         manifests = list(in_product(facts.where(Declared, manager=manager)))
@@ -80,6 +103,8 @@ def dependencies(facts: Facts) -> Iterator[Detail]:
         )
     if vendored := _vendored(facts):
         yield vendored
+    if others := _other_holders(facts):
+        yield others
 
 
 __all__ = ["dependencies"]

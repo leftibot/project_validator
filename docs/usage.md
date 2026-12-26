@@ -42,7 +42,10 @@ What `--help` leaves out:
   vendored code: exact files or directories, each with a reason (for vendored code, its upstream), no wildcards. Test
   data and vendored code are not judged; vendored code counts as committed third-party code. The report, the ledger and
   the score list every entry; `--auxiliary`, `--primary` and `--exclude` are for trying things, marked as given on the
-  command line, and `--compare` refuses runs whose lists differ.
+  command line, and `--compare` refuses runs whose lists differ. Code elsewhere is product, even another project's:
+  "About the project" names the sources whose header names only copyright holders the root license does not, to name
+  vendored if they are (a bundled Catch2 amalgamation). A licence text's own notice (the GPL's Free Software
+  Foundation) names no holder of the project's.
 
   ```toml
   [auxiliary]

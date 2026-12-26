@@ -39,7 +39,18 @@ from project_validator.facts.security import scanned
 from project_validator.facts.testing import tested
 from project_validator.parsing import Span
 from project_validator.tools.pre_commit import _read_hooks
-from tests.support import command, make_context, temp_project
+from tests.support import command, github_job, make_context, temp_project
+
+
+class TestSelectionFactTests(unittest.TestCase):
+    def test_the_facts_hold_what_selects_no_test_and_the_packages_that_load_tests(self) -> None:
+        from project_validator.facts.testing import LoadsTests, NoTestSelected
+
+        files = {"pkg/__init__.py": "def load_tests(loader, tests, pattern):\n    return tests\n"}
+        with temp_project({**files, **github_job("ubuntu-latest", "mvn -DskipTests package")}) as root:
+            facts = make_context(root).facts
+        self.assertEqual([found.words for found in facts.of(NoTestSelected)], [("mvn", "-DskipTests", "package")])
+        self.assertEqual([found.origin.path for found in facts.of(LoadsTests)], ["pkg/__init__.py"])
 
 
 class HeuristicCiFactTests(unittest.TestCase):

@@ -10,7 +10,7 @@ from project_validator.policy.license import HINT, judge_license
 from project_validator.questions import Answer
 from project_validator.questions.license import LicenseAnswer, Mismatch, license_answer
 from project_validator.questions.license import licenses as license_answers
-from project_validator.tools.licenses import _read, based_on
+from project_validator.tools.licenses import _read, based_on, copyright_holders
 from tests.support import FIXTURES, fixture_files, make_context, temp_project
 
 MIT = (FIXTURES / "well_configured_cpp" / "LICENSE").read_text(encoding="utf-8")
@@ -267,6 +267,56 @@ class LicenseFileTests(unittest.TestCase):
         self.assertEqual((found.licenses, found.named), ({"MIT"}, frozenset()))
 
 
+class CopyrightHolderTests(unittest.TestCase):
+    """The holders a source's comment lines name (#721)."""
+
+    def test_years_marks_addresses_and_rights_are_no_part_of_the_holder(self) -> None:
+        head = (
+            "// Copyright (c) 2013-2017, Matt Godbolt <m@x.org>. All rights reserved.\n"
+            "# Copyright © 2009 - present by Jason Turner (jason@x.org)\n"
+            "/* COPYRIGHT 2020, https://example.org Some One */\n"
+            "-- Copyright 2021 Matt Godbolt\n"
+            "// Copyright 2022 Xavier Roe-X\n"
+        )
+        self.assertEqual(copyright_holders(head), ("Matt Godbolt", "Jason Turner", "Some One", "Xavier Roe-X"))
+
+    def test_licence_prose_and_code_name_no_holder(self) -> None:
+        head = (
+            " * copyright notice and this permission notice appear in all copies.\n"
+            " * Copyright holders may not be named.\n"
+            'const char* about = "Copyright Someone";\n'
+            "// the above copyright notice\n"
+        )
+        self.assertEqual(copyright_holders(head), ())
+
+    def test_a_holder_on_the_next_line_is_read(self) -> None:
+        self.assertEqual(
+            copyright_holders(" *  Copyright (C) 1998, 2009\n *\n *  Paul E. Jones <p@x.org>\n"), ("Paul E. Jones",)
+        )
+        for name in ("The Shop Authors", "University of Somewhere", "Some One and Other One", "Acme Corp."):
+            with self.subTest(name=name):
+                self.assertEqual(copyright_holders(f"// Copyright 2019\n// {name}\n"), (name.rstrip("."),))
+        self.assertEqual(copyright_holders("// Copyright 2009\n"), ())
+        self.assertEqual(copyright_holders("// Copyright 2009\n\n"), ())
+        # Only the next line that is not blank, and not when it is licence prose (#721).
+        for head in (
+            "// Copyright 2019\n// Licensed under the MIT license\n",
+            "// Copyright 2019\n//\n// SPDX-License-Identifier: MIT\n",
+            "# Copyright 2019\n#\n# This file is part of shop.\n",
+            "// Copyright 2019\n\nint main() {}\n// Some One\n",
+            # It must read as a holder: names, no sentence, label, licence name or date.
+            "/* Copyright (C) 2020\n * Author: Some One\n */\n",
+            "// Copyright 2019\n// Unless required by applicable law\n",
+            "// Copyright 2019\n// Redistribution and use in source\n",
+            "// Copyright 2019\n// Written by Some One\n",
+            "// Copyright 2019\n// MIT License\n",
+            "// Copyright 2019\n// GNU General Public License v2\n",
+            "// Copyright 2019\n// Created on 2020-01-01\n",
+        ):
+            with self.subTest(head=head):
+                self.assertEqual(copyright_holders(head), ())
+
+
 class ReadmeAndPrefaceTests(unittest.TestCase):
     """A license named only in the README warns; a standard text after a preface is recognised (upstream #595)."""
 
@@ -325,6 +375,31 @@ class ReadmeAndPrefaceTests(unittest.TestCase):
 
     def assert_licensed(self, files: Mapping[str, str], licenses: str, *paths: str) -> None:
         self.assertEqual(_run(files), Result.passed(f"the project is licensed under {licenses}", *paths))
+
+
+class ReadmeLinkTests(unittest.TestCase):
+    def test_a_root_readme_links_its_license_files_by_relative_path(self) -> None:
+        """A Markdown or HTML link to a license file, `./` and its anchor dropped; a link to anything else, to another
+        site, to the site's root or from a README below the root is none."""
+        from project_validator.facts import Origin
+        from project_validator.facts.licenses import LicenseLink
+        from project_validator.tools.licenses import _read_links
+
+        readme = (
+            "[a](./LICENSE#top) <a href='COPYING.md'>b</a> [c](README.md) [d](https://x.org/LICENSE) [e](/LICENSE)\n"
+        )
+        origin = Origin(path="README.md")
+        self.assertEqual(
+            list(_read_links("README.md", readme)),
+            [LicenseLink(origin=origin, target="LICENSE"), LicenseLink(origin=origin, target="COPYING.md")],
+        )
+        self.assertEqual(list(_read_links("docs/README.md", readme)), [])
+
+    def test_a_readme_states_a_license_by_its_first_word_s_identifier(self) -> None:
+        from project_validator.tools.licenses import _readme_licenses
+
+        self.assertEqual(_readme_licenses("Licensed under BSL-1.0, see LICENSE.\n"), frozenset({"BSL-1.0"}))
+        self.assertEqual(_readme_licenses("Released under these BSL-1.0 terms.\n"), frozenset())
 
 
 class DeclaredLicenseTests(unittest.TestCase):

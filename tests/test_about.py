@@ -250,6 +250,14 @@ class DependenciesTest(unittest.TestCase):
         found = _group({"pyproject.toml": pyproject, "app.py": ""}, "Dependencies")
         self.assertEqual("1 direct dependency, declared in pyproject.toml; no lockfile", found["Python packages"].text)
 
+    def test_each_manager_has_its_own_lockfile_and_one_only_tests_use_shows_nothing(self) -> None:
+        pyproject = '[project]\nname = "app"\ndependencies = ["requests"]\n'
+        both = {"Cargo.toml": CARGO, "Cargo.lock": "", "src/main.rs": "", "pyproject.toml": pyproject, "app.py": ""}
+        found = _group(both, "Dependencies")
+        self.assertEqual(found["Python packages"].text, "1 direct dependency, declared in pyproject.toml; no lockfile")
+        tested = {"tests/fixture/Cargo.toml": CARGO, "pyproject.toml": pyproject, "app.py": ""}
+        self.assertEqual(list(_group(tested, "Dependencies")), ["Python packages"])
+
     def test_the_direct_dependencies_are_counted_and_development_s_apart(self) -> None:
         pyproject = (
             '[project]\nname = "app"\ndependencies = ["requests>=2", "click"]\n'
@@ -305,6 +313,82 @@ class DependenciesTest(unittest.TestCase):
         files = {"app.py": "", "vendor/a/a.py": "", "vendor/a/b.py": "", "third_party/c/c.py": ""}
         found = _group(files, "Dependencies")["vendored code"]
         self.assertEqual("3 files in third_party/, vendor/", found.text)
+
+
+class OtherHoldersTest(unittest.TestCase):
+    """ChaiScript's Catch2 amalgamation, seasocks' wepoll, getopt and sha1 (#721): code another project holds is
+    product until named vendored, so the report suggests naming it."""
+
+    LICENSE = "Copyright (c) 2013-2017, Matt Godbolt\nAll rights reserved.\n\nRedistribution and use in source\n"
+    HEADERS: ClassVar[dict[str, str]] = {
+        "unittests/catch_amalgamated.cpp": "\n//      Copyright Catch2 Authors\n// SPDX-License-Identifier: BSL-1.0\n",
+        "src/win32/wepoll.c": "/*\n * wepoll - epoll for Windows\n *\n * Copyright 2012-2020, Bert Belder <b@x.org>\n",
+        "src/win32/win_getopt.h": "#pragma once\n/*\n * Copyright (c) 2002 Todd C. Miller <tm@example.com>\n */\n",
+        "src/sha1/sha1.cpp": "/*\n *  sha1.cpp\n *\n *  Copyright (C) 1998, 2009\n *  Paul E. Jones <pj@example.com>\n",
+    }
+    OWN: ClassVar[dict[str, str]] = {
+        "src/Server.cpp": "// Copyright (c) 2013-2017, Matt Godbolt\n// All rights reserved.\nint a;\n",
+        "src/Other.cpp": "// Copyright 2015 Matt Godbolt (matt@example.com)\nint b;\n",
+        "src/main.cpp": 'const char* about = "copyright Someone Else";\n',
+        "src/Mixed.cpp": "// Copyright 2009 Jonathan Doe\n// Copyright 2010 Matt Godbolt\n",
+    }
+
+    def test_files_naming_another_copyright_holder_are_suggested_for_vendored(self) -> None:
+        # A license file below the root names no holder of the project's.
+        files = {
+            "LICENSE": self.LICENSE,
+            "src/win32/LICENSE": "Copyright 2012 Bert Belder\n",
+            **self.HEADERS,
+            **self.OWN,
+        }
+        found = _group(files, "Dependencies")["other copyright holders"]
+        self.assertEqual(
+            found.text,
+            "4 files name a copyright holder the license does not: src/sha1/sha1.cpp (Paul E. Jones), "
+            "src/win32/wepoll.c (Bert Belder), src/win32/win_getopt.h (Todd C. Miller) and 1 more; if they are "
+            "another project's code, name them vendored in .project_validator.toml",
+        )
+        self.assertEqual(found.data["files"], sorted(self.HEADERS))
+
+    def test_one_file_is_named_alone_with_each_of_its_holders(self) -> None:
+        files = {
+            "LICENSE": self.LICENSE,
+            "src/a.cpp": "// Copyright 2009 Jane Roe\n// Copyright 2010 Rob Poe\nint a;\n",
+        }
+        found = _group(files, "Dependencies")["other copyright holders"]
+        self.assertEqual(
+            found.text,
+            "1 file names a copyright holder the license does not: src/a.cpp (Jane Roe, Rob Poe); if it is another "
+            "project's code, name it vendored in .project_validator.toml",
+        )
+        self.assertEqual(found.data, {"files": ["src/a.cpp"], "holders": {"src/a.cpp": ["Jane Roe", "Rob Poe"]}})
+
+    def test_only_a_source_s_first_kilobyte_is_read_and_empty_files_are_passed(self) -> None:
+        late = "int a;\n" * 200 + "// Copyright 2009 Jane Roe\n"
+        files = {
+            "LICENSE": self.LICENSE,
+            "src/a.cpp": "",
+            "src/b.cpp": "// Copyright 2009 Jane Roe\n",
+            "src/c.cpp": late,
+        }
+        self.assertEqual(_group(files, "Dependencies")["other copyright holders"].data["files"], ["src/b.cpp"])
+
+    def test_words_naming_no_one_are_not_shared(self) -> None:
+        files = {
+            "LICENSE": "Copyright (c) The Foo Authors\n",
+            "src/a.cpp": "// Copyright The Bar Authors, Inc.\nint a;\n",
+        }
+        self.assertEqual(_group(files, "Dependencies")["other copyright holders"].data["files"], ["src/a.cpp"])
+
+    def test_no_suggestion_without_a_holder_to_compare_or_for_vendored_code(self) -> None:
+        self.assertNotIn(
+            "other copyright holders", _group({"LICENSE": "MIT License\n", **self.HEADERS}, "Dependencies")
+        )
+        vendored = {f"third_party/{path}": text for path, text in self.HEADERS.items()}
+        self.assertNotIn("other copyright holders", _group({"LICENSE": self.LICENSE, **vendored}, "Dependencies"))
+        # The GPL's own notice names its author, not the project's holder (#721).
+        gpl = "GNU GENERAL PUBLIC LICENSE\nVersion 3\n\nCopyright (C) 2007 Free Software Foundation, Inc. <https://fsf.org/>\n"
+        self.assertNotIn("other copyright holders", _group({"COPYING": gpl, **self.HEADERS}, "Dependencies"))
 
 
 class LicencesTest(unittest.TestCase):

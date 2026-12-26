@@ -8,15 +8,18 @@ from collections.abc import Iterator
 from pathlib import PurePosixPath
 
 from project_validator import policy_tables
-from project_validator.facts import Fact, Origin
+from project_validator.core import Project
+from project_validator.facts import Fact, Facts, Origin
 from project_validator.facts.licenses import (
     SPDX_IDENTIFIER,
     LicenseFile,
     LicenseLink,
+    OtherHolders,
     ReadmeLicense,
     VendoredLicenseFile,
 )
 from project_validator.facts.settings import SettingsReader
+from project_validator.facts.structure import SourceFile
 
 # LICENSE, LICENSE.md, LICENSE-MIT, LICENCE, COPYING, COPYING.LESSER, UNLICENSE, ...
 LICENSE_FILE = re.compile(r"(?:LICEN[CS]E|COPYING|UNLICENSE)(?:[-._].*)?", re.IGNORECASE)
@@ -139,6 +142,79 @@ def based_on(text: str) -> str:
     further = found[1].strip() if found else ""
     # "Alternatively, ... the GPL" offers another license beside it: no condition on this one.
     return "BSD-3-Clause" if re.search(r"\w", further) and not further.startswith("alternatively") else ""
+
+
+_COPYRIGHT = policy_tables.load("copyright")
+# A comment line opening with "copyright", its "(c)" and years, then the holder (or none: it is on the next line).
+_COPYRIGHT_LINE = re.compile(
+    r"^[\s/*#;!-]*copyright\b(?:\s*(?:\(c\)|©))?[\s,:]*(?:(?:\d{4}|present)[\s,\u2013-]*)*(?:by\s+)?(.*)$",
+    re.IGNORECASE,
+)
+_MARKS = ("/", "*", "#", ";", "!", "-")
+_COMMENT_MARKS = re.compile(r"^[\s/*#;!-]*")
+_NOT_NAMES = re.compile(r"<[^>]*>|\([^)]*@[^)]*\)|\bhttps?://\S+|\ball rights reserved\b\.?", re.IGNORECASE)
+# How much of a source is read for its copyright lines.
+_SOURCE_HEAD = 1024
+
+
+def copyright_holders(head: str) -> tuple[str, ...]:
+    """The copyright holders `head`'s comment lines name (`Copyright (c) 2013-2017, Matt Godbolt`), in order."""
+    lines = head.splitlines()
+    found: list[str] = []
+    for at, line in enumerate(lines):
+        if (match := _COPYRIGHT_LINE.match(line)) is None:
+            continue
+        holder = _holder(match[1]) or _next_holder(lines[at + 1 :])
+        if holder and holder.split()[0].lower() not in _COPYRIGHT["not_holders"]:
+            found.append(holder)
+    return tuple(dict.fromkeys(found))
+
+
+def _next_holder(lines: list[str]) -> str:
+    """The holder a copyright line with none leaves to the next comment line that is not blank, when that line reads
+    as names (`_names`): none when it is code or prose (`Licensed under ...`, `Author: Some One`)."""
+    for line in lines:
+        if holder := _holder(line):
+            return holder if line.lstrip().startswith(_MARKS) and _names(holder) else ""
+    return ""
+
+
+def _names(text: str) -> bool:
+    """Whether `text` reads as the names of people or organisations (policy/copyright.toml)."""
+    words = text.split()
+    if re.search(r"\d|\w:", text) or any(word.lower() in _COPYRIGHT["licence_words"] for word in words):
+        return False
+    return all(word[0].isupper() or word.lower() in _COPYRIGHT["name_connectors"] for word in words)
+
+
+def _holder(text: str) -> str:
+    """`text` without comment marks, addresses and "all rights reserved"."""
+    return _NOT_NAMES.sub("", _COMMENT_MARKS.sub("", text)).strip(" \t.,;*/")
+
+
+def _words(holder: str) -> frozenset[str]:
+    return frozenset(re.findall(r"\w+", holder.lower())) - frozenset(_COPYRIGHT["filler"])
+
+
+def _licence_author(holder: str) -> bool:
+    """Whether `holder` wrote a licence text (`Free Software Foundation, Inc.`): its notice is no project's (#721)."""
+    return holder.lower().startswith(tuple(_COPYRIGHT["licence_authors"]))
+
+
+def other_holders(project: Project, facts: Facts) -> Iterator[OtherHolders]:
+    """Each own source whose first lines name only copyright holders the root license files do not (#721); none
+    when they name no holder."""
+    roots = [fact.origin.path for fact in facts.of(LicenseFile) if "/" not in fact.origin.path]
+    named = (name for path in roots for name in copyright_holders(project.read_head(path)))
+    own = frozenset().union(*(_words(name) for name in named if not _licence_author(name)))
+    if not own:
+        return
+    for source in facts.of(SourceFile):
+        if not source.lines:  # vendored code, or an empty file
+            continue
+        holders = copyright_holders(project.read_head(source.path, _SOURCE_HEAD))
+        if holders and not any(_words(holder) & own for holder in holders):
+            yield OtherHolders(origin=source.origin, holders=holders)
 
 
 # More words than this before a license's text, excluding copyright lines, make a preface; a title or an

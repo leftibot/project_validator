@@ -33,6 +33,14 @@ class LicenseFile(Fact):
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
+class OtherHolders(Fact):
+    """A source of the project's whose first lines name only copyright holders its root license files do not: maybe
+    another project's code, product until named vendored (#721)."""
+
+    holders: tuple[str, ...]
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
 class VendoredLicenseFile(Fact):
     """A vendored project's license file and the licenses it holds (shown, never judged)."""
 
@@ -90,6 +98,7 @@ __all__ = [
     "DeclaredLicense",
     "LicenseFile",
     "LicenseLink",
+    "OtherHolders",
     "ReadmeLicense",
     "VendoredLicenseFile",
     "declared_license_reader",
