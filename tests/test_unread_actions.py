@@ -3,6 +3,7 @@ unknown for an unread action tells the project what to do (upstream #478)."""
 
 from __future__ import annotations
 
+import json
 import unittest
 from dataclasses import replace
 
@@ -197,9 +198,14 @@ class FuzzingActionTests(unittest.TestCase):
     def test_cifuzz_and_clusterfuzzlite_are_known_and_run_the_fuzzers(self) -> None:
         """A CIFuzz or ClusterFuzzLite job counts for fuzz-testing and hides no other gate's tool."""
         for actions in (CIFUZZ, CLUSTERFUZZLITE):
-            steps = (f"uses: {actions}/build_fuzzers@v1", f"uses: {actions}/run_fuzzers@v1")
+            # Fuzzing Python: `language` defaults to c++ (#890).
+            steps = [
+                {"uses": f"{actions}/{name}@v1", "with": {"language": "python"}}
+                for name in ("build_fuzzers", "run_fuzzers")
+            ]
+            workflow = {"jobs": {"build": {"runs-on": "ubuntu-latest", "steps": steps}}}
             with self.subTest(actions=actions):
-                files = {**WELL_CONFIGURED_PYTHON, **github_steps(*steps)}
+                files = {**WELL_CONFIGURED_PYTHON, GITHUB_WORKFLOW: json.dumps(workflow)}
                 self.assertEqual(project_facts(files).of(Unknown), ())
                 # Allowing unknowns: whether OSS-Fuzz keeps CIFuzz's corpus is outside the repository (#557).
                 result = run_as(self, fuzz_testing, files, PYTHON, options=Options(allow_unknown=True))

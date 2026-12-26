@@ -90,8 +90,9 @@ if TYPE_CHECKING:
 # (#924); 65 dependency-audit is asked of C and C++ dependencies Conan declares, read from a committed conan.lock
 # (#734); 66 sanitizers judges code only some platforms build by the CI jobs on those platforms (#694); 67 decent_ci's
 # builds are jobs, its tolerated tests warn, and a share not read leaves them unknown (#779); 68 CI that runs only after
-# merge makes ci-present WARN, only by hand FAIL (#917); 69 Cython is recognised, judged by cython-lint (#925).
-SCORE_VERSION = "69"
+# merge makes ci-present WARN, only by hand FAIL (#917); 69 Cython is recognised, judged by cython-lint (#925); 70 a
+# ClusterFuzzLite or CIFuzz step counts only for its `language` and where it can fail CI (#890).
+SCORE_VERSION = "70"
 # Digest of the scored policy files (`policy_tables.SCORED`): a test fails if they change without a new SCORE_VERSION
 # and prints the new digest.
 POLICY_DIGEST = "ab11595e56a7a4da"
