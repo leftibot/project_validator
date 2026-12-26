@@ -1,0 +1,998 @@
+{
+  "checks": [
+    {
+      "check": "action-pinning",
+      "message": "all 41 actions are pinned to a commit",
+      "status": "PASS"
+    },
+    {
+      "check": "ci-build-types",
+      "message": "not applicable to JavaScript, Python",
+      "status": "SKIP"
+    },
+    {
+      "check": "ci-current",
+      "message": "no CI configuration is known to be defunct",
+      "status": "PASS"
+    },
+    {
+      "check": "ci-lint",
+      "message": "CI lints its configuration (GitHub Actions: actionlint, zizmor)",
+      "status": "PASS"
+    },
+    {
+      "check": "ci-present",
+      "message": "CI configuration found for GitHub Actions",
+      "status": "PASS"
+    },
+    {
+      "check": "code-formatting",
+      "message": "JavaScript: .prettierrc.json is defined and CI runs prettier; JSON Schema: .prettierrc.json is defined and CI runs prettier; Python: pyproject.toml is defined and CI runs ruff format",
+      "status": "PASS"
+    },
+    {
+      "check": "committed-artifacts",
+      "message": "no build outputs are committed",
+      "status": "PASS"
+    },
+    {
+      "check": "compile-commands",
+      "message": "not applicable to JavaScript, Python",
+      "status": "SKIP"
+    },
+    {
+      "check": "compiler-extensions",
+      "message": "not applicable to JavaScript, Python",
+      "status": "SKIP"
+    },
+    {
+      "check": "compiler-warnings",
+      "message": "JavaScript: strict JavaScript linters are enabled: eslint; Python: strict Python warning settings are enabled: warnings as errors",
+      "status": "PASS"
+    },
+    {
+      "check": "copy-paste-detection",
+      "message": "CI runs copy-paste detection with jscpd",
+      "status": "PASS"
+    },
+    {
+      "check": "coverage",
+      "message": "JavaScript: branch coverage is gated with c8; Python: branch coverage is gated with coverage.py",
+      "status": "PASS"
+    },
+    {
+      "check": "data-wellformed",
+      "message": "JSON: 14 JSON files parse, and CI reads them with StrykerJS, jq, jscpd, npm, prettier, tsc; TOML: 49 TOML files parse, and CI checks them with taplo; YAML: 17 YAML files parse, and CI reads them with GitHub Actions, check-jsonschema, markdownlint-cli2, zizmor",
+      "status": "PASS"
+    },
+    {
+      "check": "dependency-audit",
+      "message": "JavaScript: CI audits the dependencies with npm audit; Python: CI audits the dependencies with pip-audit",
+      "status": "PASS"
+    },
+    {
+      "check": "dependency-management",
+      "message": "JavaScript: dependencies are declared in package.json (npm packages) and locked in package-lock.json; Python: dependencies are declared in pyproject.toml (Python packages) and locked in .github/requirements/audit.txt, .github/requirements/ci-lint.txt, .github/requirements/coverage.txt and 9 more",
+      "status": "PASS"
+    },
+    {
+      "check": "dependency-updates",
+      "message": "packages: JavaScript: the dependencies are updated by Dependabot (npm); Python: the dependencies are updated by Dependabot (pip); GitHub Actions: the references are updated by Dependabot (github-actions)",
+      "status": "PASS"
+    },
+    {
+      "check": "file-soundness",
+      "message": "the project holds no binary or asset files (images, PDFs, fonts, media, archives)",
+      "status": "SKIP"
+    },
+    {
+      "check": "function-limits",
+      "message": "function length is limited with lizard",
+      "status": "PASS"
+    },
+    {
+      "check": "fuzz-testing",
+      "message": "JavaScript: fuzz targets in 1 file, run by Jazzer.js; Python: fuzz targets in 6 files, run by atheris",
+      "status": "PASS"
+    },
+    {
+      "check": "hardening",
+      "message": "not applicable to JavaScript, Python",
+      "status": "SKIP"
+    },
+    {
+      "check": "large-files",
+      "message": "no committed file is larger than 5 MiB",
+      "status": "PASS"
+    },
+    {
+      "check": "license",
+      "message": "the project is licensed under Unlicense",
+      "status": "PASS"
+    },
+    {
+      "check": "link-check",
+      "message": "CI checks the documentation's links with lychee",
+      "status": "PASS"
+    },
+    {
+      "check": "migration-safety",
+      "message": "not applicable to JavaScript, Python",
+      "status": "SKIP"
+    },
+    {
+      "check": "mutation-testing",
+      "message": "JavaScript: StrykerJS (stryker.config.json) runs; on the pull request's changes only (bonus); Python: mutmut (pyproject.toml) runs; on the pull request's changes only (bonus)",
+      "status": "PASS"
+    },
+    {
+      "check": "out-of-source-build",
+      "message": "not applicable to JavaScript, Python",
+      "status": "SKIP"
+    },
+    {
+      "check": "platform-matrix",
+      "message": "JavaScript: CI covers 3 browser engines (Chromium, Firefox, WebKit), whatever the OS; Python: CI covers 3 OSes (linux, macos, windows), 3 Python versions (3.12, 3.14, 3.x), 7 combinations",
+      "status": "PASS"
+    },
+    {
+      "check": "repository-hygiene",
+      "message": "no conflict markers, control characters, unportable paths or broken links",
+      "status": "PASS"
+    },
+    {
+      "check": "sanitizers",
+      "message": "not applicable to JavaScript, Python",
+      "status": "SKIP"
+    },
+    {
+      "check": "schema-compatibility",
+      "message": "CI checks the schemas for breaking changes with json-schema-diff (Rust)",
+      "status": "PASS"
+    },
+    {
+      "check": "schema-declared",
+      "message": "7 JSON Schema files declare their dialect ($schema) and $id",
+      "status": "PASS"
+    },
+    {
+      "check": "schema-examples",
+      "message": "CI checks the schemas' examples with check-jsonschema",
+      "status": "PASS"
+    },
+    {
+      "check": "schema-validation",
+      "message": "CI validates the documents against their schemas with check-jsonschema; Published schemas: CI validates all 6 files with a published schema",
+      "status": "PASS"
+    },
+    {
+      "check": "secret-scanning",
+      "message": "secrets are scanned for with TruffleHog",
+      "status": "PASS"
+    },
+    {
+      "check": "security-policy",
+      "message": "SECURITY.md says how to report a vulnerability",
+      "status": "PASS"
+    },
+    {
+      "check": "security-scanning",
+      "message": "JavaScript: CI scans the code for security problems with eslint-plugin-security; Python: CI scans the code for security problems with ruff's bandit rules",
+      "status": "PASS"
+    },
+    {
+      "check": "static-analysis",
+      "message": "Documentation site: markdownlint (.markdownlint-cli2.yaml) runs; JavaScript: eslint (eslint.config.mjs) runs; Python: ruff check (pyproject.toml) runs",
+      "status": "PASS"
+    },
+    {
+      "check": "tests-run",
+      "message": "JavaScript: *.test.*, *.spec.*, __tests__/ or test/ files: 7 files, run by a JavaScript test runner; Python: test_*.py, *_test.py or tests/*_tests.py files and unittest.TestCase classes in other .py files: 276 files, run by pytest and unittest",
+      "status": "PASS"
+    },
+    {
+      "check": "top-level-guard",
+      "message": "not applicable to JavaScript, Python",
+      "status": "SKIP"
+    },
+    {
+      "check": "type-checking",
+      "message": "mypy (pyproject.toml) runs; strict mode bonus: mypy (pyproject.toml)",
+      "status": "PASS"
+    },
+    {
+      "check": "vcs-ignore",
+      "message": "JavaScript: .gitignore ignores node_modules/; Python: .gitignore ignores __pycache__/",
+      "status": "PASS"
+    },
+    {
+      "check": "warnings-as-errors",
+      "message": "JavaScript: warnings are treated as errors with eslint --max-warnings 0; Python: warnings are treated as errors with warnings as errors",
+      "status": "PASS"
+    }
+  ],
+  "commit": "96584e0ffcff7da26c4a7d519c73442ce9bf0dd2",
+  "evaluated": "2026-12-21T10:44:16Z",
+  "kind": "tool",
+  "language": "Python",
+  "lines": 71102,
+  "name": "cpp-best-practices/project_validator",
+  "score": {
+    "base": 99.96,
+    "breakdown": {
+      "": [
+        6.5,
+        6.5
+      ],
+      "Documentation site": [
+        0.3,
+        0.3
+      ],
+      "GitHub Actions": [
+        1,
+        1
+      ],
+      "JSON Schema": [
+        4.5,
+        4.5
+      ],
+      "JavaScript": [
+        2.19,
+        2.2
+      ],
+      "Published schemas": [
+        1,
+        1
+      ],
+      "Python": [
+        20.53,
+        20.53
+      ]
+    },
+    "cells": [
+      {
+        "check": "action-pinning",
+        "ecosystem": "",
+        "extra": 0,
+        "filled": 1.0,
+        "place": "check-action-pinning--project",
+        "status": "PASS",
+        "strength": 1,
+        "tier": "project",
+        "tools": [],
+        "unit": "",
+        "weight": 1.0
+      },
+      {
+        "check": "ci-lint",
+        "ecosystem": "",
+        "extra": 0,
+        "filled": 1.0,
+        "place": "check-ci-lint--project",
+        "status": "PASS",
+        "strength": 1,
+        "tier": "project",
+        "tools": [],
+        "unit": "",
+        "weight": 1.0
+      },
+      {
+        "check": "ci-present",
+        "ecosystem": "",
+        "extra": 0,
+        "filled": 2.0,
+        "place": "check-ci-present--project",
+        "status": "PASS",
+        "strength": 1,
+        "tier": "project",
+        "tools": [],
+        "unit": "",
+        "weight": 2.0
+      },
+      {
+        "check": "code-formatting",
+        "ecosystem": "JavaScript",
+        "extra": 0,
+        "filled": 0.05,
+        "place": "check-code-formatting--javascript--root",
+        "status": "PASS",
+        "strength": 1,
+        "tier": "core",
+        "tools": [
+          "prettier"
+        ],
+        "unit": ".",
+        "weight": 0.05
+      },
+      {
+        "check": "code-formatting",
+        "ecosystem": "JSON Schema",
+        "extra": 0,
+        "filled": 0.5,
+        "place": "check-code-formatting--json-schema--root",
+        "status": "PASS",
+        "strength": 1,
+        "tier": "core",
+        "tools": [
+          "prettier"
+        ],
+        "unit": ".",
+        "weight": 0.5
+      },
+      {
+        "check": "code-formatting",
+        "ecosystem": "Python",
+        "extra": 0,
+        "filled": 0.4368852864132852,
+        "place": "check-code-formatting--python--root",
+        "status": "PASS",
+        "strength": 1,
+        "tier": "core",
+        "tools": [
+          "ruff format"
+        ],
+        "unit": ".",
+        "weight": 0.4368852864132852
+      },
+      {
+        "check": "compiler-warnings",
+        "ecosystem": "JavaScript",
+        "extra": 0,
+        "filled": 0.2,
+        "place": "check-compiler-warnings--javascript--root",
+        "status": "PASS",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.2
+      },
+      {
+        "check": "compiler-warnings",
+        "ecosystem": "Python",
+        "extra": 0,
+        "filled": 1.747541145653141,
+        "place": "check-compiler-warnings--python--root",
+        "status": "PASS",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 1.747541145653141
+      },
+      {
+        "check": "copy-paste-detection",
+        "ecosystem": "JavaScript",
+        "extra": 0,
+        "filled": 0.1,
+        "place": "check-copy-paste-detection--javascript--root",
+        "status": "PASS",
+        "strength": 1,
+        "tier": "core",
+        "tools": [
+          "jscpd"
+        ],
+        "unit": ".",
+        "weight": 0.1
+      },
+      {
+        "check": "copy-paste-detection",
+        "ecosystem": "Python",
+        "extra": 0,
+        "filled": 0.8737705728265704,
+        "place": "check-copy-paste-detection--python--root",
+        "status": "PASS",
+        "strength": 1,
+        "tier": "core",
+        "tools": [
+          "jscpd"
+        ],
+        "unit": ".",
+        "weight": 0.8737705728265704
+      },
+      {
+        "check": "coverage",
+        "ecosystem": "JavaScript",
+        "extra": 0,
+        "filled": 0.2,
+        "place": "check-coverage--javascript--root",
+        "status": "PASS",
+        "strength": 1,
+        "tier": "core",
+        "tools": [
+          "c8"
+        ],
+        "unit": ".",
+        "weight": 0.2
+      },
+      {
+        "check": "coverage",
+        "ecosystem": "Python",
+        "extra": 0,
+        "filled": 1.747541145653141,
+        "place": "check-coverage--python--root",
+        "status": "PASS",
+        "strength": 1,
+        "tier": "core",
+        "tools": [
+          "coverage.py"
+        ],
+        "unit": ".",
+        "weight": 1.747541145653141
+      },
+      {
+        "check": "dependency-audit",
+        "ecosystem": "JavaScript",
+        "extra": 0,
+        "filled": 0.15000000000000002,
+        "place": "check-dependency-audit--javascript--root",
+        "status": "PASS",
+        "strength": 1,
+        "tier": "core",
+        "tools": [
+          "npm audit"
+        ],
+        "unit": ".",
+        "weight": 0.15000000000000002
+      },
+      {
+        "check": "dependency-audit",
+        "ecosystem": "Python",
+        "extra": 0,
+        "filled": 1.3106558592398556,
+        "place": "check-dependency-audit--python--root",
+        "status": "PASS",
+        "strength": 1,
+        "tier": "core",
+        "tools": [
+          "pip-audit"
+        ],
+        "unit": ".",
+        "weight": 1.3106558592398556
+      },
+      {
+        "check": "dependency-management",
+        "ecosystem": "JavaScript",
+        "extra": 0,
+        "filled": 0.1,
+        "place": "check-dependency-management--javascript--root",
+        "status": "PASS",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.1
+      },
+      {
+        "check": "dependency-management",
+        "ecosystem": "Python",
+        "extra": 0,
+        "filled": 0.8737705728265704,
+        "place": "check-dependency-management--python--root",
+        "status": "PASS",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.8737705728265704
+      },
+      {
+        "check": "dependency-updates",
+        "ecosystem": "JavaScript",
+        "extra": 0,
+        "filled": 0.1,
+        "place": "check-dependency-updates--javascript--root",
+        "status": "PASS",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.1
+      },
+      {
+        "check": "dependency-updates",
+        "ecosystem": "Python",
+        "extra": 0,
+        "filled": 0.8737705728265704,
+        "place": "check-dependency-updates--python--root",
+        "status": "PASS",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.8737705728265704
+      },
+      {
+        "check": "dependency-updates",
+        "ecosystem": "GitHub Actions",
+        "extra": 0,
+        "filled": 1.0,
+        "place": "check-dependency-updates--github-actions--root",
+        "status": "PASS",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 1.0
+      },
+      {
+        "check": "function-limits",
+        "ecosystem": "JavaScript",
+        "extra": 0,
+        "filled": 0.1,
+        "place": "check-function-limits--javascript--root",
+        "status": "PASS",
+        "strength": 1,
+        "tier": "core",
+        "tools": [
+          "eslint's max-lines-per-function",
+          "lizard"
+        ],
+        "unit": ".",
+        "weight": 0.1
+      },
+      {
+        "check": "function-limits",
+        "ecosystem": "Python",
+        "extra": 0,
+        "filled": 0.8737705728265704,
+        "place": "check-function-limits--python--root",
+        "status": "PASS",
+        "strength": 1,
+        "tier": "core",
+        "tools": [
+          "lizard"
+        ],
+        "unit": ".",
+        "weight": 0.8737705728265704
+      },
+      {
+        "check": "fuzz-testing",
+        "ecosystem": "JavaScript",
+        "extra": 0,
+        "filled": 0.15000000000000002,
+        "place": "check-fuzz-testing--javascript--root",
+        "status": "PASS",
+        "strength": 1,
+        "tier": "core",
+        "tools": [
+          "Jazzer.js"
+        ],
+        "unit": ".",
+        "weight": 0.15000000000000002
+      },
+      {
+        "check": "fuzz-testing",
+        "ecosystem": "Python",
+        "extra": 0,
+        "filled": 1.3106558592398556,
+        "place": "check-fuzz-testing--python--root",
+        "status": "PASS",
+        "strength": 1,
+        "tier": "core",
+        "tools": [
+          "atheris"
+        ],
+        "unit": ".",
+        "weight": 1.3106558592398556
+      },
+      {
+        "check": "license",
+        "ecosystem": "",
+        "extra": 0,
+        "filled": 0.5,
+        "place": "check-license--project",
+        "status": "PASS",
+        "strength": 1,
+        "tier": "project",
+        "tools": [],
+        "unit": "",
+        "weight": 0.5
+      },
+      {
+        "check": "link-check",
+        "ecosystem": "Documentation site",
+        "extra": 0,
+        "filled": 0.1,
+        "place": "check-link-check--documentation-site--root",
+        "status": "PASS",
+        "strength": 1,
+        "tier": "core",
+        "tools": [
+          "lychee"
+        ],
+        "unit": ".",
+        "weight": 0.1
+      },
+      {
+        "check": "mutation-testing",
+        "ecosystem": "JavaScript",
+        "extra": 0,
+        "filled": 0.15000000000000002,
+        "place": "check-mutation-testing--javascript--root",
+        "status": "PASS",
+        "strength": 1,
+        "tier": "core",
+        "tools": [
+          "StrykerJS"
+        ],
+        "unit": ".",
+        "weight": 0.15000000000000002
+      },
+      {
+        "check": "mutation-testing",
+        "ecosystem": "Python",
+        "extra": 0,
+        "filled": 1.3083386196807196,
+        "place": "check-mutation-testing--python--root",
+        "status": "PASS",
+        "strength": 1.0,
+        "tier": "core",
+        "tools": [
+          "mutmut"
+        ],
+        "unit": ".",
+        "weight": 1.3106558592398556
+      },
+      {
+        "check": "platform-matrix",
+        "ecosystem": "JavaScript",
+        "extra": 0,
+        "filled": 0.1,
+        "place": "check-platform-matrix--javascript--root",
+        "status": "PASS",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.1
+      },
+      {
+        "check": "platform-matrix",
+        "ecosystem": "Python",
+        "extra": 0,
+        "filled": 0.8737705728265704,
+        "place": "check-platform-matrix--python--root",
+        "status": "PASS",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.8737705728265704
+      },
+      {
+        "check": "schema-compatibility",
+        "ecosystem": "JSON Schema",
+        "extra": 0,
+        "filled": 1.0,
+        "place": "check-schema-compatibility--json-schema--root",
+        "status": "PASS",
+        "strength": 1,
+        "tier": "core",
+        "tools": [
+          "json-schema-diff (Rust)"
+        ],
+        "unit": ".",
+        "weight": 1.0
+      },
+      {
+        "check": "schema-declared",
+        "ecosystem": "JSON Schema",
+        "extra": 0,
+        "filled": 1.0,
+        "place": "check-schema-declared--json-schema--root",
+        "status": "PASS",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 1.0
+      },
+      {
+        "check": "schema-examples",
+        "ecosystem": "JSON Schema",
+        "extra": 0,
+        "filled": 1.0,
+        "place": "check-schema-examples--json-schema--root",
+        "status": "PASS",
+        "strength": 1,
+        "tier": "core",
+        "tools": [
+          "check-jsonschema"
+        ],
+        "unit": ".",
+        "weight": 1.0
+      },
+      {
+        "check": "schema-validation",
+        "ecosystem": "JSON Schema",
+        "extra": 0,
+        "filled": 1.0,
+        "place": "check-schema-validation--json-schema--root",
+        "status": "PASS",
+        "strength": 1,
+        "tier": "core",
+        "tools": [
+          "check-jsonschema"
+        ],
+        "unit": ".",
+        "weight": 1.0
+      },
+      {
+        "check": "schema-validation",
+        "ecosystem": "Published schemas",
+        "extra": 0,
+        "filled": 1.0,
+        "place": "check-schema-validation--published-schemas--root",
+        "status": "PASS",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 1.0
+      },
+      {
+        "check": "secret-scanning",
+        "ecosystem": "",
+        "extra": 0,
+        "filled": 1.0,
+        "place": "check-secret-scanning--project",
+        "status": "PASS",
+        "strength": 1,
+        "tier": "project",
+        "tools": [],
+        "unit": "",
+        "weight": 1.0
+      },
+      {
+        "check": "security-policy",
+        "ecosystem": "",
+        "extra": 0,
+        "filled": 1.0,
+        "place": "check-security-policy--project",
+        "status": "PASS",
+        "strength": 1,
+        "tier": "project",
+        "tools": [],
+        "unit": "",
+        "weight": 1.0
+      },
+      {
+        "check": "security-scanning",
+        "ecosystem": "JavaScript",
+        "extra": 0,
+        "filled": 0.15000000000000002,
+        "place": "check-security-scanning--javascript--root",
+        "status": "PASS",
+        "strength": 1,
+        "tier": "core",
+        "tools": [
+          "eslint-plugin-security"
+        ],
+        "unit": ".",
+        "weight": 0.15000000000000002
+      },
+      {
+        "check": "security-scanning",
+        "ecosystem": "Python",
+        "extra": 0,
+        "filled": 1.3106558592398556,
+        "place": "check-security-scanning--python--root",
+        "status": "PASS",
+        "strength": 1,
+        "tier": "core",
+        "tools": [
+          "ruff's bandit rules"
+        ],
+        "unit": ".",
+        "weight": 1.3106558592398556
+      },
+      {
+        "check": "static-analysis",
+        "ecosystem": "Documentation site",
+        "extra": 0,
+        "filled": 0.2,
+        "place": "check-static-analysis--documentation-site--root--auxiliary",
+        "status": "PASS",
+        "strength": 1,
+        "tier": "auxiliary",
+        "tools": [
+          "markdownlint"
+        ],
+        "unit": ".",
+        "weight": 0.2
+      },
+      {
+        "check": "static-analysis",
+        "ecosystem": "JavaScript",
+        "extra": 0,
+        "filled": 0.192,
+        "place": "check-static-analysis--javascript--root",
+        "status": "PASS",
+        "strength": 0.96,
+        "tier": "core",
+        "tools": [
+          "eslint"
+        ],
+        "unit": ".",
+        "weight": 0.2
+      },
+      {
+        "check": "static-analysis",
+        "ecosystem": "Python",
+        "extra": 0,
+        "filled": 1.7454406011960657,
+        "place": "check-static-analysis--python--root",
+        "status": "PASS",
+        "strength": 1.0,
+        "tier": "core",
+        "tools": [
+          "ruff check"
+        ],
+        "unit": ".",
+        "weight": 1.747541145653141
+      },
+      {
+        "check": "tests-run",
+        "ecosystem": "JavaScript",
+        "extra": 0,
+        "filled": 0.2,
+        "place": "check-tests-run--javascript--root",
+        "status": "PASS",
+        "strength": 1,
+        "tier": "core",
+        "tools": [
+          "a JavaScript test runner"
+        ],
+        "unit": ".",
+        "weight": 0.2
+      },
+      {
+        "check": "tests-run",
+        "ecosystem": "Python",
+        "extra": 0,
+        "filled": 1.747541145653141,
+        "place": "check-tests-run--python--root",
+        "status": "PASS",
+        "strength": 1,
+        "tier": "core",
+        "tools": [
+          "pytest",
+          "unittest"
+        ],
+        "unit": ".",
+        "weight": 1.747541145653141
+      },
+      {
+        "check": "type-checking",
+        "ecosystem": "Python",
+        "extra": 0,
+        "filled": 1.3082468737705728,
+        "place": "check-type-checking--python--root",
+        "status": "PASS",
+        "strength": 1.0,
+        "tier": "core",
+        "tools": [
+          "mypy"
+        ],
+        "unit": ".",
+        "weight": 1.3106558592398556
+      },
+      {
+        "check": "vcs-ignore",
+        "ecosystem": "JavaScript",
+        "extra": 0,
+        "filled": 0.05,
+        "place": "check-vcs-ignore--javascript--root",
+        "status": "PASS",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.05
+      },
+      {
+        "check": "vcs-ignore",
+        "ecosystem": "Python",
+        "extra": 0,
+        "filled": 0.4368852864132852,
+        "place": "check-vcs-ignore--python--root",
+        "status": "PASS",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.4368852864132852
+      },
+      {
+        "check": "warnings-as-errors",
+        "ecosystem": "JavaScript",
+        "extra": 0,
+        "filled": 0.2,
+        "place": "check-warnings-as-errors--javascript--root",
+        "status": "PASS",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.2
+      },
+      {
+        "check": "warnings-as-errors",
+        "ecosystem": "Python",
+        "extra": 0,
+        "filled": 1.747541145653141,
+        "place": "check-warnings-as-errors--python--root",
+        "status": "PASS",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 1.747541145653141
+      }
+    ],
+    "extra": 0.0,
+    "filled": 36.02,
+    "held": 0.0,
+    "losses": [
+      {
+        "cause": "turned-off",
+        "correct": "turn the rules that find bugs back on, in the configuration and in comments, and fix what they find; code that needs a rule off belongs in one small, well-tested place",
+        "points": 0.04,
+        "slots": [
+          {
+            "check": "static-analysis",
+            "detail": "eslint at 0.96",
+            "ecosystem": "JavaScript",
+            "place": "check-static-analysis--javascript--root",
+            "points": 0.02,
+            "unit": "."
+          },
+          {
+            "check": "type-checking",
+            "detail": "mypy at 0.998",
+            "ecosystem": "Python",
+            "place": "check-type-checking--python--root",
+            "points": 0.01,
+            "unit": "."
+          },
+          {
+            "check": "mutation-testing",
+            "detail": "mutmut at 0.998",
+            "ecosystem": "Python",
+            "place": "check-mutation-testing--python--root",
+            "points": 0.01,
+            "unit": "."
+          },
+          {
+            "check": "static-analysis",
+            "detail": "ruff check at 0.999",
+            "ecosystem": "Python",
+            "place": "check-static-analysis--python--root",
+            "points": 0.01,
+            "unit": "."
+          }
+        ],
+        "title": "Tools weakened by what is turned off"
+      }
+    ],
+    "next_steps": [],
+    "percent": 99.96,
+    "slots": 36.03,
+    "summary": "99% · 48 of 48 gates in place",
+    "units": {
+      "": [
+        6.5,
+        6.5
+      ],
+      ".": [
+        29.52,
+        29.53
+      ]
+    },
+    "version": "21"
+  },
+  "seed": false,
+  "unknowns": 0,
+  "validator": "0a7e086f4eab64cf829441e3d9bdc9668563bdcc"
+}

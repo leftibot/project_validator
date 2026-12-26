@@ -1,0 +1,1051 @@
+{
+  "checks": [
+    {
+      "check": "action-pinning",
+      "message": "94 of 94 actions and base images are pinned to a tag rather than a commit or digest",
+      "status": "WARN"
+    },
+    {
+      "check": "ci-build-types",
+      "message": "not applicable to Shell",
+      "status": "SKIP"
+    },
+    {
+      "check": "ci-current",
+      "message": "no CI configuration is known to be defunct",
+      "status": "PASS"
+    },
+    {
+      "check": "ci-lint",
+      "message": "CI does not lint its GitHub Actions configuration",
+      "status": "FAIL"
+    },
+    {
+      "check": "ci-present",
+      "message": "CI configuration found for GitHub Actions",
+      "status": "PASS"
+    },
+    {
+      "check": "code-formatting",
+      "message": "CI enforces the shfmt style",
+      "status": "PASS"
+    },
+    {
+      "check": "committed-artifacts",
+      "message": "not applicable to Shell",
+      "status": "SKIP"
+    },
+    {
+      "check": "compile-commands",
+      "message": "not applicable to Shell",
+      "status": "SKIP"
+    },
+    {
+      "check": "compiler-extensions",
+      "message": "not applicable to Shell",
+      "status": "SKIP"
+    },
+    {
+      "check": "compiler-warnings",
+      "message": "Docker: strict mode is on in 1 Dockerfile; Shell: strict mode is off in all 310 scripts",
+      "status": "FAIL"
+    },
+    {
+      "check": "copy-paste-detection",
+      "message": "no copy-paste detection found in what CI runs",
+      "status": "FAIL"
+    },
+    {
+      "check": "coverage",
+      "message": "no line coverage measurement found in what CI runs",
+      "status": "FAIL"
+    },
+    {
+      "check": "data-wellformed",
+      "message": "Data: 1 YAML file parses today, but nothing in CI checks it (36 more are read by GitHub Actions); Docker: 1 Dockerfile file parses, and CI reads it with docker",
+      "status": "FAIL"
+    },
+    {
+      "check": "dependency-audit",
+      "message": "no dependency vulnerability audit found in what CI runs",
+      "status": "FAIL"
+    },
+    {
+      "check": "dependency-management",
+      "message": "not applicable to Shell",
+      "status": "SKIP"
+    },
+    {
+      "check": "dependency-updates",
+      "message": "no automated dependency updates configured",
+      "status": "FAIL"
+    },
+    {
+      "check": "file-soundness",
+      "message": "the project holds no binary or asset files (images, PDFs, fonts, media, archives)",
+      "status": "SKIP"
+    },
+    {
+      "check": "function-limits",
+      "message": "not applicable to Shell",
+      "status": "SKIP"
+    },
+    {
+      "check": "fuzz-testing",
+      "message": "not applicable to Shell",
+      "status": "SKIP"
+    },
+    {
+      "check": "hardening",
+      "message": "not applicable to Shell",
+      "status": "SKIP"
+    },
+    {
+      "check": "large-files",
+      "message": "no committed file is larger than 5 MiB",
+      "status": "PASS"
+    },
+    {
+      "check": "license",
+      "message": "the project is licensed under GPL-3.0",
+      "status": "PASS"
+    },
+    {
+      "check": "link-check",
+      "message": "not applicable to Shell",
+      "status": "SKIP"
+    },
+    {
+      "check": "migration-safety",
+      "message": "not applicable to Shell",
+      "status": "SKIP"
+    },
+    {
+      "check": "mutation-testing",
+      "message": "not applicable to Shell",
+      "status": "SKIP"
+    },
+    {
+      "check": "out-of-source-build",
+      "message": "not applicable to Shell",
+      "status": "SKIP"
+    },
+    {
+      "check": "platform-matrix",
+      "message": "not applicable to Shell",
+      "status": "SKIP"
+    },
+    {
+      "check": "repository-hygiene",
+      "message": "no conflict markers, control characters, unportable paths or broken links",
+      "status": "PASS"
+    },
+    {
+      "check": "sanitizers",
+      "message": "not applicable to Shell",
+      "status": "SKIP"
+    },
+    {
+      "check": "schema-compatibility",
+      "message": "not applicable to Shell",
+      "status": "SKIP"
+    },
+    {
+      "check": "schema-declared",
+      "message": "not applicable to Shell",
+      "status": "SKIP"
+    },
+    {
+      "check": "schema-examples",
+      "message": "not applicable to Shell",
+      "status": "SKIP"
+    },
+    {
+      "check": "schema-validation",
+      "message": "1 file with a published schema is not validated in CI",
+      "status": "FAIL"
+    },
+    {
+      "check": "secret-scanning",
+      "message": "no secret scanning found in what CI runs",
+      "status": "FAIL"
+    },
+    {
+      "check": "security-policy",
+      "message": "no security policy",
+      "status": "FAIL"
+    },
+    {
+      "check": "security-scanning",
+      "message": "no code security scanning found in what CI runs",
+      "status": "FAIL"
+    },
+    {
+      "check": "static-analysis",
+      "message": "Docker: no static analyzer runs; Shell: shellcheck runs",
+      "status": "FAIL"
+    },
+    {
+      "check": "tests-run",
+      "message": "Docker: image build runs, but only builds the image, and runs nothing in it; Shell: no tests found (bats tests (*.bats), urchin tests (shell scripts without a suffix under test/), shellspec specs (spec/*_spec.sh) or shunit2 tests (*_test.sh))",
+      "status": "FAIL"
+    },
+    {
+      "check": "top-level-guard",
+      "message": "not applicable to Shell",
+      "status": "SKIP"
+    },
+    {
+      "check": "type-checking",
+      "message": "not applicable to Shell",
+      "status": "SKIP"
+    },
+    {
+      "check": "vcs-ignore",
+      "message": "1 Dockerfile builds in a context without a .dockerignore",
+      "status": "FAIL"
+    },
+    {
+      "check": "warnings-as-errors",
+      "message": "Docker: warnings are not treated as errors in CI configuration; Shell: warnings are treated as errors with shellcheck, which fails on any finding",
+      "status": "FAIL"
+    }
+  ],
+  "commit": "f5e0d74f8472e1088ee9c9b116da1e1ef609fe75",
+  "evaluated": "2026-12-25T10:42:31Z",
+  "kind": "tool",
+  "language": "Shell",
+  "lines": 72553,
+  "name": "acmesh-official/acme.sh",
+  "score": {
+    "base": 35.49,
+    "breakdown": {
+      "": [
+        3,
+        6.5
+      ],
+      "Data": [
+        0.1,
+        0.1
+      ],
+      "Docker": [
+        0.3,
+        1.15
+      ],
+      "Dockerfile images": [
+        0,
+        1
+      ],
+      "GitHub Actions": [
+        0,
+        1
+      ],
+      "Published schemas": [
+        0,
+        1
+      ],
+      "Shell": [
+        4.49,
+        11.48
+      ]
+    },
+    "cells": [
+      {
+        "check": "action-pinning",
+        "ecosystem": "",
+        "extra": 0,
+        "filled": 0.5,
+        "place": "check-action-pinning--project",
+        "status": "WARN",
+        "strength": 1,
+        "tier": "project",
+        "tools": [],
+        "unit": "",
+        "weight": 1.0
+      },
+      {
+        "check": "ci-lint",
+        "ecosystem": "",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-ci-lint--project",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "project",
+        "tools": [],
+        "unit": "",
+        "weight": 1.0
+      },
+      {
+        "check": "ci-present",
+        "ecosystem": "",
+        "extra": 0,
+        "filled": 2.0,
+        "place": "check-ci-present--project",
+        "status": "PASS",
+        "strength": 1,
+        "tier": "project",
+        "tools": [],
+        "unit": "",
+        "weight": 2.0
+      },
+      {
+        "check": "code-formatting",
+        "ecosystem": "Shell",
+        "extra": 0,
+        "filled": 0.49931866982326706,
+        "place": "check-code-formatting--shell--root",
+        "status": "PASS",
+        "strength": 1,
+        "tier": "core",
+        "tools": [
+          "shfmt"
+        ],
+        "unit": ".",
+        "weight": 0.49931866982326706
+      },
+      {
+        "check": "compiler-warnings",
+        "ecosystem": "Docker",
+        "extra": 0,
+        "filled": 0.2,
+        "place": "check-compiler-warnings--docker--root",
+        "status": "PASS",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.2
+      },
+      {
+        "check": "compiler-warnings",
+        "ecosystem": "Shell",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-compiler-warnings--shell--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 1.9972746792930682
+      },
+      {
+        "check": "copy-paste-detection",
+        "ecosystem": "Shell",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-copy-paste-detection--shell--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.9986373396465341
+      },
+      {
+        "check": "coverage",
+        "ecosystem": "Shell",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-coverage--shell--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 1.9972746792930682
+      },
+      {
+        "check": "data-wellformed",
+        "ecosystem": "Data",
+        "extra": 0,
+        "filled": 0.09729729729729722,
+        "place": "check-data-wellformed--data--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.1
+      },
+      {
+        "check": "dependency-audit",
+        "ecosystem": "Docker",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-dependency-audit--docker--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.15000000000000002
+      },
+      {
+        "check": "dependency-updates",
+        "ecosystem": "GitHub Actions",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-dependency-updates--github-actions--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 1.0
+      },
+      {
+        "check": "dependency-updates",
+        "ecosystem": "Dockerfile images",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-dependency-updates--dockerfile-images--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 1.0
+      },
+      {
+        "check": "license",
+        "ecosystem": "",
+        "extra": 0,
+        "filled": 0.5,
+        "place": "check-license--project",
+        "status": "PASS",
+        "strength": 1,
+        "tier": "project",
+        "tools": [],
+        "unit": "",
+        "weight": 0.5
+      },
+      {
+        "check": "schema-validation",
+        "ecosystem": "Published schemas",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-schema-validation--published-schemas--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 1.0
+      },
+      {
+        "check": "secret-scanning",
+        "ecosystem": "",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-secret-scanning--project",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "project",
+        "tools": [],
+        "unit": "",
+        "weight": 1.0
+      },
+      {
+        "check": "security-policy",
+        "ecosystem": "",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-security-policy--project",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "project",
+        "tools": [],
+        "unit": "",
+        "weight": 1.0
+      },
+      {
+        "check": "security-scanning",
+        "ecosystem": "Docker",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-security-scanning--docker--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.15000000000000002
+      },
+      {
+        "check": "static-analysis",
+        "ecosystem": "Docker",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-static-analysis--docker--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.2
+      },
+      {
+        "check": "static-analysis",
+        "ecosystem": "Shell",
+        "extra": 0,
+        "filled": 1.9972746792930682,
+        "place": "check-static-analysis--shell--root",
+        "status": "PASS",
+        "strength": 1,
+        "tier": "core",
+        "tools": [
+          "shellcheck"
+        ],
+        "unit": ".",
+        "weight": 1.9972746792930682
+      },
+      {
+        "check": "tests-run",
+        "ecosystem": "Docker",
+        "extra": 0,
+        "filled": 0.1,
+        "place": "check-tests-run--docker--root",
+        "status": "WARN",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.2
+      },
+      {
+        "check": "tests-run",
+        "ecosystem": "Shell",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-tests-run--shell--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 1.9972746792930682
+      },
+      {
+        "check": "vcs-ignore",
+        "ecosystem": "Docker",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-vcs-ignore--docker--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.05
+      },
+      {
+        "check": "warnings-as-errors",
+        "ecosystem": "Docker",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-warnings-as-errors--docker--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.2
+      },
+      {
+        "check": "warnings-as-errors",
+        "ecosystem": "Shell",
+        "extra": 0,
+        "filled": 1.9972746792930682,
+        "place": "check-warnings-as-errors--shell--root",
+        "status": "PASS",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 1.9972746792930682
+      }
+    ],
+    "extra": 0.0,
+    "filled": 7.89,
+    "held": 0.0,
+    "losses": [
+      {
+        "cause": "absent",
+        "correct": "put the gate in place in CI (each is a next step)",
+        "points": 61.8,
+        "slots": [
+          {
+            "check": "coverage",
+            "detail": "",
+            "ecosystem": "Shell",
+            "place": "check-coverage--shell--root",
+            "points": 8.98,
+            "unit": "."
+          },
+          {
+            "check": "tests-run",
+            "detail": "",
+            "ecosystem": "Shell",
+            "place": "check-tests-run--shell--root",
+            "points": 8.98,
+            "unit": "."
+          },
+          {
+            "check": "compiler-warnings",
+            "detail": "",
+            "ecosystem": "Shell",
+            "place": "check-compiler-warnings--shell--root",
+            "points": 8.98,
+            "unit": "."
+          },
+          {
+            "check": "ci-lint",
+            "detail": "",
+            "ecosystem": "",
+            "place": "check-ci-lint--project",
+            "points": 4.5,
+            "unit": ""
+          },
+          {
+            "check": "dependency-updates",
+            "detail": "",
+            "ecosystem": "Dockerfile images",
+            "place": "check-dependency-updates--dockerfile-images--root",
+            "points": 4.5,
+            "unit": "."
+          },
+          {
+            "check": "dependency-updates",
+            "detail": "",
+            "ecosystem": "GitHub Actions",
+            "place": "check-dependency-updates--github-actions--root",
+            "points": 4.5,
+            "unit": "."
+          },
+          {
+            "check": "schema-validation",
+            "detail": "",
+            "ecosystem": "Published schemas",
+            "place": "check-schema-validation--published-schemas--root",
+            "points": 4.5,
+            "unit": "."
+          },
+          {
+            "check": "secret-scanning",
+            "detail": "",
+            "ecosystem": "",
+            "place": "check-secret-scanning--project",
+            "points": 4.5,
+            "unit": ""
+          },
+          {
+            "check": "security-policy",
+            "detail": "",
+            "ecosystem": "",
+            "place": "check-security-policy--project",
+            "points": 4.5,
+            "unit": ""
+          },
+          {
+            "check": "copy-paste-detection",
+            "detail": "",
+            "ecosystem": "Shell",
+            "place": "check-copy-paste-detection--shell--root",
+            "points": 4.49,
+            "unit": "."
+          },
+          {
+            "check": "static-analysis",
+            "detail": "",
+            "ecosystem": "Docker",
+            "place": "check-static-analysis--docker--root",
+            "points": 0.9,
+            "unit": "."
+          },
+          {
+            "check": "warnings-as-errors",
+            "detail": "",
+            "ecosystem": "Docker",
+            "place": "check-warnings-as-errors--docker--root",
+            "points": 0.9,
+            "unit": "."
+          },
+          {
+            "check": "dependency-audit",
+            "detail": "",
+            "ecosystem": "Docker",
+            "place": "check-dependency-audit--docker--root",
+            "points": 0.67,
+            "unit": "."
+          },
+          {
+            "check": "security-scanning",
+            "detail": "",
+            "ecosystem": "Docker",
+            "place": "check-security-scanning--docker--root",
+            "points": 0.67,
+            "unit": "."
+          },
+          {
+            "check": "vcs-ignore",
+            "detail": "",
+            "ecosystem": "Docker",
+            "place": "check-vcs-ignore--docker--root",
+            "points": 0.22,
+            "unit": "."
+          }
+        ],
+        "title": "Gates that fail"
+      },
+      {
+        "cause": "core-only",
+        "correct": "add what each check names as missing (more warning flags, a second sanitizer, a kept fuzz corpus, a licence text, a cooldown, ...)",
+        "points": 2.7,
+        "slots": [
+          {
+            "check": "action-pinning",
+            "detail": "",
+            "ecosystem": "",
+            "place": "check-action-pinning--project",
+            "points": 2.25,
+            "unit": ""
+          },
+          {
+            "check": "tests-run",
+            "detail": "",
+            "ecosystem": "Docker",
+            "place": "check-tests-run--docker--root",
+            "points": 0.45,
+            "unit": "."
+          }
+        ],
+        "title": "Gates with the core but not the rest"
+      },
+      {
+        "cause": "found",
+        "correct": "fix what the check reports",
+        "points": 0.01,
+        "slots": [
+          {
+            "check": "data-wellformed",
+            "detail": "",
+            "ecosystem": "Data",
+            "place": "check-data-wellformed--data--root",
+            "points": 0.01,
+            "unit": "."
+          }
+        ],
+        "title": "Defects the validator found"
+      }
+    ],
+    "next_steps": [
+      {
+        "check": "compiler-warnings",
+        "ecosystem": "Shell",
+        "hides": [
+          "check-compiler-warnings--shell--root"
+        ],
+        "hint": "start each script with set -euo pipefail",
+        "id": "step-compiler-warnings--shell--root",
+        "message": "strict mode is off in all 310 scripts",
+        "place": "check-compiler-warnings--shell--root",
+        "points": 8.98,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": ".",
+        "unread": null
+      },
+      {
+        "check": "coverage",
+        "ecosystem": "Shell",
+        "hides": [
+          "check-coverage--shell--root"
+        ],
+        "hint": "consider measuring line coverage in CI: kcov <report directory> bats tests (or shellspec --kcov)",
+        "id": "step-coverage--shell--root",
+        "message": "no line coverage measurement found in what CI runs",
+        "place": "check-coverage--shell--root",
+        "points": 8.98,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": ".",
+        "unread": null
+      },
+      {
+        "check": "tests-run",
+        "ecosystem": "Shell",
+        "hides": [
+          "check-tests-run--shell--root"
+        ],
+        "hint": "add tests (bats tests (*.bats), urchin tests (shell scripts without a suffix under test/), shellspec specs (spec/*_spec.sh) or shunit2 tests (*_test.sh)), and run them in CI with bats tests, urchin test, shellspec or ./tests/shop_test.sh (a script that sources shunit2)",
+        "id": "step-tests-run--shell--root",
+        "message": "no tests found (bats tests (*.bats), urchin tests (shell scripts without a suffix under test/), shellspec specs (spec/*_spec.sh) or shunit2 tests (*_test.sh))",
+        "place": "check-tests-run--shell--root",
+        "points": 8.98,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": ".",
+        "unread": null
+      },
+      {
+        "check": "ci-lint",
+        "ecosystem": "",
+        "hides": [
+          "check-ci-lint--project"
+        ],
+        "hint": "GitHub Actions: run actionlint (rhysd/actionlint) or zizmor (zizmorcore/zizmor-action) in CI",
+        "id": "step-ci-lint--project",
+        "message": "CI does not lint its GitHub Actions configuration",
+        "place": "check-ci-lint--project",
+        "points": 4.5,
+        "status": "FAIL",
+        "tier": "project",
+        "unit": "",
+        "unread": null
+      },
+      {
+        "check": "dependency-updates",
+        "ecosystem": "Dockerfile images",
+        "hides": [
+          "check-dependency-updates--dockerfile-images--root"
+        ],
+        "hint": "add .github/dependabot.yml with an entry for `docker` in `/`; or add a Renovate configuration (renovate.json)",
+        "id": "step-dependency-updates--dockerfile-images--root",
+        "message": "no automated dependency updates configured",
+        "place": "check-dependency-updates--dockerfile-images--root",
+        "points": 4.5,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": ".",
+        "unread": null
+      },
+      {
+        "check": "dependency-updates",
+        "ecosystem": "GitHub Actions",
+        "hides": [
+          "check-dependency-updates--github-actions--root"
+        ],
+        "hint": "add .github/dependabot.yml with an entry for `github-actions` in `/`; or add a Renovate configuration (renovate.json)",
+        "id": "step-dependency-updates--github-actions--root",
+        "message": "no automated dependency updates configured",
+        "place": "check-dependency-updates--github-actions--root",
+        "points": 4.5,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": ".",
+        "unread": null
+      },
+      {
+        "check": "schema-validation",
+        "ecosystem": "Published schemas",
+        "hides": [
+          "check-schema-validation--published-schemas--root"
+        ],
+        "hint": ".github/FUNDING.yml: validate against https://json.schemastore.org/github-funding.json",
+        "id": "step-schema-validation--published-schemas--root",
+        "message": "1 file with a published schema is not validated in CI",
+        "place": "check-schema-validation--published-schemas--root",
+        "points": 4.5,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": ".",
+        "unread": null
+      },
+      {
+        "check": "secret-scanning",
+        "ecosystem": "",
+        "hides": [
+          "check-secret-scanning--project"
+        ],
+        "hint": "consider running gitleaks, TruffleHog (trufflesecurity/trufflehog) or detect-secrets in CI or as a pre-commit hook; GitHub's secret scanning and push protection are repository settings, which cannot be seen from here",
+        "id": "step-secret-scanning--project",
+        "message": "no secret scanning found in what CI runs",
+        "place": "check-secret-scanning--project",
+        "points": 4.5,
+        "status": "FAIL",
+        "tier": "project",
+        "unit": "",
+        "unread": null
+      },
+      {
+        "check": "security-policy",
+        "ecosystem": "",
+        "hides": [
+          "check-security-policy--project"
+        ],
+        "hint": "add a SECURITY.md that says how to report a vulnerability privately: an email address, or GitHub's private vulnerability reporting (Settings > Code security, then link to /security/advisories/new)",
+        "id": "step-security-policy--project",
+        "message": "no security policy",
+        "place": "check-security-policy--project",
+        "points": 4.5,
+        "status": "FAIL",
+        "tier": "project",
+        "unit": "",
+        "unread": null
+      },
+      {
+        "check": "copy-paste-detection",
+        "ecosystem": "Shell",
+        "hides": [
+          "check-copy-paste-detection--shell--root"
+        ],
+        "hint": "consider running in CI: jscpd (npx jscpd --threshold 0 .)",
+        "id": "step-copy-paste-detection--shell--root",
+        "message": "no copy-paste detection found in what CI runs",
+        "place": "check-copy-paste-detection--shell--root",
+        "points": 4.49,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": ".",
+        "unread": null
+      },
+      {
+        "check": "action-pinning",
+        "ecosystem": "",
+        "hides": [
+          "check-action-pinning--project"
+        ],
+        "hint": "pin each action to the full commit of its release, e.g. actions/checkout@<40-character SHA> # v4.2.2; Dependabot and Renovate keep such pins up to date",
+        "id": "step-action-pinning--project",
+        "message": "94 of 94 actions and base images are pinned to a tag rather than a commit or digest",
+        "place": "check-action-pinning--project",
+        "points": 2.25,
+        "status": "WARN",
+        "tier": "project",
+        "unit": "",
+        "unread": null
+      },
+      {
+        "check": "static-analysis",
+        "ecosystem": "Docker",
+        "hides": [
+          "check-static-analysis--docker--root"
+        ],
+        "hint": "consider running hadolint Dockerfile (or hadolint/hadolint-action), docker build --check ., checkov -d ., trivy config --exit-code 1 . or kics scan -p . in CI",
+        "id": "step-static-analysis--docker--root",
+        "message": "no static analyzer runs",
+        "place": "check-static-analysis--docker--root",
+        "points": 0.9,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": ".",
+        "unread": null
+      },
+      {
+        "check": "warnings-as-errors",
+        "ecosystem": "Docker",
+        "hides": [
+          "check-warnings-as-errors--docker--root"
+        ],
+        "hint": "run hadolint (it fails on any finding) or docker build --check on the Dockerfiles in CI",
+        "id": "step-warnings-as-errors--docker--root",
+        "message": "warnings are not treated as errors in CI configuration",
+        "place": "check-warnings-as-errors--docker--root",
+        "points": 0.9,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": ".",
+        "unread": null
+      },
+      {
+        "check": "dependency-audit",
+        "ecosystem": "Docker",
+        "hides": [
+          "check-dependency-audit--docker--root"
+        ],
+        "hint": "consider running in CI: trivy image <image> (or aquasecurity/trivy-action, which scans an image unless told otherwise), grype <image> (or anchore/scan-action) or docker scout cves <image> (or docker/scout-action)",
+        "id": "step-dependency-audit--docker--root",
+        "message": "no dependency vulnerability audit found in what CI runs",
+        "place": "check-dependency-audit--docker--root",
+        "points": 0.67,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": ".",
+        "unread": null
+      },
+      {
+        "check": "security-scanning",
+        "ecosystem": "Docker",
+        "hides": [
+          "check-security-scanning--docker--root"
+        ],
+        "hint": "consider running in CI: hadolint Dockerfile (its security rules: a non-root USER, pinned versions), checkov -d ., trivy config --exit-code 1 . or kics scan -p .",
+        "id": "step-security-scanning--docker--root",
+        "message": "no code security scanning found in what CI runs",
+        "place": "check-security-scanning--docker--root",
+        "points": 0.67,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": ".",
+        "unread": null
+      },
+      {
+        "check": "tests-run",
+        "ecosystem": "Docker",
+        "hides": [
+          "check-tests-run--docker--root"
+        ],
+        "hint": "run them in CI with container-structure-test test --image <image> --config <tests.yaml>, dgoss run <image> or devcontainers/ci with runCmd (or devcontainer exec)",
+        "id": "step-tests-run--docker--root",
+        "message": "image build runs, but only builds the image, and runs nothing in it",
+        "place": "check-tests-run--docker--root",
+        "points": 0.45,
+        "status": "WARN",
+        "tier": "core",
+        "unit": ".",
+        "unread": null
+      },
+      {
+        "check": "vcs-ignore",
+        "ecosystem": "Docker",
+        "hides": [
+          "check-vcs-ignore--docker--root"
+        ],
+        "hint": "add a .dockerignore to each build context, so that .git, secrets and build trees stay out of the image",
+        "id": "step-vcs-ignore--docker--root",
+        "message": "1 Dockerfile builds in a context without a .dockerignore",
+        "place": "check-vcs-ignore--docker--root",
+        "points": 0.22,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": ".",
+        "unread": null
+      },
+      {
+        "check": "data-wellformed",
+        "ecosystem": "Data",
+        "hides": [
+          "check-data-wellformed--data--root"
+        ],
+        "hint": "check it in CI: the check-yaml pre-commit hook, yamllint or check-jsonschema",
+        "id": "step-data-wellformed--data--root",
+        "message": "1 YAML file parses today, but nothing in CI checks it (36 more are read by GitHub Actions)",
+        "place": "check-data-wellformed--data--root",
+        "points": 0.01,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": ".",
+        "unread": null
+      }
+    ],
+    "percent": 35.49,
+    "slots": 22.23,
+    "summary": "35% · 6 of 24 gates in place",
+    "units": {
+      "": [
+        3,
+        6.5
+      ],
+      ".": [
+        4.89,
+        15.73
+      ]
+    },
+    "version": "33"
+  },
+  "seed": true,
+  "unknowns": 0,
+  "validator": "37c0b882fad94445ea29c27c617fef399ea13c30"
+}

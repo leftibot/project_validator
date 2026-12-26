@@ -1,0 +1,987 @@
+{
+  "checks": [
+    {
+      "check": "action-pinning",
+      "message": "26 of 26 actions are not pinned to a commit",
+      "status": "FAIL"
+    },
+    {
+      "check": "ci-build-types",
+      "message": "not applicable to Julia",
+      "status": "SKIP"
+    },
+    {
+      "check": "ci-current",
+      "message": "no CI configuration is known to be defunct",
+      "status": "PASS"
+    },
+    {
+      "check": "ci-lint",
+      "message": "CI does not lint its GitHub Actions configuration",
+      "status": "FAIL"
+    },
+    {
+      "check": "ci-present",
+      "message": "CI configuration found for GitHub Actions",
+      "status": "PASS"
+    },
+    {
+      "check": "code-formatting",
+      "message": ".JuliaFormatter.toml is defined and CI runs JuliaFormatter",
+      "status": "PASS"
+    },
+    {
+      "check": "committed-artifacts",
+      "message": "no build outputs are committed",
+      "status": "PASS"
+    },
+    {
+      "check": "compile-commands",
+      "message": "not applicable to Julia",
+      "status": "SKIP"
+    },
+    {
+      "check": "compiler-extensions",
+      "message": "not applicable to Julia",
+      "status": "SKIP"
+    },
+    {
+      "check": "compiler-warnings",
+      "message": "strict Aqua.jl checks are enabled: Aqua.test_all",
+      "status": "PASS"
+    },
+    {
+      "check": "copy-paste-detection",
+      "message": "no copy-paste detection found in what CI runs",
+      "status": "FAIL"
+    },
+    {
+      "check": "coverage",
+      "message": "line coverage is reported with julia --code-coverage, but no threshold fails CI when it falls",
+      "status": "FAIL"
+    },
+    {
+      "check": "data-wellformed",
+      "message": "Data: TOML: 2 TOML files parse today, but nothing in CI checks them (2 more are read by JuliaFormatter, julia); YAML: 24 YAML files parse today, but nothing in CI checks them (8 more are read by GitHub Actions); File formats: CSV: 4 CSV files parse; INI: 1 INI file parses; PDF: 1 PDF file parses; PNG: 9 PNG files parse; SQLite database: 1 SQLite database file parses; SVG: 8 SVG files parse; ZIP archive: 1 ZIP archive file parses",
+      "status": "FAIL"
+    },
+    {
+      "check": "dependency-audit",
+      "message": "not applicable to Julia",
+      "status": "SKIP"
+    },
+    {
+      "check": "dependency-management",
+      "message": "dependencies are declared in Project.toml, docs/Project.toml, test/PackageCompiler/MyApp/Project.toml and 1 more (Pkg) and locked in Project.toml, test/PackageCompiler/MyApp/Project.toml",
+      "status": "PASS"
+    },
+    {
+      "check": "dependency-updates",
+      "message": "packages: the dependencies in Project.toml, docs/Project.toml, test/PackageCompiler/MyApp/Project.toml, test/PackageCompiler/Project.toml (Pkg) are not updated; GitHub Actions: the references are updated by Dependabot (github-actions), but releases are adopted at once",
+      "status": "FAIL"
+    },
+    {
+      "check": "file-soundness",
+      "message": "no tool checks the image files (docs/src/assets/cartwheel_galaxy.png, docs/src/assets/case9mod.png, docs/src/assets/full_sudoku.png and 6 more); no tool checks the PDF document files (docs/src/assets/logo-with-text.pdf)",
+      "status": "FAIL"
+    },
+    {
+      "check": "function-limits",
+      "message": "not applicable to Julia",
+      "status": "SKIP"
+    },
+    {
+      "check": "fuzz-testing",
+      "message": "not applicable to Julia",
+      "status": "SKIP"
+    },
+    {
+      "check": "hardening",
+      "message": "not applicable to Julia",
+      "status": "SKIP"
+    },
+    {
+      "check": "large-files",
+      "message": "no committed file is larger than 5 MiB",
+      "status": "PASS"
+    },
+    {
+      "check": "license",
+      "message": "the project is licensed under MPL-2.0",
+      "status": "PASS"
+    },
+    {
+      "check": "link-check",
+      "message": "no link check found in what CI runs",
+      "status": "FAIL"
+    },
+    {
+      "check": "migration-safety",
+      "message": "not applicable to Julia",
+      "status": "SKIP"
+    },
+    {
+      "check": "mutation-testing",
+      "message": "not applicable to Julia",
+      "status": "SKIP"
+    },
+    {
+      "check": "out-of-source-build",
+      "message": "not applicable to Julia",
+      "status": "SKIP"
+    },
+    {
+      "check": "platform-matrix",
+      "message": "CI covers 2 OSes (linux, windows), 4 Julia versions (1, 1.10, 1.13, nightly), 5 combinations",
+      "status": "PASS"
+    },
+    {
+      "check": "repository-hygiene",
+      "message": "no conflict markers, control characters, unportable paths or broken links",
+      "status": "PASS"
+    },
+    {
+      "check": "sanitizers",
+      "message": "not applicable to Julia",
+      "status": "SKIP"
+    },
+    {
+      "check": "schema-compatibility",
+      "message": "not applicable to Julia",
+      "status": "SKIP"
+    },
+    {
+      "check": "schema-declared",
+      "message": "not applicable to Julia",
+      "status": "SKIP"
+    },
+    {
+      "check": "schema-examples",
+      "message": "not applicable to Julia",
+      "status": "SKIP"
+    },
+    {
+      "check": "schema-validation",
+      "message": "2 of 2 files with a published schema are not validated in CI",
+      "status": "FAIL"
+    },
+    {
+      "check": "secret-scanning",
+      "message": "no secret scanning found in what CI runs",
+      "status": "FAIL"
+    },
+    {
+      "check": "security-policy",
+      "message": "no security policy",
+      "status": "FAIL"
+    },
+    {
+      "check": "security-scanning",
+      "message": "no code security scanning found in what CI runs",
+      "status": "FAIL"
+    },
+    {
+      "check": "static-analysis",
+      "message": "vale (.vale.ini) runs",
+      "status": "PASS"
+    },
+    {
+      "check": "tests-run",
+      "message": "@test and @testset in test/runtests.jl: 38 files, run by Pkg.test",
+      "status": "PASS"
+    },
+    {
+      "check": "top-level-guard",
+      "message": "not applicable to Julia",
+      "status": "SKIP"
+    },
+    {
+      "check": "type-checking",
+      "message": "no type checker runs",
+      "status": "FAIL"
+    },
+    {
+      "check": "vcs-ignore",
+      "message": ".gitignore does not ignore the allocation files (*.jl.mem)",
+      "status": "WARN"
+    },
+    {
+      "check": "warnings-as-errors",
+      "message": "warnings are treated as errors with --depwarn=error",
+      "status": "PASS"
+    }
+  ],
+  "commit": "ec6a3d598727ee3bd10fd512837729cf0407b679",
+  "evaluated": "2026-12-25T10:41:35Z",
+  "kind": "library",
+  "language": "Julia",
+  "lines": 27835,
+  "name": "jump-dev/JuMP.jl",
+  "score": {
+    "base": 46.26,
+    "breakdown": {
+      "": [
+        2.5,
+        7.5
+      ],
+      "Data": [
+        0.04,
+        0.1
+      ],
+      "Documentation site": [
+        0.2,
+        0.3
+      ],
+      "GitHub Actions": [
+        0.5,
+        1
+      ],
+      "Julia": [
+        8.72,
+        15.95
+      ],
+      "Published schemas": [
+        0,
+        1
+      ]
+    },
+    "cells": [
+      {
+        "check": "action-pinning",
+        "ecosystem": "",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-action-pinning--project",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "project",
+        "tools": [],
+        "unit": "",
+        "weight": 1.0
+      },
+      {
+        "check": "ci-lint",
+        "ecosystem": "",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-ci-lint--project",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "project",
+        "tools": [],
+        "unit": "",
+        "weight": 1.0
+      },
+      {
+        "check": "ci-present",
+        "ecosystem": "",
+        "extra": 0,
+        "filled": 2.0,
+        "place": "check-ci-present--project",
+        "status": "PASS",
+        "strength": 1,
+        "tier": "project",
+        "tools": [],
+        "unit": "",
+        "weight": 2.0
+      },
+      {
+        "check": "code-formatting",
+        "ecosystem": "Julia",
+        "extra": 0,
+        "filled": 0.49828147935985106,
+        "place": "check-code-formatting--julia--root",
+        "status": "PASS",
+        "strength": 1,
+        "tier": "core",
+        "tools": [
+          "JuliaFormatter"
+        ],
+        "unit": ".",
+        "weight": 0.49828147935985106
+      },
+      {
+        "check": "compiler-warnings",
+        "ecosystem": "Julia",
+        "extra": 0,
+        "filled": 1.9931259174394043,
+        "place": "check-compiler-warnings--julia--root",
+        "status": "PASS",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 1.9931259174394043
+      },
+      {
+        "check": "copy-paste-detection",
+        "ecosystem": "Julia",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-copy-paste-detection--julia--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.9965629587197021
+      },
+      {
+        "check": "coverage",
+        "ecosystem": "Julia",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-coverage--julia--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [
+          "julia --code-coverage"
+        ],
+        "unit": ".",
+        "weight": 1.9931259174394043
+      },
+      {
+        "check": "data-wellformed",
+        "ecosystem": "Data",
+        "extra": 0,
+        "filled": 0.03547189819724284,
+        "place": "check-data-wellformed--data--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.1
+      },
+      {
+        "check": "dependency-management",
+        "ecosystem": "Julia",
+        "extra": 0,
+        "filled": 0.9965629587197021,
+        "place": "check-dependency-management--julia--root",
+        "status": "PASS",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.9965629587197021
+      },
+      {
+        "check": "dependency-updates",
+        "ecosystem": "Julia",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-dependency-updates--julia--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.9965629587197021
+      },
+      {
+        "check": "dependency-updates",
+        "ecosystem": "GitHub Actions",
+        "extra": 0,
+        "filled": 0.5,
+        "place": "check-dependency-updates--github-actions--root",
+        "status": "WARN",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 1.0
+      },
+      {
+        "check": "file-soundness",
+        "ecosystem": "",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-file-soundness--project",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "project",
+        "tools": [],
+        "unit": "",
+        "weight": 1.0
+      },
+      {
+        "check": "license",
+        "ecosystem": "",
+        "extra": 0,
+        "filled": 0.5,
+        "place": "check-license--project",
+        "status": "PASS",
+        "strength": 1,
+        "tier": "project",
+        "tools": [],
+        "unit": "",
+        "weight": 0.5
+      },
+      {
+        "check": "link-check",
+        "ecosystem": "Documentation site",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-link-check--documentation-site--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.1
+      },
+      {
+        "check": "platform-matrix",
+        "ecosystem": "Julia",
+        "extra": 0,
+        "filled": 0.9965629587197021,
+        "place": "check-platform-matrix--julia--root",
+        "status": "PASS",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.9965629587197021
+      },
+      {
+        "check": "schema-validation",
+        "ecosystem": "Published schemas",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-schema-validation--published-schemas--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 1.0
+      },
+      {
+        "check": "secret-scanning",
+        "ecosystem": "",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-secret-scanning--project",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "project",
+        "tools": [],
+        "unit": "",
+        "weight": 1.0
+      },
+      {
+        "check": "security-policy",
+        "ecosystem": "",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-security-policy--project",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "project",
+        "tools": [],
+        "unit": "",
+        "weight": 1.0
+      },
+      {
+        "check": "security-scanning",
+        "ecosystem": "Julia",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-security-scanning--julia--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 1.4948444380795531
+      },
+      {
+        "check": "static-analysis",
+        "ecosystem": "Documentation site",
+        "extra": 0,
+        "filled": 0.2,
+        "place": "check-static-analysis--documentation-site--root",
+        "status": "PASS",
+        "strength": 1,
+        "tier": "core",
+        "tools": [
+          "vale"
+        ],
+        "unit": ".",
+        "weight": 0.2
+      },
+      {
+        "check": "tests-run",
+        "ecosystem": "Julia",
+        "extra": 0,
+        "filled": 1.9931259174394043,
+        "place": "check-tests-run--julia--root",
+        "status": "PASS",
+        "strength": 1,
+        "tier": "core",
+        "tools": [
+          "Pkg.test"
+        ],
+        "unit": ".",
+        "weight": 1.9931259174394043
+      },
+      {
+        "check": "type-checking",
+        "ecosystem": "Julia",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-type-checking--julia--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 1.4948444380795531
+      },
+      {
+        "check": "vcs-ignore",
+        "ecosystem": "Julia",
+        "extra": 0,
+        "filled": 0.24914073967992553,
+        "place": "check-vcs-ignore--julia--root",
+        "status": "WARN",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.49828147935985106
+      },
+      {
+        "check": "warnings-as-errors",
+        "ecosystem": "Julia",
+        "extra": 0,
+        "filled": 1.9931259174394043,
+        "place": "check-warnings-as-errors--julia--root",
+        "status": "PASS",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 1.9931259174394043
+      }
+    ],
+    "extra": 0.0,
+    "filled": 11.96,
+    "held": 0.0,
+    "losses": [
+      {
+        "cause": "absent",
+        "correct": "put the gate in place in CI (each is a next step)",
+        "points": 42.88,
+        "slots": [
+          {
+            "check": "security-scanning",
+            "detail": "",
+            "ecosystem": "Julia",
+            "place": "check-security-scanning--julia--root",
+            "points": 5.78,
+            "unit": "."
+          },
+          {
+            "check": "type-checking",
+            "detail": "",
+            "ecosystem": "Julia",
+            "place": "check-type-checking--julia--root",
+            "points": 5.78,
+            "unit": "."
+          },
+          {
+            "check": "action-pinning",
+            "detail": "",
+            "ecosystem": "",
+            "place": "check-action-pinning--project",
+            "points": 3.87,
+            "unit": ""
+          },
+          {
+            "check": "ci-lint",
+            "detail": "",
+            "ecosystem": "",
+            "place": "check-ci-lint--project",
+            "points": 3.87,
+            "unit": ""
+          },
+          {
+            "check": "file-soundness",
+            "detail": "",
+            "ecosystem": "",
+            "place": "check-file-soundness--project",
+            "points": 3.87,
+            "unit": ""
+          },
+          {
+            "check": "schema-validation",
+            "detail": "",
+            "ecosystem": "Published schemas",
+            "place": "check-schema-validation--published-schemas--root",
+            "points": 3.87,
+            "unit": "."
+          },
+          {
+            "check": "secret-scanning",
+            "detail": "",
+            "ecosystem": "",
+            "place": "check-secret-scanning--project",
+            "points": 3.87,
+            "unit": ""
+          },
+          {
+            "check": "security-policy",
+            "detail": "",
+            "ecosystem": "",
+            "place": "check-security-policy--project",
+            "points": 3.87,
+            "unit": ""
+          },
+          {
+            "check": "copy-paste-detection",
+            "detail": "",
+            "ecosystem": "Julia",
+            "place": "check-copy-paste-detection--julia--root",
+            "points": 3.86,
+            "unit": "."
+          },
+          {
+            "check": "dependency-updates",
+            "detail": "",
+            "ecosystem": "Julia",
+            "place": "check-dependency-updates--julia--root",
+            "points": 3.86,
+            "unit": "."
+          },
+          {
+            "check": "link-check",
+            "detail": "",
+            "ecosystem": "Documentation site",
+            "place": "check-link-check--documentation-site--root",
+            "points": 0.39,
+            "unit": "."
+          }
+        ],
+        "title": "Gates that fail"
+      },
+      {
+        "cause": "report-only",
+        "correct": "fail CI when the measurement falls below a threshold",
+        "points": 7.71,
+        "slots": [
+          {
+            "check": "coverage",
+            "detail": "",
+            "ecosystem": "Julia",
+            "place": "check-coverage--julia--root",
+            "points": 7.71,
+            "unit": "."
+          }
+        ],
+        "title": "Measurements no threshold enforces"
+      },
+      {
+        "cause": "core-only",
+        "correct": "add what each check names as missing (more warning flags, a second sanitizer, a kept fuzz corpus, a licence text, a cooldown, ...)",
+        "points": 2.9,
+        "slots": [
+          {
+            "check": "dependency-updates",
+            "detail": "",
+            "ecosystem": "GitHub Actions",
+            "place": "check-dependency-updates--github-actions--root",
+            "points": 1.93,
+            "unit": "."
+          },
+          {
+            "check": "vcs-ignore",
+            "detail": "",
+            "ecosystem": "Julia",
+            "place": "check-vcs-ignore--julia--root",
+            "points": 0.96,
+            "unit": "."
+          }
+        ],
+        "title": "Gates with the core but not the rest"
+      },
+      {
+        "cause": "found",
+        "correct": "fix what the check reports",
+        "points": 0.25,
+        "slots": [
+          {
+            "check": "data-wellformed",
+            "detail": "",
+            "ecosystem": "Data",
+            "place": "check-data-wellformed--data--root",
+            "points": 0.25,
+            "unit": "."
+          }
+        ],
+        "title": "Defects the validator found"
+      }
+    ],
+    "next_steps": [
+      {
+        "check": "coverage",
+        "ecosystem": "Julia",
+        "hides": [
+          "check-coverage--julia--root"
+        ],
+        "hint": "",
+        "id": "step-coverage--julia--root",
+        "message": "line coverage is reported with julia --code-coverage, but no threshold fails CI when it falls",
+        "place": "check-coverage--julia--root",
+        "points": 7.71,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": ".",
+        "unread": null
+      },
+      {
+        "check": "security-scanning",
+        "ecosystem": "Julia",
+        "hides": [
+          "check-security-scanning--julia--root"
+        ],
+        "hint": "consider running in CI: semgrep ci",
+        "id": "step-security-scanning--julia--root",
+        "message": "no code security scanning found in what CI runs",
+        "place": "check-security-scanning--julia--root",
+        "points": 5.78,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": ".",
+        "unread": null
+      },
+      {
+        "check": "type-checking",
+        "ecosystem": "Julia",
+        "hides": [
+          "check-type-checking--julia--root"
+        ],
+        "hint": "consider running a type checker in CI: JET.test_package(YourPackage) in test/runtests.jl",
+        "id": "step-type-checking--julia--root",
+        "message": "no type checker runs",
+        "place": "check-type-checking--julia--root",
+        "points": 5.78,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": ".",
+        "unread": null
+      },
+      {
+        "check": "action-pinning",
+        "ecosystem": "",
+        "hides": [
+          "check-action-pinning--project"
+        ],
+        "hint": "pin each action to the full commit of its release, e.g. actions/checkout@<40-character SHA> # v4.2.2; Dependabot and Renovate keep such pins up to date",
+        "id": "step-action-pinning--project",
+        "message": "26 of 26 actions are not pinned to a commit",
+        "place": "check-action-pinning--project",
+        "points": 3.87,
+        "status": "FAIL",
+        "tier": "project",
+        "unit": "",
+        "unread": null
+      },
+      {
+        "check": "ci-lint",
+        "ecosystem": "",
+        "hides": [
+          "check-ci-lint--project"
+        ],
+        "hint": "GitHub Actions: run actionlint (rhysd/actionlint) or zizmor (zizmorcore/zizmor-action) in CI",
+        "id": "step-ci-lint--project",
+        "message": "CI does not lint its GitHub Actions configuration",
+        "place": "check-ci-lint--project",
+        "points": 3.87,
+        "status": "FAIL",
+        "tier": "project",
+        "unit": "",
+        "unread": null
+      },
+      {
+        "check": "file-soundness",
+        "ecosystem": "",
+        "hides": [
+          "check-file-soundness--project"
+        ],
+        "hint": "run ClamAV (clamscan -r .) over the repository, or a tool that decodes each kind of file (magick identify -regard-warnings, pngcheck, qpdf --check, fontbakery, ffprobe -v error, gltf_validator)",
+        "id": "step-file-soundness--project",
+        "message": "no tool checks the image files (docs/src/assets/cartwheel_galaxy.png, docs/src/assets/case9mod.png, docs/src/assets/full_sudoku.png and 6 more); no tool checks the PDF document files (docs/src/assets/logo-with-text.pdf)",
+        "place": "check-file-soundness--project",
+        "points": 3.87,
+        "status": "FAIL",
+        "tier": "project",
+        "unit": "",
+        "unread": null
+      },
+      {
+        "check": "schema-validation",
+        "ecosystem": "Published schemas",
+        "hides": [
+          "check-schema-validation--published-schemas--root"
+        ],
+        "hint": ".github/FUNDING.yml: validate against https://json.schemastore.org/github-funding.json",
+        "id": "step-schema-validation--published-schemas--root",
+        "message": "2 of 2 files with a published schema are not validated in CI",
+        "place": "check-schema-validation--published-schemas--root",
+        "points": 3.87,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": ".",
+        "unread": null
+      },
+      {
+        "check": "secret-scanning",
+        "ecosystem": "",
+        "hides": [
+          "check-secret-scanning--project"
+        ],
+        "hint": "consider running gitleaks, TruffleHog (trufflesecurity/trufflehog) or detect-secrets in CI or as a pre-commit hook; GitHub's secret scanning and push protection are repository settings, which cannot be seen from here",
+        "id": "step-secret-scanning--project",
+        "message": "no secret scanning found in what CI runs",
+        "place": "check-secret-scanning--project",
+        "points": 3.87,
+        "status": "FAIL",
+        "tier": "project",
+        "unit": "",
+        "unread": null
+      },
+      {
+        "check": "security-policy",
+        "ecosystem": "",
+        "hides": [
+          "check-security-policy--project"
+        ],
+        "hint": "add a SECURITY.md that says how to report a vulnerability privately: an email address, or GitHub's private vulnerability reporting (Settings > Code security, then link to /security/advisories/new)",
+        "id": "step-security-policy--project",
+        "message": "no security policy",
+        "place": "check-security-policy--project",
+        "points": 3.87,
+        "status": "FAIL",
+        "tier": "project",
+        "unit": "",
+        "unread": null
+      },
+      {
+        "check": "copy-paste-detection",
+        "ecosystem": "Julia",
+        "hides": [
+          "check-copy-paste-detection--julia--root"
+        ],
+        "hint": "consider running in CI: PMD CPD (pmd cpd --dir .) or jscpd (npx jscpd --threshold 0 .)",
+        "id": "step-copy-paste-detection--julia--root",
+        "message": "no copy-paste detection found in what CI runs",
+        "place": "check-copy-paste-detection--julia--root",
+        "points": 3.86,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": ".",
+        "unread": null
+      },
+      {
+        "check": "dependency-updates",
+        "ecosystem": "Julia",
+        "hides": [
+          "check-dependency-updates--julia--root"
+        ],
+        "hint": "add an entry for `julia` in `/`, `/docs`, `/test/PackageCompiler/MyApp` and `/test/PackageCompiler` to the Dependabot configuration",
+        "id": "step-dependency-updates--julia--root",
+        "message": "the dependencies in Project.toml, docs/Project.toml, test/PackageCompiler/MyApp/Project.toml, test/PackageCompiler/Project.toml (Pkg) are not updated",
+        "place": "check-dependency-updates--julia--root",
+        "points": 3.86,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": ".",
+        "unread": null
+      },
+      {
+        "check": "dependency-updates",
+        "ecosystem": "GitHub Actions",
+        "hides": [
+          "check-dependency-updates--github-actions--root"
+        ],
+        "hint": "",
+        "id": "step-dependency-updates--github-actions--root",
+        "message": "the references are updated by Dependabot (github-actions), but releases are adopted at once",
+        "place": "check-dependency-updates--github-actions--root",
+        "points": 1.93,
+        "status": "WARN",
+        "tier": "core",
+        "unit": ".",
+        "unread": null
+      },
+      {
+        "check": "vcs-ignore",
+        "ecosystem": "Julia",
+        "hides": [
+          "check-vcs-ignore--julia--root"
+        ],
+        "hint": "consider ignoring *.jl.mem",
+        "id": "step-vcs-ignore--julia--root",
+        "message": ".gitignore does not ignore the allocation files (*.jl.mem)",
+        "place": "check-vcs-ignore--julia--root",
+        "points": 0.96,
+        "status": "WARN",
+        "tier": "core",
+        "unit": ".",
+        "unread": null
+      },
+      {
+        "check": "link-check",
+        "ecosystem": "Documentation site",
+        "hides": [
+          "check-link-check--documentation-site--root"
+        ],
+        "hint": "consider running in CI: lychee --no-progress 'docs/**/*.md' (or lycheeverse/lychee-action), markdown-link-check docs/*.md (or gaurav-nelson/github-action-markdown-link-check), linkinator site --recurse, muffet http://localhost:8000 (the served site), htmltest site, htmlproofer ./_site or linkchecker site/index.html",
+        "id": "step-link-check--documentation-site--root",
+        "message": "no link check found in what CI runs",
+        "place": "check-link-check--documentation-site--root",
+        "points": 0.39,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": ".",
+        "unread": null
+      },
+      {
+        "check": "data-wellformed",
+        "ecosystem": "Data",
+        "hides": [
+          "check-data-wellformed--data--root"
+        ],
+        "hint": "TOML: check them in CI: the check-toml pre-commit hook or taplo check",
+        "id": "step-data-wellformed--data--root",
+        "message": "TOML: 2 TOML files parse today, but nothing in CI checks them (2 more are read by JuliaFormatter, julia); YAML: 24 YAML files parse today, but nothing in CI checks them (8 more are read by GitHub Actions)",
+        "place": "check-data-wellformed--data--root",
+        "points": 0.25,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": ".",
+        "unread": null
+      }
+    ],
+    "percent": 46.26,
+    "slots": 25.85,
+    "summary": "46% · 9 of 24 gates in place",
+    "units": {
+      "": [
+        2.5,
+        7.5
+      ],
+      ".": [
+        9.46,
+        18.35
+      ]
+    },
+    "version": "33"
+  },
+  "seed": true,
+  "unknowns": 0,
+  "validator": "37c0b882fad94445ea29c27c617fef399ea13c30"
+}

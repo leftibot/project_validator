@@ -1,0 +1,1484 @@
+{
+  "checks": [
+    {
+      "check": "action-pinning",
+      "message": "5 of 5 actions are pinned to a tag rather than a commit",
+      "status": "WARN"
+    },
+    {
+      "check": "ci-build-types",
+      "message": "not applicable to Erlang, Gleam, JavaScript",
+      "status": "SKIP"
+    },
+    {
+      "check": "ci-current",
+      "message": "no CI configuration is known to be defunct",
+      "status": "PASS"
+    },
+    {
+      "check": "ci-lint",
+      "message": "CI does not lint its GitHub Actions configuration",
+      "status": "FAIL"
+    },
+    {
+      "check": "ci-present",
+      "message": "CI configuration found for GitHub Actions",
+      "status": "PASS"
+    },
+    {
+      "check": "code-formatting",
+      "message": "BEAM: CI never runs erlfmt; its formatting is not enforced; Gleam: CI enforces the gleam format style; JavaScript: CI never runs prettier, deno fmt, oxfmt, dprint, standard or biome; its formatting is not enforced",
+      "status": "FAIL"
+    },
+    {
+      "check": "committed-artifacts",
+      "message": "no build outputs are committed",
+      "status": "PASS"
+    },
+    {
+      "check": "compile-commands",
+      "message": "not applicable to Erlang, Gleam, JavaScript",
+      "status": "SKIP"
+    },
+    {
+      "check": "compiler-extensions",
+      "message": "not applicable to Erlang, Gleam, JavaScript",
+      "status": "SKIP"
+    },
+    {
+      "check": "compiler-warnings",
+      "message": "BEAM: no Erlang warnings found; enable at least warn_* erl_opts, elvis; JavaScript: no JavaScript linters found; enable at least eslint",
+      "status": "FAIL"
+    },
+    {
+      "check": "copy-paste-detection",
+      "message": "BEAM: no copy-paste detection found in what CI runs; JavaScript: no copy-paste detection found in what CI runs",
+      "status": "FAIL"
+    },
+    {
+      "check": "coverage",
+      "message": "BEAM: no line coverage measurement found in what CI runs; JavaScript: no branch coverage measurement found in what CI runs",
+      "status": "FAIL"
+    },
+    {
+      "check": "data-wellformed",
+      "message": "Data: JSON: 2 JSON files parse today, but nothing in CI checks them; TOML: 1 TOML file parses, and CI reads it with gleam; YAML: 1 YAML file parses today, but nothing in CI checks it (1 more is read by GitHub Actions); File formats: 1 INI file parses",
+      "status": "FAIL"
+    },
+    {
+      "check": "dependency-audit",
+      "message": "BEAM: no unit of the project is written in these languages; JavaScript: no dependencies are declared, so there are none to audit",
+      "status": "SKIP"
+    },
+    {
+      "check": "dependency-management",
+      "message": "no dependencies are declared",
+      "status": "PASS"
+    },
+    {
+      "check": "dependency-updates",
+      "message": "no automated dependency updates configured: .github/dependabot.yml updates nothing",
+      "status": "FAIL"
+    },
+    {
+      "check": "file-soundness",
+      "message": "the project holds no binary or asset files (images, PDFs, fonts, media, archives)",
+      "status": "SKIP"
+    },
+    {
+      "check": "function-limits",
+      "message": "BEAM: function length is never limited; JavaScript: function length is never limited",
+      "status": "FAIL"
+    },
+    {
+      "check": "fuzz-testing",
+      "message": "no fuzz targets found (Jazzer.js fuzz targets (an exported fuzz function or .fuzz()))",
+      "status": "FAIL"
+    },
+    {
+      "check": "hardening",
+      "message": "not applicable to Erlang, Gleam, JavaScript",
+      "status": "SKIP"
+    },
+    {
+      "check": "large-files",
+      "message": "no committed file is larger than 5 MiB",
+      "status": "PASS"
+    },
+    {
+      "check": "license",
+      "message": "the project is licensed under Apache-2.0",
+      "status": "PASS"
+    },
+    {
+      "check": "link-check",
+      "message": "not applicable to Erlang, Gleam, JavaScript",
+      "status": "SKIP"
+    },
+    {
+      "check": "migration-safety",
+      "message": "not applicable to Erlang, Gleam, JavaScript",
+      "status": "SKIP"
+    },
+    {
+      "check": "mutation-testing",
+      "message": "no mutation testing runs",
+      "status": "FAIL"
+    },
+    {
+      "check": "out-of-source-build",
+      "message": "not applicable to Erlang, Gleam, JavaScript",
+      "status": "SKIP"
+    },
+    {
+      "check": "platform-matrix",
+      "message": "BEAM: CI covers 1 OS (linux), 2 Erlang/OTP or Elixir versions (OTP 28, OTP 29), 2 combinations; expected at least 2 operating systems (found 1), at least 3 OS/Erlang/OTP or Elixir version combinations (found 2); JavaScript: CI covers 1 OS (linux), 5 runtime versions (1.x, 2.x, 22.x, 24.x, 26.x), 5 combinations; expected at least 2 operating systems (found 1)",
+      "status": "FAIL"
+    },
+    {
+      "check": "repository-hygiene",
+      "message": "no conflict markers, control characters, unportable paths or broken links",
+      "status": "PASS"
+    },
+    {
+      "check": "sanitizers",
+      "message": "not applicable to Erlang, Gleam, JavaScript",
+      "status": "SKIP"
+    },
+    {
+      "check": "schema-compatibility",
+      "message": "not applicable to Erlang, Gleam, JavaScript",
+      "status": "SKIP"
+    },
+    {
+      "check": "schema-declared",
+      "message": "not applicable to Erlang, Gleam, JavaScript",
+      "status": "SKIP"
+    },
+    {
+      "check": "schema-examples",
+      "message": "not applicable to Erlang, Gleam, JavaScript",
+      "status": "SKIP"
+    },
+    {
+      "check": "schema-validation",
+      "message": "1 file with a published schema is not validated in CI",
+      "status": "FAIL"
+    },
+    {
+      "check": "secret-scanning",
+      "message": "no secret scanning found in what CI runs",
+      "status": "FAIL"
+    },
+    {
+      "check": "security-policy",
+      "message": "no security policy",
+      "status": "FAIL"
+    },
+    {
+      "check": "security-scanning",
+      "message": "no code security scanning found in what CI runs",
+      "status": "FAIL"
+    },
+    {
+      "check": "static-analysis",
+      "message": "BEAM: no static analyzer runs; JavaScript: no static analyzer runs",
+      "status": "FAIL"
+    },
+    {
+      "check": "tests-run",
+      "message": "BEAM: no tests found (ExUnit tests (test/**/*_test.exs), EUnit tests (*_test() functions) or Common Test suites (*_SUITE.erl)); Gleam: test modules under test/ (gleeunit): 20 files, run by gleam test; JavaScript: *.test.*, *.spec.*, __tests__/ or test/ files: 2 files, but no CI configuration runs jest, vitest, mocha, lab, node --test, deno test, bun test or playwright (or npm test)",
+      "status": "FAIL"
+    },
+    {
+      "check": "top-level-guard",
+      "message": "not applicable to Erlang, Gleam, JavaScript",
+      "status": "SKIP"
+    },
+    {
+      "check": "type-checking",
+      "message": "no type checker runs",
+      "status": "FAIL"
+    },
+    {
+      "check": "vcs-ignore",
+      "message": "BEAM: .gitignore ignores _*; .gitignore ignores erl_crash.dump; Gleam: .gitignore ignores build",
+      "status": "PASS"
+    },
+    {
+      "check": "warnings-as-errors",
+      "message": "BEAM: warnings are not treated as errors in CI configuration or rebar.config; JavaScript: warnings are not treated as errors in CI configuration or the package scripts it runs",
+      "status": "FAIL"
+    }
+  ],
+  "commit": "38bd7a182af93976a206361a4bb752e9fa7e9427",
+  "evaluated": "2026-12-26T10:09:44Z",
+  "kind": "library",
+  "language": "BEAM",
+  "lines": 12328,
+  "name": "gleam-lang/stdlib",
+  "score": {
+    "base": 36.91,
+    "breakdown": {
+      "": [
+        3,
+        6.5
+      ],
+      "BEAM": [
+        0.15,
+        1.65
+      ],
+      "Data": [
+        0.05,
+        0.1
+      ],
+      "GitHub Actions": [
+        0,
+        1
+      ],
+      "Gleam": [
+        2.39,
+        2.39
+      ],
+      "JavaScript": [
+        0.15,
+        2.93
+      ],
+      "Published schemas": [
+        0,
+        1
+      ]
+    },
+    "cells": [
+      {
+        "check": "action-pinning",
+        "ecosystem": "",
+        "extra": 0,
+        "filled": 0.5,
+        "place": "check-action-pinning--project",
+        "status": "WARN",
+        "strength": 1,
+        "tier": "project",
+        "tools": [],
+        "unit": "",
+        "weight": 1.0
+      },
+      {
+        "check": "ci-lint",
+        "ecosystem": "",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-ci-lint--project",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "project",
+        "tools": [],
+        "unit": "",
+        "weight": 1.0
+      },
+      {
+        "check": "ci-present",
+        "ecosystem": "",
+        "extra": 0,
+        "filled": 2.0,
+        "place": "check-ci-present--project",
+        "status": "PASS",
+        "strength": 1,
+        "tier": "project",
+        "tools": [],
+        "unit": "",
+        "weight": 2.0
+      },
+      {
+        "check": "code-formatting",
+        "ecosystem": "BEAM",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-code-formatting--beam--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.05
+      },
+      {
+        "check": "code-formatting",
+        "ecosystem": "Gleam",
+        "extra": 0,
+        "filled": 0.398576512455516,
+        "place": "check-code-formatting--gleam--root",
+        "status": "PASS",
+        "strength": 1,
+        "tier": "core",
+        "tools": [
+          "gleam format"
+        ],
+        "unit": ".",
+        "weight": 0.398576512455516
+      },
+      {
+        "check": "code-formatting",
+        "ecosystem": "JavaScript",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-code-formatting--javascript--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.07699773536072468
+      },
+      {
+        "check": "compiler-warnings",
+        "ecosystem": "BEAM",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-compiler-warnings--beam--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.2
+      },
+      {
+        "check": "compiler-warnings",
+        "ecosystem": "JavaScript",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-compiler-warnings--javascript--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.30799094144289874
+      },
+      {
+        "check": "copy-paste-detection",
+        "ecosystem": "BEAM",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-copy-paste-detection--beam--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.1
+      },
+      {
+        "check": "copy-paste-detection",
+        "ecosystem": "JavaScript",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-copy-paste-detection--javascript--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.15399547072144937
+      },
+      {
+        "check": "coverage",
+        "ecosystem": "BEAM",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-coverage--beam--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.2
+      },
+      {
+        "check": "coverage",
+        "ecosystem": "JavaScript",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-coverage--javascript--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.30799094144289874
+      },
+      {
+        "check": "data-wellformed",
+        "ecosystem": "Data",
+        "extra": 0,
+        "filled": 0.05096882898062343,
+        "place": "check-data-wellformed--data--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.1
+      },
+      {
+        "check": "dependency-management",
+        "ecosystem": "BEAM",
+        "extra": 0,
+        "filled": 0.1,
+        "place": "check-dependency-management--beam--root",
+        "status": "PASS",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.1
+      },
+      {
+        "check": "dependency-management",
+        "ecosystem": "JavaScript",
+        "extra": 0,
+        "filled": 0.15399547072144937,
+        "place": "check-dependency-management--javascript--root",
+        "status": "PASS",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.15399547072144937
+      },
+      {
+        "check": "dependency-updates",
+        "ecosystem": "GitHub Actions",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-dependency-updates--github-actions--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 1.0
+      },
+      {
+        "check": "function-limits",
+        "ecosystem": "BEAM",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-function-limits--beam--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.1
+      },
+      {
+        "check": "function-limits",
+        "ecosystem": "JavaScript",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-function-limits--javascript--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.15399547072144937
+      },
+      {
+        "check": "fuzz-testing",
+        "ecosystem": "JavaScript",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-fuzz-testing--javascript--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.23099320608217405
+      },
+      {
+        "check": "license",
+        "ecosystem": "",
+        "extra": 0,
+        "filled": 0.5,
+        "place": "check-license--project",
+        "status": "PASS",
+        "strength": 1,
+        "tier": "project",
+        "tools": [],
+        "unit": "",
+        "weight": 0.5
+      },
+      {
+        "check": "mutation-testing",
+        "ecosystem": "JavaScript",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-mutation-testing--javascript--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.23099320608217405
+      },
+      {
+        "check": "platform-matrix",
+        "ecosystem": "BEAM",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-platform-matrix--beam--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.1
+      },
+      {
+        "check": "platform-matrix",
+        "ecosystem": "JavaScript",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-platform-matrix--javascript--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.15399547072144937
+      },
+      {
+        "check": "schema-validation",
+        "ecosystem": "Published schemas",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-schema-validation--published-schemas--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 1.0
+      },
+      {
+        "check": "secret-scanning",
+        "ecosystem": "",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-secret-scanning--project",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "project",
+        "tools": [],
+        "unit": "",
+        "weight": 1.0
+      },
+      {
+        "check": "security-policy",
+        "ecosystem": "",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-security-policy--project",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "project",
+        "tools": [],
+        "unit": "",
+        "weight": 1.0
+      },
+      {
+        "check": "security-scanning",
+        "ecosystem": "JavaScript",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-security-scanning--javascript--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.23099320608217405
+      },
+      {
+        "check": "static-analysis",
+        "ecosystem": "BEAM",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-static-analysis--beam--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.2
+      },
+      {
+        "check": "static-analysis",
+        "ecosystem": "JavaScript",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-static-analysis--javascript--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.30799094144289874
+      },
+      {
+        "check": "tests-run",
+        "ecosystem": "BEAM",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-tests-run--beam--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.2
+      },
+      {
+        "check": "tests-run",
+        "ecosystem": "Gleam",
+        "extra": 0,
+        "filled": 1.594306049822064,
+        "place": "check-tests-run--gleam--root",
+        "status": "PASS",
+        "strength": 1,
+        "tier": "core",
+        "tools": [
+          "gleam test"
+        ],
+        "unit": ".",
+        "weight": 1.594306049822064
+      },
+      {
+        "check": "tests-run",
+        "ecosystem": "JavaScript",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-tests-run--javascript--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.30799094144289874
+      },
+      {
+        "check": "type-checking",
+        "ecosystem": "BEAM",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-type-checking--beam--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.15000000000000002
+      },
+      {
+        "check": "vcs-ignore",
+        "ecosystem": "BEAM",
+        "extra": 0,
+        "filled": 0.05,
+        "place": "check-vcs-ignore--beam--root",
+        "status": "PASS",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.05
+      },
+      {
+        "check": "vcs-ignore",
+        "ecosystem": "Gleam",
+        "extra": 0,
+        "filled": 0.398576512455516,
+        "place": "check-vcs-ignore--gleam--root",
+        "status": "PASS",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.398576512455516
+      },
+      {
+        "check": "warnings-as-errors",
+        "ecosystem": "BEAM",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-warnings-as-errors--beam--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.2
+      },
+      {
+        "check": "warnings-as-errors",
+        "ecosystem": "JavaScript",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-warnings-as-errors--javascript--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.30799094144289874
+      }
+    ],
+    "extra": 0.0,
+    "filled": 5.75,
+    "held": 0.0,
+    "losses": [
+      {
+        "cause": "absent",
+        "correct": "put the gate in place in CI (each is a next step)",
+        "points": 59.56,
+        "slots": [
+          {
+            "check": "ci-lint",
+            "detail": "",
+            "ecosystem": "",
+            "place": "check-ci-lint--project",
+            "points": 6.42,
+            "unit": ""
+          },
+          {
+            "check": "dependency-updates",
+            "detail": "",
+            "ecosystem": "GitHub Actions",
+            "place": "check-dependency-updates--github-actions--root",
+            "points": 6.42,
+            "unit": "."
+          },
+          {
+            "check": "schema-validation",
+            "detail": "",
+            "ecosystem": "Published schemas",
+            "place": "check-schema-validation--published-schemas--root",
+            "points": 6.42,
+            "unit": "."
+          },
+          {
+            "check": "secret-scanning",
+            "detail": "",
+            "ecosystem": "",
+            "place": "check-secret-scanning--project",
+            "points": 6.42,
+            "unit": ""
+          },
+          {
+            "check": "security-policy",
+            "detail": "",
+            "ecosystem": "",
+            "place": "check-security-policy--project",
+            "points": 6.42,
+            "unit": ""
+          },
+          {
+            "check": "compiler-warnings",
+            "detail": "",
+            "ecosystem": "JavaScript",
+            "place": "check-compiler-warnings--javascript--root",
+            "points": 1.98,
+            "unit": "."
+          },
+          {
+            "check": "coverage",
+            "detail": "",
+            "ecosystem": "JavaScript",
+            "place": "check-coverage--javascript--root",
+            "points": 1.98,
+            "unit": "."
+          },
+          {
+            "check": "static-analysis",
+            "detail": "",
+            "ecosystem": "JavaScript",
+            "place": "check-static-analysis--javascript--root",
+            "points": 1.98,
+            "unit": "."
+          },
+          {
+            "check": "tests-run",
+            "detail": "",
+            "ecosystem": "JavaScript",
+            "place": "check-tests-run--javascript--root",
+            "points": 1.98,
+            "unit": "."
+          },
+          {
+            "check": "warnings-as-errors",
+            "detail": "",
+            "ecosystem": "JavaScript",
+            "place": "check-warnings-as-errors--javascript--root",
+            "points": 1.98,
+            "unit": "."
+          },
+          {
+            "check": "fuzz-testing",
+            "detail": "",
+            "ecosystem": "JavaScript",
+            "place": "check-fuzz-testing--javascript--root",
+            "points": 1.48,
+            "unit": "."
+          },
+          {
+            "check": "mutation-testing",
+            "detail": "",
+            "ecosystem": "JavaScript",
+            "place": "check-mutation-testing--javascript--root",
+            "points": 1.48,
+            "unit": "."
+          },
+          {
+            "check": "security-scanning",
+            "detail": "",
+            "ecosystem": "JavaScript",
+            "place": "check-security-scanning--javascript--root",
+            "points": 1.48,
+            "unit": "."
+          },
+          {
+            "check": "compiler-warnings",
+            "detail": "",
+            "ecosystem": "BEAM",
+            "place": "check-compiler-warnings--beam--root",
+            "points": 1.28,
+            "unit": "."
+          },
+          {
+            "check": "coverage",
+            "detail": "",
+            "ecosystem": "BEAM",
+            "place": "check-coverage--beam--root",
+            "points": 1.28,
+            "unit": "."
+          },
+          {
+            "check": "static-analysis",
+            "detail": "",
+            "ecosystem": "BEAM",
+            "place": "check-static-analysis--beam--root",
+            "points": 1.28,
+            "unit": "."
+          },
+          {
+            "check": "tests-run",
+            "detail": "",
+            "ecosystem": "BEAM",
+            "place": "check-tests-run--beam--root",
+            "points": 1.28,
+            "unit": "."
+          },
+          {
+            "check": "warnings-as-errors",
+            "detail": "",
+            "ecosystem": "BEAM",
+            "place": "check-warnings-as-errors--beam--root",
+            "points": 1.28,
+            "unit": "."
+          },
+          {
+            "check": "copy-paste-detection",
+            "detail": "",
+            "ecosystem": "JavaScript",
+            "place": "check-copy-paste-detection--javascript--root",
+            "points": 0.99,
+            "unit": "."
+          },
+          {
+            "check": "function-limits",
+            "detail": "",
+            "ecosystem": "JavaScript",
+            "place": "check-function-limits--javascript--root",
+            "points": 0.99,
+            "unit": "."
+          },
+          {
+            "check": "platform-matrix",
+            "detail": "",
+            "ecosystem": "JavaScript",
+            "place": "check-platform-matrix--javascript--root",
+            "points": 0.99,
+            "unit": "."
+          },
+          {
+            "check": "type-checking",
+            "detail": "",
+            "ecosystem": "BEAM",
+            "place": "check-type-checking--beam--root",
+            "points": 0.96,
+            "unit": "."
+          },
+          {
+            "check": "copy-paste-detection",
+            "detail": "",
+            "ecosystem": "BEAM",
+            "place": "check-copy-paste-detection--beam--root",
+            "points": 0.64,
+            "unit": "."
+          },
+          {
+            "check": "function-limits",
+            "detail": "",
+            "ecosystem": "BEAM",
+            "place": "check-function-limits--beam--root",
+            "points": 0.64,
+            "unit": "."
+          },
+          {
+            "check": "platform-matrix",
+            "detail": "",
+            "ecosystem": "BEAM",
+            "place": "check-platform-matrix--beam--root",
+            "points": 0.64,
+            "unit": "."
+          },
+          {
+            "check": "code-formatting",
+            "detail": "",
+            "ecosystem": "JavaScript",
+            "place": "check-code-formatting--javascript--root",
+            "points": 0.49,
+            "unit": "."
+          },
+          {
+            "check": "code-formatting",
+            "detail": "",
+            "ecosystem": "BEAM",
+            "place": "check-code-formatting--beam--root",
+            "points": 0.32,
+            "unit": "."
+          }
+        ],
+        "title": "Gates that fail"
+      },
+      {
+        "cause": "core-only",
+        "correct": "add what each check names as missing (more warning flags, a second sanitizer, a kept fuzz corpus, a licence text, a cooldown, ...)",
+        "points": 3.21,
+        "slots": [
+          {
+            "check": "action-pinning",
+            "detail": "",
+            "ecosystem": "",
+            "place": "check-action-pinning--project",
+            "points": 3.21,
+            "unit": ""
+          }
+        ],
+        "title": "Gates with the core but not the rest"
+      },
+      {
+        "cause": "found",
+        "correct": "fix what the check reports",
+        "points": 0.31,
+        "slots": [
+          {
+            "check": "data-wellformed",
+            "detail": "",
+            "ecosystem": "Data",
+            "place": "check-data-wellformed--data--root",
+            "points": 0.31,
+            "unit": "."
+          }
+        ],
+        "title": "Defects the validator found"
+      }
+    ],
+    "next_steps": [
+      {
+        "check": "ci-lint",
+        "ecosystem": "",
+        "hides": [
+          "check-ci-lint--project"
+        ],
+        "hint": "GitHub Actions: run actionlint (rhysd/actionlint) or zizmor (zizmorcore/zizmor-action) in CI",
+        "id": "step-ci-lint--project",
+        "message": "CI does not lint its GitHub Actions configuration",
+        "place": "check-ci-lint--project",
+        "points": 6.42,
+        "status": "FAIL",
+        "tier": "project",
+        "unit": "",
+        "unread": null
+      },
+      {
+        "check": "dependency-updates",
+        "ecosystem": "GitHub Actions",
+        "hides": [
+          "check-dependency-updates--github-actions--root"
+        ],
+        "hint": "add .github/dependabot.yml with an entry for `github-actions` in `/`; or add a Renovate configuration (renovate.json)",
+        "id": "step-dependency-updates--github-actions--root",
+        "message": "no automated dependency updates configured: .github/dependabot.yml updates nothing",
+        "place": "check-dependency-updates--github-actions--root",
+        "points": 6.42,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": ".",
+        "unread": null
+      },
+      {
+        "check": "schema-validation",
+        "ecosystem": "Published schemas",
+        "hides": [
+          "check-schema-validation--published-schemas--root"
+        ],
+        "hint": ".github/dependabot.yml: check-jsonschema --builtin-schema vendor.dependabot .github/dependabot.yml",
+        "id": "step-schema-validation--published-schemas--root",
+        "message": "1 file with a published schema is not validated in CI",
+        "place": "check-schema-validation--published-schemas--root",
+        "points": 6.42,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": ".",
+        "unread": null
+      },
+      {
+        "check": "secret-scanning",
+        "ecosystem": "",
+        "hides": [
+          "check-secret-scanning--project"
+        ],
+        "hint": "consider running gitleaks, TruffleHog (trufflesecurity/trufflehog) or detect-secrets in CI or as a pre-commit hook; GitHub's secret scanning and push protection are repository settings, which cannot be seen from here",
+        "id": "step-secret-scanning--project",
+        "message": "no secret scanning found in what CI runs",
+        "place": "check-secret-scanning--project",
+        "points": 6.42,
+        "status": "FAIL",
+        "tier": "project",
+        "unit": "",
+        "unread": null
+      },
+      {
+        "check": "security-policy",
+        "ecosystem": "",
+        "hides": [
+          "check-security-policy--project"
+        ],
+        "hint": "add a SECURITY.md that says how to report a vulnerability privately: an email address, or GitHub's private vulnerability reporting (Settings > Code security, then link to /security/advisories/new)",
+        "id": "step-security-policy--project",
+        "message": "no security policy",
+        "place": "check-security-policy--project",
+        "points": 6.42,
+        "status": "FAIL",
+        "tier": "project",
+        "unit": "",
+        "unread": null
+      },
+      {
+        "check": "action-pinning",
+        "ecosystem": "",
+        "hides": [
+          "check-action-pinning--project"
+        ],
+        "hint": "pin each action to the full commit of its release, e.g. actions/checkout@<40-character SHA> # v4.2.2; Dependabot and Renovate keep such pins up to date",
+        "id": "step-action-pinning--project",
+        "message": "5 of 5 actions are pinned to a tag rather than a commit",
+        "place": "check-action-pinning--project",
+        "points": 3.21,
+        "status": "WARN",
+        "tier": "project",
+        "unit": "",
+        "unread": null
+      },
+      {
+        "check": "compiler-warnings",
+        "ecosystem": "JavaScript",
+        "hides": [
+          "check-compiler-warnings--javascript--root"
+        ],
+        "hint": "run eslint (or biome lint, deno lint or oxlint) in CI",
+        "id": "step-compiler-warnings--javascript--root",
+        "message": "no JavaScript linters found; enable at least eslint",
+        "place": "check-compiler-warnings--javascript--root",
+        "points": 1.98,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": ".",
+        "unread": null
+      },
+      {
+        "check": "coverage",
+        "ecosystem": "JavaScript",
+        "hides": [
+          "check-coverage--javascript--root"
+        ],
+        "hint": "consider measuring branch coverage in CI: c8, lab -t 100, nyc, jest --coverage, vitest --coverage, deno test --coverage, node --test --experimental-test-coverage",
+        "id": "step-coverage--javascript--root",
+        "message": "no branch coverage measurement found in what CI runs",
+        "place": "check-coverage--javascript--root",
+        "points": 1.98,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": ".",
+        "unread": null
+      },
+      {
+        "check": "static-analysis",
+        "ecosystem": "JavaScript",
+        "hides": [
+          "check-static-analysis--javascript--root"
+        ],
+        "hint": "consider running eslint, xo, standard, oxlint, deno lint or biome lint in CI",
+        "id": "step-static-analysis--javascript--root",
+        "message": "no static analyzer runs",
+        "place": "check-static-analysis--javascript--root",
+        "points": 1.98,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": ".",
+        "unread": null
+      },
+      {
+        "check": "tests-run",
+        "ecosystem": "JavaScript",
+        "hides": [
+          "check-tests-run--javascript--root"
+        ],
+        "hint": "run them in CI with jest, vitest, mocha, lab, node --test, deno test, bun test or playwright (or npm test)",
+        "id": "step-tests-run--javascript--root",
+        "message": "*.test.*, *.spec.*, __tests__/ or test/ files: 2 files, but no CI configuration runs jest, vitest, mocha, lab, node --test, deno test, bun test or playwright (or npm test)",
+        "place": "check-tests-run--javascript--root",
+        "points": 1.98,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": ".",
+        "unread": null
+      },
+      {
+        "check": "warnings-as-errors",
+        "ecosystem": "JavaScript",
+        "hides": [
+          "check-warnings-as-errors--javascript--root"
+        ],
+        "hint": "run eslint with --max-warnings 0 (or biome ci, deno lint or oxlint --deny-warnings), so that a lint warning fails CI",
+        "id": "step-warnings-as-errors--javascript--root",
+        "message": "warnings are not treated as errors in CI configuration or the package scripts it runs",
+        "place": "check-warnings-as-errors--javascript--root",
+        "points": 1.98,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": ".",
+        "unread": null
+      },
+      {
+        "check": "fuzz-testing",
+        "ecosystem": "JavaScript",
+        "hides": [
+          "check-fuzz-testing--javascript--root"
+        ],
+        "hint": "consider adding npx jazzer <target> -- -max_total_time=30 (or jest with JAZZER_FUZZ=1)",
+        "id": "step-fuzz-testing--javascript--root",
+        "message": "no fuzz targets found (Jazzer.js fuzz targets (an exported fuzz function or .fuzz()))",
+        "place": "check-fuzz-testing--javascript--root",
+        "points": 1.48,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": ".",
+        "unread": null
+      },
+      {
+        "check": "mutation-testing",
+        "ecosystem": "JavaScript",
+        "hides": [
+          "check-mutation-testing--javascript--root"
+        ],
+        "hint": "consider running stryker run in CI",
+        "id": "step-mutation-testing--javascript--root",
+        "message": "no mutation testing runs",
+        "place": "check-mutation-testing--javascript--root",
+        "points": 1.48,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": ".",
+        "unread": null
+      },
+      {
+        "check": "security-scanning",
+        "ecosystem": "JavaScript",
+        "hides": [
+          "check-security-scanning--javascript--root"
+        ],
+        "hint": "consider running in CI: eslint with eslint-plugin-security or semgrep ci",
+        "id": "step-security-scanning--javascript--root",
+        "message": "no code security scanning found in what CI runs",
+        "place": "check-security-scanning--javascript--root",
+        "points": 1.48,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": ".",
+        "unread": null
+      },
+      {
+        "check": "compiler-warnings",
+        "ecosystem": "BEAM",
+        "hides": [
+          "check-compiler-warnings--beam--root"
+        ],
+        "hint": "turn on the optional warnings in rebar.config (erl_opts: warn_missing_spec, warn_export_vars, ...) and run elvis (rebar3 lint) in CI",
+        "id": "step-compiler-warnings--beam--root",
+        "message": "no Erlang warnings found; enable at least warn_* erl_opts, elvis",
+        "place": "check-compiler-warnings--beam--root",
+        "points": 1.28,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": ".",
+        "unread": null
+      },
+      {
+        "check": "coverage",
+        "ecosystem": "BEAM",
+        "hides": [
+          "check-coverage--beam--root"
+        ],
+        "hint": "consider measuring line coverage in CI: mix test --cover, mix coveralls (excoveralls), rebar3 cover (after eunit or ct with --cover)",
+        "id": "step-coverage--beam--root",
+        "message": "no line coverage measurement found in what CI runs",
+        "place": "check-coverage--beam--root",
+        "points": 1.28,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": ".",
+        "unread": null
+      },
+      {
+        "check": "static-analysis",
+        "ecosystem": "BEAM",
+        "hides": [
+          "check-static-analysis--beam--root"
+        ],
+        "hint": "consider running rebar3 lint (elvis) or rebar3 xref in CI",
+        "id": "step-static-analysis--beam--root",
+        "message": "no static analyzer runs",
+        "place": "check-static-analysis--beam--root",
+        "points": 1.28,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": ".",
+        "unread": null
+      },
+      {
+        "check": "tests-run",
+        "ecosystem": "BEAM",
+        "hides": [
+          "check-tests-run--beam--root"
+        ],
+        "hint": "add tests (ExUnit tests (test/**/*_test.exs), EUnit tests (*_test() functions) or Common Test suites (*_SUITE.erl)), and run them in CI with mix test or rebar3 eunit (or rebar3 ct)",
+        "id": "step-tests-run--beam--root",
+        "message": "no tests found (ExUnit tests (test/**/*_test.exs), EUnit tests (*_test() functions) or Common Test suites (*_SUITE.erl))",
+        "place": "check-tests-run--beam--root",
+        "points": 1.28,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": ".",
+        "unread": null
+      },
+      {
+        "check": "warnings-as-errors",
+        "ecosystem": "BEAM",
+        "hides": [
+          "check-warnings-as-errors--beam--root"
+        ],
+        "hint": "add warnings_as_errors to erl_opts in rebar.config",
+        "id": "step-warnings-as-errors--beam--root",
+        "message": "warnings are not treated as errors in CI configuration or rebar.config",
+        "place": "check-warnings-as-errors--beam--root",
+        "points": 1.28,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": ".",
+        "unread": null
+      },
+      {
+        "check": "copy-paste-detection",
+        "ecosystem": "JavaScript",
+        "hides": [
+          "check-copy-paste-detection--javascript--root"
+        ],
+        "hint": "consider running in CI: PMD CPD (pmd cpd --dir .), jscpd (npx jscpd --threshold 0 .) or Simian",
+        "id": "step-copy-paste-detection--javascript--root",
+        "message": "no copy-paste detection found in what CI runs",
+        "place": "check-copy-paste-detection--javascript--root",
+        "points": 0.99,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": ".",
+        "unread": null
+      },
+      {
+        "check": "function-limits",
+        "ecosystem": "JavaScript",
+        "hides": [
+          "check-function-limits--javascript--root"
+        ],
+        "hint": "consider running in CI: eslint with max-lines-per-function on or lizard --length 30",
+        "id": "step-function-limits--javascript--root",
+        "message": "function length is never limited",
+        "place": "check-function-limits--javascript--root",
+        "points": 0.99,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": ".",
+        "unread": null
+      },
+      {
+        "check": "platform-matrix",
+        "ecosystem": "JavaScript",
+        "hides": [
+          "check-platform-matrix--javascript--root"
+        ],
+        "hint": "add to the CI matrix, so that it runs on 2 operating systems and 2 runtime versions, 3 combinations in all",
+        "id": "step-platform-matrix--javascript--root",
+        "message": "CI covers 1 OS (linux), 5 runtime versions (1.x, 2.x, 22.x, 24.x, 26.x), 5 combinations; expected at least 2 operating systems (found 1)",
+        "place": "check-platform-matrix--javascript--root",
+        "points": 0.99,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": ".",
+        "unread": null
+      },
+      {
+        "check": "type-checking",
+        "ecosystem": "BEAM",
+        "hides": [
+          "check-type-checking--beam--root"
+        ],
+        "hint": "consider running a type checker in CI: mix dialyzer (dialyxir) or rebar3 dialyzer or elp eqwalize-all (eqWAlizer)",
+        "id": "step-type-checking--beam--root",
+        "message": "no type checker runs",
+        "place": "check-type-checking--beam--root",
+        "points": 0.96,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": ".",
+        "unread": null
+      },
+      {
+        "check": "copy-paste-detection",
+        "ecosystem": "BEAM",
+        "hides": [
+          "check-copy-paste-detection--beam--root"
+        ],
+        "hint": "consider running in CI: jscpd (npx jscpd --threshold 0 .)",
+        "id": "step-copy-paste-detection--beam--root",
+        "message": "no copy-paste detection found in what CI runs",
+        "place": "check-copy-paste-detection--beam--root",
+        "points": 0.64,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": ".",
+        "unread": null
+      },
+      {
+        "check": "function-limits",
+        "ecosystem": "BEAM",
+        "hides": [
+          "check-function-limits--beam--root"
+        ],
+        "hint": "consider running in CI: lizard --length 30",
+        "id": "step-function-limits--beam--root",
+        "message": "function length is never limited",
+        "place": "check-function-limits--beam--root",
+        "points": 0.64,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": ".",
+        "unread": null
+      },
+      {
+        "check": "platform-matrix",
+        "ecosystem": "BEAM",
+        "hides": [
+          "check-platform-matrix--beam--root"
+        ],
+        "hint": "add to the CI matrix, so that it runs on 2 operating systems and 2 Erlang/OTP or Elixir versions, 3 combinations in all",
+        "id": "step-platform-matrix--beam--root",
+        "message": "CI covers 1 OS (linux), 2 Erlang/OTP or Elixir versions (OTP 28, OTP 29), 2 combinations; expected at least 2 operating systems (found 1), at least 3 OS/Erlang/OTP or Elixir version combinations (found 2)",
+        "place": "check-platform-matrix--beam--root",
+        "points": 0.64,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": ".",
+        "unread": null
+      },
+      {
+        "check": "code-formatting",
+        "ecosystem": "JavaScript",
+        "hides": [
+          "check-code-formatting--javascript--root"
+        ],
+        "hint": "consider a CI job that runs prettier --check . (or deno fmt --check, oxfmt --check, dprint check, standard or biome ci)",
+        "id": "step-code-formatting--javascript--root",
+        "message": "CI never runs prettier, deno fmt, oxfmt, dprint, standard or biome; its formatting is not enforced",
+        "place": "check-code-formatting--javascript--root",
+        "points": 0.49,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": ".",
+        "unread": null
+      },
+      {
+        "check": "code-formatting",
+        "ecosystem": "BEAM",
+        "hides": [
+          "check-code-formatting--beam--root"
+        ],
+        "hint": "consider a CI job that runs rebar3 fmt --check (or erlfmt --check)",
+        "id": "step-code-formatting--beam--root",
+        "message": "CI never runs erlfmt; its formatting is not enforced",
+        "place": "check-code-formatting--beam--root",
+        "points": 0.32,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": ".",
+        "unread": null
+      },
+      {
+        "check": "data-wellformed",
+        "ecosystem": "Data",
+        "hides": [
+          "check-data-wellformed--data--root"
+        ],
+        "hint": "JSON: check them in CI: the check-json pre-commit hook, check-jsonschema or prettier --check",
+        "id": "step-data-wellformed--data--root",
+        "message": "JSON: 2 JSON files parse today, but nothing in CI checks them; TOML: 1 TOML file parses, and CI reads it with gleam; YAML: 1 YAML file parses today, but nothing in CI checks it (1 more is read by GitHub Actions)",
+        "place": "check-data-wellformed--data--root",
+        "points": 0.31,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": ".",
+        "unread": null
+      }
+    ],
+    "percent": 36.91,
+    "slots": 15.57,
+    "summary": "36% · 8 of 37 gates in place",
+    "units": {
+      "": [
+        3,
+        6.5
+      ],
+      ".": [
+        2.75,
+        9.07
+      ]
+    },
+    "version": "42"
+  },
+  "seed": true,
+  "unknowns": 0,
+  "validator": "bd46f6b93affb5f5a0c55df8d089a9d12dada460"
+}

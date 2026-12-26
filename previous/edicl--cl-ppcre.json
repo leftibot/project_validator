@@ -1,0 +1,1061 @@
+{
+  "checks": [
+    {
+      "check": "action-pinning",
+      "message": "no CI configuration with reusable steps, and no Dockerfile base image",
+      "status": "SKIP"
+    },
+    {
+      "check": "ci-build-types",
+      "message": "not applicable to Common Lisp, Perl",
+      "status": "SKIP"
+    },
+    {
+      "check": "ci-current",
+      "message": "no CI configuration",
+      "status": "SKIP"
+    },
+    {
+      "check": "ci-lint",
+      "message": "no CI configuration",
+      "status": "SKIP"
+    },
+    {
+      "check": "ci-present",
+      "message": "no CI configuration found (looked for AppVeyor, Azure Pipelines, CircleCI, Cirrus CI, Google Cloud Build, GitHub Actions, GitLab CI, Jenkins, Buildkite, Drone, Bitbucket Pipelines, Woodpecker, Kokoro, pre-commit.ci, Read the Docs, sourcehut builds, Travis CI)",
+      "status": "FAIL"
+    },
+    {
+      "check": "code-formatting",
+      "message": "CI never runs perltidy; its formatting is not enforced",
+      "status": "FAIL"
+    },
+    {
+      "check": "committed-artifacts",
+      "message": "no build outputs are committed",
+      "status": "PASS"
+    },
+    {
+      "check": "compile-commands",
+      "message": "not applicable to Common Lisp, Perl",
+      "status": "SKIP"
+    },
+    {
+      "check": "compiler-extensions",
+      "message": "not applicable to Common Lisp, Perl",
+      "status": "SKIP"
+    },
+    {
+      "check": "compiler-warnings",
+      "message": "Common Lisp: no Lisp compiler lints found; enable at least sblint; Perl: no Perl pragmas and lints found; enable at least use strict and use warnings in every module, perlcritic",
+      "status": "FAIL"
+    },
+    {
+      "check": "copy-paste-detection",
+      "message": "Common Lisp: no copy-paste detection found in what CI runs; Perl: no copy-paste detection found in what CI runs",
+      "status": "FAIL"
+    },
+    {
+      "check": "coverage",
+      "message": "Common Lisp: no branch coverage measurement found in what CI runs; Perl: no branch coverage measurement found in what CI runs",
+      "status": "FAIL"
+    },
+    {
+      "check": "data-wellformed",
+      "message": "not applicable to Common Lisp, Perl",
+      "status": "SKIP"
+    },
+    {
+      "check": "dependency-audit",
+      "message": "no dependency vulnerability audit found in what CI runs",
+      "status": "FAIL"
+    },
+    {
+      "check": "dependency-management",
+      "message": "not applicable to Common Lisp, Perl",
+      "status": "SKIP"
+    },
+    {
+      "check": "dependency-updates",
+      "message": "no recognised ecosystem in the project",
+      "status": "SKIP"
+    },
+    {
+      "check": "file-soundness",
+      "message": "the project holds no binary or asset files (images, PDFs, fonts, media, archives)",
+      "status": "SKIP"
+    },
+    {
+      "check": "function-limits",
+      "message": "function length is never limited",
+      "status": "FAIL"
+    },
+    {
+      "check": "fuzz-testing",
+      "message": "not applicable to Common Lisp, Perl",
+      "status": "SKIP"
+    },
+    {
+      "check": "hardening",
+      "message": "not applicable to Common Lisp, Perl",
+      "status": "SKIP"
+    },
+    {
+      "check": "large-files",
+      "message": "no committed file is larger than 5 MiB",
+      "status": "PASS"
+    },
+    {
+      "check": "license",
+      "message": "the project is licensed under BSD-2-Clause",
+      "status": "PASS"
+    },
+    {
+      "check": "link-check",
+      "message": "not applicable to Common Lisp, Perl",
+      "status": "SKIP"
+    },
+    {
+      "check": "migration-safety",
+      "message": "not applicable to Common Lisp, Perl",
+      "status": "SKIP"
+    },
+    {
+      "check": "mutation-testing",
+      "message": "not applicable to Common Lisp, Perl",
+      "status": "SKIP"
+    },
+    {
+      "check": "out-of-source-build",
+      "message": "not applicable to Common Lisp, Perl",
+      "status": "SKIP"
+    },
+    {
+      "check": "platform-matrix",
+      "message": "Common Lisp: no CI configuration found; Perl: no CI configuration found",
+      "status": "FAIL"
+    },
+    {
+      "check": "repository-hygiene",
+      "message": "no conflict markers, control characters, unportable paths or broken links",
+      "status": "PASS"
+    },
+    {
+      "check": "sanitizers",
+      "message": "not applicable to Common Lisp, Perl",
+      "status": "SKIP"
+    },
+    {
+      "check": "schema-compatibility",
+      "message": "not applicable to Common Lisp, Perl",
+      "status": "SKIP"
+    },
+    {
+      "check": "schema-declared",
+      "message": "not applicable to Common Lisp, Perl",
+      "status": "SKIP"
+    },
+    {
+      "check": "schema-examples",
+      "message": "not applicable to Common Lisp, Perl",
+      "status": "SKIP"
+    },
+    {
+      "check": "schema-validation",
+      "message": "no recognised ecosystem in the project",
+      "status": "SKIP"
+    },
+    {
+      "check": "secret-scanning",
+      "message": "no secret scanning found in what CI runs",
+      "status": "FAIL"
+    },
+    {
+      "check": "security-policy",
+      "message": "no security policy",
+      "status": "FAIL"
+    },
+    {
+      "check": "security-scanning",
+      "message": "not applicable to Common Lisp, Perl",
+      "status": "SKIP"
+    },
+    {
+      "check": "static-analysis",
+      "message": "Common Lisp: no static analyzer runs; Perl: no static analyzer runs",
+      "status": "FAIL"
+    },
+    {
+      "check": "tests-run",
+      "message": "Common Lisp: FiveAM, Parachute, Rove, Prove or RT tests (tests/*.lisp): 1 file, but no CI configuration runs sbcl --non-interactive --eval \"(asdf:test-system :<your system>)\" (or rove <your .asd file>, 40ants/run-tests); Perl: no tests found (Test::More, Test2 or plain TAP tests in t/*.t)",
+      "status": "FAIL"
+    },
+    {
+      "check": "top-level-guard",
+      "message": "not applicable to Common Lisp, Perl",
+      "status": "SKIP"
+    },
+    {
+      "check": "type-checking",
+      "message": "not applicable to Common Lisp, Perl",
+      "status": "SKIP"
+    },
+    {
+      "check": "vcs-ignore",
+      "message": "no version control ignore file found (.gitignore, .hgignore, .bzrignore, .fossil-settings/ignore-glob); build outputs can be committed by accident",
+      "status": "FAIL"
+    },
+    {
+      "check": "warnings-as-errors",
+      "message": "Common Lisp: warnings are not treated as errors in CI configuration, the system definitions and the Lisp sources; Perl: warnings are not treated as errors in the modules and the tests",
+      "status": "FAIL"
+    }
+  ],
+  "commit": "a2ea581c23fdc184168423adbd4b4c1f48d42743",
+  "evaluated": "2026-12-25T10:41:14Z",
+  "kind": "library",
+  "language": "Common Lisp",
+  "lines": 7541,
+  "name": "edicl/cl-ppcre",
+  "score": {
+    "base": 2.7,
+    "breakdown": {
+      "": [
+        0.5,
+        5
+      ],
+      "Common Lisp": [
+        0,
+        12
+      ],
+      "Perl": [
+        0,
+        1.5
+      ]
+    },
+    "cells": [
+      {
+        "check": "ci-present",
+        "ecosystem": "",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-ci-present--project",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "project",
+        "tools": [],
+        "unit": "",
+        "weight": 2.0
+      },
+      {
+        "check": "code-formatting",
+        "ecosystem": "Perl",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-code-formatting--perl--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.05
+      },
+      {
+        "check": "compiler-warnings",
+        "ecosystem": "Common Lisp",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-compiler-warnings--common-lisp--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 2.0
+      },
+      {
+        "check": "compiler-warnings",
+        "ecosystem": "Perl",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-compiler-warnings--perl--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.2
+      },
+      {
+        "check": "copy-paste-detection",
+        "ecosystem": "Common Lisp",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-copy-paste-detection--common-lisp--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 1.0
+      },
+      {
+        "check": "copy-paste-detection",
+        "ecosystem": "Perl",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-copy-paste-detection--perl--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.1
+      },
+      {
+        "check": "coverage",
+        "ecosystem": "Common Lisp",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-coverage--common-lisp--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 2.0
+      },
+      {
+        "check": "coverage",
+        "ecosystem": "Perl",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-coverage--perl--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.2
+      },
+      {
+        "check": "dependency-audit",
+        "ecosystem": "Perl",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-dependency-audit--perl--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.15000000000000002
+      },
+      {
+        "check": "function-limits",
+        "ecosystem": "Perl",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-function-limits--perl--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.1
+      },
+      {
+        "check": "license",
+        "ecosystem": "",
+        "extra": 0,
+        "filled": 0.5,
+        "place": "check-license--project",
+        "status": "PASS",
+        "strength": 1,
+        "tier": "project",
+        "tools": [],
+        "unit": "",
+        "weight": 0.5
+      },
+      {
+        "check": "platform-matrix",
+        "ecosystem": "Common Lisp",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-platform-matrix--common-lisp--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 1.0
+      },
+      {
+        "check": "platform-matrix",
+        "ecosystem": "Perl",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-platform-matrix--perl--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.1
+      },
+      {
+        "check": "secret-scanning",
+        "ecosystem": "",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-secret-scanning--project",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "project",
+        "tools": [],
+        "unit": "",
+        "weight": 1.0
+      },
+      {
+        "check": "security-policy",
+        "ecosystem": "",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-security-policy--project",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "project",
+        "tools": [],
+        "unit": "",
+        "weight": 1.0
+      },
+      {
+        "check": "static-analysis",
+        "ecosystem": "Common Lisp",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-static-analysis--common-lisp--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 2.0
+      },
+      {
+        "check": "static-analysis",
+        "ecosystem": "Perl",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-static-analysis--perl--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.2
+      },
+      {
+        "check": "tests-run",
+        "ecosystem": "Common Lisp",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-tests-run--common-lisp--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 2.0
+      },
+      {
+        "check": "tests-run",
+        "ecosystem": "Perl",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-tests-run--perl--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.2
+      },
+      {
+        "check": "vcs-ignore",
+        "ecosystem": "",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-vcs-ignore--project",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "project",
+        "tools": [],
+        "unit": "",
+        "weight": 0.5
+      },
+      {
+        "check": "warnings-as-errors",
+        "ecosystem": "Common Lisp",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-warnings-as-errors--common-lisp--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 2.0
+      },
+      {
+        "check": "warnings-as-errors",
+        "ecosystem": "Perl",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-warnings-as-errors--perl--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.2
+      }
+    ],
+    "extra": 0.0,
+    "filled": 0.5,
+    "held": 0.0,
+    "losses": [
+      {
+        "cause": "absent",
+        "correct": "put the gate in place in CI (each is a next step)",
+        "points": 97.3,
+        "slots": [
+          {
+            "check": "ci-present",
+            "detail": "",
+            "ecosystem": "",
+            "place": "check-ci-present--project",
+            "points": 10.81,
+            "unit": ""
+          },
+          {
+            "check": "compiler-warnings",
+            "detail": "",
+            "ecosystem": "Common Lisp",
+            "place": "check-compiler-warnings--common-lisp--root",
+            "points": 10.81,
+            "unit": "."
+          },
+          {
+            "check": "coverage",
+            "detail": "",
+            "ecosystem": "Common Lisp",
+            "place": "check-coverage--common-lisp--root",
+            "points": 10.81,
+            "unit": "."
+          },
+          {
+            "check": "static-analysis",
+            "detail": "",
+            "ecosystem": "Common Lisp",
+            "place": "check-static-analysis--common-lisp--root",
+            "points": 10.81,
+            "unit": "."
+          },
+          {
+            "check": "tests-run",
+            "detail": "",
+            "ecosystem": "Common Lisp",
+            "place": "check-tests-run--common-lisp--root",
+            "points": 10.81,
+            "unit": "."
+          },
+          {
+            "check": "warnings-as-errors",
+            "detail": "",
+            "ecosystem": "Common Lisp",
+            "place": "check-warnings-as-errors--common-lisp--root",
+            "points": 10.81,
+            "unit": "."
+          },
+          {
+            "check": "copy-paste-detection",
+            "detail": "",
+            "ecosystem": "Common Lisp",
+            "place": "check-copy-paste-detection--common-lisp--root",
+            "points": 5.41,
+            "unit": "."
+          },
+          {
+            "check": "platform-matrix",
+            "detail": "",
+            "ecosystem": "Common Lisp",
+            "place": "check-platform-matrix--common-lisp--root",
+            "points": 5.41,
+            "unit": "."
+          },
+          {
+            "check": "secret-scanning",
+            "detail": "",
+            "ecosystem": "",
+            "place": "check-secret-scanning--project",
+            "points": 5.41,
+            "unit": ""
+          },
+          {
+            "check": "security-policy",
+            "detail": "",
+            "ecosystem": "",
+            "place": "check-security-policy--project",
+            "points": 5.41,
+            "unit": ""
+          },
+          {
+            "check": "vcs-ignore",
+            "detail": "",
+            "ecosystem": "",
+            "place": "check-vcs-ignore--project",
+            "points": 2.7,
+            "unit": ""
+          },
+          {
+            "check": "compiler-warnings",
+            "detail": "",
+            "ecosystem": "Perl",
+            "place": "check-compiler-warnings--perl--root",
+            "points": 1.08,
+            "unit": "."
+          },
+          {
+            "check": "coverage",
+            "detail": "",
+            "ecosystem": "Perl",
+            "place": "check-coverage--perl--root",
+            "points": 1.08,
+            "unit": "."
+          },
+          {
+            "check": "static-analysis",
+            "detail": "",
+            "ecosystem": "Perl",
+            "place": "check-static-analysis--perl--root",
+            "points": 1.08,
+            "unit": "."
+          },
+          {
+            "check": "tests-run",
+            "detail": "",
+            "ecosystem": "Perl",
+            "place": "check-tests-run--perl--root",
+            "points": 1.08,
+            "unit": "."
+          },
+          {
+            "check": "warnings-as-errors",
+            "detail": "",
+            "ecosystem": "Perl",
+            "place": "check-warnings-as-errors--perl--root",
+            "points": 1.08,
+            "unit": "."
+          },
+          {
+            "check": "dependency-audit",
+            "detail": "",
+            "ecosystem": "Perl",
+            "place": "check-dependency-audit--perl--root",
+            "points": 0.81,
+            "unit": "."
+          },
+          {
+            "check": "copy-paste-detection",
+            "detail": "",
+            "ecosystem": "Perl",
+            "place": "check-copy-paste-detection--perl--root",
+            "points": 0.54,
+            "unit": "."
+          },
+          {
+            "check": "function-limits",
+            "detail": "",
+            "ecosystem": "Perl",
+            "place": "check-function-limits--perl--root",
+            "points": 0.54,
+            "unit": "."
+          },
+          {
+            "check": "platform-matrix",
+            "detail": "",
+            "ecosystem": "Perl",
+            "place": "check-platform-matrix--perl--root",
+            "points": 0.54,
+            "unit": "."
+          },
+          {
+            "check": "code-formatting",
+            "detail": "",
+            "ecosystem": "Perl",
+            "place": "check-code-formatting--perl--root",
+            "points": 0.27,
+            "unit": "."
+          }
+        ],
+        "title": "Gates that fail"
+      }
+    ],
+    "next_steps": [
+      {
+        "check": "ci-present",
+        "ecosystem": "",
+        "hides": [
+          "check-ci-present--project"
+        ],
+        "hint": "add a CI configuration that builds the project and runs its tests and checks on every change",
+        "id": "step-ci-present--project",
+        "message": "no CI configuration found (looked for AppVeyor, Azure Pipelines, CircleCI, Cirrus CI, Google Cloud Build, GitHub Actions, GitLab CI, Jenkins, Buildkite, Drone, Bitbucket Pipelines, Woodpecker, Kokoro, pre-commit.ci, Read the Docs, sourcehut builds, Travis CI)",
+        "place": "check-ci-present--project",
+        "points": 10.81,
+        "status": "FAIL",
+        "tier": "project",
+        "unit": "",
+        "unread": null
+      },
+      {
+        "check": "compiler-warnings",
+        "ecosystem": "Common Lisp",
+        "hides": [
+          "check-compiler-warnings--common-lisp--root"
+        ],
+        "hint": "run sblint over the system definition in CI (sblint <your .asd file>)",
+        "id": "step-compiler-warnings--common-lisp--root",
+        "message": "no Lisp compiler lints found; enable at least sblint",
+        "place": "check-compiler-warnings--common-lisp--root",
+        "points": 10.81,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": ".",
+        "unread": null
+      },
+      {
+        "check": "coverage",
+        "ecosystem": "Common Lisp",
+        "hides": [
+          "check-coverage--common-lisp--root"
+        ],
+        "hint": "consider measuring branch coverage in CI: (require :sb-cover) before the tests, with (sb-cover:report \"coverage/\") after",
+        "id": "step-coverage--common-lisp--root",
+        "message": "no branch coverage measurement found in what CI runs",
+        "place": "check-coverage--common-lisp--root",
+        "points": 10.81,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": ".",
+        "unread": null
+      },
+      {
+        "check": "static-analysis",
+        "ecosystem": "Common Lisp",
+        "hides": [
+          "check-static-analysis--common-lisp--root"
+        ],
+        "hint": "consider running sblint <your .asd file> in CI",
+        "id": "step-static-analysis--common-lisp--root",
+        "message": "no static analyzer runs",
+        "place": "check-static-analysis--common-lisp--root",
+        "points": 10.81,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": ".",
+        "unread": null
+      },
+      {
+        "check": "tests-run",
+        "ecosystem": "Common Lisp",
+        "hides": [
+          "check-tests-run--common-lisp--root"
+        ],
+        "hint": "run them in CI with sbcl --non-interactive --eval \"(asdf:test-system :<your system>)\" (or rove <your .asd file>, 40ants/run-tests)",
+        "id": "step-tests-run--common-lisp--root",
+        "message": "FiveAM, Parachute, Rove, Prove or RT tests (tests/*.lisp): 1 file, but no CI configuration runs sbcl --non-interactive --eval \"(asdf:test-system :<your system>)\" (or rove <your .asd file>, 40ants/run-tests)",
+        "place": "check-tests-run--common-lisp--root",
+        "points": 10.81,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": ".",
+        "unread": null
+      },
+      {
+        "check": "warnings-as-errors",
+        "ecosystem": "Common Lisp",
+        "hides": [
+          "check-warnings-as-errors--common-lisp--root"
+        ],
+        "hint": "set (setf uiop:*compile-file-warnings-behaviour* :error) before building in CI, so that a compiler warning fails the build",
+        "id": "step-warnings-as-errors--common-lisp--root",
+        "message": "warnings are not treated as errors in CI configuration, the system definitions and the Lisp sources",
+        "place": "check-warnings-as-errors--common-lisp--root",
+        "points": 10.81,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": ".",
+        "unread": null
+      },
+      {
+        "check": "copy-paste-detection",
+        "ecosystem": "Common Lisp",
+        "hides": [
+          "check-copy-paste-detection--common-lisp--root"
+        ],
+        "hint": "consider running in CI: jscpd (npx jscpd --threshold 0 .)",
+        "id": "step-copy-paste-detection--common-lisp--root",
+        "message": "no copy-paste detection found in what CI runs",
+        "place": "check-copy-paste-detection--common-lisp--root",
+        "points": 5.41,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": ".",
+        "unread": null
+      },
+      {
+        "check": "platform-matrix",
+        "ecosystem": "Common Lisp",
+        "hides": [
+          "check-platform-matrix--common-lisp--root"
+        ],
+        "hint": "add a CI configuration that runs on at least 2 operating systems and 2 Lisp implementations, 3 combinations in all",
+        "id": "step-platform-matrix--common-lisp--root",
+        "message": "no CI configuration found",
+        "place": "check-platform-matrix--common-lisp--root",
+        "points": 5.41,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": ".",
+        "unread": null
+      },
+      {
+        "check": "secret-scanning",
+        "ecosystem": "",
+        "hides": [
+          "check-secret-scanning--project"
+        ],
+        "hint": "consider running gitleaks, TruffleHog (trufflesecurity/trufflehog) or detect-secrets in CI or as a pre-commit hook; GitHub's secret scanning and push protection are repository settings, which cannot be seen from here",
+        "id": "step-secret-scanning--project",
+        "message": "no secret scanning found in what CI runs",
+        "place": "check-secret-scanning--project",
+        "points": 5.41,
+        "status": "FAIL",
+        "tier": "project",
+        "unit": "",
+        "unread": null
+      },
+      {
+        "check": "security-policy",
+        "ecosystem": "",
+        "hides": [
+          "check-security-policy--project"
+        ],
+        "hint": "add a SECURITY.md that says how to report a vulnerability privately: an email address, or GitHub's private vulnerability reporting (Settings > Code security, then link to /security/advisories/new)",
+        "id": "step-security-policy--project",
+        "message": "no security policy",
+        "place": "check-security-policy--project",
+        "points": 5.41,
+        "status": "FAIL",
+        "tier": "project",
+        "unit": "",
+        "unread": null
+      },
+      {
+        "check": "vcs-ignore",
+        "ecosystem": "",
+        "hides": [
+          "check-vcs-ignore--project"
+        ],
+        "hint": "consider adding a .gitignore (or your version control system's equivalent) that ignores build outputs",
+        "id": "step-vcs-ignore--project",
+        "message": "no version control ignore file found (.gitignore, .hgignore, .bzrignore, .fossil-settings/ignore-glob); build outputs can be committed by accident",
+        "place": "check-vcs-ignore--project",
+        "points": 2.7,
+        "status": "FAIL",
+        "tier": "project",
+        "unit": "",
+        "unread": null
+      },
+      {
+        "check": "compiler-warnings",
+        "ecosystem": "Perl",
+        "hides": [
+          "check-compiler-warnings--perl--root"
+        ],
+        "hint": "start every module with use strict and use warnings (or a module that implies them: Moose, Moo, Modern::Perl, use v5.36) and run perlcritic in CI (or Test::Perl::Critic in the tests)",
+        "id": "step-compiler-warnings--perl--root",
+        "message": "no Perl pragmas and lints found; enable at least use strict and use warnings in every module, perlcritic",
+        "place": "check-compiler-warnings--perl--root",
+        "points": 1.08,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": ".",
+        "unread": null
+      },
+      {
+        "check": "coverage",
+        "ecosystem": "Perl",
+        "hides": [
+          "check-coverage--perl--root"
+        ],
+        "hint": "consider measuring branch coverage in CI: cover -test",
+        "id": "step-coverage--perl--root",
+        "message": "no branch coverage measurement found in what CI runs",
+        "place": "check-coverage--perl--root",
+        "points": 1.08,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": ".",
+        "unread": null
+      },
+      {
+        "check": "static-analysis",
+        "ecosystem": "Perl",
+        "hides": [
+          "check-static-analysis--perl--root"
+        ],
+        "hint": "consider running perlcritic lib t in CI",
+        "id": "step-static-analysis--perl--root",
+        "message": "no static analyzer runs",
+        "place": "check-static-analysis--perl--root",
+        "points": 1.08,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": ".",
+        "unread": null
+      },
+      {
+        "check": "tests-run",
+        "ecosystem": "Perl",
+        "hides": [
+          "check-tests-run--perl--root"
+        ],
+        "hint": "add tests (Test::More, Test2 or plain TAP tests in t/*.t), and run them in CI with prove -l t (or make test, ./Build test, dzil test)",
+        "id": "step-tests-run--perl--root",
+        "message": "no tests found (Test::More, Test2 or plain TAP tests in t/*.t)",
+        "place": "check-tests-run--perl--root",
+        "points": 1.08,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": ".",
+        "unread": null
+      },
+      {
+        "check": "warnings-as-errors",
+        "ecosystem": "Perl",
+        "hides": [
+          "check-warnings-as-errors--perl--root"
+        ],
+        "hint": "use warnings FATAL => 'all' in the modules, or use Test::Warnings (or Test::NoWarnings) in the tests, which fail on a warning",
+        "id": "step-warnings-as-errors--perl--root",
+        "message": "warnings are not treated as errors in the modules and the tests",
+        "place": "check-warnings-as-errors--perl--root",
+        "points": 1.08,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": ".",
+        "unread": null
+      },
+      {
+        "check": "dependency-audit",
+        "ecosystem": "Perl",
+        "hides": [
+          "check-dependency-audit--perl--root"
+        ],
+        "hint": "consider running in CI: cpan-audit deps . (CPAN::Audit)",
+        "id": "step-dependency-audit--perl--root",
+        "message": "no dependency vulnerability audit found in what CI runs",
+        "place": "check-dependency-audit--perl--root",
+        "points": 0.81,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": ".",
+        "unread": null
+      },
+      {
+        "check": "copy-paste-detection",
+        "ecosystem": "Perl",
+        "hides": [
+          "check-copy-paste-detection--perl--root"
+        ],
+        "hint": "consider running in CI: PMD CPD (pmd cpd --dir .) or jscpd (npx jscpd --threshold 0 .)",
+        "id": "step-copy-paste-detection--perl--root",
+        "message": "no copy-paste detection found in what CI runs",
+        "place": "check-copy-paste-detection--perl--root",
+        "points": 0.54,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": ".",
+        "unread": null
+      },
+      {
+        "check": "function-limits",
+        "ecosystem": "Perl",
+        "hides": [
+          "check-function-limits--perl--root"
+        ],
+        "hint": "consider running in CI: lizard --length 30",
+        "id": "step-function-limits--perl--root",
+        "message": "function length is never limited",
+        "place": "check-function-limits--perl--root",
+        "points": 0.54,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": ".",
+        "unread": null
+      },
+      {
+        "check": "platform-matrix",
+        "ecosystem": "Perl",
+        "hides": [
+          "check-platform-matrix--perl--root"
+        ],
+        "hint": "add a CI configuration that runs on at least 2 operating systems and 2 Perl versions, 3 combinations in all",
+        "id": "step-platform-matrix--perl--root",
+        "message": "no CI configuration found",
+        "place": "check-platform-matrix--perl--root",
+        "points": 0.54,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": ".",
+        "unread": null
+      },
+      {
+        "check": "code-formatting",
+        "ecosystem": "Perl",
+        "hides": [
+          "check-code-formatting--perl--root"
+        ],
+        "hint": "consider a CI job that runs perltidy --assert-tidy (or tidyall --check-only)",
+        "id": "step-code-formatting--perl--root",
+        "message": "CI never runs perltidy; its formatting is not enforced",
+        "place": "check-code-formatting--perl--root",
+        "points": 0.27,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": ".",
+        "unread": null
+      }
+    ],
+    "percent": 2.7,
+    "slots": 18.5,
+    "summary": "2% · 1 of 22 gates in place",
+    "units": {
+      "": [
+        0.5,
+        5
+      ],
+      ".": [
+        0,
+        13.5
+      ]
+    },
+    "version": "33"
+  },
+  "seed": true,
+  "unknowns": 0,
+  "validator": "37c0b882fad94445ea29c27c617fef399ea13c30"
+}

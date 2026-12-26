@@ -1,0 +1,1090 @@
+{
+  "checks": [
+    {
+      "check": "action-pinning",
+      "message": "all 19 actions are pinned to a commit",
+      "status": "PASS"
+    },
+    {
+      "check": "ci-build-types",
+      "message": "not applicable to JavaScript",
+      "status": "SKIP"
+    },
+    {
+      "check": "ci-current",
+      "message": "no CI configuration is known to be defunct",
+      "status": "PASS"
+    },
+    {
+      "check": "ci-lint",
+      "message": "CI does not lint its GitHub Actions configuration",
+      "status": "FAIL"
+    },
+    {
+      "check": "ci-present",
+      "message": "CI configuration found for GitHub Actions",
+      "status": "PASS"
+    },
+    {
+      "check": "code-formatting",
+      "message": "CI never runs prettier, deno fmt, oxfmt, dprint, standard or biome; its formatting is not enforced",
+      "status": "FAIL"
+    },
+    {
+      "check": "committed-artifacts",
+      "message": "no build outputs are committed",
+      "status": "PASS"
+    },
+    {
+      "check": "compile-commands",
+      "message": "not applicable to JavaScript",
+      "status": "SKIP"
+    },
+    {
+      "check": "compiler-extensions",
+      "message": "not applicable to JavaScript",
+      "status": "SKIP"
+    },
+    {
+      "check": "compiler-warnings",
+      "message": "strict JavaScript linters are enabled: eslint",
+      "status": "PASS"
+    },
+    {
+      "check": "copy-paste-detection",
+      "message": "no copy-paste detection found in what CI runs",
+      "status": "FAIL"
+    },
+    {
+      "check": "coverage",
+      "message": "branch coverage is reported with nyc, but no threshold fails CI when it falls",
+      "status": "FAIL"
+    },
+    {
+      "check": "data-wellformed",
+      "message": "Data: JSON: 1 JSON file parses, and CI reads it with npm; YAML: 1 YAML file parses today, but nothing in CI checks it (6 more are read by GitHub Actions, eslint); File formats: 1 INI file parses",
+      "status": "FAIL"
+    },
+    {
+      "check": "dependency-audit",
+      "message": "no dependency vulnerability audit found in what CI runs",
+      "status": "FAIL"
+    },
+    {
+      "check": "dependency-management",
+      "message": "dependencies are declared in package.json (npm packages) but not locked",
+      "status": "WARN"
+    },
+    {
+      "check": "dependency-updates",
+      "message": "packages: the dependencies are updated by Dependabot (npm), but releases are adopted at once; GitHub Actions: the references are updated by Dependabot (github-actions), but releases are adopted at once",
+      "status": "WARN"
+    },
+    {
+      "check": "file-soundness",
+      "message": "the project holds no binary or asset files (images, PDFs, fonts, media, archives)",
+      "status": "SKIP"
+    },
+    {
+      "check": "function-limits",
+      "message": "CI runs eslint, but its max-lines-per-function rule is off or has no limit; set max-lines-per-function on in the eslint configuration",
+      "status": "FAIL"
+    },
+    {
+      "check": "fuzz-testing",
+      "message": "no fuzz targets found (Jazzer.js fuzz targets (an exported fuzz function or .fuzz()))",
+      "status": "FAIL"
+    },
+    {
+      "check": "hardening",
+      "message": "not applicable to JavaScript",
+      "status": "SKIP"
+    },
+    {
+      "check": "large-files",
+      "message": "no committed file is larger than 5 MiB",
+      "status": "PASS"
+    },
+    {
+      "check": "license",
+      "message": "the project is licensed under MIT",
+      "status": "PASS"
+    },
+    {
+      "check": "link-check",
+      "message": "not applicable to JavaScript",
+      "status": "SKIP"
+    },
+    {
+      "check": "migration-safety",
+      "message": "not applicable to JavaScript",
+      "status": "SKIP"
+    },
+    {
+      "check": "mutation-testing",
+      "message": "no mutation testing runs",
+      "status": "FAIL"
+    },
+    {
+      "check": "out-of-source-build",
+      "message": "not applicable to JavaScript",
+      "status": "SKIP"
+    },
+    {
+      "check": "platform-matrix",
+      "message": "CI covers 2 OSes (linux, windows), 12 runtime versions (16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, lts/*), 23 combinations",
+      "status": "PASS"
+    },
+    {
+      "check": "repository-hygiene",
+      "message": "no conflict markers, control characters, unportable paths or broken links",
+      "status": "PASS"
+    },
+    {
+      "check": "sanitizers",
+      "message": "not applicable to JavaScript",
+      "status": "SKIP"
+    },
+    {
+      "check": "schema-compatibility",
+      "message": "not applicable to JavaScript",
+      "status": "SKIP"
+    },
+    {
+      "check": "schema-declared",
+      "message": "not applicable to JavaScript",
+      "status": "SKIP"
+    },
+    {
+      "check": "schema-examples",
+      "message": "not applicable to JavaScript",
+      "status": "SKIP"
+    },
+    {
+      "check": "schema-validation",
+      "message": "1 of 2 files with a published schema is not validated in CI",
+      "status": "FAIL"
+    },
+    {
+      "check": "secret-scanning",
+      "message": "no secret scanning found in what CI runs",
+      "status": "FAIL"
+    },
+    {
+      "check": "security-policy",
+      "message": "no security policy",
+      "status": "FAIL"
+    },
+    {
+      "check": "security-scanning",
+      "message": "CodeQL runs, but fails only GitHub's code-scanning check, on new alerts above the threshold the repository's settings choose",
+      "status": "WARN"
+    },
+    {
+      "check": "static-analysis",
+      "message": "eslint (.eslintrc.yml) runs",
+      "status": "PASS"
+    },
+    {
+      "check": "tests-run",
+      "message": "a JavaScript test runner runs only from the test script in package.json, which CI never runs",
+      "status": "FAIL"
+    },
+    {
+      "check": "top-level-guard",
+      "message": "not applicable to JavaScript",
+      "status": "SKIP"
+    },
+    {
+      "check": "type-checking",
+      "message": "not applicable to JavaScript",
+      "status": "SKIP"
+    },
+    {
+      "check": "vcs-ignore",
+      "message": ".gitignore ignores node_modules",
+      "status": "PASS"
+    },
+    {
+      "check": "warnings-as-errors",
+      "message": "warnings are not treated as errors in CI configuration or the package scripts it runs",
+      "status": "FAIL"
+    }
+  ],
+  "commit": "43fca52d28a422c8be48fd489cbd4f2d6152bab6",
+  "evaluated": "2026-12-25T10:41:35Z",
+  "kind": "library",
+  "language": "JavaScript",
+  "lines": 2776,
+  "name": "expressjs/express",
+  "score": {
+    "base": 38.87,
+    "breakdown": {
+      "": [
+        3.5,
+        6.5
+      ],
+      "Data": [
+        0.09,
+        0.1
+      ],
+      "GitHub Actions": [
+        0.5,
+        1
+      ],
+      "JavaScript": [
+        6.94,
+        21.06
+      ],
+      "Published schemas": [
+        0.5,
+        1
+      ]
+    },
+    "cells": [
+      {
+        "check": "action-pinning",
+        "ecosystem": "",
+        "extra": 0,
+        "filled": 1.0,
+        "place": "check-action-pinning--project",
+        "status": "PASS",
+        "strength": 1,
+        "tier": "project",
+        "tools": [],
+        "unit": "",
+        "weight": 1.0
+      },
+      {
+        "check": "ci-lint",
+        "ecosystem": "",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-ci-lint--project",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "project",
+        "tools": [],
+        "unit": "",
+        "weight": 1.0
+      },
+      {
+        "check": "ci-present",
+        "ecosystem": "",
+        "extra": 0,
+        "filled": 2.0,
+        "place": "check-ci-present--project",
+        "status": "PASS",
+        "strength": 1,
+        "tier": "project",
+        "tools": [],
+        "unit": "",
+        "weight": 2.0
+      },
+      {
+        "check": "code-formatting",
+        "ecosystem": "JavaScript",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-code-formatting--javascript--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.4786206896551724
+      },
+      {
+        "check": "compiler-warnings",
+        "ecosystem": "JavaScript",
+        "extra": 0,
+        "filled": 1.9144827586206896,
+        "place": "check-compiler-warnings--javascript--root",
+        "status": "PASS",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 1.9144827586206896
+      },
+      {
+        "check": "copy-paste-detection",
+        "ecosystem": "JavaScript",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-copy-paste-detection--javascript--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.9572413793103448
+      },
+      {
+        "check": "coverage",
+        "ecosystem": "JavaScript",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-coverage--javascript--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [
+          "nyc"
+        ],
+        "unit": ".",
+        "weight": 1.9144827586206896
+      },
+      {
+        "check": "data-wellformed",
+        "ecosystem": "Data",
+        "extra": 0,
+        "filled": 0.0882308083375699,
+        "place": "check-data-wellformed--data--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.1
+      },
+      {
+        "check": "dependency-audit",
+        "ecosystem": "JavaScript",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-dependency-audit--javascript--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 1.4358620689655173
+      },
+      {
+        "check": "dependency-management",
+        "ecosystem": "JavaScript",
+        "extra": 0,
+        "filled": 0.4786206896551724,
+        "place": "check-dependency-management--javascript--root",
+        "status": "WARN",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.9572413793103448
+      },
+      {
+        "check": "dependency-updates",
+        "ecosystem": "JavaScript",
+        "extra": 0,
+        "filled": 0.4786206896551724,
+        "place": "check-dependency-updates--javascript--root",
+        "status": "WARN",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.9572413793103448
+      },
+      {
+        "check": "dependency-updates",
+        "ecosystem": "GitHub Actions",
+        "extra": 0,
+        "filled": 0.5,
+        "place": "check-dependency-updates--github-actions--root",
+        "status": "WARN",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 1.0
+      },
+      {
+        "check": "function-limits",
+        "ecosystem": "JavaScript",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-function-limits--javascript--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [
+          "eslint's max-lines-per-function"
+        ],
+        "unit": ".",
+        "weight": 0.9572413793103448
+      },
+      {
+        "check": "fuzz-testing",
+        "ecosystem": "JavaScript",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-fuzz-testing--javascript--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 1.4358620689655173
+      },
+      {
+        "check": "license",
+        "ecosystem": "",
+        "extra": 0,
+        "filled": 0.5,
+        "place": "check-license--project",
+        "status": "PASS",
+        "strength": 1,
+        "tier": "project",
+        "tools": [],
+        "unit": "",
+        "weight": 0.5
+      },
+      {
+        "check": "mutation-testing",
+        "ecosystem": "JavaScript",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-mutation-testing--javascript--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 1.4358620689655173
+      },
+      {
+        "check": "platform-matrix",
+        "ecosystem": "JavaScript",
+        "extra": 0,
+        "filled": 0.9572413793103448,
+        "place": "check-platform-matrix--javascript--root",
+        "status": "PASS",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.9572413793103448
+      },
+      {
+        "check": "schema-validation",
+        "ecosystem": "Published schemas",
+        "extra": 0,
+        "filled": 0.5,
+        "place": "check-schema-validation--published-schemas--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 1.0
+      },
+      {
+        "check": "secret-scanning",
+        "ecosystem": "",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-secret-scanning--project",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "project",
+        "tools": [],
+        "unit": "",
+        "weight": 1.0
+      },
+      {
+        "check": "security-policy",
+        "ecosystem": "",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-security-policy--project",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "project",
+        "tools": [],
+        "unit": "",
+        "weight": 1.0
+      },
+      {
+        "check": "security-scanning",
+        "ecosystem": "JavaScript",
+        "extra": 0,
+        "filled": 0.7179310344827586,
+        "place": "check-security-scanning--javascript--root",
+        "status": "WARN",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 1.4358620689655173
+      },
+      {
+        "check": "static-analysis",
+        "ecosystem": "JavaScript",
+        "extra": 0,
+        "filled": 1.9144827586206896,
+        "place": "check-static-analysis--javascript--root",
+        "status": "PASS",
+        "strength": 1,
+        "tier": "core",
+        "tools": [
+          "eslint"
+        ],
+        "unit": ".",
+        "weight": 1.9144827586206896
+      },
+      {
+        "check": "tests-run",
+        "ecosystem": "JavaScript",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-tests-run--javascript--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 1.9144827586206896
+      },
+      {
+        "check": "vcs-ignore",
+        "ecosystem": "JavaScript",
+        "extra": 0,
+        "filled": 0.4786206896551724,
+        "place": "check-vcs-ignore--javascript--root",
+        "status": "PASS",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.4786206896551724
+      },
+      {
+        "check": "warnings-as-errors",
+        "ecosystem": "JavaScript",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-warnings-as-errors--javascript--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 1.9144827586206896
+      }
+    ],
+    "extra": 0.0,
+    "filled": 11.53,
+    "held": 0.0,
+    "losses": [
+      {
+        "cause": "absent",
+        "correct": "put the gate in place in CI (each is a next step)",
+        "points": 39.16,
+        "slots": [
+          {
+            "check": "warnings-as-errors",
+            "detail": "",
+            "ecosystem": "JavaScript",
+            "place": "check-warnings-as-errors--javascript--root",
+            "points": 6.45,
+            "unit": "."
+          },
+          {
+            "check": "dependency-audit",
+            "detail": "",
+            "ecosystem": "JavaScript",
+            "place": "check-dependency-audit--javascript--root",
+            "points": 4.84,
+            "unit": "."
+          },
+          {
+            "check": "fuzz-testing",
+            "detail": "",
+            "ecosystem": "JavaScript",
+            "place": "check-fuzz-testing--javascript--root",
+            "points": 4.84,
+            "unit": "."
+          },
+          {
+            "check": "mutation-testing",
+            "detail": "",
+            "ecosystem": "JavaScript",
+            "place": "check-mutation-testing--javascript--root",
+            "points": 4.84,
+            "unit": "."
+          },
+          {
+            "check": "ci-lint",
+            "detail": "",
+            "ecosystem": "",
+            "place": "check-ci-lint--project",
+            "points": 3.37,
+            "unit": ""
+          },
+          {
+            "check": "secret-scanning",
+            "detail": "",
+            "ecosystem": "",
+            "place": "check-secret-scanning--project",
+            "points": 3.37,
+            "unit": ""
+          },
+          {
+            "check": "security-policy",
+            "detail": "",
+            "ecosystem": "",
+            "place": "check-security-policy--project",
+            "points": 3.37,
+            "unit": ""
+          },
+          {
+            "check": "copy-paste-detection",
+            "detail": "",
+            "ecosystem": "JavaScript",
+            "place": "check-copy-paste-detection--javascript--root",
+            "points": 3.23,
+            "unit": "."
+          },
+          {
+            "check": "function-limits",
+            "detail": "",
+            "ecosystem": "JavaScript",
+            "place": "check-function-limits--javascript--root",
+            "points": 3.23,
+            "unit": "."
+          },
+          {
+            "check": "code-formatting",
+            "detail": "",
+            "ecosystem": "JavaScript",
+            "place": "check-code-formatting--javascript--root",
+            "points": 1.61,
+            "unit": "."
+          }
+        ],
+        "title": "Gates that fail"
+      },
+      {
+        "cause": "report-only",
+        "correct": "fail CI when the measurement falls below a threshold",
+        "points": 6.45,
+        "slots": [
+          {
+            "check": "coverage",
+            "detail": "",
+            "ecosystem": "JavaScript",
+            "place": "check-coverage--javascript--root",
+            "points": 6.45,
+            "unit": "."
+          }
+        ],
+        "title": "Measurements no threshold enforces"
+      },
+      {
+        "cause": "by-hand",
+        "correct": "run them in CI on every change: a manual trigger, a local script or a manual hook stage can be skipped",
+        "points": 6.45,
+        "slots": [
+          {
+            "check": "tests-run",
+            "detail": "",
+            "ecosystem": "JavaScript",
+            "place": "check-tests-run--javascript--root",
+            "points": 6.45,
+            "unit": "."
+          }
+        ],
+        "title": "Gates run only by hand"
+      },
+      {
+        "cause": "core-only",
+        "correct": "add what each check names as missing (more warning flags, a second sanitizer, a kept fuzz corpus, a licence text, a cooldown, ...)",
+        "points": 4.91,
+        "slots": [
+          {
+            "check": "dependency-updates",
+            "detail": "",
+            "ecosystem": "GitHub Actions",
+            "place": "check-dependency-updates--github-actions--root",
+            "points": 1.69,
+            "unit": "."
+          },
+          {
+            "check": "dependency-management",
+            "detail": "",
+            "ecosystem": "JavaScript",
+            "place": "check-dependency-management--javascript--root",
+            "points": 1.61,
+            "unit": "."
+          },
+          {
+            "check": "dependency-updates",
+            "detail": "",
+            "ecosystem": "JavaScript",
+            "place": "check-dependency-updates--javascript--root",
+            "points": 1.61,
+            "unit": "."
+          }
+        ],
+        "title": "Gates with the core but not the rest"
+      },
+      {
+        "cause": "alert-threshold",
+        "correct": "fail on every finding: lower the code-scanning alert threshold, or the linter's failure threshold",
+        "points": 2.42,
+        "slots": [
+          {
+            "check": "security-scanning",
+            "detail": "",
+            "ecosystem": "JavaScript",
+            "place": "check-security-scanning--javascript--root",
+            "points": 2.42,
+            "unit": "."
+          }
+        ],
+        "title": "Gates that fail only on findings above a threshold"
+      },
+      {
+        "cause": "reach",
+        "correct": "point the tools at all of the product's code",
+        "points": 1.69,
+        "slots": [
+          {
+            "check": "schema-validation",
+            "detail": "",
+            "ecosystem": "Published schemas",
+            "place": "check-schema-validation--published-schemas--root",
+            "points": 1.69,
+            "unit": "."
+          }
+        ],
+        "title": "Tools that reach only part of the code"
+      },
+      {
+        "cause": "found",
+        "correct": "fix what the check reports",
+        "points": 0.04,
+        "slots": [
+          {
+            "check": "data-wellformed",
+            "detail": "",
+            "ecosystem": "Data",
+            "place": "check-data-wellformed--data--root",
+            "points": 0.04,
+            "unit": "."
+          }
+        ],
+        "title": "Defects the validator found"
+      }
+    ],
+    "next_steps": [
+      {
+        "check": "coverage",
+        "ecosystem": "JavaScript",
+        "hides": [
+          "check-coverage--javascript--root"
+        ],
+        "hint": "",
+        "id": "step-coverage--javascript--root",
+        "message": "branch coverage is reported with nyc, but no threshold fails CI when it falls",
+        "place": "check-coverage--javascript--root",
+        "points": 6.45,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": ".",
+        "unread": null
+      },
+      {
+        "check": "tests-run",
+        "ecosystem": "JavaScript",
+        "hides": [
+          "check-tests-run--javascript--root"
+        ],
+        "hint": "run them in CI with jest, vitest, mocha, lab, node --test, deno test, bun test or playwright (or npm test)",
+        "id": "step-tests-run--javascript--root",
+        "message": "a JavaScript test runner runs only from the test script in package.json, which CI never runs",
+        "place": "check-tests-run--javascript--root",
+        "points": 6.45,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": ".",
+        "unread": null
+      },
+      {
+        "check": "warnings-as-errors",
+        "ecosystem": "JavaScript",
+        "hides": [
+          "check-warnings-as-errors--javascript--root"
+        ],
+        "hint": "run eslint with --max-warnings 0 (or biome ci, deno lint or oxlint --deny-warnings), so that a lint warning fails CI",
+        "id": "step-warnings-as-errors--javascript--root",
+        "message": "warnings are not treated as errors in CI configuration or the package scripts it runs",
+        "place": "check-warnings-as-errors--javascript--root",
+        "points": 6.45,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": ".",
+        "unread": null
+      },
+      {
+        "check": "dependency-audit",
+        "ecosystem": "JavaScript",
+        "hides": [
+          "check-dependency-audit--javascript--root"
+        ],
+        "hint": "consider running in CI: npm audit, pnpm audit, yarn npm audit, bun audit, yarn audit, GitLab Dependency Scanning (Security/Dependency-Scanning.gitlab-ci.yml), osv-scanner, trivy fs, snyk test or actions/dependency-review-action",
+        "id": "step-dependency-audit--javascript--root",
+        "message": "no dependency vulnerability audit found in what CI runs",
+        "place": "check-dependency-audit--javascript--root",
+        "points": 4.84,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": ".",
+        "unread": null
+      },
+      {
+        "check": "fuzz-testing",
+        "ecosystem": "JavaScript",
+        "hides": [
+          "check-fuzz-testing--javascript--root"
+        ],
+        "hint": "consider adding npx jazzer <target> -- -max_total_time=30 (or jest with JAZZER_FUZZ=1)",
+        "id": "step-fuzz-testing--javascript--root",
+        "message": "no fuzz targets found (Jazzer.js fuzz targets (an exported fuzz function or .fuzz()))",
+        "place": "check-fuzz-testing--javascript--root",
+        "points": 4.84,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": ".",
+        "unread": null
+      },
+      {
+        "check": "mutation-testing",
+        "ecosystem": "JavaScript",
+        "hides": [
+          "check-mutation-testing--javascript--root"
+        ],
+        "hint": "consider running stryker run in CI",
+        "id": "step-mutation-testing--javascript--root",
+        "message": "no mutation testing runs",
+        "place": "check-mutation-testing--javascript--root",
+        "points": 4.84,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": ".",
+        "unread": null
+      },
+      {
+        "check": "ci-lint",
+        "ecosystem": "",
+        "hides": [
+          "check-ci-lint--project"
+        ],
+        "hint": "GitHub Actions: run actionlint (rhysd/actionlint) or zizmor (zizmorcore/zizmor-action) in CI",
+        "id": "step-ci-lint--project",
+        "message": "CI does not lint its GitHub Actions configuration",
+        "place": "check-ci-lint--project",
+        "points": 3.37,
+        "status": "FAIL",
+        "tier": "project",
+        "unit": "",
+        "unread": null
+      },
+      {
+        "check": "secret-scanning",
+        "ecosystem": "",
+        "hides": [
+          "check-secret-scanning--project"
+        ],
+        "hint": "consider running gitleaks, TruffleHog (trufflesecurity/trufflehog) or detect-secrets in CI or as a pre-commit hook; GitHub's secret scanning and push protection are repository settings, which cannot be seen from here",
+        "id": "step-secret-scanning--project",
+        "message": "no secret scanning found in what CI runs",
+        "place": "check-secret-scanning--project",
+        "points": 3.37,
+        "status": "FAIL",
+        "tier": "project",
+        "unit": "",
+        "unread": null
+      },
+      {
+        "check": "security-policy",
+        "ecosystem": "",
+        "hides": [
+          "check-security-policy--project"
+        ],
+        "hint": "add a SECURITY.md that says how to report a vulnerability privately: an email address, or GitHub's private vulnerability reporting (Settings > Code security, then link to /security/advisories/new)",
+        "id": "step-security-policy--project",
+        "message": "no security policy",
+        "place": "check-security-policy--project",
+        "points": 3.37,
+        "status": "FAIL",
+        "tier": "project",
+        "unit": "",
+        "unread": null
+      },
+      {
+        "check": "copy-paste-detection",
+        "ecosystem": "JavaScript",
+        "hides": [
+          "check-copy-paste-detection--javascript--root"
+        ],
+        "hint": "consider running in CI: PMD CPD (pmd cpd --dir .), jscpd (npx jscpd --threshold 0 .) or Simian",
+        "id": "step-copy-paste-detection--javascript--root",
+        "message": "no copy-paste detection found in what CI runs",
+        "place": "check-copy-paste-detection--javascript--root",
+        "points": 3.23,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": ".",
+        "unread": null
+      },
+      {
+        "check": "function-limits",
+        "ecosystem": "JavaScript",
+        "hides": [
+          "check-function-limits--javascript--root"
+        ],
+        "hint": "set max-lines-per-function on in the eslint configuration",
+        "id": "step-function-limits--javascript--root",
+        "message": "CI runs eslint, but its max-lines-per-function rule is off or has no limit; set max-lines-per-function on in the eslint configuration",
+        "place": "check-function-limits--javascript--root",
+        "points": 3.23,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": ".",
+        "unread": null
+      },
+      {
+        "check": "security-scanning",
+        "ecosystem": "JavaScript",
+        "hides": [
+          "check-security-scanning--javascript--root"
+        ],
+        "hint": "consider running in CI: eslint with eslint-plugin-security or semgrep ci",
+        "id": "step-security-scanning--javascript--root",
+        "message": "CodeQL runs, but fails only GitHub's code-scanning check, on new alerts above the threshold the repository's settings choose",
+        "place": "check-security-scanning--javascript--root",
+        "points": 2.42,
+        "status": "WARN",
+        "tier": "core",
+        "unit": ".",
+        "unread": null
+      },
+      {
+        "check": "dependency-updates",
+        "ecosystem": "GitHub Actions",
+        "hides": [
+          "check-dependency-updates--github-actions--root"
+        ],
+        "hint": "",
+        "id": "step-dependency-updates--github-actions--root",
+        "message": "the references are updated by Dependabot (github-actions), but releases are adopted at once",
+        "place": "check-dependency-updates--github-actions--root",
+        "points": 1.69,
+        "status": "WARN",
+        "tier": "core",
+        "unit": ".",
+        "unread": null
+      },
+      {
+        "check": "schema-validation",
+        "ecosystem": "Published schemas",
+        "hides": [
+          "check-schema-validation--published-schemas--root"
+        ],
+        "hint": ".github/dependabot.yml: check-jsonschema --builtin-schema vendor.dependabot .github/dependabot.yml",
+        "id": "step-schema-validation--published-schemas--root",
+        "message": "1 of 2 files with a published schema is not validated in CI",
+        "place": "check-schema-validation--published-schemas--root",
+        "points": 1.69,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": ".",
+        "unread": null
+      },
+      {
+        "check": "code-formatting",
+        "ecosystem": "JavaScript",
+        "hides": [
+          "check-code-formatting--javascript--root"
+        ],
+        "hint": "consider a CI job that runs prettier --check . (or deno fmt --check, oxfmt --check, dprint check, standard or biome ci)",
+        "id": "step-code-formatting--javascript--root",
+        "message": "CI never runs prettier, deno fmt, oxfmt, dprint, standard or biome; its formatting is not enforced",
+        "place": "check-code-formatting--javascript--root",
+        "points": 1.61,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": ".",
+        "unread": null
+      },
+      {
+        "check": "dependency-management",
+        "ecosystem": "JavaScript",
+        "hides": [
+          "check-dependency-management--javascript--root"
+        ],
+        "hint": "commit the package manager's lockfile (package-lock.json, pnpm-lock.yaml, yarn.lock, bun.lock or deno.lock) and install from it in CI (npm ci, pnpm install --frozen-lockfile, yarn install --immutable)",
+        "id": "step-dependency-management--javascript--root",
+        "message": "dependencies are declared in package.json (npm packages) but not locked",
+        "place": "check-dependency-management--javascript--root",
+        "points": 1.61,
+        "status": "WARN",
+        "tier": "core",
+        "unit": ".",
+        "unread": null
+      },
+      {
+        "check": "dependency-updates",
+        "ecosystem": "JavaScript",
+        "hides": [
+          "check-dependency-updates--javascript--root"
+        ],
+        "hint": "",
+        "id": "step-dependency-updates--javascript--root",
+        "message": "the dependencies are updated by Dependabot (npm), but releases are adopted at once",
+        "place": "check-dependency-updates--javascript--root",
+        "points": 1.61,
+        "status": "WARN",
+        "tier": "core",
+        "unit": ".",
+        "unread": null
+      },
+      {
+        "check": "data-wellformed",
+        "ecosystem": "Data",
+        "hides": [
+          "check-data-wellformed--data--root"
+        ],
+        "hint": "YAML: check it in CI: the check-yaml pre-commit hook, yamllint or check-jsonschema",
+        "id": "step-data-wellformed--data--root",
+        "message": "JSON: 1 JSON file parses, and CI reads it with npm; YAML: 1 YAML file parses today, but nothing in CI checks it (6 more are read by GitHub Actions, eslint)",
+        "place": "check-data-wellformed--data--root",
+        "points": 0.04,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": ".",
+        "unread": null
+      }
+    ],
+    "percent": 38.87,
+    "slots": 29.66,
+    "summary": "38% · 7 of 25 gates in place",
+    "units": {
+      "": [
+        3.5,
+        6.5
+      ],
+      ".": [
+        8.03,
+        23.16
+      ]
+    },
+    "version": "33"
+  },
+  "seed": true,
+  "unknowns": 0,
+  "validator": "37c0b882fad94445ea29c27c617fef399ea13c30"
+}

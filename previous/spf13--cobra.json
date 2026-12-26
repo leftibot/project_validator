@@ -1,0 +1,1019 @@
+{
+  "checks": [
+    {
+      "check": "action-pinning",
+      "message": "6 of 6 actions are pinned to a tag rather than a commit",
+      "status": "WARN"
+    },
+    {
+      "check": "ci-build-types",
+      "message": "not applicable to Go",
+      "status": "SKIP"
+    },
+    {
+      "check": "ci-current",
+      "message": "no CI configuration is known to be defunct",
+      "status": "PASS"
+    },
+    {
+      "check": "ci-lint",
+      "message": "CI does not lint its GitHub Actions configuration",
+      "status": "FAIL"
+    },
+    {
+      "check": "ci-present",
+      "message": "CI configuration found for GitHub Actions",
+      "status": "PASS"
+    },
+    {
+      "check": "code-formatting",
+      "message": "CI enforces the gofmt style",
+      "status": "PASS"
+    },
+    {
+      "check": "committed-artifacts",
+      "message": "no build outputs are committed",
+      "status": "PASS"
+    },
+    {
+      "check": "compile-commands",
+      "message": "not applicable to Go",
+      "status": "SKIP"
+    },
+    {
+      "check": "compiler-extensions",
+      "message": "not applicable to Go",
+      "status": "SKIP"
+    },
+    {
+      "check": "compiler-warnings",
+      "message": "strict Go linters are enabled: go vet, staticcheck",
+      "status": "PASS"
+    },
+    {
+      "check": "copy-paste-detection",
+      "message": "no copy-paste detection found in what CI runs",
+      "status": "FAIL"
+    },
+    {
+      "check": "coverage",
+      "message": "no statement coverage measurement found in what CI runs",
+      "status": "FAIL"
+    },
+    {
+      "check": "data-wellformed",
+      "message": "Data: 2 YAML files parse today, but nothing in CI checks them (3 more are read by GitHub Actions, golangci-lint); File formats: PNG: 1 PNG file parses; SVG: 2 SVG files parse",
+      "status": "FAIL"
+    },
+    {
+      "check": "dependency-audit",
+      "message": "no dependency vulnerability audit found in what CI runs",
+      "status": "FAIL"
+    },
+    {
+      "check": "dependency-management",
+      "message": "dependencies are declared in go.mod (Go modules) and locked in go.sum",
+      "status": "PASS"
+    },
+    {
+      "check": "dependency-updates",
+      "message": "packages: the dependencies are updated by Dependabot (gomod), but releases are adopted at once; GitHub Actions: the references are updated by Dependabot (github-actions), but releases are adopted at once",
+      "status": "WARN"
+    },
+    {
+      "check": "file-soundness",
+      "message": "no tool checks the image files (assets/CobraMain.png)",
+      "status": "FAIL"
+    },
+    {
+      "check": "function-limits",
+      "message": "CI runs golangci-lint, but its funlen rule is off or has no limit; set funlen enabled in .golangci.yml",
+      "status": "FAIL"
+    },
+    {
+      "check": "fuzz-testing",
+      "message": "no fuzz targets found (Fuzz functions (func FuzzXxx(f *testing.F)))",
+      "status": "FAIL"
+    },
+    {
+      "check": "hardening",
+      "message": "no Go program (package main) is built; a library has no binary",
+      "status": "SKIP"
+    },
+    {
+      "check": "large-files",
+      "message": "no committed file is larger than 5 MiB",
+      "status": "PASS"
+    },
+    {
+      "check": "license",
+      "message": "the project is licensed under Apache-2.0",
+      "status": "PASS"
+    },
+    {
+      "check": "link-check",
+      "message": "not applicable to Go",
+      "status": "SKIP"
+    },
+    {
+      "check": "migration-safety",
+      "message": "not applicable to Go",
+      "status": "SKIP"
+    },
+    {
+      "check": "mutation-testing",
+      "message": "no mutation testing runs",
+      "status": "FAIL"
+    },
+    {
+      "check": "out-of-source-build",
+      "message": "not applicable to Go",
+      "status": "SKIP"
+    },
+    {
+      "check": "platform-matrix",
+      "message": "CI covers 2 OSes (linux, macos), 9 Go versions (1.17.x, 1.18.x, 1.19.x, 1.20.x, 1.21.x, 1.22, 1.22.x, 1.23.x, 1.24.x), 16 combinations",
+      "status": "PASS"
+    },
+    {
+      "check": "repository-hygiene",
+      "message": "no conflict markers, control characters, unportable paths or broken links",
+      "status": "PASS"
+    },
+    {
+      "check": "sanitizers",
+      "message": "no sanitizer runs in CI; run go test -race",
+      "status": "FAIL"
+    },
+    {
+      "check": "schema-compatibility",
+      "message": "not applicable to Go",
+      "status": "SKIP"
+    },
+    {
+      "check": "schema-declared",
+      "message": "not applicable to Go",
+      "status": "SKIP"
+    },
+    {
+      "check": "schema-examples",
+      "message": "not applicable to Go",
+      "status": "SKIP"
+    },
+    {
+      "check": "schema-validation",
+      "message": "1 file with a published schema is not validated in CI",
+      "status": "FAIL"
+    },
+    {
+      "check": "secret-scanning",
+      "message": "no secret scanning found in what CI runs",
+      "status": "FAIL"
+    },
+    {
+      "check": "security-policy",
+      "message": "SECURITY.md says how to report a vulnerability",
+      "status": "PASS"
+    },
+    {
+      "check": "security-scanning",
+      "message": "CI scans the code for security problems with golangci-lint's gosec",
+      "status": "PASS"
+    },
+    {
+      "check": "static-analysis",
+      "message": "golangci-lint (.golangci.yml) runs",
+      "status": "PASS"
+    },
+    {
+      "check": "tests-run",
+      "message": "Test functions in *_test.go files: 16 files, run by go test",
+      "status": "PASS"
+    },
+    {
+      "check": "top-level-guard",
+      "message": "not applicable to Go",
+      "status": "SKIP"
+    },
+    {
+      "check": "type-checking",
+      "message": "not applicable to Go",
+      "status": "SKIP"
+    },
+    {
+      "check": "vcs-ignore",
+      "message": ".gitignore ignores bin",
+      "status": "PASS"
+    },
+    {
+      "check": "warnings-as-errors",
+      "message": "not applicable to Go",
+      "status": "SKIP"
+    }
+  ],
+  "commit": "7e347144575b042e329f09a3d14110197f6d293a",
+  "evaluated": "2026-12-25T10:41:28Z",
+  "kind": "library",
+  "language": "Go",
+  "lines": 15226,
+  "name": "spf13/cobra",
+  "score": {
+    "base": 50.01,
+    "breakdown": {
+      "": [
+        4,
+        7.5
+      ],
+      "Data": [
+        0.06,
+        0.1
+      ],
+      "GitHub Actions": [
+        0.5,
+        1
+      ],
+      "Go": [
+        10.94,
+        21.39
+      ],
+      "Published schemas": [
+        0,
+        1
+      ]
+    },
+    "cells": [
+      {
+        "check": "action-pinning",
+        "ecosystem": "",
+        "extra": 0,
+        "filled": 0.5,
+        "place": "check-action-pinning--project",
+        "status": "WARN",
+        "strength": 1,
+        "tier": "project",
+        "tools": [],
+        "unit": "",
+        "weight": 1.0
+      },
+      {
+        "check": "ci-lint",
+        "ecosystem": "",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-ci-lint--project",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "project",
+        "tools": [],
+        "unit": "",
+        "weight": 1.0
+      },
+      {
+        "check": "ci-present",
+        "ecosystem": "",
+        "extra": 0,
+        "filled": 2.0,
+        "place": "check-ci-present--project",
+        "status": "PASS",
+        "strength": 1,
+        "tier": "project",
+        "tools": [],
+        "unit": "",
+        "weight": 2.0
+      },
+      {
+        "check": "code-formatting",
+        "ecosystem": "Go",
+        "extra": 0,
+        "filled": 0.4973541516953028,
+        "place": "check-code-formatting--go--root",
+        "status": "PASS",
+        "strength": 1,
+        "tier": "core",
+        "tools": [
+          "gofmt"
+        ],
+        "unit": ".",
+        "weight": 0.4973541516953028
+      },
+      {
+        "check": "compiler-warnings",
+        "ecosystem": "Go",
+        "extra": 0,
+        "filled": 1.9894166067812111,
+        "place": "check-compiler-warnings--go--root",
+        "status": "PASS",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 1.9894166067812111
+      },
+      {
+        "check": "copy-paste-detection",
+        "ecosystem": "Go",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-copy-paste-detection--go--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.9947083033906056
+      },
+      {
+        "check": "coverage",
+        "ecosystem": "Go",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-coverage--go--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 1.9894166067812111
+      },
+      {
+        "check": "data-wellformed",
+        "ecosystem": "Data",
+        "extra": 0,
+        "filled": 0.06000000000000001,
+        "place": "check-data-wellformed--data--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.1
+      },
+      {
+        "check": "dependency-audit",
+        "ecosystem": "Go",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-dependency-audit--go--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 1.4920624550859083
+      },
+      {
+        "check": "dependency-management",
+        "ecosystem": "Go",
+        "extra": 0,
+        "filled": 0.9947083033906056,
+        "place": "check-dependency-management--go--root",
+        "status": "PASS",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.9947083033906056
+      },
+      {
+        "check": "dependency-updates",
+        "ecosystem": "Go",
+        "extra": 0,
+        "filled": 0.4973541516953028,
+        "place": "check-dependency-updates--go--root",
+        "status": "WARN",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.9947083033906056
+      },
+      {
+        "check": "dependency-updates",
+        "ecosystem": "GitHub Actions",
+        "extra": 0,
+        "filled": 0.5,
+        "place": "check-dependency-updates--github-actions--root",
+        "status": "WARN",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 1.0
+      },
+      {
+        "check": "file-soundness",
+        "ecosystem": "",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-file-soundness--project",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "project",
+        "tools": [],
+        "unit": "",
+        "weight": 1.0
+      },
+      {
+        "check": "function-limits",
+        "ecosystem": "Go",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-function-limits--go--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [
+          "golangci-lint's funlen"
+        ],
+        "unit": ".",
+        "weight": 0.9947083033906056
+      },
+      {
+        "check": "fuzz-testing",
+        "ecosystem": "Go",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-fuzz-testing--go--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 1.4920624550859083
+      },
+      {
+        "check": "license",
+        "ecosystem": "",
+        "extra": 0,
+        "filled": 0.5,
+        "place": "check-license--project",
+        "status": "PASS",
+        "strength": 1,
+        "tier": "project",
+        "tools": [],
+        "unit": "",
+        "weight": 0.5
+      },
+      {
+        "check": "mutation-testing",
+        "ecosystem": "Go",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-mutation-testing--go--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 1.4920624550859083
+      },
+      {
+        "check": "platform-matrix",
+        "ecosystem": "Go",
+        "extra": 0,
+        "filled": 0.9947083033906056,
+        "place": "check-platform-matrix--go--root",
+        "status": "PASS",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.9947083033906056
+      },
+      {
+        "check": "sanitizers",
+        "ecosystem": "Go",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-sanitizers--go--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 1.4920624550859083
+      },
+      {
+        "check": "schema-validation",
+        "ecosystem": "Published schemas",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-schema-validation--published-schemas--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 1.0
+      },
+      {
+        "check": "secret-scanning",
+        "ecosystem": "",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-secret-scanning--project",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "project",
+        "tools": [],
+        "unit": "",
+        "weight": 1.0
+      },
+      {
+        "check": "security-policy",
+        "ecosystem": "",
+        "extra": 0,
+        "filled": 1.0,
+        "place": "check-security-policy--project",
+        "status": "PASS",
+        "strength": 1,
+        "tier": "project",
+        "tools": [],
+        "unit": "",
+        "weight": 1.0
+      },
+      {
+        "check": "security-scanning",
+        "ecosystem": "Go",
+        "extra": 0,
+        "filled": 1.4920624550859083,
+        "place": "check-security-scanning--go--root",
+        "status": "PASS",
+        "strength": 1,
+        "tier": "core",
+        "tools": [
+          "golangci-lint's gosec"
+        ],
+        "unit": ".",
+        "weight": 1.4920624550859083
+      },
+      {
+        "check": "static-analysis",
+        "ecosystem": "Go",
+        "extra": 0,
+        "filled": 1.9841904093551967,
+        "place": "check-static-analysis--go--root",
+        "status": "PASS",
+        "strength": 1.0,
+        "tier": "core",
+        "tools": [
+          "golangci-lint"
+        ],
+        "unit": ".",
+        "weight": 1.9894166067812111
+      },
+      {
+        "check": "tests-run",
+        "ecosystem": "Go",
+        "extra": 0,
+        "filled": 1.9894166067812111,
+        "place": "check-tests-run--go--root",
+        "status": "PASS",
+        "strength": 1,
+        "tier": "core",
+        "tools": [
+          "go test"
+        ],
+        "unit": ".",
+        "weight": 1.9894166067812111
+      },
+      {
+        "check": "vcs-ignore",
+        "ecosystem": "Go",
+        "extra": 0,
+        "filled": 0.4973541516953028,
+        "place": "check-vcs-ignore--go--root",
+        "status": "PASS",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.4973541516953028
+      }
+    ],
+    "extra": 0.0,
+    "filled": 15.5,
+    "held": 0.0,
+    "losses": [
+      {
+        "cause": "absent",
+        "correct": "put the gate in place in CI (each is a next step)",
+        "points": 45.01,
+        "slots": [
+          {
+            "check": "coverage",
+            "detail": "",
+            "ecosystem": "Go",
+            "place": "check-coverage--go--root",
+            "points": 6.42,
+            "unit": "."
+          },
+          {
+            "check": "dependency-audit",
+            "detail": "",
+            "ecosystem": "Go",
+            "place": "check-dependency-audit--go--root",
+            "points": 4.82,
+            "unit": "."
+          },
+          {
+            "check": "fuzz-testing",
+            "detail": "",
+            "ecosystem": "Go",
+            "place": "check-fuzz-testing--go--root",
+            "points": 4.82,
+            "unit": "."
+          },
+          {
+            "check": "mutation-testing",
+            "detail": "",
+            "ecosystem": "Go",
+            "place": "check-mutation-testing--go--root",
+            "points": 4.82,
+            "unit": "."
+          },
+          {
+            "check": "sanitizers",
+            "detail": "",
+            "ecosystem": "Go",
+            "place": "check-sanitizers--go--root",
+            "points": 4.82,
+            "unit": "."
+          },
+          {
+            "check": "ci-lint",
+            "detail": "",
+            "ecosystem": "",
+            "place": "check-ci-lint--project",
+            "points": 3.23,
+            "unit": ""
+          },
+          {
+            "check": "file-soundness",
+            "detail": "",
+            "ecosystem": "",
+            "place": "check-file-soundness--project",
+            "points": 3.23,
+            "unit": ""
+          },
+          {
+            "check": "schema-validation",
+            "detail": "",
+            "ecosystem": "Published schemas",
+            "place": "check-schema-validation--published-schemas--root",
+            "points": 3.23,
+            "unit": "."
+          },
+          {
+            "check": "secret-scanning",
+            "detail": "",
+            "ecosystem": "",
+            "place": "check-secret-scanning--project",
+            "points": 3.23,
+            "unit": ""
+          },
+          {
+            "check": "copy-paste-detection",
+            "detail": "",
+            "ecosystem": "Go",
+            "place": "check-copy-paste-detection--go--root",
+            "points": 3.21,
+            "unit": "."
+          },
+          {
+            "check": "function-limits",
+            "detail": "",
+            "ecosystem": "Go",
+            "place": "check-function-limits--go--root",
+            "points": 3.21,
+            "unit": "."
+          }
+        ],
+        "title": "Gates that fail"
+      },
+      {
+        "cause": "core-only",
+        "correct": "add what each check names as missing (more warning flags, a second sanitizer, a kept fuzz corpus, a licence text, a cooldown, ...)",
+        "points": 4.83,
+        "slots": [
+          {
+            "check": "action-pinning",
+            "detail": "",
+            "ecosystem": "",
+            "place": "check-action-pinning--project",
+            "points": 1.61,
+            "unit": ""
+          },
+          {
+            "check": "dependency-updates",
+            "detail": "",
+            "ecosystem": "GitHub Actions",
+            "place": "check-dependency-updates--github-actions--root",
+            "points": 1.61,
+            "unit": "."
+          },
+          {
+            "check": "dependency-updates",
+            "detail": "",
+            "ecosystem": "Go",
+            "place": "check-dependency-updates--go--root",
+            "points": 1.61,
+            "unit": "."
+          }
+        ],
+        "title": "Gates with the core but not the rest"
+      },
+      {
+        "cause": "found",
+        "correct": "fix what the check reports",
+        "points": 0.13,
+        "slots": [
+          {
+            "check": "data-wellformed",
+            "detail": "",
+            "ecosystem": "Data",
+            "place": "check-data-wellformed--data--root",
+            "points": 0.13,
+            "unit": "."
+          }
+        ],
+        "title": "Defects the validator found"
+      },
+      {
+        "cause": "turned-off",
+        "correct": "turn the rules that find bugs back on, in the configuration and in comments, and fix what they find; code that needs a rule off belongs in one small, well-tested place",
+        "points": 0.02,
+        "slots": [
+          {
+            "check": "static-analysis",
+            "detail": "golangci-lint at 0.997",
+            "ecosystem": "Go",
+            "place": "check-static-analysis--go--root",
+            "points": 0.02,
+            "unit": "."
+          }
+        ],
+        "title": "Tools weakened by what is turned off"
+      }
+    ],
+    "next_steps": [
+      {
+        "check": "coverage",
+        "ecosystem": "Go",
+        "hides": [
+          "check-coverage--go--root"
+        ],
+        "hint": "consider measuring statement coverage in CI: go test -cover",
+        "id": "step-coverage--go--root",
+        "message": "no statement coverage measurement found in what CI runs",
+        "place": "check-coverage--go--root",
+        "points": 6.42,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": ".",
+        "unread": null
+      },
+      {
+        "check": "dependency-audit",
+        "ecosystem": "Go",
+        "hides": [
+          "check-dependency-audit--go--root"
+        ],
+        "hint": "consider running in CI: govulncheck ./..., GitLab Dependency Scanning (Security/Dependency-Scanning.gitlab-ci.yml), osv-scanner, trivy fs, snyk test or actions/dependency-review-action",
+        "id": "step-dependency-audit--go--root",
+        "message": "no dependency vulnerability audit found in what CI runs",
+        "place": "check-dependency-audit--go--root",
+        "points": 4.82,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": ".",
+        "unread": null
+      },
+      {
+        "check": "fuzz-testing",
+        "ecosystem": "Go",
+        "hides": [
+          "check-fuzz-testing--go--root"
+        ],
+        "hint": "consider adding go test -fuzz=Fuzz -fuzztime=30s",
+        "id": "step-fuzz-testing--go--root",
+        "message": "no fuzz targets found (Fuzz functions (func FuzzXxx(f *testing.F)))",
+        "place": "check-fuzz-testing--go--root",
+        "points": 4.82,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": ".",
+        "unread": null
+      },
+      {
+        "check": "mutation-testing",
+        "ecosystem": "Go",
+        "hides": [
+          "check-mutation-testing--go--root"
+        ],
+        "hint": "consider running gremlins unleash or go-mutesting ./... in CI",
+        "id": "step-mutation-testing--go--root",
+        "message": "no mutation testing runs",
+        "place": "check-mutation-testing--go--root",
+        "points": 4.82,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": ".",
+        "unread": null
+      },
+      {
+        "check": "sanitizers",
+        "ecosystem": "Go",
+        "hides": [
+          "check-sanitizers--go--root"
+        ],
+        "hint": "run go test -race (the race detector) in CI, and go test -asan where there is cgo code",
+        "id": "step-sanitizers--go--root",
+        "message": "no sanitizer runs in CI; run go test -race",
+        "place": "check-sanitizers--go--root",
+        "points": 4.82,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": ".",
+        "unread": null
+      },
+      {
+        "check": "ci-lint",
+        "ecosystem": "",
+        "hides": [
+          "check-ci-lint--project"
+        ],
+        "hint": "GitHub Actions: run actionlint (rhysd/actionlint) or zizmor (zizmorcore/zizmor-action) in CI",
+        "id": "step-ci-lint--project",
+        "message": "CI does not lint its GitHub Actions configuration",
+        "place": "check-ci-lint--project",
+        "points": 3.23,
+        "status": "FAIL",
+        "tier": "project",
+        "unit": "",
+        "unread": null
+      },
+      {
+        "check": "file-soundness",
+        "ecosystem": "",
+        "hides": [
+          "check-file-soundness--project"
+        ],
+        "hint": "run ClamAV (clamscan -r .) over the repository, or a tool that decodes each kind of file (magick identify -regard-warnings, pngcheck, qpdf --check, fontbakery, ffprobe -v error, gltf_validator)",
+        "id": "step-file-soundness--project",
+        "message": "no tool checks the image files (assets/CobraMain.png)",
+        "place": "check-file-soundness--project",
+        "points": 3.23,
+        "status": "FAIL",
+        "tier": "project",
+        "unit": "",
+        "unread": null
+      },
+      {
+        "check": "schema-validation",
+        "ecosystem": "Published schemas",
+        "hides": [
+          "check-schema-validation--published-schemas--root"
+        ],
+        "hint": ".github/dependabot.yml: check-jsonschema --builtin-schema vendor.dependabot .github/dependabot.yml",
+        "id": "step-schema-validation--published-schemas--root",
+        "message": "1 file with a published schema is not validated in CI",
+        "place": "check-schema-validation--published-schemas--root",
+        "points": 3.23,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": ".",
+        "unread": null
+      },
+      {
+        "check": "secret-scanning",
+        "ecosystem": "",
+        "hides": [
+          "check-secret-scanning--project"
+        ],
+        "hint": "consider running gitleaks, TruffleHog (trufflesecurity/trufflehog) or detect-secrets in CI or as a pre-commit hook; GitHub's secret scanning and push protection are repository settings, which cannot be seen from here",
+        "id": "step-secret-scanning--project",
+        "message": "no secret scanning found in what CI runs",
+        "place": "check-secret-scanning--project",
+        "points": 3.23,
+        "status": "FAIL",
+        "tier": "project",
+        "unit": "",
+        "unread": null
+      },
+      {
+        "check": "copy-paste-detection",
+        "ecosystem": "Go",
+        "hides": [
+          "check-copy-paste-detection--go--root"
+        ],
+        "hint": "consider running in CI: PMD CPD (pmd cpd --dir .) or jscpd (npx jscpd --threshold 0 .)",
+        "id": "step-copy-paste-detection--go--root",
+        "message": "no copy-paste detection found in what CI runs",
+        "place": "check-copy-paste-detection--go--root",
+        "points": 3.21,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": ".",
+        "unread": null
+      },
+      {
+        "check": "function-limits",
+        "ecosystem": "Go",
+        "hides": [
+          "check-function-limits--go--root"
+        ],
+        "hint": "set funlen enabled in .golangci.yml",
+        "id": "step-function-limits--go--root",
+        "message": "CI runs golangci-lint, but its funlen rule is off or has no limit; set funlen enabled in .golangci.yml",
+        "place": "check-function-limits--go--root",
+        "points": 3.21,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": ".",
+        "unread": null
+      },
+      {
+        "check": "action-pinning",
+        "ecosystem": "",
+        "hides": [
+          "check-action-pinning--project"
+        ],
+        "hint": "pin each action to the full commit of its release, e.g. actions/checkout@<40-character SHA> # v4.2.2; Dependabot and Renovate keep such pins up to date",
+        "id": "step-action-pinning--project",
+        "message": "6 of 6 actions are pinned to a tag rather than a commit",
+        "place": "check-action-pinning--project",
+        "points": 1.61,
+        "status": "WARN",
+        "tier": "project",
+        "unit": "",
+        "unread": null
+      },
+      {
+        "check": "dependency-updates",
+        "ecosystem": "GitHub Actions",
+        "hides": [
+          "check-dependency-updates--github-actions--root"
+        ],
+        "hint": "",
+        "id": "step-dependency-updates--github-actions--root",
+        "message": "the references are updated by Dependabot (github-actions), but releases are adopted at once",
+        "place": "check-dependency-updates--github-actions--root",
+        "points": 1.61,
+        "status": "WARN",
+        "tier": "core",
+        "unit": ".",
+        "unread": null
+      },
+      {
+        "check": "dependency-updates",
+        "ecosystem": "Go",
+        "hides": [
+          "check-dependency-updates--go--root"
+        ],
+        "hint": "",
+        "id": "step-dependency-updates--go--root",
+        "message": "the dependencies are updated by Dependabot (gomod), but releases are adopted at once",
+        "place": "check-dependency-updates--go--root",
+        "points": 1.61,
+        "status": "WARN",
+        "tier": "core",
+        "unit": ".",
+        "unread": null
+      },
+      {
+        "check": "data-wellformed",
+        "ecosystem": "Data",
+        "hides": [
+          "check-data-wellformed--data--root"
+        ],
+        "hint": "check them in CI: the check-yaml pre-commit hook, yamllint or check-jsonschema",
+        "id": "step-data-wellformed--data--root",
+        "message": "2 YAML files parse today, but nothing in CI checks them (3 more are read by GitHub Actions, golangci-lint)",
+        "place": "check-data-wellformed--data--root",
+        "points": 0.13,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": ".",
+        "unread": null
+      }
+    ],
+    "percent": 50.01,
+    "slots": 30.99,
+    "summary": "50% · 11 of 26 gates in place",
+    "units": {
+      "": [
+        4,
+        7.5
+      ],
+      ".": [
+        11.5,
+        23.49
+      ]
+    },
+    "version": "33"
+  },
+  "seed": true,
+  "unknowns": 11,
+  "validator": "37c0b882fad94445ea29c27c617fef399ea13c30"
+}

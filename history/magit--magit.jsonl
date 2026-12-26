@@ -1,0 +1,11 @@
+{"commit": "9829b14d4c138cdf5f804a9fccdc329994cdd37e", "date": "2026-12-04", "filled": 6.65, "percent": 21.6, "slots": 30.78, "validator": "82d81c700b6b9fed173ae9b7cb7fab5108ab2d72", "version": "13"}
+{"commit": "9829b14d4c138cdf5f804a9fccdc329994cdd37e", "date": "2026-12-06", "filled": 6.65, "percent": 21.6, "slots": 30.78, "validator": "82d81c700b6b9fed173ae9b7cb7fab5108ab2d72", "version": "13"}
+{"commit": "f9c65385873925ce2b626b994af972c90c27caaa", "date": "2026-12-09", "filled": 6.65, "percent": 21.6, "slots": 30.78, "validator": "82d81c700b6b9fed173ae9b7cb7fab5108ab2d72", "version": "13"}
+{"commit": "f9c65385873925ce2b626b994af972c90c27caaa", "date": "2026-12-13", "filled": 6.65, "percent": 21.6, "slots": 30.78, "validator": "82d81c700b6b9fed173ae9b7cb7fab5108ab2d72", "version": "13"}
+{"commit": "bb4eb3011d6fd94df3fe4eeb26ec073e3c46c396", "date": "2026-12-19", "filled": 6.65, "percent": 21.6, "slots": 30.78, "validator": "82d81c700b6b9fed173ae9b7cb7fab5108ab2d72", "version": "13"}
+{"commit": "bb4eb3011d6fd94df3fe4eeb26ec073e3c46c396", "date": "2026-12-20", "filled": 3.1, "percent": 9.42, "slots": 32.9, "validator": "13705084ce75620119941a95e28fa1ab6f4dcfc8", "version": "14"}
+{"commit": "bb4eb3011d6fd94df3fe4eeb26ec073e3c46c396", "date": "2026-12-21", "filled": 1, "percent": 3.04, "slots": 32.9, "validator": "0a7e086f4eab64cf829441e3d9bdc9668563bdcc", "version": "21"}
+{"commit": "746581def259baf8755522d11e5485363d5bb14f", "date": "2026-12-22", "filled": 1, "percent": 3.04, "slots": 32.9, "validator": "cf08a519b7fb97febbf1067e01726b9290faffe9", "version": "23"}
+{"commit": "746581def259baf8755522d11e5485363d5bb14f", "date": "2026-12-24", "filled": 1, "percent": 3.04, "slots": 32.9, "validator": "50d58960b37b348f606c7c0a48fe2f81cf6ae440", "version": "25"}
+{"commit": "746581def259baf8755522d11e5485363d5bb14f", "date": "2026-12-25", "filled": 1, "percent": 3.04, "slots": 32.9, "validator": "37c0b882fad94445ea29c27c617fef399ea13c30", "version": "33"}
+{"commit": "746581def259baf8755522d11e5485363d5bb14f", "date": "2026-12-26", "filled": 1, "percent": 3.04, "slots": 32.9, "validator": "bd46f6b93affb5f5a0c55df8d089a9d12dada460", "version": "42"}

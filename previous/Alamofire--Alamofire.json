@@ -1,0 +1,2173 @@
+{
+  "checks": [
+    {
+      "check": "action-pinning",
+      "message": "7 of 7 actions are not pinned to a commit",
+      "status": "FAIL"
+    },
+    {
+      "check": "ci-build-types",
+      "message": "10 of 10 OS/Swift toolchain combinations do not build Debug and Release",
+      "status": "FAIL"
+    },
+    {
+      "check": "ci-current",
+      "message": "no CI configuration is known to be defunct",
+      "status": "PASS"
+    },
+    {
+      "check": "ci-lint",
+      "message": "CI does not lint its GitHub Actions configuration",
+      "status": "FAIL"
+    },
+    {
+      "check": "ci-present",
+      "message": "CI configuration found for GitHub Actions",
+      "status": "PASS"
+    },
+    {
+      "check": "code-formatting",
+      "message": "JavaScript: CI never runs prettier, deno fmt, oxfmt, dprint, standard or biome; its formatting is not enforced; Ruby: CI never runs RuboCop, Standard or syntax_tree; its formatting is not enforced; Swift: .swiftformat is defined but CI does not run swift-format or SwiftFormat",
+      "status": "FAIL"
+    },
+    {
+      "check": "committed-artifacts",
+      "message": "no build outputs are committed",
+      "status": "PASS"
+    },
+    {
+      "check": "compile-commands",
+      "message": "not applicable to JavaScript, Ruby, Swift",
+      "status": "SKIP"
+    },
+    {
+      "check": "compiler-extensions",
+      "message": "not applicable to JavaScript, Ruby, Swift",
+      "status": "SKIP"
+    },
+    {
+      "check": "compiler-warnings",
+      "message": "JavaScript: no JavaScript linters found; enable at least eslint; Ruby: no Ruby warning settings found; enable at least Ruby warnings, RuboCop or Standard; Swift: missing Swift warning settings: SwiftLint",
+      "status": "FAIL"
+    },
+    {
+      "check": "copy-paste-detection",
+      "message": "JavaScript: no copy-paste detection found in what CI runs; Ruby: no copy-paste detection found in what CI runs; Swift: no copy-paste detection found in what CI runs",
+      "status": "FAIL"
+    },
+    {
+      "check": "coverage",
+      "message": "JavaScript: no branch coverage measurement found in what CI runs; Ruby: no branch coverage measurement found in what CI runs; Swift: no region coverage measurement found in what CI runs",
+      "status": "FAIL"
+    },
+    {
+      "check": "data-wellformed",
+      "message": "Data: JSON: 20 JSON files parse today, but nothing in CI checks them; TOML: 1 TOML file parses today, but nothing in CI checks it; XML: 1 XML file parses today, but nothing in CI checks it; YAML: 4 YAML files parse today, but nothing in CI checks them (1 more is read by GitHub Actions); File formats: GIF: 2 GIF files parse; JPEG: 1 JPEG file of test data, not judged; PNG: 10 PNG files parse; Property list: 7 Property list files parse; SVG: 2 SVG files parse; tar archive: 1 tar archive file parses",
+      "status": "FAIL"
+    },
+    {
+      "check": "dependency-audit",
+      "message": "no dependency vulnerability audit found in what CI runs",
+      "status": "FAIL"
+    },
+    {
+      "check": "dependency-management",
+      "message": "JavaScript: no dependencies are declared; Ruby: dependencies are declared in Gemfile (Bundler) and locked in Gemfile.lock; Swift: no dependencies are declared",
+      "status": "PASS"
+    },
+    {
+      "check": "dependency-updates",
+      "message": "no automated dependency updates configured",
+      "status": "FAIL"
+    },
+    {
+      "check": "file-soundness",
+      "message": "no tool checks the image files (Example/Resources/Images.xcassets/Logo.imageset/Logo.png, Example/Resources/Images.xcassets/Logo.imageset/Logo@2x.png, Resources/AlamofireLogo.png and 11 more); no tool checks the archive files (docs/docsets/Alamofire.tgz)",
+      "status": "FAIL"
+    },
+    {
+      "check": "function-limits",
+      "message": "JavaScript: function length is never limited; Ruby: function length is never limited; Swift: function length is never limited",
+      "status": "FAIL"
+    },
+    {
+      "check": "fuzz-testing",
+      "message": "JavaScript: no fuzz targets found (Jazzer.js fuzz targets (an exported fuzz function or .fuzz())); Swift: no fuzz targets found (libFuzzer fuzz targets (@_cdecl(\"LLVMFuzzerTestOneInput\")))",
+      "status": "FAIL"
+    },
+    {
+      "check": "hardening",
+      "message": "release builds keep Swift's runtime safety checks (no -Ounchecked)",
+      "status": "PASS"
+    },
+    {
+      "check": "large-files",
+      "message": "no committed file is larger than 5 MiB",
+      "status": "PASS"
+    },
+    {
+      "check": "license",
+      "message": "the project is licensed under MIT",
+      "status": "PASS"
+    },
+    {
+      "check": "link-check",
+      "message": "not applicable to JavaScript, Ruby, Swift",
+      "status": "SKIP"
+    },
+    {
+      "check": "migration-safety",
+      "message": "not applicable to JavaScript, Ruby, Swift",
+      "status": "SKIP"
+    },
+    {
+      "check": "mutation-testing",
+      "message": "JavaScript: no mutation testing runs; Ruby: no mutation testing runs; Swift: no mutation testing runs",
+      "status": "FAIL"
+    },
+    {
+      "check": "out-of-source-build",
+      "message": "not applicable to JavaScript, Ruby, Swift",
+      "status": "SKIP"
+    },
+    {
+      "check": "platform-matrix",
+      "message": "JavaScript: CI covers 0 OSes (none), 0 runtime versions (none), 0 combinations; expected at least 2 operating systems (found 0), at least 2 runtime versions (found 0), at least 3 OS/runtime version combinations (found 0); Ruby: CI covers 0 OSes (none), 0 Ruby versions (none), 0 combinations; expected at least 2 operating systems (found 0), at least 2 Ruby versions (found 0), at least 3 OS/Ruby version combinations (found 0); Swift: CI covers 2 OSes (linux, macos), 8 Swift toolchains (26.0, 26.1, 26.2, 26.3, 26.4, 26.6, 6.3, 6.4), 8 combinations; 27 jobs run on runners of unknown OS",
+      "status": "FAIL"
+    },
+    {
+      "check": "repository-hygiene",
+      "message": "no conflict markers, control characters, unportable paths or broken links",
+      "status": "PASS"
+    },
+    {
+      "check": "sanitizers",
+      "message": "no sanitizer runs in CI; run swift test --sanitize=address",
+      "status": "FAIL"
+    },
+    {
+      "check": "schema-compatibility",
+      "message": "not applicable to JavaScript, Ruby, Swift",
+      "status": "SKIP"
+    },
+    {
+      "check": "schema-declared",
+      "message": "not applicable to JavaScript, Ruby, Swift",
+      "status": "SKIP"
+    },
+    {
+      "check": "schema-examples",
+      "message": "not applicable to JavaScript, Ruby, Swift",
+      "status": "SKIP"
+    },
+    {
+      "check": "schema-validation",
+      "message": "2 of 2 files with a published schema are not validated in CI",
+      "status": "FAIL"
+    },
+    {
+      "check": "secret-scanning",
+      "message": "no secret scanning found in what CI runs",
+      "status": "FAIL"
+    },
+    {
+      "check": "security-policy",
+      "message": "no security policy",
+      "status": "FAIL"
+    },
+    {
+      "check": "security-scanning",
+      "message": "JavaScript: no code security scanning found in what CI runs; Ruby: no code security scanning found in what CI runs; Swift: CodeQL runs, but fails only GitHub's code-scanning check, on new alerts above the threshold the repository's settings choose",
+      "status": "FAIL"
+    },
+    {
+      "check": "static-analysis",
+      "message": "JavaScript: no static analyzer runs; Ruby: no static analyzer runs; Swift: no static analyzer runs",
+      "status": "FAIL"
+    },
+    {
+      "check": "tests-run",
+      "message": "JavaScript: no tests found (*.test.*, *.spec.*, __tests__/ or test/ files); Ruby: no tests found (spec/**/*_spec.rb or test/**/*_test.rb files or Cucumber features (features/**/*.feature)); Swift: XCTestCase classes or Swift Testing @Test functions: 38 files, run by swift test or xcodebuild test",
+      "status": "FAIL"
+    },
+    {
+      "check": "top-level-guard",
+      "message": "not applicable to JavaScript, Ruby, Swift",
+      "status": "SKIP"
+    },
+    {
+      "check": "type-checking",
+      "message": "no type checker runs",
+      "status": "FAIL"
+    },
+    {
+      "check": "vcs-ignore",
+      "message": "Ruby: .gitignore does not ignore the installed gems; Swift: .gitignore ignores .build/; .gitignore ignores DerivedData",
+      "status": "WARN"
+    },
+    {
+      "check": "warnings-as-errors",
+      "message": "JavaScript: warnings are not treated as errors in CI configuration or the package scripts it runs; Swift: warnings are not treated as errors in CI configuration, Package.swift, the Xcode build settings or Bazel's copts",
+      "status": "FAIL"
+    }
+  ],
+  "commit": "e2b7fd322870326a017e5612c99d66862e4256d2",
+  "evaluated": "2026-12-25T10:42:42Z",
+  "kind": "library",
+  "language": "Swift",
+  "lines": 17531,
+  "name": "Alamofire/Alamofire",
+  "score": {
+    "base": 19.75,
+    "breakdown": {
+      "": [
+        2.5,
+        7.5
+      ],
+      "Data": [
+        0.01,
+        0.1
+      ],
+      "GitHub Actions": [
+        0,
+        1
+      ],
+      "GitHub Actions images": [
+        0,
+        1
+      ],
+      "JavaScript": [
+        0.1,
+        1.9
+      ],
+      "Published schemas": [
+        0,
+        1
+      ],
+      "Ruby": [
+        1.25,
+        20
+      ],
+      "Swift": [
+        6.86,
+        21.77
+      ]
+    },
+    "cells": [
+      {
+        "check": "action-pinning",
+        "ecosystem": "",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-action-pinning--project",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "project",
+        "tools": [],
+        "unit": "",
+        "weight": 1.0
+      },
+      {
+        "check": "ci-build-types",
+        "ecosystem": "Swift",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-ci-build-types--swift--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.9464449603196027
+      },
+      {
+        "check": "ci-lint",
+        "ecosystem": "",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-ci-lint--project",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "project",
+        "tools": [],
+        "unit": "",
+        "weight": 1.0
+      },
+      {
+        "check": "ci-present",
+        "ecosystem": "",
+        "extra": 0,
+        "filled": 2.0,
+        "place": "check-ci-present--project",
+        "status": "PASS",
+        "strength": 1,
+        "tier": "project",
+        "tools": [],
+        "unit": "",
+        "weight": 2.0
+      },
+      {
+        "check": "code-formatting",
+        "ecosystem": "JavaScript",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-code-formatting--javascript--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.05
+      },
+      {
+        "check": "code-formatting",
+        "ecosystem": "Ruby",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-code-formatting--ruby--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.5
+      },
+      {
+        "check": "code-formatting",
+        "ecosystem": "Swift",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-code-formatting--swift--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.47322248015980134
+      },
+      {
+        "check": "compiler-warnings",
+        "ecosystem": "JavaScript",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-compiler-warnings--javascript--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.2
+      },
+      {
+        "check": "compiler-warnings",
+        "ecosystem": "Ruby",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-compiler-warnings--ruby--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 2.0
+      },
+      {
+        "check": "compiler-warnings",
+        "ecosystem": "Swift",
+        "extra": 0,
+        "filled": 0.9464449603196027,
+        "place": "check-compiler-warnings--swift--root",
+        "status": "WARN",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 1.8928899206392054
+      },
+      {
+        "check": "copy-paste-detection",
+        "ecosystem": "JavaScript",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-copy-paste-detection--javascript--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.1
+      },
+      {
+        "check": "copy-paste-detection",
+        "ecosystem": "Ruby",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-copy-paste-detection--ruby--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 1.0
+      },
+      {
+        "check": "copy-paste-detection",
+        "ecosystem": "Swift",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-copy-paste-detection--swift--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.9464449603196027
+      },
+      {
+        "check": "coverage",
+        "ecosystem": "JavaScript",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-coverage--javascript--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.2
+      },
+      {
+        "check": "coverage",
+        "ecosystem": "Ruby",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-coverage--ruby--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 2.0
+      },
+      {
+        "check": "coverage",
+        "ecosystem": "Swift",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-coverage--swift--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 1.8928899206392054
+      },
+      {
+        "check": "data-wellformed",
+        "ecosystem": "Data",
+        "extra": 0,
+        "filled": 0.00502951201263613,
+        "place": "check-data-wellformed--data--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.1
+      },
+      {
+        "check": "dependency-audit",
+        "ecosystem": "Ruby",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-dependency-audit--ruby--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 1.5
+      },
+      {
+        "check": "dependency-management",
+        "ecosystem": "JavaScript",
+        "extra": 0,
+        "filled": 0.1,
+        "place": "check-dependency-management--javascript--root",
+        "status": "PASS",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.1
+      },
+      {
+        "check": "dependency-management",
+        "ecosystem": "Ruby",
+        "extra": 0,
+        "filled": 1.0,
+        "place": "check-dependency-management--ruby--root",
+        "status": "PASS",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 1.0
+      },
+      {
+        "check": "dependency-management",
+        "ecosystem": "Swift",
+        "extra": 0,
+        "filled": 0.9464449603196027,
+        "place": "check-dependency-management--swift--root",
+        "status": "PASS",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.9464449603196027
+      },
+      {
+        "check": "dependency-updates",
+        "ecosystem": "Ruby",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-dependency-updates--ruby--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 1.0
+      },
+      {
+        "check": "dependency-updates",
+        "ecosystem": "GitHub Actions",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-dependency-updates--github-actions--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 1.0
+      },
+      {
+        "check": "dependency-updates",
+        "ecosystem": "GitHub Actions images",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-dependency-updates--github-actions-images--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 1.0
+      },
+      {
+        "check": "file-soundness",
+        "ecosystem": "",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-file-soundness--project",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "project",
+        "tools": [],
+        "unit": "",
+        "weight": 1.0
+      },
+      {
+        "check": "function-limits",
+        "ecosystem": "JavaScript",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-function-limits--javascript--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.1
+      },
+      {
+        "check": "function-limits",
+        "ecosystem": "Ruby",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-function-limits--ruby--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 1.0
+      },
+      {
+        "check": "function-limits",
+        "ecosystem": "Swift",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-function-limits--swift--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.9464449603196027
+      },
+      {
+        "check": "fuzz-testing",
+        "ecosystem": "JavaScript",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-fuzz-testing--javascript--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.15000000000000002
+      },
+      {
+        "check": "fuzz-testing",
+        "ecosystem": "Swift",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-fuzz-testing--swift--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 1.419667440479404
+      },
+      {
+        "check": "hardening",
+        "ecosystem": "Swift",
+        "extra": 0,
+        "filled": 0.9464449603196027,
+        "place": "check-hardening--swift--root",
+        "status": "PASS",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.9464449603196027
+      },
+      {
+        "check": "license",
+        "ecosystem": "",
+        "extra": 0,
+        "filled": 0.5,
+        "place": "check-license--project",
+        "status": "PASS",
+        "strength": 1,
+        "tier": "project",
+        "tools": [],
+        "unit": "",
+        "weight": 0.5
+      },
+      {
+        "check": "mutation-testing",
+        "ecosystem": "JavaScript",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-mutation-testing--javascript--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.15000000000000002
+      },
+      {
+        "check": "mutation-testing",
+        "ecosystem": "Ruby",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-mutation-testing--ruby--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 1.5
+      },
+      {
+        "check": "mutation-testing",
+        "ecosystem": "Swift",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-mutation-testing--swift--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 1.419667440479404
+      },
+      {
+        "check": "platform-matrix",
+        "ecosystem": "JavaScript",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-platform-matrix--javascript--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.1
+      },
+      {
+        "check": "platform-matrix",
+        "ecosystem": "Ruby",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-platform-matrix--ruby--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 1.0
+      },
+      {
+        "check": "platform-matrix",
+        "ecosystem": "Swift",
+        "extra": 0,
+        "filled": 0.9464449603196027,
+        "place": "check-platform-matrix--swift--root",
+        "status": "PASS",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.9464449603196027
+      },
+      {
+        "check": "sanitizers",
+        "ecosystem": "Swift",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-sanitizers--swift--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 1.419667440479404
+      },
+      {
+        "check": "schema-validation",
+        "ecosystem": "Published schemas",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-schema-validation--published-schemas--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 1.0
+      },
+      {
+        "check": "secret-scanning",
+        "ecosystem": "",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-secret-scanning--project",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "project",
+        "tools": [],
+        "unit": "",
+        "weight": 1.0
+      },
+      {
+        "check": "security-policy",
+        "ecosystem": "",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-security-policy--project",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "project",
+        "tools": [],
+        "unit": "",
+        "weight": 1.0
+      },
+      {
+        "check": "security-scanning",
+        "ecosystem": "JavaScript",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-security-scanning--javascript--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.15000000000000002
+      },
+      {
+        "check": "security-scanning",
+        "ecosystem": "Ruby",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-security-scanning--ruby--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 1.5
+      },
+      {
+        "check": "security-scanning",
+        "ecosystem": "Swift",
+        "extra": 0,
+        "filled": 0.709833720239702,
+        "place": "check-security-scanning--swift--root",
+        "status": "WARN",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 1.419667440479404
+      },
+      {
+        "check": "static-analysis",
+        "ecosystem": "JavaScript",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-static-analysis--javascript--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.2
+      },
+      {
+        "check": "static-analysis",
+        "ecosystem": "Ruby",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-static-analysis--ruby--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 2.0
+      },
+      {
+        "check": "static-analysis",
+        "ecosystem": "Swift",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-static-analysis--swift--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 1.8928899206392054
+      },
+      {
+        "check": "tests-run",
+        "ecosystem": "JavaScript",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-tests-run--javascript--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.2
+      },
+      {
+        "check": "tests-run",
+        "ecosystem": "Ruby",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-tests-run--ruby--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 2.0
+      },
+      {
+        "check": "tests-run",
+        "ecosystem": "Swift",
+        "extra": 0,
+        "filled": 1.8928899206392054,
+        "place": "check-tests-run--swift--root",
+        "status": "PASS",
+        "strength": 1,
+        "tier": "core",
+        "tools": [
+          "swift test or xcodebuild test"
+        ],
+        "unit": ".",
+        "weight": 1.8928899206392054
+      },
+      {
+        "check": "type-checking",
+        "ecosystem": "Ruby",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-type-checking--ruby--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 1.5
+      },
+      {
+        "check": "vcs-ignore",
+        "ecosystem": "Ruby",
+        "extra": 0,
+        "filled": 0.25,
+        "place": "check-vcs-ignore--ruby--root",
+        "status": "WARN",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.5
+      },
+      {
+        "check": "vcs-ignore",
+        "ecosystem": "Swift",
+        "extra": 0,
+        "filled": 0.47322248015980134,
+        "place": "check-vcs-ignore--swift--root",
+        "status": "PASS",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.47322248015980134
+      },
+      {
+        "check": "warnings-as-errors",
+        "ecosystem": "JavaScript",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-warnings-as-errors--javascript--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.2
+      },
+      {
+        "check": "warnings-as-errors",
+        "ecosystem": "Swift",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-warnings-as-errors--swift--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 1.8928899206392054
+      }
+    ],
+    "extra": 0.0,
+    "filled": 10.72,
+    "held": 0.0,
+    "losses": [
+      {
+        "cause": "absent",
+        "correct": "put the gate in place in CI (each is a next step)",
+        "points": 76.56,
+        "slots": [
+          {
+            "check": "compiler-warnings",
+            "detail": "",
+            "ecosystem": "Ruby",
+            "place": "check-compiler-warnings--ruby--root",
+            "points": 3.69,
+            "unit": "."
+          },
+          {
+            "check": "coverage",
+            "detail": "",
+            "ecosystem": "Ruby",
+            "place": "check-coverage--ruby--root",
+            "points": 3.69,
+            "unit": "."
+          },
+          {
+            "check": "static-analysis",
+            "detail": "",
+            "ecosystem": "Ruby",
+            "place": "check-static-analysis--ruby--root",
+            "points": 3.69,
+            "unit": "."
+          },
+          {
+            "check": "tests-run",
+            "detail": "",
+            "ecosystem": "Ruby",
+            "place": "check-tests-run--ruby--root",
+            "points": 3.69,
+            "unit": "."
+          },
+          {
+            "check": "coverage",
+            "detail": "",
+            "ecosystem": "Swift",
+            "place": "check-coverage--swift--root",
+            "points": 3.49,
+            "unit": "."
+          },
+          {
+            "check": "static-analysis",
+            "detail": "",
+            "ecosystem": "Swift",
+            "place": "check-static-analysis--swift--root",
+            "points": 3.49,
+            "unit": "."
+          },
+          {
+            "check": "warnings-as-errors",
+            "detail": "",
+            "ecosystem": "Swift",
+            "place": "check-warnings-as-errors--swift--root",
+            "points": 3.49,
+            "unit": "."
+          },
+          {
+            "check": "dependency-audit",
+            "detail": "",
+            "ecosystem": "Ruby",
+            "place": "check-dependency-audit--ruby--root",
+            "points": 2.76,
+            "unit": "."
+          },
+          {
+            "check": "mutation-testing",
+            "detail": "",
+            "ecosystem": "Ruby",
+            "place": "check-mutation-testing--ruby--root",
+            "points": 2.76,
+            "unit": "."
+          },
+          {
+            "check": "security-scanning",
+            "detail": "",
+            "ecosystem": "Ruby",
+            "place": "check-security-scanning--ruby--root",
+            "points": 2.76,
+            "unit": "."
+          },
+          {
+            "check": "type-checking",
+            "detail": "",
+            "ecosystem": "Ruby",
+            "place": "check-type-checking--ruby--root",
+            "points": 2.76,
+            "unit": "."
+          },
+          {
+            "check": "fuzz-testing",
+            "detail": "",
+            "ecosystem": "Swift",
+            "place": "check-fuzz-testing--swift--root",
+            "points": 2.62,
+            "unit": "."
+          },
+          {
+            "check": "mutation-testing",
+            "detail": "",
+            "ecosystem": "Swift",
+            "place": "check-mutation-testing--swift--root",
+            "points": 2.62,
+            "unit": "."
+          },
+          {
+            "check": "sanitizers",
+            "detail": "",
+            "ecosystem": "Swift",
+            "place": "check-sanitizers--swift--root",
+            "points": 2.62,
+            "unit": "."
+          },
+          {
+            "check": "action-pinning",
+            "detail": "",
+            "ecosystem": "",
+            "place": "check-action-pinning--project",
+            "points": 1.84,
+            "unit": ""
+          },
+          {
+            "check": "ci-lint",
+            "detail": "",
+            "ecosystem": "",
+            "place": "check-ci-lint--project",
+            "points": 1.84,
+            "unit": ""
+          },
+          {
+            "check": "copy-paste-detection",
+            "detail": "",
+            "ecosystem": "Ruby",
+            "place": "check-copy-paste-detection--ruby--root",
+            "points": 1.84,
+            "unit": "."
+          },
+          {
+            "check": "dependency-updates",
+            "detail": "",
+            "ecosystem": "GitHub Actions",
+            "place": "check-dependency-updates--github-actions--root",
+            "points": 1.84,
+            "unit": "."
+          },
+          {
+            "check": "dependency-updates",
+            "detail": "",
+            "ecosystem": "GitHub Actions images",
+            "place": "check-dependency-updates--github-actions-images--root",
+            "points": 1.84,
+            "unit": "."
+          },
+          {
+            "check": "dependency-updates",
+            "detail": "",
+            "ecosystem": "Ruby",
+            "place": "check-dependency-updates--ruby--root",
+            "points": 1.84,
+            "unit": "."
+          },
+          {
+            "check": "file-soundness",
+            "detail": "",
+            "ecosystem": "",
+            "place": "check-file-soundness--project",
+            "points": 1.84,
+            "unit": ""
+          },
+          {
+            "check": "function-limits",
+            "detail": "",
+            "ecosystem": "Ruby",
+            "place": "check-function-limits--ruby--root",
+            "points": 1.84,
+            "unit": "."
+          },
+          {
+            "check": "platform-matrix",
+            "detail": "",
+            "ecosystem": "Ruby",
+            "place": "check-platform-matrix--ruby--root",
+            "points": 1.84,
+            "unit": "."
+          },
+          {
+            "check": "schema-validation",
+            "detail": "",
+            "ecosystem": "Published schemas",
+            "place": "check-schema-validation--published-schemas--root",
+            "points": 1.84,
+            "unit": "."
+          },
+          {
+            "check": "secret-scanning",
+            "detail": "",
+            "ecosystem": "",
+            "place": "check-secret-scanning--project",
+            "points": 1.84,
+            "unit": ""
+          },
+          {
+            "check": "security-policy",
+            "detail": "",
+            "ecosystem": "",
+            "place": "check-security-policy--project",
+            "points": 1.84,
+            "unit": ""
+          },
+          {
+            "check": "ci-build-types",
+            "detail": "",
+            "ecosystem": "Swift",
+            "place": "check-ci-build-types--swift--root",
+            "points": 1.74,
+            "unit": "."
+          },
+          {
+            "check": "copy-paste-detection",
+            "detail": "",
+            "ecosystem": "Swift",
+            "place": "check-copy-paste-detection--swift--root",
+            "points": 1.74,
+            "unit": "."
+          },
+          {
+            "check": "function-limits",
+            "detail": "",
+            "ecosystem": "Swift",
+            "place": "check-function-limits--swift--root",
+            "points": 1.74,
+            "unit": "."
+          },
+          {
+            "check": "code-formatting",
+            "detail": "",
+            "ecosystem": "Ruby",
+            "place": "check-code-formatting--ruby--root",
+            "points": 0.92,
+            "unit": "."
+          },
+          {
+            "check": "code-formatting",
+            "detail": "",
+            "ecosystem": "Swift",
+            "place": "check-code-formatting--swift--root",
+            "points": 0.87,
+            "unit": "."
+          },
+          {
+            "check": "compiler-warnings",
+            "detail": "",
+            "ecosystem": "JavaScript",
+            "place": "check-compiler-warnings--javascript--root",
+            "points": 0.37,
+            "unit": "."
+          },
+          {
+            "check": "coverage",
+            "detail": "",
+            "ecosystem": "JavaScript",
+            "place": "check-coverage--javascript--root",
+            "points": 0.37,
+            "unit": "."
+          },
+          {
+            "check": "static-analysis",
+            "detail": "",
+            "ecosystem": "JavaScript",
+            "place": "check-static-analysis--javascript--root",
+            "points": 0.37,
+            "unit": "."
+          },
+          {
+            "check": "tests-run",
+            "detail": "",
+            "ecosystem": "JavaScript",
+            "place": "check-tests-run--javascript--root",
+            "points": 0.37,
+            "unit": "."
+          },
+          {
+            "check": "warnings-as-errors",
+            "detail": "",
+            "ecosystem": "JavaScript",
+            "place": "check-warnings-as-errors--javascript--root",
+            "points": 0.37,
+            "unit": "."
+          },
+          {
+            "check": "fuzz-testing",
+            "detail": "",
+            "ecosystem": "JavaScript",
+            "place": "check-fuzz-testing--javascript--root",
+            "points": 0.28,
+            "unit": "."
+          },
+          {
+            "check": "mutation-testing",
+            "detail": "",
+            "ecosystem": "JavaScript",
+            "place": "check-mutation-testing--javascript--root",
+            "points": 0.28,
+            "unit": "."
+          },
+          {
+            "check": "security-scanning",
+            "detail": "",
+            "ecosystem": "JavaScript",
+            "place": "check-security-scanning--javascript--root",
+            "points": 0.28,
+            "unit": "."
+          },
+          {
+            "check": "copy-paste-detection",
+            "detail": "",
+            "ecosystem": "JavaScript",
+            "place": "check-copy-paste-detection--javascript--root",
+            "points": 0.18,
+            "unit": "."
+          },
+          {
+            "check": "function-limits",
+            "detail": "",
+            "ecosystem": "JavaScript",
+            "place": "check-function-limits--javascript--root",
+            "points": 0.18,
+            "unit": "."
+          },
+          {
+            "check": "platform-matrix",
+            "detail": "",
+            "ecosystem": "JavaScript",
+            "place": "check-platform-matrix--javascript--root",
+            "points": 0.18,
+            "unit": "."
+          },
+          {
+            "check": "code-formatting",
+            "detail": "",
+            "ecosystem": "JavaScript",
+            "place": "check-code-formatting--javascript--root",
+            "points": 0.09,
+            "unit": "."
+          }
+        ],
+        "title": "Gates that fail"
+      },
+      {
+        "cause": "core-only",
+        "correct": "add what each check names as missing (more warning flags, a second sanitizer, a kept fuzz corpus, a licence text, a cooldown, ...)",
+        "points": 2.2,
+        "slots": [
+          {
+            "check": "compiler-warnings",
+            "detail": "",
+            "ecosystem": "Swift",
+            "place": "check-compiler-warnings--swift--root",
+            "points": 1.74,
+            "unit": "."
+          },
+          {
+            "check": "vcs-ignore",
+            "detail": "",
+            "ecosystem": "Ruby",
+            "place": "check-vcs-ignore--ruby--root",
+            "points": 0.46,
+            "unit": "."
+          }
+        ],
+        "title": "Gates with the core but not the rest"
+      },
+      {
+        "cause": "alert-threshold",
+        "correct": "fail on every finding: lower the code-scanning alert threshold, or the linter's failure threshold",
+        "points": 1.31,
+        "slots": [
+          {
+            "check": "security-scanning",
+            "detail": "",
+            "ecosystem": "Swift",
+            "place": "check-security-scanning--swift--root",
+            "points": 1.31,
+            "unit": "."
+          }
+        ],
+        "title": "Gates that fail only on findings above a threshold"
+      },
+      {
+        "cause": "found",
+        "correct": "fix what the check reports",
+        "points": 0.18,
+        "slots": [
+          {
+            "check": "data-wellformed",
+            "detail": "",
+            "ecosystem": "Data",
+            "place": "check-data-wellformed--data--root",
+            "points": 0.18,
+            "unit": "."
+          }
+        ],
+        "title": "Defects the validator found"
+      }
+    ],
+    "next_steps": [
+      {
+        "check": "compiler-warnings",
+        "ecosystem": "Ruby",
+        "hides": [
+          "check-compiler-warnings--ruby--root"
+        ],
+        "hint": "run Ruby with -w (RUBYOPT=-w, or --warnings in .rspec) and run RuboCop or Standard",
+        "id": "step-compiler-warnings--ruby--root",
+        "message": "no Ruby warning settings found; enable at least Ruby warnings, RuboCop or Standard",
+        "place": "check-compiler-warnings--ruby--root",
+        "points": 3.69,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": ".",
+        "unread": null
+      },
+      {
+        "check": "coverage",
+        "ecosystem": "Ruby",
+        "hides": [
+          "check-coverage--ruby--root"
+        ],
+        "hint": "consider measuring branch coverage in CI: SimpleCov enable_coverage :branch",
+        "id": "step-coverage--ruby--root",
+        "message": "no branch coverage measurement found in what CI runs",
+        "place": "check-coverage--ruby--root",
+        "points": 3.69,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": ".",
+        "unread": null
+      },
+      {
+        "check": "static-analysis",
+        "ecosystem": "Ruby",
+        "hides": [
+          "check-static-analysis--ruby--root"
+        ],
+        "hint": "consider running rubocop, standardrb or reek in CI",
+        "id": "step-static-analysis--ruby--root",
+        "message": "no static analyzer runs",
+        "place": "check-static-analysis--ruby--root",
+        "points": 3.69,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": ".",
+        "unread": null
+      },
+      {
+        "check": "tests-run",
+        "ecosystem": "Ruby",
+        "hides": [
+          "check-tests-run--ruby--root"
+        ],
+        "hint": "add tests (spec/**/*_spec.rb or test/**/*_test.rb files or Cucumber features (features/**/*.feature)), and run them in CI with rspec, rake test or rails test or cucumber",
+        "id": "step-tests-run--ruby--root",
+        "message": "no tests found (spec/**/*_spec.rb or test/**/*_test.rb files or Cucumber features (features/**/*.feature))",
+        "place": "check-tests-run--ruby--root",
+        "points": 3.69,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": ".",
+        "unread": null
+      },
+      {
+        "check": "coverage",
+        "ecosystem": "Swift",
+        "hides": [
+          "check-coverage--swift--root"
+        ],
+        "hint": "consider measuring region coverage in CI: swift test --enable-code-coverage, xcodebuild test -enableCodeCoverage YES",
+        "id": "step-coverage--swift--root",
+        "message": "no region coverage measurement found in what CI runs",
+        "place": "check-coverage--swift--root",
+        "points": 3.49,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": ".",
+        "unread": null
+      },
+      {
+        "check": "static-analysis",
+        "ecosystem": "Swift",
+        "hides": [
+          "check-static-analysis--swift--root"
+        ],
+        "hint": "consider running swiftlint --strict (or the SwiftLint build tool plugin) in CI",
+        "id": "step-static-analysis--swift--root",
+        "message": "no static analyzer runs",
+        "place": "check-static-analysis--swift--root",
+        "points": 3.49,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": ".",
+        "unread": null
+      },
+      {
+        "check": "warnings-as-errors",
+        "ecosystem": "Swift",
+        "hides": [
+          "check-warnings-as-errors--swift--root"
+        ],
+        "hint": "build with -Xswiftc -warnings-as-errors (SwiftPM 6.2: treatAllWarnings(as: .error); Xcode: SWIFT_TREAT_WARNINGS_AS_ERRORS = YES)",
+        "id": "step-warnings-as-errors--swift--root",
+        "message": "warnings are not treated as errors in CI configuration, Package.swift, the Xcode build settings or Bazel's copts",
+        "place": "check-warnings-as-errors--swift--root",
+        "points": 3.49,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": ".",
+        "unread": null
+      },
+      {
+        "check": "dependency-audit",
+        "ecosystem": "Ruby",
+        "hides": [
+          "check-dependency-audit--ruby--root"
+        ],
+        "hint": "consider running in CI: bundle audit check --update, GitLab Dependency Scanning (Security/Dependency-Scanning.gitlab-ci.yml), osv-scanner, trivy fs, snyk test or actions/dependency-review-action",
+        "id": "step-dependency-audit--ruby--root",
+        "message": "no dependency vulnerability audit found in what CI runs",
+        "place": "check-dependency-audit--ruby--root",
+        "points": 2.76,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": ".",
+        "unread": null
+      },
+      {
+        "check": "mutation-testing",
+        "ecosystem": "Ruby",
+        "hides": [
+          "check-mutation-testing--ruby--root"
+        ],
+        "hint": "consider running mutant run in CI",
+        "id": "step-mutation-testing--ruby--root",
+        "message": "no mutation testing runs",
+        "place": "check-mutation-testing--ruby--root",
+        "points": 2.76,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": ".",
+        "unread": null
+      },
+      {
+        "check": "security-scanning",
+        "ecosystem": "Ruby",
+        "hides": [
+          "check-security-scanning--ruby--root"
+        ],
+        "hint": "consider running in CI: brakeman, rubocop or semgrep ci",
+        "id": "step-security-scanning--ruby--root",
+        "message": "no code security scanning found in what CI runs",
+        "place": "check-security-scanning--ruby--root",
+        "points": 2.76,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": ".",
+        "unread": null
+      },
+      {
+        "check": "type-checking",
+        "ecosystem": "Ruby",
+        "hides": [
+          "check-type-checking--ruby--root"
+        ],
+        "hint": "consider running a type checker in CI: srb tc (Sorbet) or steep check (Steep, with RBS signatures)",
+        "id": "step-type-checking--ruby--root",
+        "message": "no type checker runs",
+        "place": "check-type-checking--ruby--root",
+        "points": 2.76,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": ".",
+        "unread": null
+      },
+      {
+        "check": "fuzz-testing",
+        "ecosystem": "Swift",
+        "hides": [
+          "check-fuzz-testing--swift--root"
+        ],
+        "hint": "consider adding a product built with -sanitize=fuzzer, run as .build/debug/<product> -max_total_time=30",
+        "id": "step-fuzz-testing--swift--root",
+        "message": "no fuzz targets found (libFuzzer fuzz targets (@_cdecl(\"LLVMFuzzerTestOneInput\")))",
+        "place": "check-fuzz-testing--swift--root",
+        "points": 2.62,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": ".",
+        "unread": null
+      },
+      {
+        "check": "mutation-testing",
+        "ecosystem": "Swift",
+        "hides": [
+          "check-mutation-testing--swift--root"
+        ],
+        "hint": "consider running muter in CI",
+        "id": "step-mutation-testing--swift--root",
+        "message": "no mutation testing runs",
+        "place": "check-mutation-testing--swift--root",
+        "points": 2.62,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": ".",
+        "unread": null
+      },
+      {
+        "check": "sanitizers",
+        "ecosystem": "Swift",
+        "hides": [
+          "check-sanitizers--swift--root"
+        ],
+        "hint": "run swift test --sanitize=address (or thread) in CI (Xcode: -enableAddressSanitizer YES)",
+        "id": "step-sanitizers--swift--root",
+        "message": "no sanitizer runs in CI; run swift test --sanitize=address",
+        "place": "check-sanitizers--swift--root",
+        "points": 2.62,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": ".",
+        "unread": null
+      },
+      {
+        "check": "action-pinning",
+        "ecosystem": "",
+        "hides": [
+          "check-action-pinning--project"
+        ],
+        "hint": "pin each action to the full commit of its release, e.g. actions/checkout@<40-character SHA> # v4.2.2; Dependabot and Renovate keep such pins up to date",
+        "id": "step-action-pinning--project",
+        "message": "7 of 7 actions are not pinned to a commit",
+        "place": "check-action-pinning--project",
+        "points": 1.84,
+        "status": "FAIL",
+        "tier": "project",
+        "unit": "",
+        "unread": null
+      },
+      {
+        "check": "ci-lint",
+        "ecosystem": "",
+        "hides": [
+          "check-ci-lint--project"
+        ],
+        "hint": "GitHub Actions: run actionlint (rhysd/actionlint) or zizmor (zizmorcore/zizmor-action) in CI",
+        "id": "step-ci-lint--project",
+        "message": "CI does not lint its GitHub Actions configuration",
+        "place": "check-ci-lint--project",
+        "points": 1.84,
+        "status": "FAIL",
+        "tier": "project",
+        "unit": "",
+        "unread": null
+      },
+      {
+        "check": "copy-paste-detection",
+        "ecosystem": "Ruby",
+        "hides": [
+          "check-copy-paste-detection--ruby--root"
+        ],
+        "hint": "consider running in CI: PMD CPD (pmd cpd --dir .), jscpd (npx jscpd --threshold 0 .) or Simian",
+        "id": "step-copy-paste-detection--ruby--root",
+        "message": "no copy-paste detection found in what CI runs",
+        "place": "check-copy-paste-detection--ruby--root",
+        "points": 1.84,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": ".",
+        "unread": null
+      },
+      {
+        "check": "dependency-updates",
+        "ecosystem": "GitHub Actions",
+        "hides": [
+          "check-dependency-updates--github-actions--root"
+        ],
+        "hint": "add .github/dependabot.yml with an entry for `github-actions` in `/`; or add a Renovate configuration (renovate.json)",
+        "id": "step-dependency-updates--github-actions--root",
+        "message": "no automated dependency updates configured",
+        "place": "check-dependency-updates--github-actions--root",
+        "points": 1.84,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": ".",
+        "unread": null
+      },
+      {
+        "check": "dependency-updates",
+        "ecosystem": "GitHub Actions images",
+        "hides": [
+          "check-dependency-updates--github-actions-images--root"
+        ],
+        "hint": "add a Renovate configuration (renovate.json)",
+        "id": "step-dependency-updates--github-actions-images--root",
+        "message": "no automated dependency updates configured",
+        "place": "check-dependency-updates--github-actions-images--root",
+        "points": 1.84,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": ".",
+        "unread": null
+      },
+      {
+        "check": "dependency-updates",
+        "ecosystem": "Ruby",
+        "hides": [
+          "check-dependency-updates--ruby--root"
+        ],
+        "hint": "add .github/dependabot.yml with an entry for `bundler` in `/`; or add a Renovate configuration (renovate.json)",
+        "id": "step-dependency-updates--ruby--root",
+        "message": "no automated dependency updates configured",
+        "place": "check-dependency-updates--ruby--root",
+        "points": 1.84,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": ".",
+        "unread": null
+      },
+      {
+        "check": "file-soundness",
+        "ecosystem": "",
+        "hides": [
+          "check-file-soundness--project"
+        ],
+        "hint": "run ClamAV (clamscan -r .) over the repository, or a tool that decodes each kind of file (magick identify -regard-warnings, pngcheck, qpdf --check, fontbakery, ffprobe -v error, gltf_validator)",
+        "id": "step-file-soundness--project",
+        "message": "no tool checks the image files (Example/Resources/Images.xcassets/Logo.imageset/Logo.png, Example/Resources/Images.xcassets/Logo.imageset/Logo@2x.png, Resources/AlamofireLogo.png and 11 more); no tool checks the archive files (docs/docsets/Alamofire.tgz)",
+        "place": "check-file-soundness--project",
+        "points": 1.84,
+        "status": "FAIL",
+        "tier": "project",
+        "unit": "",
+        "unread": null
+      },
+      {
+        "check": "function-limits",
+        "ecosystem": "Ruby",
+        "hides": [
+          "check-function-limits--ruby--root"
+        ],
+        "hint": "consider running in CI: rubocop or lizard --length 30",
+        "id": "step-function-limits--ruby--root",
+        "message": "function length is never limited",
+        "place": "check-function-limits--ruby--root",
+        "points": 1.84,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": ".",
+        "unread": null
+      },
+      {
+        "check": "platform-matrix",
+        "ecosystem": "Ruby",
+        "hides": [
+          "check-platform-matrix--ruby--root"
+        ],
+        "hint": "add to the CI matrix, so that it runs on 2 operating systems and 2 Ruby versions, 3 combinations in all",
+        "id": "step-platform-matrix--ruby--root",
+        "message": "CI covers 0 OSes (none), 0 Ruby versions (none), 0 combinations; expected at least 2 operating systems (found 0), at least 2 Ruby versions (found 0), at least 3 OS/Ruby version combinations (found 0)",
+        "place": "check-platform-matrix--ruby--root",
+        "points": 1.84,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": ".",
+        "unread": null
+      },
+      {
+        "check": "schema-validation",
+        "ecosystem": "Published schemas",
+        "hides": [
+          "check-schema-validation--published-schemas--root"
+        ],
+        "hint": ".github/FUNDING.yml: validate against https://json.schemastore.org/github-funding.json",
+        "id": "step-schema-validation--published-schemas--root",
+        "message": "2 of 2 files with a published schema are not validated in CI",
+        "place": "check-schema-validation--published-schemas--root",
+        "points": 1.84,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": ".",
+        "unread": null
+      },
+      {
+        "check": "secret-scanning",
+        "ecosystem": "",
+        "hides": [
+          "check-secret-scanning--project"
+        ],
+        "hint": "consider running gitleaks, TruffleHog (trufflesecurity/trufflehog) or detect-secrets in CI or as a pre-commit hook; GitHub's secret scanning and push protection are repository settings, which cannot be seen from here",
+        "id": "step-secret-scanning--project",
+        "message": "no secret scanning found in what CI runs",
+        "place": "check-secret-scanning--project",
+        "points": 1.84,
+        "status": "FAIL",
+        "tier": "project",
+        "unit": "",
+        "unread": null
+      },
+      {
+        "check": "security-policy",
+        "ecosystem": "",
+        "hides": [
+          "check-security-policy--project"
+        ],
+        "hint": "add a SECURITY.md that says how to report a vulnerability privately: an email address, or GitHub's private vulnerability reporting (Settings > Code security, then link to /security/advisories/new)",
+        "id": "step-security-policy--project",
+        "message": "no security policy",
+        "place": "check-security-policy--project",
+        "points": 1.84,
+        "status": "FAIL",
+        "tier": "project",
+        "unit": "",
+        "unread": null
+      },
+      {
+        "check": "ci-build-types",
+        "ecosystem": "Swift",
+        "hides": [
+          "check-ci-build-types--swift--root"
+        ],
+        "hint": "build Debug and Release on each OS and Swift toolchain CI runs on",
+        "id": "step-ci-build-types--swift--root",
+        "message": "10 of 10 OS/Swift toolchain combinations do not build Debug and Release",
+        "place": "check-ci-build-types--swift--root",
+        "points": 1.74,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": ".",
+        "unread": null
+      },
+      {
+        "check": "compiler-warnings",
+        "ecosystem": "Swift",
+        "hides": [
+          "check-compiler-warnings--swift--root"
+        ],
+        "hint": "enable SwiftLint",
+        "id": "step-compiler-warnings--swift--root",
+        "message": "missing Swift warning settings: SwiftLint",
+        "place": "check-compiler-warnings--swift--root",
+        "points": 1.74,
+        "status": "WARN",
+        "tier": "core",
+        "unit": ".",
+        "unread": null
+      },
+      {
+        "check": "copy-paste-detection",
+        "ecosystem": "Swift",
+        "hides": [
+          "check-copy-paste-detection--swift--root"
+        ],
+        "hint": "consider running in CI: PMD CPD (pmd cpd --dir .) or jscpd (npx jscpd --threshold 0 .)",
+        "id": "step-copy-paste-detection--swift--root",
+        "message": "no copy-paste detection found in what CI runs",
+        "place": "check-copy-paste-detection--swift--root",
+        "points": 1.74,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": ".",
+        "unread": null
+      },
+      {
+        "check": "function-limits",
+        "ecosystem": "Swift",
+        "hides": [
+          "check-function-limits--swift--root"
+        ],
+        "hint": "consider running in CI: swiftlint --strict or lizard --length 30",
+        "id": "step-function-limits--swift--root",
+        "message": "function length is never limited",
+        "place": "check-function-limits--swift--root",
+        "points": 1.74,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": ".",
+        "unread": null
+      },
+      {
+        "check": "security-scanning",
+        "ecosystem": "Swift",
+        "hides": [
+          "check-security-scanning--swift--root"
+        ],
+        "hint": "consider running in CI: semgrep ci",
+        "id": "step-security-scanning--swift--root",
+        "message": "CodeQL runs, but fails only GitHub's code-scanning check, on new alerts above the threshold the repository's settings choose",
+        "place": "check-security-scanning--swift--root",
+        "points": 1.31,
+        "status": "WARN",
+        "tier": "core",
+        "unit": ".",
+        "unread": null
+      },
+      {
+        "check": "code-formatting",
+        "ecosystem": "Ruby",
+        "hides": [
+          "check-code-formatting--ruby--root"
+        ],
+        "hint": "consider a CI job that runs rubocop (or standardrb or stree check)",
+        "id": "step-code-formatting--ruby--root",
+        "message": "CI never runs RuboCop, Standard or syntax_tree; its formatting is not enforced",
+        "place": "check-code-formatting--ruby--root",
+        "points": 0.92,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": ".",
+        "unread": null
+      },
+      {
+        "check": "code-formatting",
+        "ecosystem": "Swift",
+        "hides": [
+          "check-code-formatting--swift--root"
+        ],
+        "hint": "consider a CI job that runs swift format lint --strict (or swiftformat --lint)",
+        "id": "step-code-formatting--swift--root",
+        "message": ".swiftformat is defined but CI does not run swift-format or SwiftFormat",
+        "place": "check-code-formatting--swift--root",
+        "points": 0.87,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": ".",
+        "unread": null
+      },
+      {
+        "check": "vcs-ignore",
+        "ecosystem": "Ruby",
+        "hides": [
+          "check-vcs-ignore--ruby--root"
+        ],
+        "hint": "consider ignoring .bundle/ and vendor/bundle/ (and coverage/, pkg/ and *.gem)",
+        "id": "step-vcs-ignore--ruby--root",
+        "message": ".gitignore does not ignore the installed gems",
+        "place": "check-vcs-ignore--ruby--root",
+        "points": 0.46,
+        "status": "WARN",
+        "tier": "core",
+        "unit": ".",
+        "unread": null
+      },
+      {
+        "check": "compiler-warnings",
+        "ecosystem": "JavaScript",
+        "hides": [
+          "check-compiler-warnings--javascript--root"
+        ],
+        "hint": "run eslint (or biome lint, deno lint or oxlint) in CI",
+        "id": "step-compiler-warnings--javascript--root",
+        "message": "no JavaScript linters found; enable at least eslint",
+        "place": "check-compiler-warnings--javascript--root",
+        "points": 0.37,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": ".",
+        "unread": null
+      },
+      {
+        "check": "coverage",
+        "ecosystem": "JavaScript",
+        "hides": [
+          "check-coverage--javascript--root"
+        ],
+        "hint": "consider measuring branch coverage in CI: c8, lab -t 100, nyc, jest --coverage, vitest --coverage, deno test --coverage, node --test --experimental-test-coverage",
+        "id": "step-coverage--javascript--root",
+        "message": "no branch coverage measurement found in what CI runs",
+        "place": "check-coverage--javascript--root",
+        "points": 0.37,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": ".",
+        "unread": null
+      },
+      {
+        "check": "static-analysis",
+        "ecosystem": "JavaScript",
+        "hides": [
+          "check-static-analysis--javascript--root"
+        ],
+        "hint": "consider running eslint, xo, standard, oxlint, deno lint or biome lint in CI",
+        "id": "step-static-analysis--javascript--root",
+        "message": "no static analyzer runs",
+        "place": "check-static-analysis--javascript--root",
+        "points": 0.37,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": ".",
+        "unread": null
+      },
+      {
+        "check": "tests-run",
+        "ecosystem": "JavaScript",
+        "hides": [
+          "check-tests-run--javascript--root"
+        ],
+        "hint": "add tests (*.test.*, *.spec.*, __tests__/ or test/ files), and run them in CI with jest, vitest, mocha, lab, node --test, deno test, bun test or playwright (or npm test)",
+        "id": "step-tests-run--javascript--root",
+        "message": "no tests found (*.test.*, *.spec.*, __tests__/ or test/ files)",
+        "place": "check-tests-run--javascript--root",
+        "points": 0.37,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": ".",
+        "unread": null
+      },
+      {
+        "check": "warnings-as-errors",
+        "ecosystem": "JavaScript",
+        "hides": [
+          "check-warnings-as-errors--javascript--root"
+        ],
+        "hint": "run eslint with --max-warnings 0 (or biome ci, deno lint or oxlint --deny-warnings), so that a lint warning fails CI",
+        "id": "step-warnings-as-errors--javascript--root",
+        "message": "warnings are not treated as errors in CI configuration or the package scripts it runs",
+        "place": "check-warnings-as-errors--javascript--root",
+        "points": 0.37,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": ".",
+        "unread": null
+      },
+      {
+        "check": "fuzz-testing",
+        "ecosystem": "JavaScript",
+        "hides": [
+          "check-fuzz-testing--javascript--root"
+        ],
+        "hint": "consider adding npx jazzer <target> -- -max_total_time=30 (or jest with JAZZER_FUZZ=1)",
+        "id": "step-fuzz-testing--javascript--root",
+        "message": "no fuzz targets found (Jazzer.js fuzz targets (an exported fuzz function or .fuzz()))",
+        "place": "check-fuzz-testing--javascript--root",
+        "points": 0.28,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": ".",
+        "unread": null
+      },
+      {
+        "check": "mutation-testing",
+        "ecosystem": "JavaScript",
+        "hides": [
+          "check-mutation-testing--javascript--root"
+        ],
+        "hint": "consider running stryker run in CI",
+        "id": "step-mutation-testing--javascript--root",
+        "message": "no mutation testing runs",
+        "place": "check-mutation-testing--javascript--root",
+        "points": 0.28,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": ".",
+        "unread": null
+      },
+      {
+        "check": "security-scanning",
+        "ecosystem": "JavaScript",
+        "hides": [
+          "check-security-scanning--javascript--root"
+        ],
+        "hint": "consider running in CI: eslint with eslint-plugin-security or semgrep ci",
+        "id": "step-security-scanning--javascript--root",
+        "message": "no code security scanning found in what CI runs",
+        "place": "check-security-scanning--javascript--root",
+        "points": 0.28,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": ".",
+        "unread": null
+      },
+      {
+        "check": "copy-paste-detection",
+        "ecosystem": "JavaScript",
+        "hides": [
+          "check-copy-paste-detection--javascript--root"
+        ],
+        "hint": "consider running in CI: PMD CPD (pmd cpd --dir .), jscpd (npx jscpd --threshold 0 .) or Simian",
+        "id": "step-copy-paste-detection--javascript--root",
+        "message": "no copy-paste detection found in what CI runs",
+        "place": "check-copy-paste-detection--javascript--root",
+        "points": 0.18,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": ".",
+        "unread": null
+      },
+      {
+        "check": "function-limits",
+        "ecosystem": "JavaScript",
+        "hides": [
+          "check-function-limits--javascript--root"
+        ],
+        "hint": "consider running in CI: eslint with max-lines-per-function on or lizard --length 30",
+        "id": "step-function-limits--javascript--root",
+        "message": "function length is never limited",
+        "place": "check-function-limits--javascript--root",
+        "points": 0.18,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": ".",
+        "unread": null
+      },
+      {
+        "check": "platform-matrix",
+        "ecosystem": "JavaScript",
+        "hides": [
+          "check-platform-matrix--javascript--root"
+        ],
+        "hint": "add to the CI matrix, so that it runs on 2 operating systems and 2 runtime versions, 3 combinations in all",
+        "id": "step-platform-matrix--javascript--root",
+        "message": "CI covers 0 OSes (none), 0 runtime versions (none), 0 combinations; expected at least 2 operating systems (found 0), at least 2 runtime versions (found 0), at least 3 OS/runtime version combinations (found 0)",
+        "place": "check-platform-matrix--javascript--root",
+        "points": 0.18,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": ".",
+        "unread": null
+      },
+      {
+        "check": "data-wellformed",
+        "ecosystem": "Data",
+        "hides": [
+          "check-data-wellformed--data--root"
+        ],
+        "hint": "JSON: check them in CI: the check-json pre-commit hook, check-jsonschema or prettier --check",
+        "id": "step-data-wellformed--data--root",
+        "message": "JSON: 20 JSON files parse today, but nothing in CI checks them; TOML: 1 TOML file parses today, but nothing in CI checks it; XML: 1 XML file parses today, but nothing in CI checks it; YAML: 4 YAML files parse today, but nothing in CI checks them (1 more is read by GitHub Actions)",
+        "place": "check-data-wellformed--data--root",
+        "points": 0.18,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": ".",
+        "unread": null
+      },
+      {
+        "check": "code-formatting",
+        "ecosystem": "JavaScript",
+        "hides": [
+          "check-code-formatting--javascript--root"
+        ],
+        "hint": "consider a CI job that runs prettier --check . (or deno fmt --check, oxfmt --check, dprint check, standard or biome ci)",
+        "id": "step-code-formatting--javascript--root",
+        "message": "CI never runs prettier, deno fmt, oxfmt, dprint, standard or biome; its formatting is not enforced",
+        "place": "check-code-formatting--javascript--root",
+        "points": 0.09,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": ".",
+        "unread": null
+      }
+    ],
+    "percent": 19.75,
+    "slots": 54.27,
+    "summary": "19% · 9 of 56 gates in place",
+    "units": {
+      "": [
+        2.5,
+        7.5
+      ],
+      ".": [
+        8.22,
+        46.77
+      ]
+    },
+    "version": "33"
+  },
+  "seed": true,
+  "unknowns": 19,
+  "validator": "37c0b882fad94445ea29c27c617fef399ea13c30"
+}

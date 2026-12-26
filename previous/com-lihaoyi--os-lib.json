@@ -1,0 +1,1807 @@
+{
+  "checks": [
+    {
+      "check": "action-pinning",
+      "message": "3 of 3 actions are pinned to a tag rather than a commit",
+      "status": "WARN"
+    },
+    {
+      "check": "ci-build-types",
+      "message": "not applicable to Java, Scala, Shell",
+      "status": "SKIP"
+    },
+    {
+      "check": "ci-current",
+      "message": "no CI configuration is known to be defunct",
+      "status": "PASS"
+    },
+    {
+      "check": "ci-lint",
+      "message": "CI does not lint its GitHub Actions configuration",
+      "status": "FAIL"
+    },
+    {
+      "check": "ci-present",
+      "message": "CI configuration found for GitHub Actions",
+      "status": "PASS"
+    },
+    {
+      "check": "code-formatting",
+      "message": "JVM: CI never runs Spotless, fmt-maven-plugin or google-java-format; its formatting is not enforced; Scala: .scalafmt.conf is defined and CI runs scalafmt; Shell: .editorconfig is defined but CI does not run shfmt",
+      "status": "FAIL"
+    },
+    {
+      "check": "committed-artifacts",
+      "message": "no build outputs are committed",
+      "status": "PASS"
+    },
+    {
+      "check": "compile-commands",
+      "message": "not applicable to Java, Scala, Shell",
+      "status": "SKIP"
+    },
+    {
+      "check": "compiler-extensions",
+      "message": "not applicable to Java, Scala, Shell",
+      "status": "SKIP"
+    },
+    {
+      "check": "compiler-warnings",
+      "message": "JVM: no JVM compiler warnings found; enable at least -Xlint:all; Scala: no scalac warning options found; enable at least -deprecation, -feature, -Xlint or -Wunused; Shell: strict mode is off in 1 of 2 scripts",
+      "status": "FAIL"
+    },
+    {
+      "check": "copy-paste-detection",
+      "message": "JVM: no copy-paste detection found in what CI runs; Scala: no copy-paste detection found in what CI runs; Shell: no copy-paste detection found in what CI runs",
+      "status": "FAIL"
+    },
+    {
+      "check": "coverage",
+      "message": "JVM: no branch coverage measurement found in what CI runs; Scala: no branch coverage measurement found in what CI runs; Shell: no line coverage measurement found in what CI runs",
+      "status": "FAIL"
+    },
+    {
+      "check": "data-wellformed",
+      "message": "Data: JSON: 1 JSON file parses today, but nothing in CI checks it; YAML: 2 YAML files parse today, but nothing in CI checks them (2 more are read by GitHub Actions); File formats: INI: 1 INI file parses; PNG: 1 PNG file of test data, not judged; ZIP archive: 1 ZIP archive file of test data, not judged",
+      "status": "FAIL"
+    },
+    {
+      "check": "dependency-audit",
+      "message": "no dependency vulnerability audit found in what CI runs",
+      "status": "FAIL"
+    },
+    {
+      "check": "dependency-management",
+      "message": "no dependencies are declared",
+      "status": "PASS"
+    },
+    {
+      "check": "dependency-updates",
+      "message": "the references are updated by Dependabot (github-actions), but releases are adopted at once",
+      "status": "WARN"
+    },
+    {
+      "check": "file-soundness",
+      "message": "no tool checks the image files (os/test/resources/test/misc/binary.png)",
+      "status": "FAIL"
+    },
+    {
+      "check": "function-limits",
+      "message": "JVM: function length is never limited; Scala: function length is never limited",
+      "status": "FAIL"
+    },
+    {
+      "check": "fuzz-testing",
+      "message": "no fuzz targets found (Jazzer fuzz tests (@FuzzTest or fuzzerTestOneInput))",
+      "status": "FAIL"
+    },
+    {
+      "check": "hardening",
+      "message": "not applicable to Java, Scala, Shell",
+      "status": "SKIP"
+    },
+    {
+      "check": "large-files",
+      "message": "no committed file is larger than 5 MiB",
+      "status": "PASS"
+    },
+    {
+      "check": "license",
+      "message": "the project is licensed under MIT",
+      "status": "PASS"
+    },
+    {
+      "check": "link-check",
+      "message": "not applicable to Java, Scala, Shell",
+      "status": "SKIP"
+    },
+    {
+      "check": "migration-safety",
+      "message": "not applicable to Java, Scala, Shell",
+      "status": "SKIP"
+    },
+    {
+      "check": "mutation-testing",
+      "message": "no mutation testing runs",
+      "status": "FAIL"
+    },
+    {
+      "check": "out-of-source-build",
+      "message": "not applicable to Java, Scala, Shell",
+      "status": "SKIP"
+    },
+    {
+      "check": "platform-matrix",
+      "message": "JVM: CI covers 0 OSes (none), 0 JDK versions (none), 0 combinations; expected at least 2 operating systems (found 0), at least 2 JDK versions (found 0), at least 3 OS/JDK version combinations (found 0); Scala: CI covers 3 OSes (linux, macos, windows), 1 JDK or Scala version (default), 3 combinations; expected at least 2 JDK or Scala versions (found 1)",
+      "status": "FAIL"
+    },
+    {
+      "check": "repository-hygiene",
+      "message": "2 defects, in test code only (fixtures kept on purpose?)",
+      "status": "WARN"
+    },
+    {
+      "check": "sanitizers",
+      "message": "not applicable to Java, Scala, Shell",
+      "status": "SKIP"
+    },
+    {
+      "check": "schema-compatibility",
+      "message": "not applicable to Java, Scala, Shell",
+      "status": "SKIP"
+    },
+    {
+      "check": "schema-declared",
+      "message": "not applicable to Java, Scala, Shell",
+      "status": "SKIP"
+    },
+    {
+      "check": "schema-examples",
+      "message": "not applicable to Java, Scala, Shell",
+      "status": "SKIP"
+    },
+    {
+      "check": "schema-validation",
+      "message": "2 of 2 files with a published schema are not validated in CI",
+      "status": "FAIL"
+    },
+    {
+      "check": "secret-scanning",
+      "message": "no secret scanning found in what CI runs",
+      "status": "FAIL"
+    },
+    {
+      "check": "security-policy",
+      "message": "no security policy",
+      "status": "FAIL"
+    },
+    {
+      "check": "security-scanning",
+      "message": "JVM: no code security scanning found in what CI runs; Scala: no code security scanning found in what CI runs",
+      "status": "FAIL"
+    },
+    {
+      "check": "static-analysis",
+      "message": "JVM: no static analyzer runs; Scala: no static analyzer runs; Shell: no static analyzer runs",
+      "status": "FAIL"
+    },
+    {
+      "check": "tests-run",
+      "message": "JVM: no tests found (@Test methods, JUnit 3 TestCase classes, Kotest specs or Spock specifications under src/test (or another test source set)); Scala: munit, ScalaTest, specs2, utest or ZIO Test suites under src/test/scala (or Mill's test/src): 15 files, run by mill __.test; Shell: no tests found (bats tests (*.bats), urchin tests (shell scripts without a suffix under test/), shellspec specs (spec/*_spec.sh) or shunit2 tests (*_test.sh))",
+      "status": "FAIL"
+    },
+    {
+      "check": "top-level-guard",
+      "message": "not applicable to Java, Scala, Shell",
+      "status": "SKIP"
+    },
+    {
+      "check": "type-checking",
+      "message": "not applicable to Java, Scala, Shell",
+      "status": "SKIP"
+    },
+    {
+      "check": "vcs-ignore",
+      "message": "JVM: .gitignore does not ignore compiled classes; Scala: .gitignore ignores out",
+      "status": "WARN"
+    },
+    {
+      "check": "warnings-as-errors",
+      "message": "JVM: warnings are not treated as errors in the Maven or Gradle build, or CI configuration; Scala: warnings are not treated as errors in the build or CI configuration; Shell: warnings are not treated as errors in CI configuration",
+      "status": "FAIL"
+    }
+  ],
+  "commit": "8871ab0bda9bbcc4edbef9b1a402eb4c47ef9398",
+  "evaluated": "2026-12-25T10:42:25Z",
+  "kind": "library",
+  "language": "Scala",
+  "lines": 5705,
+  "name": "com-lihaoyi/os-lib",
+  "score": {
+    "base": 25.24,
+    "breakdown": {
+      "": [
+        3.98,
+        8.5
+      ],
+      "Data": [
+        0.05,
+        0.1
+      ],
+      "GitHub Actions": [
+        0.5,
+        1
+      ],
+      "JVM": [
+        0.12,
+        1.95
+      ],
+      "Published schemas": [
+        0,
+        1
+      ],
+      "Scala": [
+        2.89,
+        16.36
+      ],
+      "Shell": [
+        0.05,
+        1.15
+      ]
+    },
+    "cells": [
+      {
+        "check": "action-pinning",
+        "ecosystem": "",
+        "extra": 0,
+        "filled": 0.5,
+        "place": "check-action-pinning--project",
+        "status": "WARN",
+        "strength": 1,
+        "tier": "project",
+        "tools": [],
+        "unit": "",
+        "weight": 1.0
+      },
+      {
+        "check": "ci-lint",
+        "ecosystem": "",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-ci-lint--project",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "project",
+        "tools": [],
+        "unit": "",
+        "weight": 1.0
+      },
+      {
+        "check": "ci-present",
+        "ecosystem": "",
+        "extra": 0,
+        "filled": 2.0,
+        "place": "check-ci-present--project",
+        "status": "PASS",
+        "strength": 1,
+        "tier": "project",
+        "tools": [],
+        "unit": "",
+        "weight": 2.0
+      },
+      {
+        "check": "code-formatting",
+        "ecosystem": "JVM",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-code-formatting--jvm--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.05
+      },
+      {
+        "check": "code-formatting",
+        "ecosystem": "Scala",
+        "extra": 0,
+        "filled": 0.48127406370318515,
+        "place": "check-code-formatting--scala--root",
+        "status": "PASS",
+        "strength": 1,
+        "tier": "core",
+        "tools": [
+          "scalafmt"
+        ],
+        "unit": ".",
+        "weight": 0.48127406370318515
+      },
+      {
+        "check": "code-formatting",
+        "ecosystem": "Shell",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-code-formatting--shell--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.05
+      },
+      {
+        "check": "compiler-warnings",
+        "ecosystem": "JVM",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-compiler-warnings--jvm--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.2
+      },
+      {
+        "check": "compiler-warnings",
+        "ecosystem": "Scala",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-compiler-warnings--scala--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 1.9250962548127406
+      },
+      {
+        "check": "compiler-warnings",
+        "ecosystem": "Shell",
+        "extra": 0,
+        "filled": 0.05,
+        "place": "check-compiler-warnings--shell--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.2
+      },
+      {
+        "check": "copy-paste-detection",
+        "ecosystem": "JVM",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-copy-paste-detection--jvm--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.1
+      },
+      {
+        "check": "copy-paste-detection",
+        "ecosystem": "Scala",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-copy-paste-detection--scala--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.9625481274063703
+      },
+      {
+        "check": "copy-paste-detection",
+        "ecosystem": "Shell",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-copy-paste-detection--shell--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.1
+      },
+      {
+        "check": "coverage",
+        "ecosystem": "JVM",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-coverage--jvm--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.2
+      },
+      {
+        "check": "coverage",
+        "ecosystem": "Scala",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-coverage--scala--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 1.9250962548127406
+      },
+      {
+        "check": "coverage",
+        "ecosystem": "Shell",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-coverage--shell--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.2
+      },
+      {
+        "check": "data-wellformed",
+        "ecosystem": "Data",
+        "extra": 0,
+        "filled": 0.045228628230616304,
+        "place": "check-data-wellformed--data--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.1
+      },
+      {
+        "check": "dependency-audit",
+        "ecosystem": "Scala",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-dependency-audit--scala--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 1.4438221911095555
+      },
+      {
+        "check": "dependency-management",
+        "ecosystem": "JVM",
+        "extra": 0,
+        "filled": 0.1,
+        "place": "check-dependency-management--jvm--root",
+        "status": "PASS",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.1
+      },
+      {
+        "check": "dependency-updates",
+        "ecosystem": "GitHub Actions",
+        "extra": 0,
+        "filled": 0.5,
+        "place": "check-dependency-updates--github-actions--root",
+        "status": "WARN",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 1.0
+      },
+      {
+        "check": "file-soundness",
+        "ecosystem": "",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-file-soundness--project",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "project",
+        "tools": [],
+        "unit": "",
+        "weight": 1.0
+      },
+      {
+        "check": "function-limits",
+        "ecosystem": "JVM",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-function-limits--jvm--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.1
+      },
+      {
+        "check": "function-limits",
+        "ecosystem": "Scala",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-function-limits--scala--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.9625481274063703
+      },
+      {
+        "check": "fuzz-testing",
+        "ecosystem": "JVM",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-fuzz-testing--jvm--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.15000000000000002
+      },
+      {
+        "check": "license",
+        "ecosystem": "",
+        "extra": 0,
+        "filled": 0.5,
+        "place": "check-license--project",
+        "status": "PASS",
+        "strength": 1,
+        "tier": "project",
+        "tools": [],
+        "unit": "",
+        "weight": 0.5
+      },
+      {
+        "check": "mutation-testing",
+        "ecosystem": "JVM",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-mutation-testing--jvm--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.15000000000000002
+      },
+      {
+        "check": "platform-matrix",
+        "ecosystem": "JVM",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-platform-matrix--jvm--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.1
+      },
+      {
+        "check": "platform-matrix",
+        "ecosystem": "Scala",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-platform-matrix--scala--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.9625481274063703
+      },
+      {
+        "check": "repository-hygiene",
+        "ecosystem": "",
+        "extra": 0,
+        "filled": 0.9801980198019802,
+        "place": "check-repository-hygiene--project",
+        "status": "WARN",
+        "strength": 1,
+        "tier": "project",
+        "tools": [],
+        "unit": "",
+        "weight": 1.0
+      },
+      {
+        "check": "schema-validation",
+        "ecosystem": "Published schemas",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-schema-validation--published-schemas--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 1.0
+      },
+      {
+        "check": "secret-scanning",
+        "ecosystem": "",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-secret-scanning--project",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "project",
+        "tools": [],
+        "unit": "",
+        "weight": 1.0
+      },
+      {
+        "check": "security-policy",
+        "ecosystem": "",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-security-policy--project",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "project",
+        "tools": [],
+        "unit": "",
+        "weight": 1.0
+      },
+      {
+        "check": "security-scanning",
+        "ecosystem": "JVM",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-security-scanning--jvm--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.15000000000000002
+      },
+      {
+        "check": "security-scanning",
+        "ecosystem": "Scala",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-security-scanning--scala--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 1.4438221911095555
+      },
+      {
+        "check": "static-analysis",
+        "ecosystem": "JVM",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-static-analysis--jvm--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.2
+      },
+      {
+        "check": "static-analysis",
+        "ecosystem": "Scala",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-static-analysis--scala--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 1.9250962548127406
+      },
+      {
+        "check": "static-analysis",
+        "ecosystem": "Shell",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-static-analysis--shell--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.2
+      },
+      {
+        "check": "tests-run",
+        "ecosystem": "JVM",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-tests-run--jvm--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.2
+      },
+      {
+        "check": "tests-run",
+        "ecosystem": "Scala",
+        "extra": 0,
+        "filled": 1.9250962548127406,
+        "place": "check-tests-run--scala--root",
+        "status": "PASS",
+        "strength": 1,
+        "tier": "core",
+        "tools": [
+          "mill __.test"
+        ],
+        "unit": ".",
+        "weight": 1.9250962548127406
+      },
+      {
+        "check": "tests-run",
+        "ecosystem": "Shell",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-tests-run--shell--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.2
+      },
+      {
+        "check": "vcs-ignore",
+        "ecosystem": "JVM",
+        "extra": 0,
+        "filled": 0.025,
+        "place": "check-vcs-ignore--jvm--root",
+        "status": "WARN",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.05
+      },
+      {
+        "check": "vcs-ignore",
+        "ecosystem": "Scala",
+        "extra": 0,
+        "filled": 0.48127406370318515,
+        "place": "check-vcs-ignore--scala--root",
+        "status": "PASS",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.48127406370318515
+      },
+      {
+        "check": "warnings-as-errors",
+        "ecosystem": "JVM",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-warnings-as-errors--jvm--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.2
+      },
+      {
+        "check": "warnings-as-errors",
+        "ecosystem": "Scala",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-warnings-as-errors--scala--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 1.9250962548127406
+      },
+      {
+        "check": "warnings-as-errors",
+        "ecosystem": "Shell",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-warnings-as-errors--shell--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.2
+      }
+    ],
+    "extra": 0.0,
+    "filled": 7.59,
+    "held": 0.0,
+    "losses": [
+      {
+        "cause": "absent",
+        "correct": "put the gate in place in CI (each is a next step)",
+        "points": 70.6,
+        "slots": [
+          {
+            "check": "compiler-warnings",
+            "detail": "",
+            "ecosystem": "Scala",
+            "place": "check-compiler-warnings--scala--root",
+            "points": 6.4,
+            "unit": "."
+          },
+          {
+            "check": "coverage",
+            "detail": "",
+            "ecosystem": "Scala",
+            "place": "check-coverage--scala--root",
+            "points": 6.4,
+            "unit": "."
+          },
+          {
+            "check": "static-analysis",
+            "detail": "",
+            "ecosystem": "Scala",
+            "place": "check-static-analysis--scala--root",
+            "points": 6.4,
+            "unit": "."
+          },
+          {
+            "check": "warnings-as-errors",
+            "detail": "",
+            "ecosystem": "Scala",
+            "place": "check-warnings-as-errors--scala--root",
+            "points": 6.4,
+            "unit": "."
+          },
+          {
+            "check": "dependency-audit",
+            "detail": "",
+            "ecosystem": "Scala",
+            "place": "check-dependency-audit--scala--root",
+            "points": 4.8,
+            "unit": "."
+          },
+          {
+            "check": "security-scanning",
+            "detail": "",
+            "ecosystem": "Scala",
+            "place": "check-security-scanning--scala--root",
+            "points": 4.8,
+            "unit": "."
+          },
+          {
+            "check": "ci-lint",
+            "detail": "",
+            "ecosystem": "",
+            "place": "check-ci-lint--project",
+            "points": 3.33,
+            "unit": ""
+          },
+          {
+            "check": "file-soundness",
+            "detail": "",
+            "ecosystem": "",
+            "place": "check-file-soundness--project",
+            "points": 3.33,
+            "unit": ""
+          },
+          {
+            "check": "schema-validation",
+            "detail": "",
+            "ecosystem": "Published schemas",
+            "place": "check-schema-validation--published-schemas--root",
+            "points": 3.33,
+            "unit": "."
+          },
+          {
+            "check": "secret-scanning",
+            "detail": "",
+            "ecosystem": "",
+            "place": "check-secret-scanning--project",
+            "points": 3.33,
+            "unit": ""
+          },
+          {
+            "check": "security-policy",
+            "detail": "",
+            "ecosystem": "",
+            "place": "check-security-policy--project",
+            "points": 3.33,
+            "unit": ""
+          },
+          {
+            "check": "copy-paste-detection",
+            "detail": "",
+            "ecosystem": "Scala",
+            "place": "check-copy-paste-detection--scala--root",
+            "points": 3.2,
+            "unit": "."
+          },
+          {
+            "check": "function-limits",
+            "detail": "",
+            "ecosystem": "Scala",
+            "place": "check-function-limits--scala--root",
+            "points": 3.2,
+            "unit": "."
+          },
+          {
+            "check": "platform-matrix",
+            "detail": "",
+            "ecosystem": "Scala",
+            "place": "check-platform-matrix--scala--root",
+            "points": 3.2,
+            "unit": "."
+          },
+          {
+            "check": "compiler-warnings",
+            "detail": "",
+            "ecosystem": "JVM",
+            "place": "check-compiler-warnings--jvm--root",
+            "points": 0.67,
+            "unit": "."
+          },
+          {
+            "check": "coverage",
+            "detail": "",
+            "ecosystem": "JVM",
+            "place": "check-coverage--jvm--root",
+            "points": 0.67,
+            "unit": "."
+          },
+          {
+            "check": "coverage",
+            "detail": "",
+            "ecosystem": "Shell",
+            "place": "check-coverage--shell--root",
+            "points": 0.67,
+            "unit": "."
+          },
+          {
+            "check": "static-analysis",
+            "detail": "",
+            "ecosystem": "JVM",
+            "place": "check-static-analysis--jvm--root",
+            "points": 0.67,
+            "unit": "."
+          },
+          {
+            "check": "static-analysis",
+            "detail": "",
+            "ecosystem": "Shell",
+            "place": "check-static-analysis--shell--root",
+            "points": 0.67,
+            "unit": "."
+          },
+          {
+            "check": "tests-run",
+            "detail": "",
+            "ecosystem": "JVM",
+            "place": "check-tests-run--jvm--root",
+            "points": 0.67,
+            "unit": "."
+          },
+          {
+            "check": "tests-run",
+            "detail": "",
+            "ecosystem": "Shell",
+            "place": "check-tests-run--shell--root",
+            "points": 0.67,
+            "unit": "."
+          },
+          {
+            "check": "warnings-as-errors",
+            "detail": "",
+            "ecosystem": "JVM",
+            "place": "check-warnings-as-errors--jvm--root",
+            "points": 0.67,
+            "unit": "."
+          },
+          {
+            "check": "warnings-as-errors",
+            "detail": "",
+            "ecosystem": "Shell",
+            "place": "check-warnings-as-errors--shell--root",
+            "points": 0.67,
+            "unit": "."
+          },
+          {
+            "check": "fuzz-testing",
+            "detail": "",
+            "ecosystem": "JVM",
+            "place": "check-fuzz-testing--jvm--root",
+            "points": 0.5,
+            "unit": "."
+          },
+          {
+            "check": "mutation-testing",
+            "detail": "",
+            "ecosystem": "JVM",
+            "place": "check-mutation-testing--jvm--root",
+            "points": 0.5,
+            "unit": "."
+          },
+          {
+            "check": "security-scanning",
+            "detail": "",
+            "ecosystem": "JVM",
+            "place": "check-security-scanning--jvm--root",
+            "points": 0.5,
+            "unit": "."
+          },
+          {
+            "check": "copy-paste-detection",
+            "detail": "",
+            "ecosystem": "JVM",
+            "place": "check-copy-paste-detection--jvm--root",
+            "points": 0.33,
+            "unit": "."
+          },
+          {
+            "check": "copy-paste-detection",
+            "detail": "",
+            "ecosystem": "Shell",
+            "place": "check-copy-paste-detection--shell--root",
+            "points": 0.33,
+            "unit": "."
+          },
+          {
+            "check": "function-limits",
+            "detail": "",
+            "ecosystem": "JVM",
+            "place": "check-function-limits--jvm--root",
+            "points": 0.33,
+            "unit": "."
+          },
+          {
+            "check": "platform-matrix",
+            "detail": "",
+            "ecosystem": "JVM",
+            "place": "check-platform-matrix--jvm--root",
+            "points": 0.33,
+            "unit": "."
+          },
+          {
+            "check": "code-formatting",
+            "detail": "",
+            "ecosystem": "JVM",
+            "place": "check-code-formatting--jvm--root",
+            "points": 0.17,
+            "unit": "."
+          },
+          {
+            "check": "code-formatting",
+            "detail": "",
+            "ecosystem": "Shell",
+            "place": "check-code-formatting--shell--root",
+            "points": 0.17,
+            "unit": "."
+          }
+        ],
+        "title": "Gates that fail"
+      },
+      {
+        "cause": "core-only",
+        "correct": "add what each check names as missing (more warning flags, a second sanitizer, a kept fuzz corpus, a licence text, a cooldown, ...)",
+        "points": 3.58,
+        "slots": [
+          {
+            "check": "action-pinning",
+            "detail": "",
+            "ecosystem": "",
+            "place": "check-action-pinning--project",
+            "points": 1.66,
+            "unit": ""
+          },
+          {
+            "check": "dependency-updates",
+            "detail": "",
+            "ecosystem": "GitHub Actions",
+            "place": "check-dependency-updates--github-actions--root",
+            "points": 1.66,
+            "unit": "."
+          },
+          {
+            "check": "compiler-warnings",
+            "detail": "",
+            "ecosystem": "Shell",
+            "place": "check-compiler-warnings--shell--root",
+            "points": 0.17,
+            "unit": "."
+          },
+          {
+            "check": "vcs-ignore",
+            "detail": "",
+            "ecosystem": "JVM",
+            "place": "check-vcs-ignore--jvm--root",
+            "points": 0.08,
+            "unit": "."
+          }
+        ],
+        "title": "Gates with the core but not the rest"
+      },
+      {
+        "cause": "reach",
+        "correct": "point the tools at all of the product's code",
+        "points": 0.33,
+        "slots": [
+          {
+            "check": "compiler-warnings",
+            "detail": "",
+            "ecosystem": "Shell",
+            "place": "check-compiler-warnings--shell--root",
+            "points": 0.33,
+            "unit": "."
+          }
+        ],
+        "title": "Tools that reach only part of the code"
+      },
+      {
+        "cause": "found",
+        "correct": "fix what the check reports",
+        "points": 0.25,
+        "slots": [
+          {
+            "check": "data-wellformed",
+            "detail": "",
+            "ecosystem": "Data",
+            "place": "check-data-wellformed--data--root",
+            "points": 0.18,
+            "unit": "."
+          },
+          {
+            "check": "repository-hygiene",
+            "detail": "",
+            "ecosystem": "",
+            "place": "check-repository-hygiene--project",
+            "points": 0.07,
+            "unit": ""
+          }
+        ],
+        "title": "Defects the validator found"
+      }
+    ],
+    "next_steps": [
+      {
+        "check": "compiler-warnings",
+        "ecosystem": "Scala",
+        "hides": [
+          "check-compiler-warnings--scala--root"
+        ],
+        "hint": "add -deprecation, -feature and -Xlint (Scala 2) or -Wunused:all (Scala 3) to scalacOptions, or use sbt-tpolecat, which sets them all",
+        "id": "step-compiler-warnings--scala--root",
+        "message": "no scalac warning options found; enable at least -deprecation, -feature, -Xlint or -Wunused",
+        "place": "check-compiler-warnings--scala--root",
+        "points": 6.4,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": ".",
+        "unread": null
+      },
+      {
+        "check": "coverage",
+        "ecosystem": "Scala",
+        "hides": [
+          "check-coverage--scala--root"
+        ],
+        "hint": "consider measuring branch coverage in CI: sbt coverage test coverageReport (or mill __.scoverage.xmlReport), sbt jacoco",
+        "id": "step-coverage--scala--root",
+        "message": "no branch coverage measurement found in what CI runs",
+        "place": "check-coverage--scala--root",
+        "points": 6.4,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": ".",
+        "unread": null
+      },
+      {
+        "check": "static-analysis",
+        "ecosystem": "Scala",
+        "hides": [
+          "check-static-analysis--scala--root"
+        ],
+        "hint": "consider running sbt \"scalafixAll --check\" (or mill __.fix --check) in CI",
+        "id": "step-static-analysis--scala--root",
+        "message": "no static analyzer runs",
+        "place": "check-static-analysis--scala--root",
+        "points": 6.4,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": ".",
+        "unread": null
+      },
+      {
+        "check": "warnings-as-errors",
+        "ecosystem": "Scala",
+        "hides": [
+          "check-warnings-as-errors--scala--root"
+        ],
+        "hint": "add -Werror to scalacOptions, or run sbt-tpolecat in its CI mode (SBT_TPOLECAT_CI=true)",
+        "id": "step-warnings-as-errors--scala--root",
+        "message": "warnings are not treated as errors in the build or CI configuration",
+        "place": "check-warnings-as-errors--scala--root",
+        "points": 6.4,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": ".",
+        "unread": null
+      },
+      {
+        "check": "dependency-audit",
+        "ecosystem": "Scala",
+        "hides": [
+          "check-dependency-audit--scala--root"
+        ],
+        "hint": "consider running in CI: sbt dependencyCheck (OWASP dependency-check), GitLab Dependency Scanning (Security/Dependency-Scanning.gitlab-ci.yml), snyk test or actions/dependency-review-action",
+        "id": "step-dependency-audit--scala--root",
+        "message": "no dependency vulnerability audit found in what CI runs",
+        "place": "check-dependency-audit--scala--root",
+        "points": 4.8,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": ".",
+        "unread": null
+      },
+      {
+        "check": "security-scanning",
+        "ecosystem": "Scala",
+        "hides": [
+          "check-security-scanning--scala--root"
+        ],
+        "hint": "consider running in CI: semgrep ci",
+        "id": "step-security-scanning--scala--root",
+        "message": "no code security scanning found in what CI runs",
+        "place": "check-security-scanning--scala--root",
+        "points": 4.8,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": ".",
+        "unread": null
+      },
+      {
+        "check": "ci-lint",
+        "ecosystem": "",
+        "hides": [
+          "check-ci-lint--project"
+        ],
+        "hint": "GitHub Actions: run actionlint (rhysd/actionlint) or zizmor (zizmorcore/zizmor-action) in CI",
+        "id": "step-ci-lint--project",
+        "message": "CI does not lint its GitHub Actions configuration",
+        "place": "check-ci-lint--project",
+        "points": 3.33,
+        "status": "FAIL",
+        "tier": "project",
+        "unit": "",
+        "unread": null
+      },
+      {
+        "check": "file-soundness",
+        "ecosystem": "",
+        "hides": [
+          "check-file-soundness--project"
+        ],
+        "hint": "run ClamAV (clamscan -r .) over the repository, or a tool that decodes each kind of file (magick identify -regard-warnings, pngcheck, qpdf --check, fontbakery, ffprobe -v error, gltf_validator)",
+        "id": "step-file-soundness--project",
+        "message": "no tool checks the image files (os/test/resources/test/misc/binary.png)",
+        "place": "check-file-soundness--project",
+        "points": 3.33,
+        "status": "FAIL",
+        "tier": "project",
+        "unit": "",
+        "unread": null
+      },
+      {
+        "check": "schema-validation",
+        "ecosystem": "Published schemas",
+        "hides": [
+          "check-schema-validation--published-schemas--root"
+        ],
+        "hint": ".github/FUNDING.yml: validate against https://json.schemastore.org/github-funding.json",
+        "id": "step-schema-validation--published-schemas--root",
+        "message": "2 of 2 files with a published schema are not validated in CI",
+        "place": "check-schema-validation--published-schemas--root",
+        "points": 3.33,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": ".",
+        "unread": null
+      },
+      {
+        "check": "secret-scanning",
+        "ecosystem": "",
+        "hides": [
+          "check-secret-scanning--project"
+        ],
+        "hint": "consider running gitleaks, TruffleHog (trufflesecurity/trufflehog) or detect-secrets in CI or as a pre-commit hook; GitHub's secret scanning and push protection are repository settings, which cannot be seen from here",
+        "id": "step-secret-scanning--project",
+        "message": "no secret scanning found in what CI runs",
+        "place": "check-secret-scanning--project",
+        "points": 3.33,
+        "status": "FAIL",
+        "tier": "project",
+        "unit": "",
+        "unread": null
+      },
+      {
+        "check": "security-policy",
+        "ecosystem": "",
+        "hides": [
+          "check-security-policy--project"
+        ],
+        "hint": "add a SECURITY.md that says how to report a vulnerability privately: an email address, or GitHub's private vulnerability reporting (Settings > Code security, then link to /security/advisories/new)",
+        "id": "step-security-policy--project",
+        "message": "no security policy",
+        "place": "check-security-policy--project",
+        "points": 3.33,
+        "status": "FAIL",
+        "tier": "project",
+        "unit": "",
+        "unread": null
+      },
+      {
+        "check": "copy-paste-detection",
+        "ecosystem": "Scala",
+        "hides": [
+          "check-copy-paste-detection--scala--root"
+        ],
+        "hint": "consider running in CI: PMD CPD (pmd cpd --dir .) or jscpd (npx jscpd --threshold 0 .)",
+        "id": "step-copy-paste-detection--scala--root",
+        "message": "no copy-paste detection found in what CI runs",
+        "place": "check-copy-paste-detection--scala--root",
+        "points": 3.2,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": ".",
+        "unread": null
+      },
+      {
+        "check": "function-limits",
+        "ecosystem": "Scala",
+        "hides": [
+          "check-function-limits--scala--root"
+        ],
+        "hint": "consider running in CI: lizard --length 30",
+        "id": "step-function-limits--scala--root",
+        "message": "function length is never limited",
+        "place": "check-function-limits--scala--root",
+        "points": 3.2,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": ".",
+        "unread": null
+      },
+      {
+        "check": "platform-matrix",
+        "ecosystem": "Scala",
+        "hides": [
+          "check-platform-matrix--scala--root"
+        ],
+        "hint": "add to the CI matrix, so that it runs on 2 operating systems and 2 JDK or Scala versions, 3 combinations in all",
+        "id": "step-platform-matrix--scala--root",
+        "message": "CI covers 3 OSes (linux, macos, windows), 1 JDK or Scala version (default), 3 combinations; expected at least 2 JDK or Scala versions (found 1)",
+        "place": "check-platform-matrix--scala--root",
+        "points": 3.2,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": ".",
+        "unread": null
+      },
+      {
+        "check": "action-pinning",
+        "ecosystem": "",
+        "hides": [
+          "check-action-pinning--project"
+        ],
+        "hint": "pin each action to the full commit of its release, e.g. actions/checkout@<40-character SHA> # v4.2.2; Dependabot and Renovate keep such pins up to date",
+        "id": "step-action-pinning--project",
+        "message": "3 of 3 actions are pinned to a tag rather than a commit",
+        "place": "check-action-pinning--project",
+        "points": 1.66,
+        "status": "WARN",
+        "tier": "project",
+        "unit": "",
+        "unread": null
+      },
+      {
+        "check": "dependency-updates",
+        "ecosystem": "GitHub Actions",
+        "hides": [
+          "check-dependency-updates--github-actions--root"
+        ],
+        "hint": "",
+        "id": "step-dependency-updates--github-actions--root",
+        "message": "the references are updated by Dependabot (github-actions), but releases are adopted at once",
+        "place": "check-dependency-updates--github-actions--root",
+        "points": 1.66,
+        "status": "WARN",
+        "tier": "core",
+        "unit": ".",
+        "unread": null
+      },
+      {
+        "check": "compiler-warnings",
+        "ecosystem": "JVM",
+        "hides": [
+          "check-compiler-warnings--jvm--root"
+        ],
+        "hint": "add -Xlint:all to javac's compilerArgs",
+        "id": "step-compiler-warnings--jvm--root",
+        "message": "no JVM compiler warnings found; enable at least -Xlint:all",
+        "place": "check-compiler-warnings--jvm--root",
+        "points": 0.67,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": ".",
+        "unread": null
+      },
+      {
+        "check": "coverage",
+        "ecosystem": "JVM",
+        "hides": [
+          "check-coverage--jvm--root"
+        ],
+        "hint": "consider measuring branch coverage in CI: jacoco:report or jacocoTestReport, koverXmlReport",
+        "id": "step-coverage--jvm--root",
+        "message": "no branch coverage measurement found in what CI runs",
+        "place": "check-coverage--jvm--root",
+        "points": 0.67,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": ".",
+        "unread": null
+      },
+      {
+        "check": "coverage",
+        "ecosystem": "Shell",
+        "hides": [
+          "check-coverage--shell--root"
+        ],
+        "hint": "consider measuring line coverage in CI: kcov <report directory> bats tests (or shellspec --kcov)",
+        "id": "step-coverage--shell--root",
+        "message": "no line coverage measurement found in what CI runs",
+        "place": "check-coverage--shell--root",
+        "points": 0.67,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": ".",
+        "unread": null
+      },
+      {
+        "check": "static-analysis",
+        "ecosystem": "JVM",
+        "hides": [
+          "check-static-analysis--jvm--root"
+        ],
+        "hint": "consider running SpotBugs (spotbugs-maven-plugin bound to check, or the com.github.spotbugs Gradle plugin), PMD (maven-pmd-plugin bound to check, or Gradle's pmd plugin), Checkstyle (maven-checkstyle-plugin bound to check, or Gradle's checkstyle plugin) or Error Prone (a compiler plugin, run by every build) in CI",
+        "id": "step-static-analysis--jvm--root",
+        "message": "no static analyzer runs",
+        "place": "check-static-analysis--jvm--root",
+        "points": 0.67,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": ".",
+        "unread": null
+      },
+      {
+        "check": "static-analysis",
+        "ecosystem": "Shell",
+        "hides": [
+          "check-static-analysis--shell--root"
+        ],
+        "hint": "consider running shellcheck <scripts> (or ludeeus/action-shellcheck) in CI",
+        "id": "step-static-analysis--shell--root",
+        "message": "no static analyzer runs",
+        "place": "check-static-analysis--shell--root",
+        "points": 0.67,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": ".",
+        "unread": null
+      },
+      {
+        "check": "tests-run",
+        "ecosystem": "JVM",
+        "hides": [
+          "check-tests-run--jvm--root"
+        ],
+        "hint": "add tests (@Test methods, JUnit 3 TestCase classes, Kotest specs or Spock specifications under src/test (or another test source set)), and run them in CI with mvn test or gradle test",
+        "id": "step-tests-run--jvm--root",
+        "message": "no tests found (@Test methods, JUnit 3 TestCase classes, Kotest specs or Spock specifications under src/test (or another test source set))",
+        "place": "check-tests-run--jvm--root",
+        "points": 0.67,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": ".",
+        "unread": null
+      },
+      {
+        "check": "tests-run",
+        "ecosystem": "Shell",
+        "hides": [
+          "check-tests-run--shell--root"
+        ],
+        "hint": "add tests (bats tests (*.bats), urchin tests (shell scripts without a suffix under test/), shellspec specs (spec/*_spec.sh) or shunit2 tests (*_test.sh)), and run them in CI with bats tests, urchin test, shellspec or ./tests/shop_test.sh (a script that sources shunit2)",
+        "id": "step-tests-run--shell--root",
+        "message": "no tests found (bats tests (*.bats), urchin tests (shell scripts without a suffix under test/), shellspec specs (spec/*_spec.sh) or shunit2 tests (*_test.sh))",
+        "place": "check-tests-run--shell--root",
+        "points": 0.67,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": ".",
+        "unread": null
+      },
+      {
+        "check": "warnings-as-errors",
+        "ecosystem": "JVM",
+        "hides": [
+          "check-warnings-as-errors--jvm--root"
+        ],
+        "hint": "set maven-compiler-plugin's <failOnWarning>true</failOnWarning>, or add -Werror to javac's compilerArgs (Kotlin: allWarningsAsErrors = true)",
+        "id": "step-warnings-as-errors--jvm--root",
+        "message": "warnings are not treated as errors in the Maven or Gradle build, or CI configuration",
+        "place": "check-warnings-as-errors--jvm--root",
+        "points": 0.67,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": ".",
+        "unread": null
+      },
+      {
+        "check": "warnings-as-errors",
+        "ecosystem": "Shell",
+        "hides": [
+          "check-warnings-as-errors--shell--root"
+        ],
+        "hint": "run shellcheck in CI: it fails on any finding",
+        "id": "step-warnings-as-errors--shell--root",
+        "message": "warnings are not treated as errors in CI configuration",
+        "place": "check-warnings-as-errors--shell--root",
+        "points": 0.67,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": ".",
+        "unread": null
+      },
+      {
+        "check": "compiler-warnings",
+        "ecosystem": "Shell",
+        "hides": [
+          "check-compiler-warnings--shell--root"
+        ],
+        "hint": "start each script with set -euo pipefail",
+        "id": "step-compiler-warnings--shell--root",
+        "message": "strict mode is off in 1 of 2 scripts",
+        "place": "check-compiler-warnings--shell--root",
+        "points": 0.5,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": ".",
+        "unread": null
+      },
+      {
+        "check": "fuzz-testing",
+        "ecosystem": "JVM",
+        "hides": [
+          "check-fuzz-testing--jvm--root"
+        ],
+        "hint": "consider adding mvn test or gradle test with JAZZER_FUZZ=1 (or the jazzer CLI)",
+        "id": "step-fuzz-testing--jvm--root",
+        "message": "no fuzz targets found (Jazzer fuzz tests (@FuzzTest or fuzzerTestOneInput))",
+        "place": "check-fuzz-testing--jvm--root",
+        "points": 0.5,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": ".",
+        "unread": null
+      },
+      {
+        "check": "mutation-testing",
+        "ecosystem": "JVM",
+        "hides": [
+          "check-mutation-testing--jvm--root"
+        ],
+        "hint": "consider running pitest:mutationCoverage or the pitest Gradle task in CI",
+        "id": "step-mutation-testing--jvm--root",
+        "message": "no mutation testing runs",
+        "place": "check-mutation-testing--jvm--root",
+        "points": 0.5,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": ".",
+        "unread": null
+      },
+      {
+        "check": "security-scanning",
+        "ecosystem": "JVM",
+        "hides": [
+          "check-security-scanning--jvm--root"
+        ],
+        "hint": "consider running in CI: Find Security Bugs (the findsecbugs-plugin of SpotBugs), PMD with category/java/security.xml or semgrep ci",
+        "id": "step-security-scanning--jvm--root",
+        "message": "no code security scanning found in what CI runs",
+        "place": "check-security-scanning--jvm--root",
+        "points": 0.5,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": ".",
+        "unread": null
+      },
+      {
+        "check": "copy-paste-detection",
+        "ecosystem": "JVM",
+        "hides": [
+          "check-copy-paste-detection--jvm--root"
+        ],
+        "hint": "consider running in CI: PMD CPD (pmd cpd --dir .), jscpd (npx jscpd --threshold 0 .), Duplo, Simian or CCFinderX",
+        "id": "step-copy-paste-detection--jvm--root",
+        "message": "no copy-paste detection found in what CI runs",
+        "place": "check-copy-paste-detection--jvm--root",
+        "points": 0.33,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": ".",
+        "unread": null
+      },
+      {
+        "check": "copy-paste-detection",
+        "ecosystem": "Shell",
+        "hides": [
+          "check-copy-paste-detection--shell--root"
+        ],
+        "hint": "consider running in CI: jscpd (npx jscpd --threshold 0 .)",
+        "id": "step-copy-paste-detection--shell--root",
+        "message": "no copy-paste detection found in what CI runs",
+        "place": "check-copy-paste-detection--shell--root",
+        "points": 0.33,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": ".",
+        "unread": null
+      },
+      {
+        "check": "function-limits",
+        "ecosystem": "JVM",
+        "hides": [
+          "check-function-limits--jvm--root"
+        ],
+        "hint": "consider running in CI: Checkstyle with its MethodLength check or lizard --length 30",
+        "id": "step-function-limits--jvm--root",
+        "message": "function length is never limited",
+        "place": "check-function-limits--jvm--root",
+        "points": 0.33,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": ".",
+        "unread": null
+      },
+      {
+        "check": "platform-matrix",
+        "ecosystem": "JVM",
+        "hides": [
+          "check-platform-matrix--jvm--root"
+        ],
+        "hint": "add to the CI matrix, so that it runs on 2 operating systems and 2 JDK versions, 3 combinations in all",
+        "id": "step-platform-matrix--jvm--root",
+        "message": "CI covers 0 OSes (none), 0 JDK versions (none), 0 combinations; expected at least 2 operating systems (found 0), at least 2 JDK versions (found 0), at least 3 OS/JDK version combinations (found 0)",
+        "place": "check-platform-matrix--jvm--root",
+        "points": 0.33,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": ".",
+        "unread": null
+      },
+      {
+        "check": "data-wellformed",
+        "ecosystem": "Data",
+        "hides": [
+          "check-data-wellformed--data--root"
+        ],
+        "hint": "JSON: check it in CI: the check-json pre-commit hook, check-jsonschema or prettier --check",
+        "id": "step-data-wellformed--data--root",
+        "message": "JSON: 1 JSON file parses today, but nothing in CI checks it; YAML: 2 YAML files parse today, but nothing in CI checks them (2 more are read by GitHub Actions)",
+        "place": "check-data-wellformed--data--root",
+        "points": 0.18,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": ".",
+        "unread": null
+      },
+      {
+        "check": "code-formatting",
+        "ecosystem": "JVM",
+        "hides": [
+          "check-code-formatting--jvm--root"
+        ],
+        "hint": "consider a CI job that runs mvn spotless:check or gradle spotlessCheck (or mvn fmt:check or google-java-format --set-exit-if-changed)",
+        "id": "step-code-formatting--jvm--root",
+        "message": "CI never runs Spotless, fmt-maven-plugin or google-java-format; its formatting is not enforced",
+        "place": "check-code-formatting--jvm--root",
+        "points": 0.17,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": ".",
+        "unread": null
+      },
+      {
+        "check": "code-formatting",
+        "ecosystem": "Shell",
+        "hides": [
+          "check-code-formatting--shell--root"
+        ],
+        "hint": "consider a CI job that runs shfmt -d .",
+        "id": "step-code-formatting--shell--root",
+        "message": ".editorconfig is defined but CI does not run shfmt",
+        "place": "check-code-formatting--shell--root",
+        "points": 0.17,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": ".",
+        "unread": null
+      },
+      {
+        "check": "vcs-ignore",
+        "ecosystem": "JVM",
+        "hides": [
+          "check-vcs-ignore--jvm--root"
+        ],
+        "hint": "consider ignoring *.class",
+        "id": "step-vcs-ignore--jvm--root",
+        "message": ".gitignore does not ignore compiled classes",
+        "place": "check-vcs-ignore--jvm--root",
+        "points": 0.08,
+        "status": "WARN",
+        "tier": "core",
+        "unit": ".",
+        "unread": null
+      },
+      {
+        "check": "repository-hygiene",
+        "ecosystem": "",
+        "hides": [
+          "check-repository-hygiene--project"
+        ],
+        "hint": "fix the files named: resolve the conflict, remove the control character, rename the path, or `git lfs pull`",
+        "id": "step-repository-hygiene--project",
+        "message": "2 defects, in test code only (fixtures kept on purpose?)",
+        "place": "check-repository-hygiene--project",
+        "points": 0.07,
+        "status": "WARN",
+        "tier": "project",
+        "unit": "",
+        "unread": null
+      }
+    ],
+    "percent": 25.24,
+    "slots": 30.06,
+    "summary": "25% · 6 of 44 gates in place",
+    "units": {
+      "": [
+        3.98,
+        8.5
+      ],
+      ".": [
+        3.61,
+        21.56
+      ]
+    },
+    "version": "33"
+  },
+  "seed": true,
+  "unknowns": 0,
+  "validator": "37c0b882fad94445ea29c27c617fef399ea13c30"
+}

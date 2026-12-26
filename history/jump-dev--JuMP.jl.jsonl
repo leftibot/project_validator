@@ -1,0 +1,10 @@
+{"commit": "cbeb3cd090f4f4d4c3b0d7db0ee6b7a09f346b51", "date": "2026-12-04", "filled": 17.59, "percent": 74.52, "slots": 23.6, "validator": "82d81c700b6b9fed173ae9b7cb7fab5108ab2d72", "version": "13"}
+{"commit": "cbeb3cd090f4f4d4c3b0d7db0ee6b7a09f346b51", "date": "2026-12-06", "filled": 17.59, "percent": 74.52, "slots": 23.6, "validator": "82d81c700b6b9fed173ae9b7cb7fab5108ab2d72", "version": "13"}
+{"commit": "5181faed236349aabcb8c306c6bd3f952a46a227", "date": "2026-12-12", "filled": 17.59, "percent": 74.52, "slots": 23.6, "validator": "82d81c700b6b9fed173ae9b7cb7fab5108ab2d72", "version": "13"}
+{"commit": "454c8402bc32eb59c2f75f8fb9531e4b98d91562", "date": "2026-12-13", "filled": 17.59, "percent": 74.52, "slots": 23.6, "validator": "82d81c700b6b9fed173ae9b7cb7fab5108ab2d72", "version": "13"}
+{"commit": "454c8402bc32eb59c2f75f8fb9531e4b98d91562", "date": "2026-12-20", "filled": 11.92, "percent": 46.12, "slots": 25.84, "validator": "13705084ce75620119941a95e28fa1ab6f4dcfc8", "version": "14"}
+{"commit": "ec6a3d598727ee3bd10fd512837729cf0407b679", "date": "2026-12-21", "filled": 11.97, "percent": 46.31, "slots": 25.85, "validator": "0a7e086f4eab64cf829441e3d9bdc9668563bdcc", "version": "21"}
+{"commit": "ec6a3d598727ee3bd10fd512837729cf0407b679", "date": "2026-12-22", "filled": 11.97, "percent": 46.31, "slots": 25.85, "validator": "cf08a519b7fb97febbf1067e01726b9290faffe9", "version": "23"}
+{"commit": "ec6a3d598727ee3bd10fd512837729cf0407b679", "date": "2026-12-24", "filled": 11.97, "percent": 46.31, "slots": 25.85, "validator": "50d58960b37b348f606c7c0a48fe2f81cf6ae440", "version": "25"}
+{"commit": "ec6a3d598727ee3bd10fd512837729cf0407b679", "date": "2026-12-25", "filled": 11.96, "percent": 46.26, "slots": 25.85, "validator": "37c0b882fad94445ea29c27c617fef399ea13c30", "version": "33"}
+{"commit": "ec6a3d598727ee3bd10fd512837729cf0407b679", "date": "2026-12-26", "filled": 11.96, "percent": 46.26, "slots": 25.85, "validator": "bd46f6b93affb5f5a0c55df8d089a9d12dada460", "version": "42"}

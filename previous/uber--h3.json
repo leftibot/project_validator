@@ -1,0 +1,3324 @@
+{
+  "checks": [
+    {
+      "check": "action-pinning",
+      "message": "17 of 17 actions are not pinned to a commit",
+      "status": "FAIL"
+    },
+    {
+      "check": "ci-build-types",
+      "message": "all 4 OS/compiler combinations build Debug and Release; ASan and MSan and UBSan each run in Debug and Release builds",
+      "status": "PASS"
+    },
+    {
+      "check": "ci-current",
+      "message": "no CI configuration is known to be defunct",
+      "status": "PASS"
+    },
+    {
+      "check": "ci-lint",
+      "message": "CI does not lint its GitHub Actions configuration",
+      "status": "FAIL"
+    },
+    {
+      "check": "ci-present",
+      "message": "CI configuration found for GitHub Actions",
+      "status": "PASS"
+    },
+    {
+      "check": "code-formatting",
+      "message": "C: .clang-format is defined but CI does not run clang-format; CMake: .cmake-format.yaml is defined but CI does not run gersemi or cmake-format; JavaScript: the root: CI never runs prettier, deno fmt, oxfmt, dprint, standard or biome; its formatting is not enforced; website: CI enforces the prettier style, but not on all the code; Shell: CI never runs shfmt; its formatting is not enforced; TypeScript: CI enforces the prettier style",
+      "status": "FAIL"
+    },
+    {
+      "check": "committed-artifacts",
+      "message": "no build outputs are committed",
+      "status": "PASS"
+    },
+    {
+      "check": "compile-commands",
+      "message": "compile_commands.json is exported with set(CMAKE_EXPORT_COMPILE_COMMANDS ON)",
+      "status": "PASS"
+    },
+    {
+      "check": "compiler-extensions",
+      "message": "C compiler extensions are never disabled",
+      "status": "FAIL"
+    },
+    {
+      "check": "compiler-warnings",
+      "message": "C: missing compiler warning flags: -Wextra, -Wpedantic, -Wshadow, -Wconversion for appleclang and clang and gcc; /W4, /permissive- for msvc, but 1 suppression gives no reason and a target compiles 64 files without the setting; JavaScript: no JavaScript linters found; enable at least eslint; Shell: PowerShell: strict mode is off in 1 of 2 scripts; Shell: strict mode is off in 1 of 5 scripts; TypeScript: no JavaScript linters found; enable at least eslint",
+      "status": "FAIL"
+    },
+    {
+      "check": "copy-paste-detection",
+      "message": "C: no copy-paste detection found in what CI runs; JavaScript: no copy-paste detection found in what CI runs; Shell: no copy-paste detection found in what CI runs; TypeScript: no copy-paste detection found in what CI runs",
+      "status": "FAIL"
+    },
+    {
+      "check": "coverage",
+      "message": "C: branch coverage is reported with lcov, but no threshold fails CI when it falls; JavaScript: no branch coverage measurement found in what CI runs; Shell: PowerShell: no statement coverage measurement found in what CI runs; Shell: no line coverage measurement found in what CI runs; TypeScript: no branch coverage measurement found in what CI runs",
+      "status": "FAIL"
+    },
+    {
+      "check": "data-wellformed",
+      "message": "Data: JSON in the root: 1 JSON file of test data, not judged; JSON in website: 2 JSON files parse today, but nothing in CI checks them (1 more is read by yarn); YAML in the root: 2 YAML files parse today, but nothing in CI checks them (10 more are read by GitHub Actions); File formats: GIF: 1 GIF file parses; ICO: 1 ICO file parses; PNG: 17 PNG files parse; SVG: 4 SVG files parse",
+      "status": "FAIL"
+    },
+    {
+      "check": "dependency-audit",
+      "message": "no dependency vulnerability audit found in what CI runs",
+      "status": "FAIL"
+    },
+    {
+      "check": "dependency-management",
+      "message": "C: no dependencies are declared; JavaScript: the root: no dependencies are declared; website: dependencies are declared in website/package.json (npm packages) and locked in website/yarn.lock; TypeScript: dependencies are declared in website/package.json (npm packages) and locked in website/yarn.lock",
+      "status": "PASS"
+    },
+    {
+      "check": "dependency-updates",
+      "message": "packages: the dependencies are updated by Dependabot (npm), but releases are adopted at once; GitHub Actions: the references in .github/workflows/cifuzz.yml, .github/workflows/deploy-website.yml, .github/workflows/test-bench.yml, .github/workflows/test-fuzzer.yml, .github/workflows/test-linux-32bit.yml, .github/workflows/test-linux.yml, .github/workflows/test-macos.yml, .github/workflows/test-pkg-config.yml, .github/workflows/test-website.yml, .github/workflows/test-windows.yml are not updated",
+      "status": "FAIL"
+    },
+    {
+      "check": "file-soundness",
+      "message": "no tool checks the image files (website/static/favicon.ico, website/static/images/ca_compact_6_901.png, website/static/images/ca_uncompact_6_10633.png and 16 more)",
+      "status": "FAIL"
+    },
+    {
+      "check": "function-limits",
+      "message": "C: CI runs clang-tidy, but its readability-function-size rule is off or has no limit; set readability-function-size with a LineThreshold or StatementThreshold in .clang-tidy; JavaScript: function length is never limited; TypeScript: function length is never limited",
+      "status": "FAIL"
+    },
+    {
+      "check": "fuzz-testing",
+      "message": "C: fuzz targets in 24 files, run by libFuzzer and CIFuzz (.github/workflows/cifuzz.yml), but the corpus starts empty on each run; JavaScript: CI runs CIFuzz (.github/workflows/cifuzz.yml), but no fuzz targets were recognised (Jazzer.js fuzz targets (an exported fuzz function or .fuzz())); TypeScript: CI runs CIFuzz (.github/workflows/cifuzz.yml), but no fuzz targets were recognised (Jazzer.js fuzz targets (an exported fuzz function or .fuzz()))",
+      "status": "FAIL"
+    },
+    {
+      "check": "hardening",
+      "message": "no hardening options found; enable _FORTIFY_SOURCE, -fstack-protector-strong, -fcf-protection, -fstack-clash-protection, /sdl, /guard:cf, /DYNAMICBASE, /CETCOMPAT",
+      "status": "FAIL"
+    },
+    {
+      "check": "large-files",
+      "message": "2 committed files are larger than 5 MiB",
+      "status": "WARN"
+    },
+    {
+      "check": "license",
+      "message": "the project is licensed under Apache-2.0",
+      "status": "PASS"
+    },
+    {
+      "check": "link-check",
+      "message": "no link check found in what CI runs",
+      "status": "FAIL"
+    },
+    {
+      "check": "migration-safety",
+      "message": "not applicable to C, JavaScript, PowerShell, Shell, TypeScript",
+      "status": "SKIP"
+    },
+    {
+      "check": "mutation-testing",
+      "message": "C: no mutation testing runs; JavaScript: no mutation testing runs; TypeScript: no mutation testing runs",
+      "status": "FAIL"
+    },
+    {
+      "check": "out-of-source-build",
+      "message": "in-source builds are not prevented",
+      "status": "FAIL"
+    },
+    {
+      "check": "platform-matrix",
+      "message": "C: CI covers 3 OSes (linux, macos, windows), 4 compilers (appleclang, clang, gcc, msvc), 4 combinations; JavaScript: CI covers 1 OS (linux), 1 runtime version (22), 1 combination; expected at least 2 operating systems (found 1), at least 2 runtime versions (found 1), at least 3 OS/runtime version combinations (found 1); TypeScript: CI covers 1 OS (linux), 1 runtime version (22), 1 combination; expected at least 2 operating systems (found 1), at least 2 runtime versions (found 1), at least 3 OS/runtime version combinations (found 1)",
+      "status": "FAIL"
+    },
+    {
+      "check": "repository-hygiene",
+      "message": "no conflict markers, control characters, unportable paths or broken links",
+      "status": "PASS"
+    },
+    {
+      "check": "sanitizers",
+      "message": "sanitizers are enabled: AddressSanitizer, UndefinedBehaviorSanitizer, MemorySanitizer",
+      "status": "PASS"
+    },
+    {
+      "check": "schema-compatibility",
+      "message": "not applicable to C, JavaScript, PowerShell, Shell, TypeScript",
+      "status": "SKIP"
+    },
+    {
+      "check": "schema-declared",
+      "message": "not applicable to C, JavaScript, PowerShell, Shell, TypeScript",
+      "status": "SKIP"
+    },
+    {
+      "check": "schema-examples",
+      "message": "not applicable to C, JavaScript, PowerShell, Shell, TypeScript",
+      "status": "SKIP"
+    },
+    {
+      "check": "schema-validation",
+      "message": "1 of 3 files with a published schema is not validated in CI",
+      "status": "FAIL"
+    },
+    {
+      "check": "secret-scanning",
+      "message": "no secret scanning found in what CI runs",
+      "status": "FAIL"
+    },
+    {
+      "check": "security-policy",
+      "message": "no security policy",
+      "status": "FAIL"
+    },
+    {
+      "check": "security-scanning",
+      "message": "C: no code security scanning found in what CI runs; JavaScript: no code security scanning found in what CI runs; TypeScript: no code security scanning found in what CI runs",
+      "status": "FAIL"
+    },
+    {
+      "check": "static-analysis",
+      "message": "C: clang-tidy (.clang-tidy) runs, but not on all the code; CMake: cmake-lint is configured (.cmake-format.yaml) but does not run; Documentation site: no static analyzer runs; JavaScript: no static analyzer runs; Shell: PowerShell: no static analyzer runs; Shell: no static analyzer runs; TypeScript: no static analyzer runs",
+      "status": "FAIL"
+    },
+    {
+      "check": "tests-run",
+      "message": "C: tests registered with CTest (enable_testing(), then add_test or a *_discover_tests call) and test executables (add_executable of test sources) that a custom target or CI runs: 2 files, run by ctest; Documentation site: no tests found (the Docusaurus site's configuration); JavaScript: no tests found (*.test.*, *.spec.*, __tests__/ or test/ files); Shell: PowerShell: no tests found (Pester tests (*.Tests.ps1)); Shell: no tests found (bats tests (*.bats), urchin tests (shell scripts without a suffix under test/), shellspec specs (spec/*_spec.sh) or shunit2 tests (*_test.sh)); TypeScript: no tests found (*.test.*, *.spec.*, __tests__/ or test/ files)",
+      "status": "FAIL"
+    },
+    {
+      "check": "top-level-guard",
+      "message": "developer-only settings are guarded by CMAKE_PROJECT_NAME STREQUAL PROJECT_NAME",
+      "status": "PASS"
+    },
+    {
+      "check": "type-checking",
+      "message": "no type checker runs",
+      "status": "FAIL"
+    },
+    {
+      "check": "vcs-ignore",
+      "message": "C: .gitignore ignores /build/; Documentation site: .gitignore ignores /build/; .gitignore ignores .docusaurus (website/.gitignore); JavaScript: .gitignore ignores node_modules/; TypeScript: .gitignore ignores node_modules/",
+      "status": "PASS"
+    },
+    {
+      "check": "warnings-as-errors",
+      "message": "C: warnings are treated as errors with -Werror, /WX, but a target compiles 65 files without the setting; CMake: warnings are not treated as errors in CI configuration and CMakePresets.json; Documentation site: warnings are treated as errors with onBrokenLinks: 'throw' in docusaurus.config; JavaScript: warnings are not treated as errors in CI configuration or the package scripts it runs; Shell: PowerShell: warnings are not treated as errors in CI configuration; Shell: warnings are not treated as errors in CI configuration; TypeScript: warnings are not treated as errors in CI configuration or the package scripts it runs",
+      "status": "FAIL"
+    }
+  ],
+  "commit": "41ee4ef6497b65bc670002cfd3b2fafdf3427a16",
+  "evaluated": "2026-12-25T10:40:41Z",
+  "kind": "library",
+  "language": "C",
+  "lines": 43503,
+  "name": "uber/h3",
+  "score": {
+    "base": 25.31,
+    "breakdown": {
+      "": [
+        3.5,
+        8.5
+      ],
+      "C": [
+        12.09,
+        26.22
+      ],
+      "CMake": [
+        0,
+        0.45
+      ],
+      "Data": [
+        0.42,
+        1.1
+      ],
+      "Documentation site": [
+        1,
+        3
+      ],
+      "GitHub Actions": [
+        0,
+        1
+      ],
+      "JavaScript": [
+        2.11,
+        22.45
+      ],
+      "Published schemas": [
+        0.67,
+        1
+      ],
+      "Shell": [
+        0.08,
+        1.15
+      ],
+      "TypeScript": [
+        2.5,
+        23.5
+      ]
+    },
+    "cells": [
+      {
+        "check": "action-pinning",
+        "ecosystem": "",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-action-pinning--project",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "project",
+        "tools": [],
+        "unit": "",
+        "weight": 1.0
+      },
+      {
+        "check": "ci-build-types",
+        "ecosystem": "C",
+        "extra": 0,
+        "filled": 0.9712659075686537,
+        "place": "check-ci-build-types--c--root",
+        "status": "PASS",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.9712659075686537
+      },
+      {
+        "check": "ci-lint",
+        "ecosystem": "",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-ci-lint--project",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "project",
+        "tools": [],
+        "unit": "",
+        "weight": 1.0
+      },
+      {
+        "check": "ci-present",
+        "ecosystem": "",
+        "extra": 0,
+        "filled": 2.0,
+        "place": "check-ci-present--project",
+        "status": "PASS",
+        "strength": 1,
+        "tier": "project",
+        "tools": [],
+        "unit": "",
+        "weight": 2.0
+      },
+      {
+        "check": "code-formatting",
+        "ecosystem": "C",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-code-formatting--c--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.48563295378432686
+      },
+      {
+        "check": "code-formatting",
+        "ecosystem": "CMake",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-code-formatting--cmake--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.05
+      },
+      {
+        "check": "code-formatting",
+        "ecosystem": "JavaScript",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-code-formatting--javascript--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.05
+      },
+      {
+        "check": "code-formatting",
+        "ecosystem": "JavaScript",
+        "extra": 0,
+        "filled": 0.458786231884058,
+        "place": "check-code-formatting--javascript--website",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [
+          "prettier"
+        ],
+        "unit": "website",
+        "weight": 0.5
+      },
+      {
+        "check": "code-formatting",
+        "ecosystem": "Shell",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-code-formatting--shell--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.05
+      },
+      {
+        "check": "code-formatting",
+        "ecosystem": "TypeScript",
+        "extra": 0,
+        "filled": 0.5,
+        "place": "check-code-formatting--typescript--website",
+        "status": "PASS",
+        "strength": 1,
+        "tier": "core",
+        "tools": [
+          "prettier"
+        ],
+        "unit": "website",
+        "weight": 0.5
+      },
+      {
+        "check": "compile-commands",
+        "ecosystem": "C",
+        "extra": 0,
+        "filled": 0.9712659075686537,
+        "place": "check-compile-commands--c--root",
+        "status": "PASS",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.9712659075686537
+      },
+      {
+        "check": "compiler-extensions",
+        "ecosystem": "C",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-compiler-extensions--c--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.9712659075686537
+      },
+      {
+        "check": "compiler-warnings",
+        "ecosystem": "C",
+        "extra": 0,
+        "filled": 0.5976492289330547,
+        "place": "check-compiler-warnings--c--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 1.9425318151373074
+      },
+      {
+        "check": "compiler-warnings",
+        "ecosystem": "JavaScript",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-compiler-warnings--javascript--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.2
+      },
+      {
+        "check": "compiler-warnings",
+        "ecosystem": "JavaScript",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-compiler-warnings--javascript--website",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": "website",
+        "weight": 2.0
+      },
+      {
+        "check": "compiler-warnings",
+        "ecosystem": "Shell",
+        "extra": 0,
+        "filled": 0.08355614973262034,
+        "place": "check-compiler-warnings--shell--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.2
+      },
+      {
+        "check": "compiler-warnings",
+        "ecosystem": "TypeScript",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-compiler-warnings--typescript--website",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": "website",
+        "weight": 2.0
+      },
+      {
+        "check": "copy-paste-detection",
+        "ecosystem": "C",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-copy-paste-detection--c--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.9712659075686537
+      },
+      {
+        "check": "copy-paste-detection",
+        "ecosystem": "JavaScript",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-copy-paste-detection--javascript--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.1
+      },
+      {
+        "check": "copy-paste-detection",
+        "ecosystem": "JavaScript",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-copy-paste-detection--javascript--website",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": "website",
+        "weight": 1.0
+      },
+      {
+        "check": "copy-paste-detection",
+        "ecosystem": "Shell",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-copy-paste-detection--shell--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.1
+      },
+      {
+        "check": "copy-paste-detection",
+        "ecosystem": "TypeScript",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-copy-paste-detection--typescript--website",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": "website",
+        "weight": 1.0
+      },
+      {
+        "check": "coverage",
+        "ecosystem": "C",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-coverage--c--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [
+          "lcov"
+        ],
+        "unit": ".",
+        "weight": 1.9425318151373074
+      },
+      {
+        "check": "coverage",
+        "ecosystem": "JavaScript",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-coverage--javascript--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.2
+      },
+      {
+        "check": "coverage",
+        "ecosystem": "JavaScript",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-coverage--javascript--website",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": "website",
+        "weight": 2.0
+      },
+      {
+        "check": "coverage",
+        "ecosystem": "Shell",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-coverage--shell--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.2
+      },
+      {
+        "check": "coverage",
+        "ecosystem": "TypeScript",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-coverage--typescript--website",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": "website",
+        "weight": 2.0
+      },
+      {
+        "check": "data-wellformed",
+        "ecosystem": "Data",
+        "extra": 0,
+        "filled": 0.08484848484848485,
+        "place": "check-data-wellformed--data--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.1
+      },
+      {
+        "check": "data-wellformed",
+        "ecosystem": "Data",
+        "extra": 0,
+        "filled": 0.3333333333333333,
+        "place": "check-data-wellformed--data--website",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": "website",
+        "weight": 1.0
+      },
+      {
+        "check": "dependency-audit",
+        "ecosystem": "JavaScript",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-dependency-audit--javascript--website",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": "website",
+        "weight": 1.5
+      },
+      {
+        "check": "dependency-audit",
+        "ecosystem": "TypeScript",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-dependency-audit--typescript--website",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": "website",
+        "weight": 1.5
+      },
+      {
+        "check": "dependency-management",
+        "ecosystem": "C",
+        "extra": 0,
+        "filled": 0.9712659075686537,
+        "place": "check-dependency-management--c--root",
+        "status": "PASS",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.9712659075686537
+      },
+      {
+        "check": "dependency-management",
+        "ecosystem": "JavaScript",
+        "extra": 0,
+        "filled": 0.1,
+        "place": "check-dependency-management--javascript--root",
+        "status": "PASS",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.1
+      },
+      {
+        "check": "dependency-management",
+        "ecosystem": "JavaScript",
+        "extra": 0,
+        "filled": 1.0,
+        "place": "check-dependency-management--javascript--website",
+        "status": "PASS",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": "website",
+        "weight": 1.0
+      },
+      {
+        "check": "dependency-management",
+        "ecosystem": "TypeScript",
+        "extra": 0,
+        "filled": 1.0,
+        "place": "check-dependency-management--typescript--website",
+        "status": "PASS",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": "website",
+        "weight": 1.0
+      },
+      {
+        "check": "dependency-updates",
+        "ecosystem": "JavaScript",
+        "extra": 0,
+        "filled": 0.5,
+        "place": "check-dependency-updates--javascript--website",
+        "status": "WARN",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": "website",
+        "weight": 1.0
+      },
+      {
+        "check": "dependency-updates",
+        "ecosystem": "TypeScript",
+        "extra": 0,
+        "filled": 0.5,
+        "place": "check-dependency-updates--typescript--website",
+        "status": "WARN",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": "website",
+        "weight": 1.0
+      },
+      {
+        "check": "dependency-updates",
+        "ecosystem": "GitHub Actions",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-dependency-updates--github-actions--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 1.0
+      },
+      {
+        "check": "file-soundness",
+        "ecosystem": "",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-file-soundness--project",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "project",
+        "tools": [],
+        "unit": "",
+        "weight": 1.0
+      },
+      {
+        "check": "function-limits",
+        "ecosystem": "C",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-function-limits--c--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [
+          "clang-tidy's readability-function-size"
+        ],
+        "unit": ".",
+        "weight": 0.9712659075686537
+      },
+      {
+        "check": "function-limits",
+        "ecosystem": "JavaScript",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-function-limits--javascript--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.1
+      },
+      {
+        "check": "function-limits",
+        "ecosystem": "JavaScript",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-function-limits--javascript--website",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": "website",
+        "weight": 1.0
+      },
+      {
+        "check": "function-limits",
+        "ecosystem": "TypeScript",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-function-limits--typescript--website",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": "website",
+        "weight": 1.0
+      },
+      {
+        "check": "fuzz-testing",
+        "ecosystem": "C",
+        "extra": 0,
+        "filled": 0.7284494306764903,
+        "place": "check-fuzz-testing--c--root",
+        "status": "WARN",
+        "strength": 1,
+        "tier": "core",
+        "tools": [
+          "libFuzzer"
+        ],
+        "unit": ".",
+        "weight": 1.4568988613529805
+      },
+      {
+        "check": "fuzz-testing",
+        "ecosystem": "JavaScript",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-fuzz-testing--javascript--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.15000000000000002
+      },
+      {
+        "check": "fuzz-testing",
+        "ecosystem": "JavaScript",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-fuzz-testing--javascript--website",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": "website",
+        "weight": 1.5
+      },
+      {
+        "check": "fuzz-testing",
+        "ecosystem": "TypeScript",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-fuzz-testing--typescript--website",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": "website",
+        "weight": 1.5
+      },
+      {
+        "check": "hardening",
+        "ecosystem": "C",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-hardening--c--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.9712659075686537
+      },
+      {
+        "check": "large-files",
+        "ecosystem": "",
+        "extra": 0,
+        "filled": 0.9961904761904762,
+        "place": "check-large-files--project",
+        "status": "WARN",
+        "strength": 1,
+        "tier": "project",
+        "tools": [],
+        "unit": "",
+        "weight": 1.0
+      },
+      {
+        "check": "license",
+        "ecosystem": "",
+        "extra": 0,
+        "filled": 0.5,
+        "place": "check-license--project",
+        "status": "PASS",
+        "strength": 1,
+        "tier": "project",
+        "tools": [],
+        "unit": "",
+        "weight": 0.5
+      },
+      {
+        "check": "link-check",
+        "ecosystem": "Documentation site",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-link-check--documentation-site--website",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": "website",
+        "weight": 1.0
+      },
+      {
+        "check": "mutation-testing",
+        "ecosystem": "C",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-mutation-testing--c--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 1.4568988613529805
+      },
+      {
+        "check": "mutation-testing",
+        "ecosystem": "JavaScript",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-mutation-testing--javascript--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.15000000000000002
+      },
+      {
+        "check": "mutation-testing",
+        "ecosystem": "JavaScript",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-mutation-testing--javascript--website",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": "website",
+        "weight": 1.5
+      },
+      {
+        "check": "mutation-testing",
+        "ecosystem": "TypeScript",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-mutation-testing--typescript--website",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": "website",
+        "weight": 1.5
+      },
+      {
+        "check": "out-of-source-build",
+        "ecosystem": "C",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-out-of-source-build--c--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.9712659075686537
+      },
+      {
+        "check": "platform-matrix",
+        "ecosystem": "C",
+        "extra": 0,
+        "filled": 0.9712659075686537,
+        "place": "check-platform-matrix--c--root",
+        "status": "PASS",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.9712659075686537
+      },
+      {
+        "check": "platform-matrix",
+        "ecosystem": "JavaScript",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-platform-matrix--javascript--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.1
+      },
+      {
+        "check": "platform-matrix",
+        "ecosystem": "TypeScript",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-platform-matrix--typescript--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 1.0
+      },
+      {
+        "check": "sanitizers",
+        "ecosystem": "C",
+        "extra": 0,
+        "filled": 1.4568988613529805,
+        "place": "check-sanitizers--c--root",
+        "status": "PASS",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 1.4568988613529805
+      },
+      {
+        "check": "schema-validation",
+        "ecosystem": "Published schemas",
+        "extra": 0,
+        "filled": 0.6666666666666666,
+        "place": "check-schema-validation--published-schemas--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 1.0
+      },
+      {
+        "check": "secret-scanning",
+        "ecosystem": "",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-secret-scanning--project",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "project",
+        "tools": [],
+        "unit": "",
+        "weight": 1.0
+      },
+      {
+        "check": "security-policy",
+        "ecosystem": "",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-security-policy--project",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "project",
+        "tools": [],
+        "unit": "",
+        "weight": 1.0
+      },
+      {
+        "check": "security-scanning",
+        "ecosystem": "C",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-security-scanning--c--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 1.4568988613529805
+      },
+      {
+        "check": "security-scanning",
+        "ecosystem": "JavaScript",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-security-scanning--javascript--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.15000000000000002
+      },
+      {
+        "check": "security-scanning",
+        "ecosystem": "JavaScript",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-security-scanning--javascript--website",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": "website",
+        "weight": 1.5
+      },
+      {
+        "check": "security-scanning",
+        "ecosystem": "TypeScript",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-security-scanning--typescript--website",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": "website",
+        "weight": 1.5
+      },
+      {
+        "check": "static-analysis",
+        "ecosystem": "C",
+        "extra": 0,
+        "filled": 0.8277121457501454,
+        "place": "check-static-analysis--c--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [
+          "clang-tidy"
+        ],
+        "unit": ".",
+        "weight": 1.9425318151373074
+      },
+      {
+        "check": "static-analysis",
+        "ecosystem": "CMake",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-static-analysis--cmake--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.2
+      },
+      {
+        "check": "static-analysis",
+        "ecosystem": "Documentation site",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-static-analysis--documentation-site--website--auxiliary",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "auxiliary",
+        "tools": [],
+        "unit": "website",
+        "weight": 1.0
+      },
+      {
+        "check": "static-analysis",
+        "ecosystem": "JavaScript",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-static-analysis--javascript--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.2
+      },
+      {
+        "check": "static-analysis",
+        "ecosystem": "JavaScript",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-static-analysis--javascript--website",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": "website",
+        "weight": 2.0
+      },
+      {
+        "check": "static-analysis",
+        "ecosystem": "Shell",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-static-analysis--shell--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.2
+      },
+      {
+        "check": "static-analysis",
+        "ecosystem": "TypeScript",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-static-analysis--typescript--website",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": "website",
+        "weight": 2.0
+      },
+      {
+        "check": "tests-run",
+        "ecosystem": "C",
+        "extra": 0,
+        "filled": 1.9425318151373074,
+        "place": "check-tests-run--c--root",
+        "status": "PASS",
+        "strength": 1,
+        "tier": "core",
+        "tools": [
+          "ctest"
+        ],
+        "unit": ".",
+        "weight": 1.9425318151373074
+      },
+      {
+        "check": "tests-run",
+        "ecosystem": "JavaScript",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-tests-run--javascript--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.2
+      },
+      {
+        "check": "tests-run",
+        "ecosystem": "JavaScript",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-tests-run--javascript--website",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": "website",
+        "weight": 2.0
+      },
+      {
+        "check": "tests-run",
+        "ecosystem": "Shell",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-tests-run--shell--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.2
+      },
+      {
+        "check": "tests-run",
+        "ecosystem": "TypeScript",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-tests-run--typescript--website",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": "website",
+        "weight": 2.0
+      },
+      {
+        "check": "top-level-guard",
+        "ecosystem": "C",
+        "extra": 0,
+        "filled": 0.9712659075686537,
+        "place": "check-top-level-guard--c--root",
+        "status": "PASS",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.9712659075686537
+      },
+      {
+        "check": "type-checking",
+        "ecosystem": "TypeScript",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-type-checking--typescript--website",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": "website",
+        "weight": 1.5
+      },
+      {
+        "check": "vcs-ignore",
+        "ecosystem": "C",
+        "extra": 0,
+        "filled": 0.48563295378432686,
+        "place": "check-vcs-ignore--c--root",
+        "status": "PASS",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.48563295378432686
+      },
+      {
+        "check": "vcs-ignore",
+        "ecosystem": "JavaScript",
+        "extra": 0,
+        "filled": 0.05,
+        "place": "check-vcs-ignore--javascript--root",
+        "status": "PASS",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.05
+      },
+      {
+        "check": "vcs-ignore",
+        "ecosystem": "TypeScript",
+        "extra": 0,
+        "filled": 0.5,
+        "place": "check-vcs-ignore--typescript--root",
+        "status": "PASS",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.5
+      },
+      {
+        "check": "warnings-as-errors",
+        "ecosystem": "C",
+        "extra": 0,
+        "filled": 1.1952984578661097,
+        "place": "check-warnings-as-errors--c--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 1.9425318151373074
+      },
+      {
+        "check": "warnings-as-errors",
+        "ecosystem": "CMake",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-warnings-as-errors--cmake--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.2
+      },
+      {
+        "check": "warnings-as-errors",
+        "ecosystem": "Documentation site",
+        "extra": 0,
+        "filled": 1.0,
+        "place": "check-warnings-as-errors--documentation-site--website--auxiliary",
+        "status": "PASS",
+        "strength": 1,
+        "tier": "auxiliary",
+        "tools": [],
+        "unit": "website",
+        "weight": 1.0
+      },
+      {
+        "check": "warnings-as-errors",
+        "ecosystem": "JavaScript",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-warnings-as-errors--javascript--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.2
+      },
+      {
+        "check": "warnings-as-errors",
+        "ecosystem": "JavaScript",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-warnings-as-errors--javascript--website",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": "website",
+        "weight": 2.0
+      },
+      {
+        "check": "warnings-as-errors",
+        "ecosystem": "Shell",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-warnings-as-errors--shell--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.2
+      },
+      {
+        "check": "warnings-as-errors",
+        "ecosystem": "TypeScript",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-warnings-as-errors--typescript--website",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": "website",
+        "weight": 2.0
+      }
+    ],
+    "extra": 0.0,
+    "filled": 22.36,
+    "held": 0.0,
+    "losses": [
+      {
+        "cause": "absent",
+        "correct": "put the gate in place in CI (each is a next step)",
+        "points": 65.58,
+        "slots": [
+          {
+            "check": "compiler-warnings",
+            "detail": "",
+            "ecosystem": "JavaScript",
+            "place": "check-compiler-warnings--javascript--website",
+            "points": 2.26,
+            "unit": "website"
+          },
+          {
+            "check": "compiler-warnings",
+            "detail": "",
+            "ecosystem": "TypeScript",
+            "place": "check-compiler-warnings--typescript--website",
+            "points": 2.26,
+            "unit": "website"
+          },
+          {
+            "check": "coverage",
+            "detail": "",
+            "ecosystem": "JavaScript",
+            "place": "check-coverage--javascript--website",
+            "points": 2.26,
+            "unit": "website"
+          },
+          {
+            "check": "coverage",
+            "detail": "",
+            "ecosystem": "TypeScript",
+            "place": "check-coverage--typescript--website",
+            "points": 2.26,
+            "unit": "website"
+          },
+          {
+            "check": "static-analysis",
+            "detail": "",
+            "ecosystem": "JavaScript",
+            "place": "check-static-analysis--javascript--website",
+            "points": 2.26,
+            "unit": "website"
+          },
+          {
+            "check": "static-analysis",
+            "detail": "",
+            "ecosystem": "TypeScript",
+            "place": "check-static-analysis--typescript--website",
+            "points": 2.26,
+            "unit": "website"
+          },
+          {
+            "check": "tests-run",
+            "detail": "",
+            "ecosystem": "JavaScript",
+            "place": "check-tests-run--javascript--website",
+            "points": 2.26,
+            "unit": "website"
+          },
+          {
+            "check": "tests-run",
+            "detail": "",
+            "ecosystem": "TypeScript",
+            "place": "check-tests-run--typescript--website",
+            "points": 2.26,
+            "unit": "website"
+          },
+          {
+            "check": "warnings-as-errors",
+            "detail": "",
+            "ecosystem": "JavaScript",
+            "place": "check-warnings-as-errors--javascript--website",
+            "points": 2.26,
+            "unit": "website"
+          },
+          {
+            "check": "warnings-as-errors",
+            "detail": "",
+            "ecosystem": "TypeScript",
+            "place": "check-warnings-as-errors--typescript--website",
+            "points": 2.26,
+            "unit": "website"
+          },
+          {
+            "check": "dependency-audit",
+            "detail": "",
+            "ecosystem": "JavaScript",
+            "place": "check-dependency-audit--javascript--website",
+            "points": 1.7,
+            "unit": "website"
+          },
+          {
+            "check": "dependency-audit",
+            "detail": "",
+            "ecosystem": "TypeScript",
+            "place": "check-dependency-audit--typescript--website",
+            "points": 1.7,
+            "unit": "website"
+          },
+          {
+            "check": "fuzz-testing",
+            "detail": "",
+            "ecosystem": "JavaScript",
+            "place": "check-fuzz-testing--javascript--website",
+            "points": 1.7,
+            "unit": "website"
+          },
+          {
+            "check": "fuzz-testing",
+            "detail": "",
+            "ecosystem": "TypeScript",
+            "place": "check-fuzz-testing--typescript--website",
+            "points": 1.7,
+            "unit": "website"
+          },
+          {
+            "check": "mutation-testing",
+            "detail": "",
+            "ecosystem": "JavaScript",
+            "place": "check-mutation-testing--javascript--website",
+            "points": 1.7,
+            "unit": "website"
+          },
+          {
+            "check": "mutation-testing",
+            "detail": "",
+            "ecosystem": "TypeScript",
+            "place": "check-mutation-testing--typescript--website",
+            "points": 1.7,
+            "unit": "website"
+          },
+          {
+            "check": "security-scanning",
+            "detail": "",
+            "ecosystem": "JavaScript",
+            "place": "check-security-scanning--javascript--website",
+            "points": 1.7,
+            "unit": "website"
+          },
+          {
+            "check": "security-scanning",
+            "detail": "",
+            "ecosystem": "TypeScript",
+            "place": "check-security-scanning--typescript--website",
+            "points": 1.7,
+            "unit": "website"
+          },
+          {
+            "check": "type-checking",
+            "detail": "",
+            "ecosystem": "TypeScript",
+            "place": "check-type-checking--typescript--website",
+            "points": 1.7,
+            "unit": "website"
+          },
+          {
+            "check": "mutation-testing",
+            "detail": "",
+            "ecosystem": "C",
+            "place": "check-mutation-testing--c--root",
+            "points": 1.65,
+            "unit": "."
+          },
+          {
+            "check": "security-scanning",
+            "detail": "",
+            "ecosystem": "C",
+            "place": "check-security-scanning--c--root",
+            "points": 1.65,
+            "unit": "."
+          },
+          {
+            "check": "action-pinning",
+            "detail": "",
+            "ecosystem": "",
+            "place": "check-action-pinning--project",
+            "points": 1.13,
+            "unit": ""
+          },
+          {
+            "check": "ci-lint",
+            "detail": "",
+            "ecosystem": "",
+            "place": "check-ci-lint--project",
+            "points": 1.13,
+            "unit": ""
+          },
+          {
+            "check": "copy-paste-detection",
+            "detail": "",
+            "ecosystem": "JavaScript",
+            "place": "check-copy-paste-detection--javascript--website",
+            "points": 1.13,
+            "unit": "website"
+          },
+          {
+            "check": "copy-paste-detection",
+            "detail": "",
+            "ecosystem": "TypeScript",
+            "place": "check-copy-paste-detection--typescript--website",
+            "points": 1.13,
+            "unit": "website"
+          },
+          {
+            "check": "dependency-updates",
+            "detail": "",
+            "ecosystem": "GitHub Actions",
+            "place": "check-dependency-updates--github-actions--root",
+            "points": 1.13,
+            "unit": "."
+          },
+          {
+            "check": "file-soundness",
+            "detail": "",
+            "ecosystem": "",
+            "place": "check-file-soundness--project",
+            "points": 1.13,
+            "unit": ""
+          },
+          {
+            "check": "function-limits",
+            "detail": "",
+            "ecosystem": "JavaScript",
+            "place": "check-function-limits--javascript--website",
+            "points": 1.13,
+            "unit": "website"
+          },
+          {
+            "check": "function-limits",
+            "detail": "",
+            "ecosystem": "TypeScript",
+            "place": "check-function-limits--typescript--website",
+            "points": 1.13,
+            "unit": "website"
+          },
+          {
+            "check": "link-check",
+            "detail": "",
+            "ecosystem": "Documentation site",
+            "place": "check-link-check--documentation-site--website",
+            "points": 1.13,
+            "unit": "website"
+          },
+          {
+            "check": "platform-matrix",
+            "detail": "",
+            "ecosystem": "TypeScript",
+            "place": "check-platform-matrix--typescript--root",
+            "points": 1.13,
+            "unit": "."
+          },
+          {
+            "check": "secret-scanning",
+            "detail": "",
+            "ecosystem": "",
+            "place": "check-secret-scanning--project",
+            "points": 1.13,
+            "unit": ""
+          },
+          {
+            "check": "security-policy",
+            "detail": "",
+            "ecosystem": "",
+            "place": "check-security-policy--project",
+            "points": 1.13,
+            "unit": ""
+          },
+          {
+            "check": "static-analysis",
+            "detail": "",
+            "ecosystem": "Documentation site",
+            "place": "check-static-analysis--documentation-site--website--auxiliary",
+            "points": 1.13,
+            "unit": "website"
+          },
+          {
+            "check": "compiler-extensions",
+            "detail": "",
+            "ecosystem": "C",
+            "place": "check-compiler-extensions--c--root",
+            "points": 1.1,
+            "unit": "."
+          },
+          {
+            "check": "copy-paste-detection",
+            "detail": "",
+            "ecosystem": "C",
+            "place": "check-copy-paste-detection--c--root",
+            "points": 1.1,
+            "unit": "."
+          },
+          {
+            "check": "function-limits",
+            "detail": "",
+            "ecosystem": "C",
+            "place": "check-function-limits--c--root",
+            "points": 1.1,
+            "unit": "."
+          },
+          {
+            "check": "hardening",
+            "detail": "",
+            "ecosystem": "C",
+            "place": "check-hardening--c--root",
+            "points": 1.1,
+            "unit": "."
+          },
+          {
+            "check": "out-of-source-build",
+            "detail": "",
+            "ecosystem": "C",
+            "place": "check-out-of-source-build--c--root",
+            "points": 1.1,
+            "unit": "."
+          },
+          {
+            "check": "code-formatting",
+            "detail": "",
+            "ecosystem": "C",
+            "place": "check-code-formatting--c--root",
+            "points": 0.55,
+            "unit": "."
+          },
+          {
+            "check": "compiler-warnings",
+            "detail": "",
+            "ecosystem": "JavaScript",
+            "place": "check-compiler-warnings--javascript--root",
+            "points": 0.23,
+            "unit": "."
+          },
+          {
+            "check": "coverage",
+            "detail": "",
+            "ecosystem": "JavaScript",
+            "place": "check-coverage--javascript--root",
+            "points": 0.23,
+            "unit": "."
+          },
+          {
+            "check": "coverage",
+            "detail": "",
+            "ecosystem": "Shell",
+            "place": "check-coverage--shell--root",
+            "points": 0.23,
+            "unit": "."
+          },
+          {
+            "check": "static-analysis",
+            "detail": "",
+            "ecosystem": "CMake",
+            "place": "check-static-analysis--cmake--root",
+            "points": 0.23,
+            "unit": "."
+          },
+          {
+            "check": "static-analysis",
+            "detail": "",
+            "ecosystem": "JavaScript",
+            "place": "check-static-analysis--javascript--root",
+            "points": 0.23,
+            "unit": "."
+          },
+          {
+            "check": "static-analysis",
+            "detail": "",
+            "ecosystem": "Shell",
+            "place": "check-static-analysis--shell--root",
+            "points": 0.23,
+            "unit": "."
+          },
+          {
+            "check": "tests-run",
+            "detail": "",
+            "ecosystem": "JavaScript",
+            "place": "check-tests-run--javascript--root",
+            "points": 0.23,
+            "unit": "."
+          },
+          {
+            "check": "tests-run",
+            "detail": "",
+            "ecosystem": "Shell",
+            "place": "check-tests-run--shell--root",
+            "points": 0.23,
+            "unit": "."
+          },
+          {
+            "check": "warnings-as-errors",
+            "detail": "",
+            "ecosystem": "CMake",
+            "place": "check-warnings-as-errors--cmake--root",
+            "points": 0.23,
+            "unit": "."
+          },
+          {
+            "check": "warnings-as-errors",
+            "detail": "",
+            "ecosystem": "JavaScript",
+            "place": "check-warnings-as-errors--javascript--root",
+            "points": 0.23,
+            "unit": "."
+          },
+          {
+            "check": "warnings-as-errors",
+            "detail": "",
+            "ecosystem": "Shell",
+            "place": "check-warnings-as-errors--shell--root",
+            "points": 0.23,
+            "unit": "."
+          },
+          {
+            "check": "fuzz-testing",
+            "detail": "",
+            "ecosystem": "JavaScript",
+            "place": "check-fuzz-testing--javascript--root",
+            "points": 0.17,
+            "unit": "."
+          },
+          {
+            "check": "mutation-testing",
+            "detail": "",
+            "ecosystem": "JavaScript",
+            "place": "check-mutation-testing--javascript--root",
+            "points": 0.17,
+            "unit": "."
+          },
+          {
+            "check": "security-scanning",
+            "detail": "",
+            "ecosystem": "JavaScript",
+            "place": "check-security-scanning--javascript--root",
+            "points": 0.17,
+            "unit": "."
+          },
+          {
+            "check": "copy-paste-detection",
+            "detail": "",
+            "ecosystem": "JavaScript",
+            "place": "check-copy-paste-detection--javascript--root",
+            "points": 0.11,
+            "unit": "."
+          },
+          {
+            "check": "copy-paste-detection",
+            "detail": "",
+            "ecosystem": "Shell",
+            "place": "check-copy-paste-detection--shell--root",
+            "points": 0.11,
+            "unit": "."
+          },
+          {
+            "check": "function-limits",
+            "detail": "",
+            "ecosystem": "JavaScript",
+            "place": "check-function-limits--javascript--root",
+            "points": 0.11,
+            "unit": "."
+          },
+          {
+            "check": "platform-matrix",
+            "detail": "",
+            "ecosystem": "JavaScript",
+            "place": "check-platform-matrix--javascript--root",
+            "points": 0.11,
+            "unit": "."
+          },
+          {
+            "check": "code-formatting",
+            "detail": "",
+            "ecosystem": "CMake",
+            "place": "check-code-formatting--cmake--root",
+            "points": 0.06,
+            "unit": "."
+          },
+          {
+            "check": "code-formatting",
+            "detail": "",
+            "ecosystem": "JavaScript",
+            "place": "check-code-formatting--javascript--root",
+            "points": 0.06,
+            "unit": "."
+          },
+          {
+            "check": "code-formatting",
+            "detail": "",
+            "ecosystem": "Shell",
+            "place": "check-code-formatting--shell--root",
+            "points": 0.06,
+            "unit": "."
+          }
+        ],
+        "title": "Gates that fail"
+      },
+      {
+        "cause": "reach",
+        "correct": "point the tools at all of the product's code",
+        "points": 3.44,
+        "slots": [
+          {
+            "check": "static-analysis",
+            "detail": "",
+            "ecosystem": "C",
+            "place": "check-static-analysis--c--root",
+            "points": 1.26,
+            "unit": "."
+          },
+          {
+            "check": "compiler-warnings",
+            "detail": "",
+            "ecosystem": "C",
+            "place": "check-compiler-warnings--c--root",
+            "points": 0.85,
+            "unit": "."
+          },
+          {
+            "check": "warnings-as-errors",
+            "detail": "",
+            "ecosystem": "C",
+            "place": "check-warnings-as-errors--c--root",
+            "points": 0.85,
+            "unit": "."
+          },
+          {
+            "check": "schema-validation",
+            "detail": "",
+            "ecosystem": "Published schemas",
+            "place": "check-schema-validation--published-schemas--root",
+            "points": 0.38,
+            "unit": "."
+          },
+          {
+            "check": "compiler-warnings",
+            "detail": "",
+            "ecosystem": "Shell",
+            "place": "check-compiler-warnings--shell--root",
+            "points": 0.07,
+            "unit": "."
+          },
+          {
+            "check": "code-formatting",
+            "detail": "",
+            "ecosystem": "JavaScript",
+            "place": "check-code-formatting--javascript--website",
+            "points": 0.05,
+            "unit": "website"
+          }
+        ],
+        "title": "Tools that reach only part of the code"
+      },
+      {
+        "cause": "core-only",
+        "correct": "add what each check names as missing (more warning flags, a second sanitizer, a kept fuzz corpus, a licence text, a cooldown, ...)",
+        "points": 2.7,
+        "slots": [
+          {
+            "check": "fuzz-testing",
+            "detail": "",
+            "ecosystem": "C",
+            "place": "check-fuzz-testing--c--root",
+            "points": 0.82,
+            "unit": "."
+          },
+          {
+            "check": "compiler-warnings",
+            "detail": "",
+            "ecosystem": "C",
+            "place": "check-compiler-warnings--c--root",
+            "points": 0.68,
+            "unit": "."
+          },
+          {
+            "check": "dependency-updates",
+            "detail": "",
+            "ecosystem": "JavaScript",
+            "place": "check-dependency-updates--javascript--website",
+            "points": 0.57,
+            "unit": "website"
+          },
+          {
+            "check": "dependency-updates",
+            "detail": "",
+            "ecosystem": "TypeScript",
+            "place": "check-dependency-updates--typescript--website",
+            "points": 0.57,
+            "unit": "website"
+          },
+          {
+            "check": "compiler-warnings",
+            "detail": "",
+            "ecosystem": "Shell",
+            "place": "check-compiler-warnings--shell--root",
+            "points": 0.06,
+            "unit": "."
+          }
+        ],
+        "title": "Gates with the core but not the rest"
+      },
+      {
+        "cause": "report-only",
+        "correct": "fail CI when the measurement falls below a threshold",
+        "points": 2.2,
+        "slots": [
+          {
+            "check": "coverage",
+            "detail": "",
+            "ecosystem": "C",
+            "place": "check-coverage--c--root",
+            "points": 2.2,
+            "unit": "."
+          }
+        ],
+        "title": "Measurements no threshold enforces"
+      },
+      {
+        "cause": "found",
+        "correct": "fix what the check reports",
+        "points": 0.78,
+        "slots": [
+          {
+            "check": "data-wellformed",
+            "detail": "",
+            "ecosystem": "Data",
+            "place": "check-data-wellformed--data--website",
+            "points": 0.75,
+            "unit": "website"
+          },
+          {
+            "check": "data-wellformed",
+            "detail": "",
+            "ecosystem": "Data",
+            "place": "check-data-wellformed--data--root",
+            "points": 0.02,
+            "unit": "."
+          },
+          {
+            "check": "large-files",
+            "detail": "",
+            "ecosystem": "",
+            "place": "check-large-files--project",
+            "points": 0.0,
+            "unit": ""
+          }
+        ],
+        "title": "Defects the validator found"
+      }
+    ],
+    "next_steps": [
+      {
+        "check": "compiler-warnings",
+        "ecosystem": "JavaScript",
+        "hides": [
+          "check-compiler-warnings--javascript--website"
+        ],
+        "hint": "run eslint (or biome lint, deno lint or oxlint) in CI",
+        "id": "step-compiler-warnings--javascript--website",
+        "message": "no JavaScript linters found; enable at least eslint",
+        "place": "check-compiler-warnings--javascript--website",
+        "points": 2.26,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": "website",
+        "unread": null
+      },
+      {
+        "check": "compiler-warnings",
+        "ecosystem": "TypeScript",
+        "hides": [
+          "check-compiler-warnings--typescript--website"
+        ],
+        "hint": "run eslint (or biome lint, deno lint or oxlint) in CI",
+        "id": "step-compiler-warnings--typescript--website",
+        "message": "no JavaScript linters found; enable at least eslint",
+        "place": "check-compiler-warnings--typescript--website",
+        "points": 2.26,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": "website",
+        "unread": null
+      },
+      {
+        "check": "coverage",
+        "ecosystem": "JavaScript",
+        "hides": [
+          "check-coverage--javascript--website"
+        ],
+        "hint": "consider measuring branch coverage in CI: c8, lab -t 100, nyc, jest --coverage, vitest --coverage, deno test --coverage, node --test --experimental-test-coverage",
+        "id": "step-coverage--javascript--website",
+        "message": "no branch coverage measurement found in what CI runs",
+        "place": "check-coverage--javascript--website",
+        "points": 2.26,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": "website",
+        "unread": null
+      },
+      {
+        "check": "coverage",
+        "ecosystem": "TypeScript",
+        "hides": [
+          "check-coverage--typescript--website"
+        ],
+        "hint": "consider measuring branch coverage in CI: c8, lab -t 100, nyc, jest --coverage, vitest --coverage, deno test --coverage, node --test --experimental-test-coverage",
+        "id": "step-coverage--typescript--website",
+        "message": "no branch coverage measurement found in what CI runs",
+        "place": "check-coverage--typescript--website",
+        "points": 2.26,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": "website",
+        "unread": null
+      },
+      {
+        "check": "static-analysis",
+        "ecosystem": "JavaScript",
+        "hides": [
+          "check-static-analysis--javascript--website"
+        ],
+        "hint": "consider running eslint, xo, standard, oxlint, deno lint or biome lint in CI",
+        "id": "step-static-analysis--javascript--website",
+        "message": "no static analyzer runs",
+        "place": "check-static-analysis--javascript--website",
+        "points": 2.26,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": "website",
+        "unread": null
+      },
+      {
+        "check": "static-analysis",
+        "ecosystem": "TypeScript",
+        "hides": [
+          "check-static-analysis--typescript--website"
+        ],
+        "hint": "consider running eslint, xo, oxlint, deno lint or biome lint in CI",
+        "id": "step-static-analysis--typescript--website",
+        "message": "no static analyzer runs",
+        "place": "check-static-analysis--typescript--website",
+        "points": 2.26,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": "website",
+        "unread": null
+      },
+      {
+        "check": "tests-run",
+        "ecosystem": "JavaScript",
+        "hides": [
+          "check-tests-run--javascript--website"
+        ],
+        "hint": "add tests (*.test.*, *.spec.*, __tests__/ or test/ files), and run them in CI with jest, vitest, mocha, lab, node --test, deno test, bun test or playwright (or npm test)",
+        "id": "step-tests-run--javascript--website",
+        "message": "no tests found (*.test.*, *.spec.*, __tests__/ or test/ files)",
+        "place": "check-tests-run--javascript--website",
+        "points": 2.26,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": "website",
+        "unread": null
+      },
+      {
+        "check": "tests-run",
+        "ecosystem": "TypeScript",
+        "hides": [
+          "check-tests-run--typescript--website"
+        ],
+        "hint": "add tests (*.test.*, *.spec.*, __tests__/ or test/ files), and run them in CI with jest, vitest, mocha, lab, node --test, deno test, bun test or playwright (or npm test)",
+        "id": "step-tests-run--typescript--website",
+        "message": "no tests found (*.test.*, *.spec.*, __tests__/ or test/ files)",
+        "place": "check-tests-run--typescript--website",
+        "points": 2.26,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": "website",
+        "unread": null
+      },
+      {
+        "check": "warnings-as-errors",
+        "ecosystem": "JavaScript",
+        "hides": [
+          "check-warnings-as-errors--javascript--website"
+        ],
+        "hint": "run eslint with --max-warnings 0 (or biome ci, deno lint or oxlint --deny-warnings), so that a lint warning fails CI",
+        "id": "step-warnings-as-errors--javascript--website",
+        "message": "warnings are not treated as errors in CI configuration or the package scripts it runs",
+        "place": "check-warnings-as-errors--javascript--website",
+        "points": 2.26,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": "website",
+        "unread": null
+      },
+      {
+        "check": "warnings-as-errors",
+        "ecosystem": "TypeScript",
+        "hides": [
+          "check-warnings-as-errors--typescript--website"
+        ],
+        "hint": "run eslint with --max-warnings 0 (or biome ci, deno lint or oxlint --deny-warnings), so that a lint warning fails CI",
+        "id": "step-warnings-as-errors--typescript--website",
+        "message": "warnings are not treated as errors in CI configuration or the package scripts it runs",
+        "place": "check-warnings-as-errors--typescript--website",
+        "points": 2.26,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": "website",
+        "unread": null
+      },
+      {
+        "check": "coverage",
+        "ecosystem": "C",
+        "hides": [
+          "check-coverage--c--root"
+        ],
+        "hint": "",
+        "id": "step-coverage--c--root",
+        "message": "branch coverage is reported with lcov, but no threshold fails CI when it falls",
+        "place": "check-coverage--c--root",
+        "points": 2.2,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": ".",
+        "unread": null
+      },
+      {
+        "check": "dependency-audit",
+        "ecosystem": "JavaScript",
+        "hides": [
+          "check-dependency-audit--javascript--website"
+        ],
+        "hint": "consider running in CI: npm audit, pnpm audit, yarn npm audit, bun audit, yarn audit, GitLab Dependency Scanning (Security/Dependency-Scanning.gitlab-ci.yml), osv-scanner, trivy fs, snyk test or actions/dependency-review-action",
+        "id": "step-dependency-audit--javascript--website",
+        "message": "no dependency vulnerability audit found in what CI runs",
+        "place": "check-dependency-audit--javascript--website",
+        "points": 1.7,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": "website",
+        "unread": null
+      },
+      {
+        "check": "dependency-audit",
+        "ecosystem": "TypeScript",
+        "hides": [
+          "check-dependency-audit--typescript--website"
+        ],
+        "hint": "consider running in CI: npm audit, pnpm audit, yarn npm audit, bun audit, yarn audit, GitLab Dependency Scanning (Security/Dependency-Scanning.gitlab-ci.yml), osv-scanner, trivy fs, snyk test or actions/dependency-review-action",
+        "id": "step-dependency-audit--typescript--website",
+        "message": "no dependency vulnerability audit found in what CI runs",
+        "place": "check-dependency-audit--typescript--website",
+        "points": 1.7,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": "website",
+        "unread": null
+      },
+      {
+        "check": "fuzz-testing",
+        "ecosystem": "JavaScript",
+        "hides": [
+          "check-fuzz-testing--javascript--website"
+        ],
+        "hint": "consider adding a fuzz target (Jazzer.js fuzz targets (an exported fuzz function or .fuzz()))",
+        "id": "step-fuzz-testing--javascript--website",
+        "message": "CI runs CIFuzz (.github/workflows/cifuzz.yml), but no fuzz targets were recognised (Jazzer.js fuzz targets (an exported fuzz function or .fuzz()))",
+        "place": "check-fuzz-testing--javascript--website",
+        "points": 1.7,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": "website",
+        "unread": null
+      },
+      {
+        "check": "fuzz-testing",
+        "ecosystem": "TypeScript",
+        "hides": [
+          "check-fuzz-testing--typescript--website"
+        ],
+        "hint": "consider adding a fuzz target (Jazzer.js fuzz targets (an exported fuzz function or .fuzz()))",
+        "id": "step-fuzz-testing--typescript--website",
+        "message": "CI runs CIFuzz (.github/workflows/cifuzz.yml), but no fuzz targets were recognised (Jazzer.js fuzz targets (an exported fuzz function or .fuzz()))",
+        "place": "check-fuzz-testing--typescript--website",
+        "points": 1.7,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": "website",
+        "unread": null
+      },
+      {
+        "check": "mutation-testing",
+        "ecosystem": "JavaScript",
+        "hides": [
+          "check-mutation-testing--javascript--website"
+        ],
+        "hint": "consider running stryker run in CI",
+        "id": "step-mutation-testing--javascript--website",
+        "message": "no mutation testing runs",
+        "place": "check-mutation-testing--javascript--website",
+        "points": 1.7,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": "website",
+        "unread": null
+      },
+      {
+        "check": "mutation-testing",
+        "ecosystem": "TypeScript",
+        "hides": [
+          "check-mutation-testing--typescript--website"
+        ],
+        "hint": "consider running stryker run in CI",
+        "id": "step-mutation-testing--typescript--website",
+        "message": "no mutation testing runs",
+        "place": "check-mutation-testing--typescript--website",
+        "points": 1.7,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": "website",
+        "unread": null
+      },
+      {
+        "check": "security-scanning",
+        "ecosystem": "JavaScript",
+        "hides": [
+          "check-security-scanning--javascript--website"
+        ],
+        "hint": "consider running in CI: eslint with eslint-plugin-security or semgrep ci",
+        "id": "step-security-scanning--javascript--website",
+        "message": "no code security scanning found in what CI runs",
+        "place": "check-security-scanning--javascript--website",
+        "points": 1.7,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": "website",
+        "unread": null
+      },
+      {
+        "check": "security-scanning",
+        "ecosystem": "TypeScript",
+        "hides": [
+          "check-security-scanning--typescript--website"
+        ],
+        "hint": "consider running in CI: eslint with eslint-plugin-security or semgrep ci",
+        "id": "step-security-scanning--typescript--website",
+        "message": "no code security scanning found in what CI runs",
+        "place": "check-security-scanning--typescript--website",
+        "points": 1.7,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": "website",
+        "unread": null
+      },
+      {
+        "check": "type-checking",
+        "ecosystem": "TypeScript",
+        "hides": [
+          "check-type-checking--typescript--website"
+        ],
+        "hint": "consider running a type checker in CI: tsc --noEmit or deno check",
+        "id": "step-type-checking--typescript--website",
+        "message": "no type checker runs",
+        "place": "check-type-checking--typescript--website",
+        "points": 1.7,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": "website",
+        "unread": null
+      },
+      {
+        "check": "mutation-testing",
+        "ecosystem": "C",
+        "hides": [
+          "check-mutation-testing--c--root"
+        ],
+        "hint": "consider running mull-runner or dextool mutate in CI",
+        "id": "step-mutation-testing--c--root",
+        "message": "no mutation testing runs",
+        "place": "check-mutation-testing--c--root",
+        "points": 1.65,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": ".",
+        "unread": null
+      },
+      {
+        "check": "security-scanning",
+        "ecosystem": "C",
+        "hides": [
+          "check-security-scanning--c--root"
+        ],
+        "hint": "consider running in CI: semgrep ci",
+        "id": "step-security-scanning--c--root",
+        "message": "no code security scanning found in what CI runs",
+        "place": "check-security-scanning--c--root",
+        "points": 1.65,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": ".",
+        "unread": null
+      },
+      {
+        "check": "compiler-warnings",
+        "ecosystem": "C",
+        "hides": [
+          "check-compiler-warnings--c--root"
+        ],
+        "hint": "enable -Wextra, -Wpedantic, -Wshadow, -Wconversion for appleclang and clang and gcc; /W4, /permissive- for msvc",
+        "id": "step-compiler-warnings--c--root",
+        "message": "missing compiler warning flags: -Wextra, -Wpedantic, -Wshadow, -Wconversion for appleclang and clang and gcc; /W4, /permissive- for msvc, but 1 suppression gives no reason and a target compiles 64 files without the setting",
+        "place": "check-compiler-warnings--c--root",
+        "points": 1.52,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": ".",
+        "unread": null
+      },
+      {
+        "check": "static-analysis",
+        "ecosystem": "C",
+        "hides": [
+          "check-static-analysis--c--root"
+        ],
+        "hint": "make its runs reach examples/, src/apps/applib/, src/apps/filters/, src/apps/miscapps/, src/apps/testapps/mkConformance.c, src/apps/testapps/mkRandGeo.c, src/apps/testapps/mkRandGeoBoundary.c, src/apps/testapps/testBBoxInternal.c, src/apps/testapps/testCellToBoundary.c, src/apps/testapps/testCellToBoundaryEdgeCases.c, src/apps/testapps/testCellToCenterChild.c, src/apps/testapps/testCellToChildPos.c, src/apps/testapps/testCellToChildren.c, src/apps/testapps/testCellToChildrenSize.c, src/apps/testapps/testCellToLatLng.c, src/apps/testapps/testCellToLocalIj.c, src/apps/testapps/testCellToParent.c, src/apps/testapps/testCellsToLinkedMultiPolygon.c, src/apps/testapps/testCellsToMultiPoly.c, src/apps/testapps/testCellsToMultiPolyInternal.c, src/apps/testapps/testCompactCells.c, src/apps/testapps/testConformanceFloatsCells.c, src/apps/testapps/testConformanceInspection.c, src/apps/testapps/testConformanceManifest.c, src/apps/testapps/testConstructCell.c, src/apps/testapps/testDirectedEdge.c, src/apps/testapps/testGetIcosahedronFaces.c, src/apps/testapps/testGridDisk.c, src/apps/testapps/testGridDiskInternal.c, src/apps/testapps/testGridDisksUnsafe.c, src/apps/testapps/testGridRing.c, src/apps/testapps/testGridRingInternal.c, src/apps/testapps/testGridRingUnsafe.c, src/apps/testapps/testH3Api.c, src/apps/testapps/testH3Index.c, src/apps/testapps/testH3IndexInternal.c, src/apps/testapps/testH3Memory.c, src/apps/testapps/testIndexDigits.c, src/apps/testapps/testLatLng.c, src/apps/testapps/testLatLngInternal.c, src/apps/testapps/testLatLngToCell.c, src/apps/testapps/testLinkedGeoConvert.c, src/apps/testapps/testLinkedGeoInternal.c, src/apps/testapps/testPolyfillInternal.c, src/apps/testapps/testPolygonInternal.c, src/apps/testapps/testPolygonToCells.c, src/apps/testapps/testPolygonToCellsExperimental.c, src/apps/testapps/testPolygonToCellsReported.c, src/apps/testapps/testPolygonToCellsReportedExperimental.c, src/apps/testapps/testVec2dInternal.c, src/apps/testapps/testVec3.c, src/apps/testapps/testVec3dInternal.c, src/apps/testapps/testVertex.c, src/apps/testapps/testVertexInternal.c too",
+        "id": "step-static-analysis--c--root",
+        "message": "clang-tidy (.clang-tidy) runs, but not on all the code",
+        "place": "check-static-analysis--c--root",
+        "points": 1.26,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": ".",
+        "unread": null
+      },
+      {
+        "check": "action-pinning",
+        "ecosystem": "",
+        "hides": [
+          "check-action-pinning--project"
+        ],
+        "hint": "pin each action to the full commit of its release, e.g. actions/checkout@<40-character SHA> # v4.2.2; Dependabot and Renovate keep such pins up to date",
+        "id": "step-action-pinning--project",
+        "message": "17 of 17 actions are not pinned to a commit",
+        "place": "check-action-pinning--project",
+        "points": 1.13,
+        "status": "FAIL",
+        "tier": "project",
+        "unit": "",
+        "unread": null
+      },
+      {
+        "check": "ci-lint",
+        "ecosystem": "",
+        "hides": [
+          "check-ci-lint--project"
+        ],
+        "hint": "GitHub Actions: run actionlint (rhysd/actionlint) or zizmor (zizmorcore/zizmor-action) in CI",
+        "id": "step-ci-lint--project",
+        "message": "CI does not lint its GitHub Actions configuration",
+        "place": "check-ci-lint--project",
+        "points": 1.13,
+        "status": "FAIL",
+        "tier": "project",
+        "unit": "",
+        "unread": null
+      },
+      {
+        "check": "copy-paste-detection",
+        "ecosystem": "JavaScript",
+        "hides": [
+          "check-copy-paste-detection--javascript--website"
+        ],
+        "hint": "consider running in CI: PMD CPD (pmd cpd --dir .), jscpd (npx jscpd --threshold 0 .) or Simian",
+        "id": "step-copy-paste-detection--javascript--website",
+        "message": "no copy-paste detection found in what CI runs",
+        "place": "check-copy-paste-detection--javascript--website",
+        "points": 1.13,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": "website",
+        "unread": null
+      },
+      {
+        "check": "copy-paste-detection",
+        "ecosystem": "TypeScript",
+        "hides": [
+          "check-copy-paste-detection--typescript--website"
+        ],
+        "hint": "consider running in CI: PMD CPD (pmd cpd --dir .) or jscpd (npx jscpd --threshold 0 .)",
+        "id": "step-copy-paste-detection--typescript--website",
+        "message": "no copy-paste detection found in what CI runs",
+        "place": "check-copy-paste-detection--typescript--website",
+        "points": 1.13,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": "website",
+        "unread": null
+      },
+      {
+        "check": "dependency-updates",
+        "ecosystem": "GitHub Actions",
+        "hides": [
+          "check-dependency-updates--github-actions--root"
+        ],
+        "hint": "add an entry for `github-actions` in `/` to the Dependabot configuration",
+        "id": "step-dependency-updates--github-actions--root",
+        "message": "the references in .github/workflows/cifuzz.yml, .github/workflows/deploy-website.yml, .github/workflows/test-bench.yml, .github/workflows/test-fuzzer.yml, .github/workflows/test-linux-32bit.yml, .github/workflows/test-linux.yml, .github/workflows/test-macos.yml, .github/workflows/test-pkg-config.yml, .github/workflows/test-website.yml, .github/workflows/test-windows.yml are not updated",
+        "place": "check-dependency-updates--github-actions--root",
+        "points": 1.13,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": ".",
+        "unread": null
+      },
+      {
+        "check": "file-soundness",
+        "ecosystem": "",
+        "hides": [
+          "check-file-soundness--project"
+        ],
+        "hint": "run ClamAV (clamscan -r .) over the repository, or a tool that decodes each kind of file (magick identify -regard-warnings, pngcheck, qpdf --check, fontbakery, ffprobe -v error, gltf_validator)",
+        "id": "step-file-soundness--project",
+        "message": "no tool checks the image files (website/static/favicon.ico, website/static/images/ca_compact_6_901.png, website/static/images/ca_uncompact_6_10633.png and 16 more)",
+        "place": "check-file-soundness--project",
+        "points": 1.13,
+        "status": "FAIL",
+        "tier": "project",
+        "unit": "",
+        "unread": null
+      },
+      {
+        "check": "function-limits",
+        "ecosystem": "JavaScript",
+        "hides": [
+          "check-function-limits--javascript--website"
+        ],
+        "hint": "consider running in CI: eslint with max-lines-per-function on or lizard --length 30",
+        "id": "step-function-limits--javascript--website",
+        "message": "function length is never limited",
+        "place": "check-function-limits--javascript--website",
+        "points": 1.13,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": "website",
+        "unread": null
+      },
+      {
+        "check": "function-limits",
+        "ecosystem": "TypeScript",
+        "hides": [
+          "check-function-limits--typescript--website"
+        ],
+        "hint": "consider running in CI: eslint with max-lines-per-function on or lizard --length 30",
+        "id": "step-function-limits--typescript--website",
+        "message": "function length is never limited",
+        "place": "check-function-limits--typescript--website",
+        "points": 1.13,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": "website",
+        "unread": null
+      },
+      {
+        "check": "link-check",
+        "ecosystem": "Documentation site",
+        "hides": [
+          "check-link-check--documentation-site--website"
+        ],
+        "hint": "consider running in CI: lychee --no-progress 'docs/**/*.md' (or lycheeverse/lychee-action), markdown-link-check docs/*.md (or gaurav-nelson/github-action-markdown-link-check), linkinator site --recurse, muffet http://localhost:8000 (the served site), htmltest site, htmlproofer ./_site or linkchecker site/index.html",
+        "id": "step-link-check--documentation-site--website",
+        "message": "no link check found in what CI runs",
+        "place": "check-link-check--documentation-site--website",
+        "points": 1.13,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": "website",
+        "unread": null
+      },
+      {
+        "check": "platform-matrix",
+        "ecosystem": "TypeScript",
+        "hides": [
+          "check-platform-matrix--typescript--root"
+        ],
+        "hint": "add to the CI matrix, so that it runs on 2 operating systems and 2 runtime versions, 3 combinations in all",
+        "id": "step-platform-matrix--typescript--root",
+        "message": "CI covers 1 OS (linux), 1 runtime version (22), 1 combination; expected at least 2 operating systems (found 1), at least 2 runtime versions (found 1), at least 3 OS/runtime version combinations (found 1)",
+        "place": "check-platform-matrix--typescript--root",
+        "points": 1.13,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": ".",
+        "unread": null
+      },
+      {
+        "check": "secret-scanning",
+        "ecosystem": "",
+        "hides": [
+          "check-secret-scanning--project"
+        ],
+        "hint": "consider running gitleaks, TruffleHog (trufflesecurity/trufflehog) or detect-secrets in CI or as a pre-commit hook; GitHub's secret scanning and push protection are repository settings, which cannot be seen from here",
+        "id": "step-secret-scanning--project",
+        "message": "no secret scanning found in what CI runs",
+        "place": "check-secret-scanning--project",
+        "points": 1.13,
+        "status": "FAIL",
+        "tier": "project",
+        "unit": "",
+        "unread": null
+      },
+      {
+        "check": "security-policy",
+        "ecosystem": "",
+        "hides": [
+          "check-security-policy--project"
+        ],
+        "hint": "add a SECURITY.md that says how to report a vulnerability privately: an email address, or GitHub's private vulnerability reporting (Settings > Code security, then link to /security/advisories/new)",
+        "id": "step-security-policy--project",
+        "message": "no security policy",
+        "place": "check-security-policy--project",
+        "points": 1.13,
+        "status": "FAIL",
+        "tier": "project",
+        "unit": "",
+        "unread": null
+      },
+      {
+        "check": "static-analysis",
+        "ecosystem": "Documentation site",
+        "hides": [
+          "check-static-analysis--documentation-site--website--auxiliary"
+        ],
+        "hint": "consider running markdownlint-cli2 (or DavidAnson/markdownlint-cli2-action) or vale docs (or errata-ai/vale-action) in CI",
+        "id": "step-static-analysis--documentation-site--website--auxiliary",
+        "message": "no static analyzer runs",
+        "place": "check-static-analysis--documentation-site--website--auxiliary",
+        "points": 1.13,
+        "status": "FAIL",
+        "tier": "auxiliary",
+        "unit": "website",
+        "unread": null
+      },
+      {
+        "check": "compiler-extensions",
+        "ecosystem": "C",
+        "hides": [
+          "check-compiler-extensions--c--root"
+        ],
+        "hint": "compile with -std=c17, not its GNU dialect (CMake: set(CMAKE_C_EXTENSIONS OFF))",
+        "id": "step-compiler-extensions--c--root",
+        "message": "C compiler extensions are never disabled",
+        "place": "check-compiler-extensions--c--root",
+        "points": 1.1,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": ".",
+        "unread": null
+      },
+      {
+        "check": "copy-paste-detection",
+        "ecosystem": "C",
+        "hides": [
+          "check-copy-paste-detection--c--root"
+        ],
+        "hint": "consider running in CI: PMD CPD (pmd cpd --dir .), jscpd (npx jscpd --threshold 0 .), Duplo, Simian or CCFinderX",
+        "id": "step-copy-paste-detection--c--root",
+        "message": "no copy-paste detection found in what CI runs",
+        "place": "check-copy-paste-detection--c--root",
+        "points": 1.1,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": ".",
+        "unread": null
+      },
+      {
+        "check": "function-limits",
+        "ecosystem": "C",
+        "hides": [
+          "check-function-limits--c--root"
+        ],
+        "hint": "set readability-function-size with a LineThreshold or StatementThreshold in .clang-tidy",
+        "id": "step-function-limits--c--root",
+        "message": "CI runs clang-tidy, but its readability-function-size rule is off or has no limit; set readability-function-size with a LineThreshold or StatementThreshold in .clang-tidy",
+        "place": "check-function-limits--c--root",
+        "points": 1.1,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": ".",
+        "unread": null
+      },
+      {
+        "check": "hardening",
+        "ecosystem": "C",
+        "hides": [
+          "check-hardening--c--root"
+        ],
+        "hint": "enable -fhardened (GCC 14+) or _FORTIFY_SOURCE, -fstack-protector-strong, -fcf-protection, -fstack-clash-protection; for MSVC /sdl, /guard:cf, /DYNAMICBASE, /CETCOMPAT",
+        "id": "step-hardening--c--root",
+        "message": "no hardening options found; enable _FORTIFY_SOURCE, -fstack-protector-strong, -fcf-protection, -fstack-clash-protection, /sdl, /guard:cf, /DYNAMICBASE, /CETCOMPAT",
+        "place": "check-hardening--c--root",
+        "points": 1.1,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": ".",
+        "unread": null
+      },
+      {
+        "check": "out-of-source-build",
+        "ecosystem": "C",
+        "hides": [
+          "check-out-of-source-build--c--root"
+        ],
+        "hint": "compare CMAKE_SOURCE_DIR with CMAKE_BINARY_DIR and message(FATAL_ERROR) when they are equal (cmake_template's PreventInSourceBuilds.cmake)",
+        "id": "step-out-of-source-build--c--root",
+        "message": "in-source builds are not prevented",
+        "place": "check-out-of-source-build--c--root",
+        "points": 1.1,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": ".",
+        "unread": null
+      },
+      {
+        "check": "warnings-as-errors",
+        "ecosystem": "C",
+        "hides": [
+          "check-warnings-as-errors--c--root"
+        ],
+        "hint": "",
+        "id": "step-warnings-as-errors--c--root",
+        "message": "warnings are treated as errors with -Werror, /WX, but a target compiles 65 files without the setting",
+        "place": "check-warnings-as-errors--c--root",
+        "points": 0.85,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": ".",
+        "unread": null
+      },
+      {
+        "check": "fuzz-testing",
+        "ecosystem": "C",
+        "hides": [
+          "check-fuzz-testing--c--root"
+        ],
+        "hint": "commit a seed corpus the runs are given, restore the corpus between runs (actions/cache), or fuzz continuously (ClusterFuzzLite batch mode, OSS-Fuzz)",
+        "id": "step-fuzz-testing--c--root",
+        "message": "fuzz targets in 24 files, run by libFuzzer and CIFuzz (.github/workflows/cifuzz.yml), but the corpus starts empty on each run",
+        "place": "check-fuzz-testing--c--root",
+        "points": 0.82,
+        "status": "WARN",
+        "tier": "core",
+        "unit": ".",
+        "unread": null
+      },
+      {
+        "check": "data-wellformed",
+        "ecosystem": "Data",
+        "hides": [
+          "check-data-wellformed--data--website"
+        ],
+        "hint": "check them in CI: the check-json pre-commit hook, check-jsonschema or prettier --check",
+        "id": "step-data-wellformed--data--website",
+        "message": "2 JSON files parse today, but nothing in CI checks them (1 more is read by yarn)",
+        "place": "check-data-wellformed--data--website",
+        "points": 0.75,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": "website",
+        "unread": null
+      },
+      {
+        "check": "dependency-updates",
+        "ecosystem": "JavaScript",
+        "hides": [
+          "check-dependency-updates--javascript--website"
+        ],
+        "hint": "",
+        "id": "step-dependency-updates--javascript--website",
+        "message": "the dependencies are updated by Dependabot (npm), but releases are adopted at once",
+        "place": "check-dependency-updates--javascript--website",
+        "points": 0.57,
+        "status": "WARN",
+        "tier": "core",
+        "unit": "website",
+        "unread": null
+      },
+      {
+        "check": "dependency-updates",
+        "ecosystem": "TypeScript",
+        "hides": [
+          "check-dependency-updates--typescript--website"
+        ],
+        "hint": "",
+        "id": "step-dependency-updates--typescript--website",
+        "message": "the dependencies are updated by Dependabot (npm), but releases are adopted at once",
+        "place": "check-dependency-updates--typescript--website",
+        "points": 0.57,
+        "status": "WARN",
+        "tier": "core",
+        "unit": "website",
+        "unread": null
+      },
+      {
+        "check": "code-formatting",
+        "ecosystem": "C",
+        "hides": [
+          "check-code-formatting--c--root"
+        ],
+        "hint": "consider a CI job that runs clang-format --dry-run -Werror",
+        "id": "step-code-formatting--c--root",
+        "message": ".clang-format is defined but CI does not run clang-format",
+        "place": "check-code-formatting--c--root",
+        "points": 0.55,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": ".",
+        "unread": null
+      },
+      {
+        "check": "schema-validation",
+        "ecosystem": "Published schemas",
+        "hides": [
+          "check-schema-validation--published-schemas--root"
+        ],
+        "hint": ".github/dependabot.yml: check-jsonschema --builtin-schema vendor.dependabot .github/dependabot.yml",
+        "id": "step-schema-validation--published-schemas--root",
+        "message": "1 of 3 files with a published schema is not validated in CI",
+        "place": "check-schema-validation--published-schemas--root",
+        "points": 0.38,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": ".",
+        "unread": null
+      },
+      {
+        "check": "compiler-warnings",
+        "ecosystem": "JavaScript",
+        "hides": [
+          "check-compiler-warnings--javascript--root"
+        ],
+        "hint": "run eslint (or biome lint, deno lint or oxlint) in CI",
+        "id": "step-compiler-warnings--javascript--root",
+        "message": "no JavaScript linters found; enable at least eslint",
+        "place": "check-compiler-warnings--javascript--root",
+        "points": 0.23,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": ".",
+        "unread": null
+      },
+      {
+        "check": "coverage",
+        "ecosystem": "JavaScript",
+        "hides": [
+          "check-coverage--javascript--root"
+        ],
+        "hint": "consider measuring branch coverage in CI: c8, lab -t 100, nyc, jest --coverage, vitest --coverage, deno test --coverage, node --test --experimental-test-coverage",
+        "id": "step-coverage--javascript--root",
+        "message": "no branch coverage measurement found in what CI runs",
+        "place": "check-coverage--javascript--root",
+        "points": 0.23,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": ".",
+        "unread": null
+      },
+      {
+        "check": "coverage",
+        "ecosystem": "Shell",
+        "hides": [
+          "check-coverage--shell--root"
+        ],
+        "hint": "PowerShell: consider measuring statement coverage in CI: Invoke-Pester -CodeCoverage <scripts> (or -CI, or CodeCoverage.Enabled = $true in its configuration)",
+        "id": "step-coverage--shell--root",
+        "message": "PowerShell: no statement coverage measurement found in what CI runs; Shell: no line coverage measurement found in what CI runs",
+        "place": "check-coverage--shell--root",
+        "points": 0.23,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": ".",
+        "unread": null
+      },
+      {
+        "check": "static-analysis",
+        "ecosystem": "CMake",
+        "hides": [
+          "check-static-analysis--cmake--root"
+        ],
+        "hint": "consider running cmake-lint CMakeLists.txt or cmakelint CMakeLists.txt in CI",
+        "id": "step-static-analysis--cmake--root",
+        "message": "cmake-lint is configured (.cmake-format.yaml) but does not run",
+        "place": "check-static-analysis--cmake--root",
+        "points": 0.23,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": ".",
+        "unread": null
+      },
+      {
+        "check": "static-analysis",
+        "ecosystem": "JavaScript",
+        "hides": [
+          "check-static-analysis--javascript--root"
+        ],
+        "hint": "consider running eslint, xo, standard, oxlint, deno lint or biome lint in CI",
+        "id": "step-static-analysis--javascript--root",
+        "message": "no static analyzer runs",
+        "place": "check-static-analysis--javascript--root",
+        "points": 0.23,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": ".",
+        "unread": null
+      },
+      {
+        "check": "static-analysis",
+        "ecosystem": "Shell",
+        "hides": [
+          "check-static-analysis--shell--root"
+        ],
+        "hint": "PowerShell: consider running Invoke-ScriptAnalyzer -Path . -Recurse -EnableExit in CI",
+        "id": "step-static-analysis--shell--root",
+        "message": "PowerShell: no static analyzer runs; Shell: no static analyzer runs",
+        "place": "check-static-analysis--shell--root",
+        "points": 0.23,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": ".",
+        "unread": null
+      },
+      {
+        "check": "tests-run",
+        "ecosystem": "JavaScript",
+        "hides": [
+          "check-tests-run--javascript--root"
+        ],
+        "hint": "add tests (*.test.*, *.spec.*, __tests__/ or test/ files), and run them in CI with jest, vitest, mocha, lab, node --test, deno test, bun test or playwright (or npm test)",
+        "id": "step-tests-run--javascript--root",
+        "message": "no tests found (*.test.*, *.spec.*, __tests__/ or test/ files)",
+        "place": "check-tests-run--javascript--root",
+        "points": 0.23,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": ".",
+        "unread": null
+      },
+      {
+        "check": "tests-run",
+        "ecosystem": "Shell",
+        "hides": [
+          "check-tests-run--shell--root"
+        ],
+        "hint": "PowerShell: add tests (Pester tests (*.Tests.ps1)), and run them in CI with Invoke-Pester -Path tests",
+        "id": "step-tests-run--shell--root",
+        "message": "PowerShell: no tests found (Pester tests (*.Tests.ps1)); Shell: no tests found (bats tests (*.bats), urchin tests (shell scripts without a suffix under test/), shellspec specs (spec/*_spec.sh) or shunit2 tests (*_test.sh))",
+        "place": "check-tests-run--shell--root",
+        "points": 0.23,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": ".",
+        "unread": null
+      },
+      {
+        "check": "warnings-as-errors",
+        "ecosystem": "CMake",
+        "hides": [
+          "check-warnings-as-errors--cmake--root"
+        ],
+        "hint": "configure with cmake -Werror=dev (or a preset's \"errors\": {\"dev\": true}), so CMake's warnings fail CI",
+        "id": "step-warnings-as-errors--cmake--root",
+        "message": "warnings are not treated as errors in CI configuration and CMakePresets.json",
+        "place": "check-warnings-as-errors--cmake--root",
+        "points": 0.23,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": ".",
+        "unread": null
+      },
+      {
+        "check": "warnings-as-errors",
+        "ecosystem": "JavaScript",
+        "hides": [
+          "check-warnings-as-errors--javascript--root"
+        ],
+        "hint": "run eslint with --max-warnings 0 (or biome ci, deno lint or oxlint --deny-warnings), so that a lint warning fails CI",
+        "id": "step-warnings-as-errors--javascript--root",
+        "message": "warnings are not treated as errors in CI configuration or the package scripts it runs",
+        "place": "check-warnings-as-errors--javascript--root",
+        "points": 0.23,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": ".",
+        "unread": null
+      },
+      {
+        "check": "warnings-as-errors",
+        "ecosystem": "Shell",
+        "hides": [
+          "check-warnings-as-errors--shell--root"
+        ],
+        "hint": "PowerShell: give Invoke-ScriptAnalyzer -EnableExit, so that a finding fails the job",
+        "id": "step-warnings-as-errors--shell--root",
+        "message": "PowerShell: warnings are not treated as errors in CI configuration; Shell: warnings are not treated as errors in CI configuration",
+        "place": "check-warnings-as-errors--shell--root",
+        "points": 0.23,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": ".",
+        "unread": null
+      },
+      {
+        "check": "fuzz-testing",
+        "ecosystem": "JavaScript",
+        "hides": [
+          "check-fuzz-testing--javascript--root"
+        ],
+        "hint": "consider adding a fuzz target (Jazzer.js fuzz targets (an exported fuzz function or .fuzz()))",
+        "id": "step-fuzz-testing--javascript--root",
+        "message": "CI runs CIFuzz (.github/workflows/cifuzz.yml), but no fuzz targets were recognised (Jazzer.js fuzz targets (an exported fuzz function or .fuzz()))",
+        "place": "check-fuzz-testing--javascript--root",
+        "points": 0.17,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": ".",
+        "unread": null
+      },
+      {
+        "check": "mutation-testing",
+        "ecosystem": "JavaScript",
+        "hides": [
+          "check-mutation-testing--javascript--root"
+        ],
+        "hint": "consider running stryker run in CI",
+        "id": "step-mutation-testing--javascript--root",
+        "message": "no mutation testing runs",
+        "place": "check-mutation-testing--javascript--root",
+        "points": 0.17,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": ".",
+        "unread": null
+      },
+      {
+        "check": "security-scanning",
+        "ecosystem": "JavaScript",
+        "hides": [
+          "check-security-scanning--javascript--root"
+        ],
+        "hint": "consider running in CI: eslint with eslint-plugin-security or semgrep ci",
+        "id": "step-security-scanning--javascript--root",
+        "message": "no code security scanning found in what CI runs",
+        "place": "check-security-scanning--javascript--root",
+        "points": 0.17,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": ".",
+        "unread": null
+      },
+      {
+        "check": "compiler-warnings",
+        "ecosystem": "Shell",
+        "hides": [
+          "check-compiler-warnings--shell--root"
+        ],
+        "hint": "PowerShell: start each script with Set-StrictMode and $ErrorActionPreference = 'Stop'",
+        "id": "step-compiler-warnings--shell--root",
+        "message": "PowerShell: strict mode is off in 1 of 2 scripts; Shell: strict mode is off in 1 of 5 scripts",
+        "place": "check-compiler-warnings--shell--root",
+        "points": 0.13,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": ".",
+        "unread": null
+      },
+      {
+        "check": "copy-paste-detection",
+        "ecosystem": "JavaScript",
+        "hides": [
+          "check-copy-paste-detection--javascript--root"
+        ],
+        "hint": "consider running in CI: PMD CPD (pmd cpd --dir .), jscpd (npx jscpd --threshold 0 .) or Simian",
+        "id": "step-copy-paste-detection--javascript--root",
+        "message": "no copy-paste detection found in what CI runs",
+        "place": "check-copy-paste-detection--javascript--root",
+        "points": 0.11,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": ".",
+        "unread": null
+      },
+      {
+        "check": "copy-paste-detection",
+        "ecosystem": "Shell",
+        "hides": [
+          "check-copy-paste-detection--shell--root"
+        ],
+        "hint": "consider running in CI: jscpd (npx jscpd --threshold 0 .)",
+        "id": "step-copy-paste-detection--shell--root",
+        "message": "no copy-paste detection found in what CI runs",
+        "place": "check-copy-paste-detection--shell--root",
+        "points": 0.11,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": ".",
+        "unread": null
+      },
+      {
+        "check": "function-limits",
+        "ecosystem": "JavaScript",
+        "hides": [
+          "check-function-limits--javascript--root"
+        ],
+        "hint": "consider running in CI: eslint with max-lines-per-function on or lizard --length 30",
+        "id": "step-function-limits--javascript--root",
+        "message": "function length is never limited",
+        "place": "check-function-limits--javascript--root",
+        "points": 0.11,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": ".",
+        "unread": null
+      },
+      {
+        "check": "platform-matrix",
+        "ecosystem": "JavaScript",
+        "hides": [
+          "check-platform-matrix--javascript--root"
+        ],
+        "hint": "add to the CI matrix, so that it runs on 2 operating systems and 2 runtime versions, 3 combinations in all",
+        "id": "step-platform-matrix--javascript--root",
+        "message": "CI covers 1 OS (linux), 1 runtime version (22), 1 combination; expected at least 2 operating systems (found 1), at least 2 runtime versions (found 1), at least 3 OS/runtime version combinations (found 1)",
+        "place": "check-platform-matrix--javascript--root",
+        "points": 0.11,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": ".",
+        "unread": null
+      },
+      {
+        "check": "code-formatting",
+        "ecosystem": "CMake",
+        "hides": [
+          "check-code-formatting--cmake--root"
+        ],
+        "hint": "consider a CI job that runs gersemi --check . (or cmake-format --check CMakeLists.txt)",
+        "id": "step-code-formatting--cmake--root",
+        "message": ".cmake-format.yaml is defined but CI does not run gersemi or cmake-format",
+        "place": "check-code-formatting--cmake--root",
+        "points": 0.06,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": ".",
+        "unread": null
+      },
+      {
+        "check": "code-formatting",
+        "ecosystem": "JavaScript",
+        "hides": [
+          "check-code-formatting--javascript--root"
+        ],
+        "hint": "consider a CI job that runs prettier --check . (or deno fmt --check, oxfmt --check, dprint check, standard or biome ci)",
+        "id": "step-code-formatting--javascript--root",
+        "message": "CI never runs prettier, deno fmt, oxfmt, dprint, standard or biome; its formatting is not enforced",
+        "place": "check-code-formatting--javascript--root",
+        "points": 0.06,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": ".",
+        "unread": null
+      },
+      {
+        "check": "code-formatting",
+        "ecosystem": "Shell",
+        "hides": [
+          "check-code-formatting--shell--root"
+        ],
+        "hint": "consider a CI job that runs shfmt -d .",
+        "id": "step-code-formatting--shell--root",
+        "message": "CI never runs shfmt; its formatting is not enforced",
+        "place": "check-code-formatting--shell--root",
+        "points": 0.06,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": ".",
+        "unread": null
+      },
+      {
+        "check": "code-formatting",
+        "ecosystem": "JavaScript",
+        "hides": [
+          "check-code-formatting--javascript--website"
+        ],
+        "hint": "make its runs reach website/sidebars.js too",
+        "id": "step-code-formatting--javascript--website",
+        "message": "CI enforces the prettier style, but not on all the code",
+        "place": "check-code-formatting--javascript--website",
+        "points": 0.05,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": "website",
+        "unread": null
+      },
+      {
+        "check": "data-wellformed",
+        "ecosystem": "Data",
+        "hides": [
+          "check-data-wellformed--data--root"
+        ],
+        "hint": "YAML: check them in CI: the check-yaml pre-commit hook, yamllint or check-jsonschema",
+        "id": "step-data-wellformed--data--root",
+        "message": "JSON: 1 JSON file of test data, not judged; YAML: 2 YAML files parse today, but nothing in CI checks them (10 more are read by GitHub Actions)",
+        "place": "check-data-wellformed--data--root",
+        "points": 0.02,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": ".",
+        "unread": null
+      },
+      {
+        "check": "large-files",
+        "ecosystem": "",
+        "hides": [
+          "check-large-files--project"
+        ],
+        "hint": "track large files with Git LFS (git lfs track '*.bin') or DVC (dvc add), or keep them out of the repository",
+        "id": "step-large-files--project",
+        "message": "2 committed files are larger than 5 MiB",
+        "place": "check-large-files--project",
+        "points": 0.0,
+        "status": "WARN",
+        "tier": "project",
+        "unit": "",
+        "unread": null
+      }
+    ],
+    "percent": 25.31,
+    "slots": 88.37,
+    "summary": "25% · 17 of 91 gates in place",
+    "units": {
+      "": [
+        3.5,
+        8.5
+      ],
+      ".": [
+        13.58,
+        33.37
+      ],
+      "website": [
+        5.29,
+        46.5
+      ]
+    },
+    "version": "33"
+  },
+  "seed": true,
+  "unknowns": 0,
+  "validator": "37c0b882fad94445ea29c27c617fef399ea13c30"
+}
