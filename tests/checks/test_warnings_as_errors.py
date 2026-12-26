@@ -1,11 +1,13 @@
 from __future__ import annotations
 
 import json
+import re
 import unittest
 
 from project_validator.checks.warnings_as_errors import warnings_as_errors
 from project_validator.core import Result, Status
 from project_validator.ecosystems import C_FAMILY
+from project_validator.ecosystems.python import _for_all, _for_some
 from tests.support import (
     BARE_PROJECT,
     CI_FILES,
@@ -287,3 +289,45 @@ class PythonWarningsAsErrorsTests(unittest.TestCase):
             github_job("ubuntu-latest", "cmake -DCMAKE_CXX_FLAGS=-Werror && pytest"),
         )
         self.assertEqual([self._run(files).status for files in cases], [Status.FAIL] * len(cases))
+
+
+class PythonWarningFilterTests(unittest.TestCase):
+    """The filters built for all warnings and for some (#872), searched directly."""
+
+    def test_a_filter_for_all_is_the_last_such_given(self) -> None:
+        texts = (
+            "pytest -W error",
+            "python -Werror -m pytest",
+            "PYTHONWARNINGS=error pytest",
+            'addopts = "-W error"',
+            '[tool.pytest.ini_options]\nfilterwarnings = ["ignore::UserWarning", "error"]',
+            "[pytest]\nfilterwarnings =\n    ignore::UserWarning\n    error\n",
+            "pytest -W error -W ignore",
+            "pytest -W error::DeprecationWarning",
+            'filterwarnings = ["error", "ignore"]',
+            "[pytest]\nfilterwarnings =\n    error\n    default\n",
+            "cmake -DCMAKE_CXX_FLAGS=-Werror",
+        )
+        pattern = re.compile(_for_all("error"), re.MULTILINE)
+        found = [bool(pattern.search(text)) for text in texts]
+        self.assertEqual(found, [True] * 6 + [False] * 5)
+
+    def test_a_filter_for_some_names_what_it_filters(self) -> None:
+        texts = (
+            "pytest -W error::DeprecationWarning",
+            "PYTHONWARNINGS=error:some message",
+            'filterwarnings = ["error::DeprecationWarning"]',
+            "[pytest]\nfilterwarnings =\n    error::DeprecationWarning\n",
+            "pytest -W error",
+            "pytest -W error::",
+            'filterwarnings = ["error"]',
+            "[pytest]\nfilterwarnings =\n    error\n",
+        )
+        pattern = re.compile(_for_some("error"), re.MULTILINE)
+        found = [bool(pattern.search(text)) for text in texts]
+        self.assertEqual(found, [True] * 4 + [False] * 4)
+
+    def test_the_action_is_the_one_asked_for(self) -> None:
+        texts = ("pytest -W ignore", "pytest -W error", "pytest -W ignore::UserWarning", "pytest -W error::UserWarning")
+        found = [[bool(re.search(build("ignore"), text)) for text in texts] for build in (_for_all, _for_some)]
+        self.assertEqual(found, [[True, False, False, False], [False, False, True, False]])

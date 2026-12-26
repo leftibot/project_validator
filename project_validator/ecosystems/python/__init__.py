@@ -474,32 +474,41 @@ _ENDS = r"(?=[\s\"',]|$)"
 # The options of Python, pytest, or pytest's settings, before the filter (`python -X dev -W error`, `addopts = -W ...`).
 _BEFORE = r"(?:\bpython[\d.]*|\bpy\.?test|\baddopts)\b[^\n]*?"
 # A filterwarnings entry: in a TOML list or as an INI line, the first beside the key or one indented under it.
-_TOML_ENTRY = r"\bfilterwarnings\s*=\s*\[[^\]]*?[\"']ACTION"
-_INI_ENTRY = r"^[^\S\n]*filterwarnings[^\S\n]*=(?:[^\n]*\n[^\S\n]+)*?[^\S\n]*ACTION"
-# ACTION for all warnings, as the last such filter given: on a Python or pytest command line, in PYTHONWARNINGS, in
-# pytest's addopts or its filterwarnings. Filled in at import (`str.replace`): no function to mutate runs only then.
-_FOR_ALL = (
-    rf"{_BEFORE}{_W}ACTION{_ENDS}(?![^\n]*?{_W}(?:{_ACTIONS}){_ENDS})|{_ENV}ACTION{_ENDS}"
-    rf"|{_TOML_ENTRY}[\"'](?![^\]]*[\"'](?:{_ACTIONS})[\"'])"
-    rf"|{_INI_ENTRY}[^\S\n]*$(?!(?:\n[^\S\n]+[^\n]*)*?\n[^\S\n]+(?:{_ACTIONS})[^\S\n]*$)"
-)
-# ACTION for some warnings only, by category, message or module (`-W error::DeprecationWarning`).
-_FOR_SOME = rf"{_BEFORE}{_W}ACTION|{_ENV}ACTION|{_TOML_ENTRY}|{_INI_ENTRY}".replace(
-    "ACTION", r"ACTION:(?!:*[\"'\s]|:*$)"
-)
+_TOML_ENTRY = r"\bfilterwarnings\s*=\s*\[[^\]]*?[\"']{entry}"
+_INI_ENTRY = r"^[^\S\n]*filterwarnings[^\S\n]*=(?:[^\n]*\n[^\S\n]+)*?[^\S\n]*{entry}"
+
+
+def _for_all(action: str) -> str:
+    """`action` for all warnings, as the last such filter given: on a Python or pytest command line, in PYTHONWARNINGS,
+    in pytest's addopts or its filterwarnings."""
+    later = rf"(?![^\n]*?{_W}(?:{_ACTIONS}){_ENDS})"
+    toml_later = rf"(?![^\]]*[\"'](?:{_ACTIONS})[\"'])"
+    ini_later = rf"(?!(?:\n[^\S\n]+[^\n]*)*?\n[^\S\n]+(?:{_ACTIONS})[^\S\n]*$)"
+    return (
+        rf"{_BEFORE}{_W}{action}{_ENDS}{later}|{_ENV}{action}{_ENDS}"
+        rf"|{_TOML_ENTRY.format(entry=action)}[\"']{toml_later}|{_INI_ENTRY.format(entry=action)}[^\S\n]*${ini_later}"
+    )
+
+
+def _for_some(action: str) -> str:
+    """`action` for some warnings only, by category, message or module (`-W error::DeprecationWarning`)."""
+    entry = rf"{action}:(?!:*[\"'\s]|:*$)"
+    return (
+        rf"{_BEFORE}{_W}{entry}|{_ENV}{entry}"
+        rf"|{_TOML_ENTRY.format(entry=entry)}|{_INI_ENTRY.format(entry=entry)}"
+    )
 
 
 # Python reports problems such as deprecations as warnings: made errors, all of them (the rest of warnings-as-errors)
 # or some (its core); lowered, Python's defaults in the test run (the core of compiler-warnings) are gone; dev mode
 # shows them all (its rest, docs/rules.md section 2, #872).
 PYTHON_WARNINGS = (
-    _setting("all warnings as errors", _FOR_ALL.replace("ACTION", "error")),
-    _setting("one category of warnings as errors", _FOR_SOME.replace("ACTION", "error")),
+    _setting("all warnings as errors", _for_all("error")),
+    _setting("one category of warnings as errors", _for_some("error")),
     _setting("-X dev", r"(?<![\w-])-X[^\S\n]*dev\b|\bPYTHONDEVMODE[\"']?[^\S\n]*[=:][^\S\n]*[\"']?1\b"),
     _setting(
         "Python warnings lowered",
-        _FOR_ALL.replace("ACTION", "ignore")
-        + rf"|(?:{_BEFORE}|\baddopts\b[^\n]*?)(?<![\w-])(?:-p[^\S\n]*no:warnings|--disable-(?:pytest-)?warnings)\b",
+        rf"{_for_all('ignore')}|(?:{_BEFORE}|\baddopts\b[^\n]*?)(?<![\w-])(?:-p[^\S\n]*no:warnings|--disable-(?:pytest-)?warnings)\b",
     ),
 )
 # What runs the code with Python's warnings: its test runners (docs/rules.md section 2: a CI run of it).
