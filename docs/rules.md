@@ -315,6 +315,8 @@ Bars that are not flags:
   tests: a build or compiler (`builds` in `policy/inert_commands.toml`), a tool's test run, or an action that may
   build. One that runs what is not read (a project script no command is read from, such as a Python one) may build. Any
   other job builds nothing, whatever else it runs: formatting, analysis, linting, publishing (#773).
+- An Emscripten build (`emcc`, `em++`, `emcmake`, the emsdk action) is its own compiler and platform, `emscripten`,
+  judged like any other combination; CMake's `Clang` and code under `if(EMSCRIPTEN)` apply to it (#725).
 - A compiler a job names for Fortran alone (gfortran, ifx and ifort, flang) is its Fortran compiler only: C and
   C++ there are built with the compilers it names for them, else the runner's default (#777).
 

@@ -27,10 +27,7 @@ def configurations(job: Job, facts: Facts) -> frozenset[BuildConfiguration]:
     values = job_definitions(job.job, facts)
 
     def added(configuration: BuildConfiguration) -> BuildConfiguration:
-        builds = (
-            Build(compiler=compiler, platform=job.os, configuration=configuration.build_type)
-            for compiler in job.compilers
-        )
+        builds = (Build.of(compiler, job.os, configuration.build_type) for compiler in job.compilers)
         found = set(configuration.sanitizers).union(*(option_sanitizers(facts, build, values) for build in builds))
         return BuildConfiguration(build_type=configuration.build_type, sanitizers=tuple(sorted(found)))
 
@@ -81,11 +78,7 @@ def _may_hold_in(job: Job, requires: tuple[frozenset[str], ...], facts: Facts) -
     """Whether one of the sets `requires` may hold in a build of `job`; also when its compiler is not known."""
     values = job_definitions(job.job, facts)
     types: set[str | None] = {configuration.build_type for configuration in job.configurations} or {None}
-    builds = [
-        Build(compiler=compiler, platform=job.os, configuration=build_type)
-        for compiler in job.compilers
-        for build_type in types
-    ]
+    builds = [Build.of(compiler, job.os, build_type) for compiler in job.compilers for build_type in types]
     return not builds or any(may_hold(needed, build, values, facts) for build in builds for needed in requires)
 
 

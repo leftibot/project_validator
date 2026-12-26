@@ -65,7 +65,7 @@ def _described(found: tuple[Fact, ...]) -> list[str]:
     ]
 
 
-GNU = "compilers=appleclang,clang,flang,gcc,intel"
+GNU = "compilers=appleclang,clang,emscripten,flang,gcc,intel"
 BRANCHES = [
     # Meson's default warning_level (1), and werror=true.
     f"-Wall None compile {GNU}",

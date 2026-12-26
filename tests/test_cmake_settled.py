@@ -24,6 +24,18 @@ def _setting(name: str, value: str, *, default: bool = True, **applies: frozense
     )
 
 
+class BuildTests(unittest.TestCase):
+    def test_a_ci_build_is_on_its_job_s_os_and_emscripten_s_on_its_own_platform(self) -> None:
+        """ChaiScript's WebAssembly job (#725): code under `if(EMSCRIPTEN)` is its, not Linux's."""
+        self.assertEqual(
+            Build.of("clang", "linux", "debug"), Build(compiler="clang", platform="linux", configuration="debug")
+        )
+        self.assertEqual(Build.of("emscripten", "linux"), Build(compiler="emscripten", platform="emscripten"))
+        facts = Facts([_setting("WASM", "ON", platforms=frozenset({"emscripten"}))])
+        self.assertIs(settled("WASM", Build.of("emscripten", "linux"), {}, facts), True)
+        self.assertIsNone(settled("WASM", Build.of("clang", "linux"), {}, facts))
+
+
 class SettledTests(unittest.TestCase):
     def test_a_set_wins_then_the_definition_then_the_default(self) -> None:
         facts = Facts([_setting("A", "ON"), _setting("B", "ON"), _setting("B", "OFF", default=False)])

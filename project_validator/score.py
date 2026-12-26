@@ -83,8 +83,8 @@ if TYPE_CHECKING:
 # examples, tooling and tests are judged, test data's are not (#712); 55 cppcheck without a non-zero --error-exitcode
 # cannot fail CI (#781); 56 a word an unlisted program's option may take leaves its reach unknown, and a bare word
 # naming nothing is no path of a tool given only paths (#757); 57 words a command prints name no compiler (#923); 58 a
-# job is a platform only when it builds or tests (#773).
-SCORE_VERSION = "58"
+# job is a platform only when it builds or tests (#773); 59 Emscripten is its own compiler and platform (#725).
+SCORE_VERSION = "59"
 # Digest of the scored policy files (`policy_tables.SCORED`): a test fails if they change without a new SCORE_VERSION
 # and prints the new digest.
 POLICY_DIGEST = "ab11595e56a7a4da"

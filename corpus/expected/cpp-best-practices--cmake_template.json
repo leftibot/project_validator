@@ -453,7 +453,7 @@
         },
         {
           "compilers": [
-            "clang"
+            "emscripten"
           ],
           "configurations": [
             "Release"
@@ -784,12 +784,27 @@
         {
           "file": null,
           "line": null,
+          "text": "linux / emscripten could also build with ASan, UBSan, as CI does elsewhere"
+        },
+        {
+          "file": null,
+          "line": null,
           "text": "windows / clang could also build with ASan, UBSan, as CI does elsewhere"
+        },
+        {
+          "file": null,
+          "line": null,
+          "text": "linux / emscripten: missing Debug"
+        },
+        {
+          "file": null,
+          "line": null,
+          "text": "build Debug and Release on each OS and compiler CI runs on"
         }
       ],
       "id": "check-ci-build-types",
-      "message": "all 6 OS/compiler combinations build Debug and Release; ASan and UBSan each run in Debug and Release builds",
-      "status": "PASS"
+      "message": "1 of 7 OS/compiler combinations does not build Debug and Release",
+      "status": "FAIL"
     },
     {
       "check": "ci-current",
@@ -903,7 +918,7 @@
       "check": "compiler-warnings",
       "details": [],
       "id": "check-compiler-warnings",
-      "message": "C++: strict compiler warning flags are enabled: -Wall -Wextra -Wpedantic -Wshadow -Wconversion for clang and gcc; /W4 /permissive- for msvc; Docker: strict mode is on in 1 Dockerfile",
+      "message": "C++: strict compiler warning flags are enabled: -Wall -Wextra -Wpedantic -Wshadow -Wconversion for clang and emscripten and gcc; /W4 /permissive- for msvc; Docker: strict mode is on in 1 Dockerfile",
       "status": "PASS"
     },
     {
@@ -1070,7 +1085,7 @@
       "check": "hardening",
       "details": [],
       "id": "check-hardening",
-      "message": "hardening options are enabled: _FORTIFY_SOURCE, -fstack-protector-strong, -fcf-protection, -fstack-clash-protection, _GLIBCXX_ASSERTIONS or _LIBCPP_HARDENING_MODE for clang and gcc; /sdl, /guard:cf, /DYNAMICBASE, /CETCOMPAT for msvc",
+      "message": "hardening options are enabled: _FORTIFY_SOURCE, -fstack-protector-strong, -fcf-protection, -fstack-clash-protection, _GLIBCXX_ASSERTIONS or _LIBCPP_HARDENING_MODE for clang and emscripten and gcc; /sdl, /guard:cf, /DYNAMICBASE, /CETCOMPAT for msvc",
       "status": "PASS"
     },
     {
@@ -1278,11 +1293,11 @@
         {
           "file": ".github/workflows/wasm.yml",
           "line": 15,
-          "text": ".github/workflows/wasm.yml: build-and-deploy: linux / clang"
+          "text": ".github/workflows/wasm.yml: build-and-deploy: linux / emscripten"
         }
       ],
       "id": "check-platform-matrix",
-      "message": "CI covers 3 OSes (linux, macos, windows), 3 compilers (clang, gcc, msvc), 6 combinations",
+      "message": "CI covers 3 OSes (linux, macos, windows), 4 compilers (clang, emscripten, gcc, msvc), 7 combinations",
       "status": "PASS"
     },
     {
@@ -1507,7 +1522,7 @@
     "not_read": [],
     "statuses": {
       "action-pinning": "FAIL",
-      "ci-build-types": "PASS",
+      "ci-build-types": "FAIL",
       "ci-current": "WARN",
       "ci-lint": "FAIL",
       "ci-present": "PASS",

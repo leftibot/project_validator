@@ -37,7 +37,13 @@ from project_validator.facts.conditions import (
 )
 
 # CMake identifier -> dimension value; any other identifier is OTHER.
-COMPILER_IDS = {"GNU": "gcc", "Clang": "clang", "AppleClang": "appleclang", "MSVC": "msvc", "Intel": "intel"}
+# Emscripten's emcc is Clang to CMake (#725).
+COMPILER_IDS: dict[str, str | tuple[str, ...]] = {
+    "GNU": "gcc",
+    "Clang": ("clang", "emscripten"),
+    "AppleClang": "appleclang",
+}
+COMPILER_IDS |= {"MSVC": "msvc", "Intel": "intel"}
 COMPILER_IDS |= {"IntelLLVM": "intel", "LLVMFlang": "flang", "Flang": "flang"}
 _OTHER_COMPILER_IDS = ("ARMClang", "XLClang", "IBMClang", "NVHPC", "PGI", "XL", "SunPro", "Cray", "NVIDIA", "TI")
 SYSTEM_NAMES = {"Linux": "linux", "Darwin": "macos", "Windows": "windows", "Emscripten": "emscripten"}

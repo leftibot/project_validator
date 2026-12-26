@@ -19,8 +19,10 @@ from project_validator.build_configurations import BUILD_TYPE_KINDS
 # Each dimension's starting values; "other" stands for every value not named. A profile adds its compiler or language
 # with `extend` at import; a condition made before a value was added treats it as "other".
 OTHER = "other"
-COMPILERS = ("gcc", "clang", "appleclang", "msvc", "intel", "flang", OTHER)
-PLATFORMS = ("linux", "macos", "windows", "emscripten", OTHER)
+# Emscripten is a compiler, and a platform of its own: its builds run in WebAssembly, wherever it runs (#725).
+EMSCRIPTEN = "emscripten"
+COMPILERS = ("gcc", "clang", "appleclang", "msvc", "intel", "flang", EMSCRIPTEN, OTHER)
+PLATFORMS = ("linux", "macos", "windows", EMSCRIPTEN, OTHER)
 CONFIGURATIONS = (*BUILD_TYPE_KINDS, OTHER)
 LANGUAGES = ("C", "C++", "CUDA", "Objective-C", "Objective-C++", "Fortran", "Assembly", OTHER)
 _VALUES: dict[str, list[str]] = {

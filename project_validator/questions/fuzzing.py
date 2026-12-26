@@ -174,7 +174,7 @@ def _builds(job: str, facts: Facts) -> Iterator[Build]:
     known."""
     for found in facts.where(Job, job=job):
         for compiler in found.compilers or (OTHER,):
-            yield Build(compiler=compiler, platform=found.os)
+            yield Build.of(compiler, found.os)
 
 
 def _other(facts: Facts, unit: str, language: str) -> tuple[OtherRun, ...]:

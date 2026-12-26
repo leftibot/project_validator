@@ -18,7 +18,7 @@ from project_validator.build_systems.cmake.build import definitions as configure
 from project_validator.build_systems.cmake.conditions import constant
 from project_validator.facts import Command, Facts, resolved
 from project_validator.facts.build import BuildSetting
-from project_validator.facts.conditions import DIMENSIONS, NOT, OTHER
+from project_validator.facts.conditions import DIMENSIONS, EMSCRIPTEN, NOT, OTHER
 
 # An expression CI leaves unresolved in a `-D` name (`${{ env.PROJECT_NAME }}_X`, `${PREFIX}_X`).
 _UNRESOLVED = re.compile(r"\$\{\{.*?\}\}|\$\{\w+\}|\$\w+")
@@ -31,6 +31,13 @@ class Build:
     compiler: str
     platform: str
     configuration: str | None = None
+
+    @classmethod
+    def of(cls, compiler: str, os: str, configuration: str | None = None) -> Build:
+        """A build by `compiler` on a CI job's `os`: Emscripten's builds are on its own platform (#725)."""
+        return cls(
+            compiler=compiler, platform=EMSCRIPTEN if compiler == EMSCRIPTEN else os, configuration=configuration
+        )
 
 
 # A build whose compiler and platform are not known: a switch only they settle may hold.

@@ -10,6 +10,12 @@ windows = ["address", "undefined"]
 [appleclang]
 macos = ["address", "undefined", "thread"]
 
+# Emscripten runs ASan, UBSan and LSan in WebAssembly, on whichever OS builds (#725).
+[emscripten]
+linux = ["address", "leak", "undefined"]
+macos = ["address", "leak", "undefined"]
+windows = ["address", "leak", "undefined"]
+
 [gcc]
 linux = ["address", "undefined", "thread", "leak"]
 
