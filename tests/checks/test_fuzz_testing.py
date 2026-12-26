@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 import unittest
 
 from project_validator.checks.fuzz_testing import fuzz_testing
@@ -12,6 +13,8 @@ from project_validator.ecosystems.jvm import JVM
 from project_validator.ecosystems.python import PYTHON
 from project_validator.ecosystems.rust import RUST
 from project_validator.ecosystems.swift import SWIFT
+from project_validator.facts import ActionStep, Origin
+from project_validator.questions.fuzzing import _fuzzes_language
 from tests.support import (
     FIXTURES,
     GITHUB_WORKFLOW,
@@ -20,7 +23,6 @@ from tests.support import (
     ci_running,
     fixture_files,
     github_job,
-    github_steps,
     make_context,
     run_as,
     temp_project,
@@ -29,6 +31,11 @@ from tests.support import (
 PYTHON_HINT = "consider adding python <fuzz target>.py"
 TARGET = "tests/fuzz/fuzz_app.py"
 CLUSTERFUZZLITE = "google/clusterfuzzlite/actions/run_fuzzers@v1"
+# ClusterFuzzLite fuzzing Python: its `language` defaults to c++ (#890).
+_STEP = {"uses": CLUSTERFUZZLITE, "with": {"language": "python"}}
+PYTHON_CLUSTERFUZZLITE = {
+    GITHUB_WORKFLOW: json.dumps({"jobs": {"build": {"runs-on": "ubuntu-latest", "steps": [_STEP]}}})
+}
 FUZZ_FILE = "import atheris\natheris.Setup([], lambda data: None)\n"
 
 
@@ -190,7 +197,7 @@ class FuzzTestingTests(unittest.TestCase):
 
     def test_clusterfuzzlite_counts_as_a_run(self) -> None:
         files = {**_without_the_fuzz_step(WELL_CONFIGURED_PYTHON)}
-        files |= github_steps("uses: google/clusterfuzzlite/actions/run_fuzzers@v1")
+        files |= PYTHON_CLUSTERFUZZLITE
         result = run_as(self, fuzz_testing, files, PYTHON)
         # Code-change mode alone starts from an empty corpus (#557).
         self.assertEqual(
@@ -204,7 +211,8 @@ class FuzzTestingTests(unittest.TestCase):
 
     def test_both_kinds_of_run_are_named(self) -> None:
         workflow = WELL_CONFIGURED_PYTHON[GITHUB_WORKFLOW]
-        files = {**WELL_CONFIGURED_PYTHON, GITHUB_WORKFLOW: f"{workflow}      - uses: {CLUSTERFUZZLITE}\n"}
+        step = f"      - uses: {CLUSTERFUZZLITE}\n        with:\n          language: python\n"
+        files = {**WELL_CONFIGURED_PYTHON, GITHUB_WORKFLOW: f"{workflow}{step}"}
         result = run_as(self, fuzz_testing, files, PYTHON)
         self.assertEqual(
             (result.status, result.message),
@@ -213,7 +221,7 @@ class FuzzTestingTests(unittest.TestCase):
 
     def test_a_fuzzer_running_without_recognised_targets_fails(self) -> None:
         """#886: none read, so none run; targets that may exist unread are UNKNOWN instead."""
-        files = {**fixture_files("bare_python"), **github_steps("uses: google/clusterfuzzlite/actions/run_fuzzers@v1")}
+        files = {**fixture_files("bare_python"), **PYTHON_CLUSTERFUZZLITE}
         result = run_as(self, fuzz_testing, files, PYTHON)
         self.assertEqual((result.status, result.causes), (Status.FAIL, ()))
         self.assertIn("no fuzz targets were recognised", result.message)
@@ -241,3 +249,81 @@ class FuzzTestingTests(unittest.TestCase):
                 )
                 allowed = run_as(self, fuzz_testing, files, PYTHON, options=Options(allow_unknown=True))
                 self.assertEqual(allowed.status, Status.FAIL)
+
+
+def _fuzz_workflow(on: str, *lines: str) -> dict[str, str]:
+    """`files` of `_without_the_fuzz_step(WELL_CONFIGURED_PYTHON)`, CI running ClusterFuzzLite on Python on `on`."""
+    step = "\n".join(
+        ("      - uses: google/clusterfuzzlite/actions/run_fuzzers@v1", *(f"        {line}" for line in lines))
+    )
+    workflow = f"on: {on}\njobs:\n  fuzz:\n    runs-on: ubuntu-latest\n    steps:\n{step}\n"
+    return {**_without_the_fuzz_step(WELL_CONFIGURED_PYTHON), GITHUB_WORKFLOW: workflow}
+
+
+class FuzzingActionReachTests(unittest.TestCase):
+    """A ClusterFuzzLite or CIFuzz step counts only where it can fail CI and for the language it fuzzes (#890)."""
+
+    def test_one_that_cannot_fail_ci_is_named_and_fails(self) -> None:
+        cases = (
+            ("pull_request", ("continue-on-error: true", "with:", "  language: python"), "cant-fail"),
+            ("workflow_dispatch", ("with:", "  language: python"), "by-hand"),
+        )
+        found = [run_as(self, fuzz_testing, _fuzz_workflow(on, *lines), PYTHON) for on, lines, _cause in cases]
+        self.assertEqual(
+            [(result.status, result.causes) for result in found], [(Status.FAIL, (cause,)) for *_rest, cause in cases]
+        )
+        named = [any("ClusterFuzzLite" in detail for detail in result.details) for result in found]
+        self.assertEqual(named, [True, True])
+
+    def test_a_schedule_counts_fully(self) -> None:
+        files = _fuzz_workflow("\n  schedule:\n    - cron: '0 0 * * *'", "with:", "  language: python")
+        result = run_as(self, fuzz_testing, files, PYTHON)
+        self.assertEqual(result.status, Status.WARN)
+        self.assertIn("run by ClusterFuzzLite", result.message)
+
+    def test_it_fuzzes_only_its_language(self) -> None:
+        """ClusterFuzzLite's `language` defaults to c++: a Python project's targets are not its."""
+        found = [
+            run_as(self, fuzz_testing, _fuzz_workflow("pull_request", *lines), PYTHON).message
+            for lines in (
+                (),
+                ("with:", "  language: c++"),
+                ("with:", "  language: fortran"),
+                ("with:", "  language: python"),
+            )
+        ]
+        self.assertEqual(["run by ClusterFuzzLite" in message for message in found], [False, False, False, True])
+
+    def test_a_language_not_read_is_unknown_naming_it(self) -> None:
+        """`language: ${{ inputs.lang }}` may name the targets' language: unknown, unless allowed (#890)."""
+        files = _fuzz_workflow("pull_request", "with:", "  language: ${{ inputs.lang }}")
+        result = run_as(self, fuzz_testing, files, PYTHON)
+        self.assertEqual(result.status, Status.UNKNOWN)
+        reason = f"ClusterFuzzLite ({GITHUB_WORKFLOW}): its language input ${{{{ inputs.lang }}}} is not read"
+        self.assertEqual([detail for detail in result.details if "is not read" in detail], [f"not read: {reason}"])
+        allowed = run_as(self, fuzz_testing, files, PYTHON, options=Options(allow_unknown=True))
+        self.assertEqual(allowed.status, Status.FAIL)
+
+    def test_with_no_target_a_step_whose_language_is_not_read_is_named(self) -> None:
+        step = {"uses": CLUSTERFUZZLITE, "with": {"language": "${{ inputs.lang }}"}}
+        workflow = {"jobs": {"fuzz": {"runs-on": "ubuntu-latest", "steps": [step]}}}
+        files = {**fixture_files("bare_python"), GITHUB_WORKFLOW: json.dumps(workflow)}
+        reason = f"ClusterFuzzLite ({GITHUB_WORKFLOW}): its language input ${{{{ inputs.lang }}}} is not read"
+        found = [
+            run_as(self, fuzz_testing, each, PYTHON)
+            for each in (files, {**files, "tests/test_p.py": "from hypothesis import given\n"})
+        ]
+        self.assertEqual([(result.status, result.details[-1]) for result in found], [(Status.FAIL, reason)] * 2)
+
+    def test_a_step_without_a_language_fuzzes_c_and_c_plus_plus(self) -> None:
+        step = ActionStep(origin=Origin(path=GITHUB_WORKFLOW), job="fuzz", uses=CLUSTERFUZZLITE)
+        found = [_fuzzes_language(step, language) for language in ("C", "C++", "Python")]
+        self.assertEqual(found, [True, True, False])
+
+    def test_a_language_no_fuzzer_runs_is_skipped_saying_nothing_of_the_step(self) -> None:
+        step = {"uses": CLUSTERFUZZLITE, "with": {"language": "${{ inputs.lang }}"}}
+        workflow = {"jobs": {"fuzz": {"runs-on": "ubuntu-latest", "steps": [step]}}}
+        files = {**fixture_files("well_configured_php"), GITHUB_WORKFLOW: json.dumps(workflow)}
+        with temp_project(files) as root:
+            result = fuzz_testing.run(make_context(root))
+        self.assertEqual((result.status, result.details), (Status.SKIP, ()))

@@ -62,3 +62,18 @@ badge = 'oss-fuzz-build-logs\.storage\.googleapis\.com/badges/'
 
 [time.inputs]
 fuzz-seconds = { shown = "{} seconds", default = "600" }  # ClusterFuzzLite, CIFuzz
+
+# The languages a ClusterFuzzLite or CIFuzz step fuzzes, by its `language` input (documented default `c++`): it counts
+# only for those (#890). JVM is Jazzer, on Java, Kotlin and the other JVM languages.
+[action_languages]
+input = "language"
+default = "c++"
+
+[action_languages.languages]
+"c" = ["C"]
+"c++" = ["C", "C++"]
+"go" = ["Go"]
+"rust" = ["Rust"]
+"python" = ["Python"]
+"jvm" = ["Java", "Kotlin", "Groovy", "Scala"]
+"swift" = ["Swift"]
