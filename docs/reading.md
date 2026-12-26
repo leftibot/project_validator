@@ -59,6 +59,9 @@ job configures (#717). Headers and templates are compiled where they are include
 - A command run after `cd` to an absolute or home folder runs outside the project, except in a build folder the job
   configures from the project (`cmake -S . -B /tmp/build`, `meson setup --wipe /tmp/build`, or `cmake
   "$GITHUB_WORKSPACE"` run there): that folder is the project's wherever it is, as `build/` is (#770).
+- A folder outside the workspace where a job checks the change out by git (`git fetch` of the pull request's head,
+  `git checkout ${{ github.sha }}`) is the project: commands run there, and below, run in the project's folders
+  (OpenStudio's self-hosted clone, #771).
 - A command a GitHub job runs where another repository is checked out runs outside the project, as `cd /tmp && …`
   does: the workspace root after `actions/checkout` with a `repository:` named in full that is not the project's
   and no `path:`, else its `path:` folder. A repository an expression names may be the project's (#742).

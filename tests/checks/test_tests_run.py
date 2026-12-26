@@ -181,6 +181,45 @@ class BuildFolderElsewhereTests(unittest.TestCase):
                 self.assertEqual(self._status(*steps), Status.FAIL)
 
 
+class OwnCloneTests(unittest.TestCase):
+    """OpenStudio's self-hosted job keeps a clone and checks the change out there (#771): that folder is the project."""
+
+    CLONE = "/github/home/Ubuntu/OpenStudio"
+    FETCH = 'git fetch origin "+refs/pull/$PR/head:refs/remotes/origin/pr/$PR" && git checkout "origin/pr/$PR"'
+
+    def _status(self, checkout: str, clone: str = CLONE) -> Status:
+        # A preset's tree is named nowhere: only the clone being the project places `build` in it.
+        steps = (
+            f"cd {clone} && {checkout}",
+            f"cd {self.CLONE} && cmake --preset conan-release",
+            f"cd {self.CLONE}/build && ninja && ctest",
+        )
+        files = {**BuildFolderElsewhereTests.CMAKE, **github_job("ubuntu-latest", *steps)}
+        return run_in_every_layout(self, tests_run, files, c_family_layouts_built_with(tests_run, "CMake")).status
+
+    def test_tests_run_where_the_job_checks_the_change_out_count(self) -> None:
+        self.assertEqual(self._status(self.FETCH), Status.PASS)
+        for checkout in (
+            "git checkout ${{ github.sha }}",
+            "git fetch origin ${{ github.event.pull_request.head.sha }}",
+        ):
+            with self.subTest(checkout=checkout):
+                self.assertEqual(self._status(checkout), Status.PASS)
+
+    def test_a_folder_where_no_change_is_checked_out_is_not_the_project(self) -> None:
+        self.assertEqual(self._status("git fetch origin main"), Status.FAIL)
+        self.assertEqual(self._status(self.FETCH, "/opt/other"), Status.FAIL)
+        # A fetch in the workspace makes no folder outside it the project.
+        steps = (
+            self.FETCH,
+            f"cd {self.CLONE} && cmake --preset conan-release",
+            f"cd {self.CLONE}/build && ninja && ctest",
+        )
+        files = {**BuildFolderElsewhereTests.CMAKE, **github_job("ubuntu-latest", *steps)}
+        layouts = c_family_layouts_built_with(tests_run, "CMake")
+        self.assertEqual(run_in_every_layout(self, tests_run, files, layouts).status, Status.FAIL)
+
+
 class TestTargetTests(unittest.TestCase):
     """The `test` target of a CMake build tree runs CTest, whichever generator builds it (upstream #798)."""
 

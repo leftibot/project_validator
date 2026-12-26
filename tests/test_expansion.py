@@ -422,6 +422,42 @@ class ScriptValuesTests(unittest.TestCase):
         facts = project_facts(github_job("ubuntu-latest", 'echo "$(Y=ctest; $Y -L x)"'))
         self.assertIn(("ctest", "-L", "x"), [resolved(command) for command in facts.of(Command)])
 
+    def test_commands_in_a_clone_the_job_checks_the_change_out_in_run_in_the_project(self) -> None:
+        """OpenStudio's own clone (#771): below it is the project; beside it, or below a folder in the project, not."""
+        fetch = "git fetch origin pull/$PR/head"
+        steps = (f"cd /x/OpenStudio && {fetch}", "cd /x/OpenStudio/build && ctest", "cd /x/OpenStudio2 && ctest")
+        found = [
+            (command.argv[0], command.directory)
+            for command in project_facts(github_job("ubuntu-latest", *steps)).of(Command)
+        ]
+        self.assertIn(("git", "."), found)
+        self.assertIn(("ctest", "build"), found)
+        self.assertIn(("ctest", "/x/OpenStudio2"), found)
+        nested = project_facts(github_job("ubuntu-latest", f"cd deps/lib && {fetch}", "cd deps/lib/tests && ctest"))
+        self.assertIn(
+            ("ctest", "deps/lib/tests"), [(command.argv[0], command.directory) for command in nested.of(Command)]
+        )
+
+    def test_a_clone_is_its_own_job_s(self) -> None:
+        """#771: a job running in a folder another job checks the change out in runs outside the project."""
+        jobs = {
+            name: {"runs-on": "ubuntu-latest", "steps": [{"run": run}]}
+            for name, run in (("a", "cd /x/app && git fetch origin pull/$PR/head"), ("b", "cd /x/app/build && ctest"))
+        }
+        files = {GITHUB_WORKFLOW: json.dumps({"on": "push", "jobs": jobs})}
+        found = [(command.argv[0], command.directory) for command in project_facts(files).of(Command)]
+        self.assertIn(("git", "."), found)
+        self.assertIn(("ctest", "/x/app/build"), found)
+
+    def test_a_folder_not_known_is_no_clone(self) -> None:
+        """`cd ~/proj` goes to a folder not known: checking the change out there places no other folder (#771)."""
+        steps = ("cd ~/proj && git fetch origin $GITHUB_SHA", "cd ~/deps/gtest && ctest")
+        found = [
+            (command.argv[0], command.directory)
+            for command in project_facts(github_job("ubuntu-latest", *steps)).of(Command)
+        ]
+        self.assertIn(("ctest", "/"), found)
+
     def test_a_script_runs_outside_a_container_unless_told_so(self) -> None:
         facts = script_facts("cd /opt/x && ctest", job="j", origin=Origin(path="ci.sh"))
         # An absolute folder is kept as written, outside the project (upstream #770).
