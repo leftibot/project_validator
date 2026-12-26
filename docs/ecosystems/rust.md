@@ -3,7 +3,8 @@
 Learn more: [Rust](https://www.rust-lang.org/).
 
 Recognised by `.rs` sources and `Cargo.toml`. A `+toolchain` and global options before a cargo subcommand are fine
-(`cargo +nightly --config ci.toml clippy`).
+for every cargo run read: build, test, coverage, fuzz, fmt, deny, clippy and Miri (`cargo +nightly --locked miri test`,
+`cargo --config ci.toml llvm-cov`; [#901](https://github.com/found-empty/emptyproof/issues/901)).
 
 ## `tests-run`
 

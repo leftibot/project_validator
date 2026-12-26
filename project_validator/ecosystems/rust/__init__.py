@@ -32,12 +32,17 @@ def is_cargo_target(directory: Path) -> bool:
 _CARGO_BUILDS = (("build",), ("test",), ("run",), ("nextest", "run"))
 
 
+def _built(command: Command) -> tuple[str, ...] | None:
+    """The arguments of cargo build, test, run or nextest run, after cargo's global options; None for another."""
+    argv = cargo_argv(resolved(command))
+    return argv if argv[:1] == ("cargo",) and any(argv[1 : 1 + len(sub)] == sub for sub in _CARGO_BUILDS) else None
+
+
 def cargo_build_types(command: Command) -> frozenset[str]:
     """The profile cargo build, test, run or nextest uses: release (`--release`), else debug; none for another."""
-    argv = [word for word in resolved(command) if not word.startswith("+")]
-    if argv[:1] != ["cargo"] or not any(tuple(argv[1 : 1 + len(sub)]) == sub for sub in _CARGO_BUILDS):
+    if (argv := _built(command)) is None:
         return frozenset()
-    profiles = option_values(tuple(argv), "--profile")
+    profiles = option_values(argv, "--profile")
     if "--release" in argv or "release" in profiles:
         return frozenset({"release"})
     return frozenset() if profiles else frozenset({"debug"})
@@ -45,20 +50,21 @@ def cargo_build_types(command: Command) -> frozenset[str]:
 
 def cargo_profile_build_types(command: Command, read: Callable[[str], str | None]) -> frozenset[str]:
     """A custom profile's build type (`--profile fast`): that of the built-in profile it `inherits` in Cargo.toml."""
-    argv = [word for word in resolved(command) if not word.startswith("+")]
-    if argv[:1] != ["cargo"] or not any(tuple(argv[1 : 1 + len(sub)]) == sub for sub in _CARGO_BUILDS):
+    if (argv := _built(command)) is None or not (profiles := option_values(argv, "--profile")):
         return frozenset()
-    profiles = option_values(tuple(argv), "--profile")
-    text = read(joined(command.directory, "Cargo.toml")) if profiles else None
-    if not profiles or text is None:
+    if (text := read(joined(command.directory, "Cargo.toml"))) is None:
         return frozenset()
     declared = nested(read_toml(text), "profile")  # None when it does not parse: the build type is unknown
-    name, seen = profiles[0], set()
-    while isinstance(declared, dict) and name not in _BUILT_IN_PROFILES and name not in seen:
+    # Each profile inherits from the one it names, until a built-in one; a missing or looping chain is none.
+    name: object = profiles[0]
+    seen: set[str] = set()
+    while isinstance(declared, dict) and isinstance(name, str) and name not in _BUILT_IN_PROFILES.keys() | seen:
         seen.add(name)
         found = declared.get(name)
-        name = str(found.get("inherits", "")) if isinstance(found, dict) else ""
-    return frozenset({_BUILT_IN_PROFILES[name]}) if name in _BUILT_IN_PROFILES else frozenset()
+        name = found.get("inherits") if isinstance(found, dict) else None
+    return (
+        frozenset({_BUILT_IN_PROFILES[name]}) if isinstance(name, str) and name in _BUILT_IN_PROFILES else frozenset()
+    )
 
 
 _BUILT_IN_PROFILES = {"release": "release", "bench": "release", "dev": "debug", "test": "debug"}
@@ -82,6 +88,13 @@ def cargo_argv(argv: tuple[str, ...]) -> tuple[str, ...]:
         while words and _CARGO_OPTION.fullmatch(words[0]):
             words.pop(0)
     return ("cargo", *words)
+
+
+def cargo_subcommand(command: Command, name: str) -> tuple[str, ...] | None:
+    """The subcommand `name` and its arguments, if `command` runs it (`cargo +nightly --locked fuzz run t`), else
+    None."""
+    argv = cargo_argv(resolved(command))
+    return argv[1:] if argv[:2] == ("cargo", name) else None
 
 
 def _cargo_package(text: str) -> bool:

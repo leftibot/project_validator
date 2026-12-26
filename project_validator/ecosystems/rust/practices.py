@@ -208,7 +208,9 @@ HARDENING = Practice(
 
 
 # Miri checks the tests for undefined behaviour; nightly's -Zsanitizer builds with a sanitizer.
-_MIRI = required(_setting("cargo miri test", r"\bcargo\s+(?:\+\S+\s+)?miri\s+(?:test|run|nextest)\b"), in_files=False)
+_MIRI = required(
+    _setting("cargo miri test", rf"\bcargo\s+(?:{CARGO_OPTIONS}\s+)*miri\s+(?:test|run|nextest)\b"), in_files=False
+)
 _SANITIZER = required(_setting("-Zsanitizer", r"-Z\s*sanitizer=\w+"), in_files=False)
 
 SANITIZERS = Practice(

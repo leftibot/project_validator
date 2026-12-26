@@ -6,7 +6,7 @@ import re
 from collections.abc import Iterable, Iterator
 from pathlib import PurePosixPath
 
-from project_validator.ecosystems.rust import RUST_LANGUAGE, cargo_argv
+from project_validator.ecosystems.rust import RUST_LANGUAGE, cargo_argv, cargo_subcommand
 from project_validator.ecosystems.rust.lints import inherited_settings, package_reach
 from project_validator.facts import Command, Fact, Facts, Setting, resolved
 from project_validator.facts.analysis import analysed, analyzer
@@ -44,7 +44,7 @@ RUSTFMT_SETTINGS = SettingsReader(
 
 def _cargo_fmt(command: Command, facts: Facts) -> Run | None:
     """`cargo fmt --check` (`cargo +nightly fmt --all -- --check`) checks; `cargo fmt` applies."""
-    argv = tuple(word for word in resolved(command) if not word.startswith("+"))
+    argv = cargo_argv(resolved(command))
     if not starts_with(argv, ("cargo", "fmt")):
         return None
     return formatted(command, facts, checks="--check" in argv)
@@ -68,14 +68,8 @@ RUSTFMT_SKIP = formatter_marker(
 RUSTFMT_ACTION = Action(name="actions-rust-lang/rustfmt", runs=lambda _inputs: (("cargo", "fmt", "--check"),))
 
 
-def _cargo(command: Command, name: str) -> tuple[str, ...] | None:
-    """The arguments after `cargo [+toolchain] name`, if the command runs that subcommand."""
-    argv = tuple(word for word in resolved(command) if not word.startswith("+"))
-    return argv[1:] if argv[:2] == ("cargo", name) else None
-
-
 def _cargo_llvm_cov(command: Command, _: Facts) -> Run | None:
-    if (argv := _cargo(command, "llvm-cov")) is None:
+    if (argv := cargo_subcommand(command, "llvm-cov")) is None:
         return None
     branch = has_option(argv, "--branch")
     gated, ungated, unread = gated_by(argv, {"--fail-under-lines": LINE, "--fail-under-regions": REGION})
@@ -85,7 +79,7 @@ def _cargo_llvm_cov(command: Command, _: Facts) -> Run | None:
 
 def _tarpaulin_named(command: Command) -> list[str]:
     """The configuration file a tarpaulin run names (`--config`)."""
-    argv = _cargo(command, "tarpaulin")
+    argv = cargo_subcommand(command, "tarpaulin")
     return [joined(command.directory, path) for path in option_values(argv, "--config")] if argv else []
 
 
@@ -100,7 +94,7 @@ TARPAULIN_SETTINGS = SettingsReader(
 def _cargo_tarpaulin(command: Command, facts: Facts) -> Run | None:
     """Line coverage (branch with `--branch`), gated on the one figure by `--fail-under` or a configuration's
     `fail-under` (#918)."""
-    if (argv := _cargo(command, "tarpaulin")) is None:
+    if (argv := cargo_subcommand(command, "tarpaulin")) is None:
         return None
     configured = _tarpaulin_thresholds(command, facts)
     given = thresholds(argv, "--fail-under") or [(f"{found.key}: {found.value}", found.value) for found in configured]
@@ -113,7 +107,7 @@ def _tarpaulin_thresholds(command: Command, facts: Facts) -> tuple[Setting, ...]
     """The `fail-under` of each run configuration in the file tarpaulin reads: the one `--config` names, else
     tarpaulin.toml or .tarpaulin.toml in the project's root (beside the manifest `--manifest-path` names, the `--root`,
     or where it runs); none with `--ignore-config`."""
-    argv = _cargo(command, "tarpaulin") or ()
+    argv = cargo_subcommand(command, "tarpaulin") or ()
     if has_option(argv, "--ignore-config"):
         return ()
     manifest = [directory_of(path) for path in option_values(argv, "--manifest-path")]
@@ -193,7 +187,7 @@ RUST_TEST_FILES = TestFiles(
 
 def _cargo_test(command: Command, _facts: Facts) -> Run | None:
     """`cargo test`, nextest, llvm-cov or tarpaulin (any toolchain), or `wasm-pack test` (upstream #482)."""
-    argv = tuple(word for word in resolved(command) if not word.startswith("+"))
+    argv = cargo_argv(resolved(command))
     runs = starts_with(argv, ("cargo", "test"), ("cargo", "nextest"), ("cargo", "llvm-cov"), ("cargo", "tarpaulin"))
     runs = runs or starts_with(argv, ("wasm-pack", "test"))
     return tested() if runs else None
@@ -306,10 +300,10 @@ _DENY_CHECKS = frozenset({"advisories", "bans", "licenses", "sources"})
 
 def _cargo_deny(command: Command, _facts: Facts) -> Run | None:
     """`cargo deny check`, which checks advisories unless limited to other checks."""
-    argv = tuple(word for word in resolved(command) if not word.startswith("+"))
+    argv = cargo_argv(resolved(command))
     if not starts_with(argv, ("cargo", "deny"), ("cargo-deny",)) or "check" not in argv:
         return None
-    checks = [word for word in argv[argv.index("check") + 1 :] if word in _DENY_CHECKS]
+    checks = _DENY_CHECKS.intersection(argv)
     return audited() if not checks or "advisories" in checks else None
 
 
