@@ -68,11 +68,12 @@ if TYPE_CHECKING:
 # every rule switched off for some paths in configuration puts them out of the tool's reach (#962); 35 a formatter's
 # `off` never turned back on, or a whole-file skip, needs a reason (#883); 36 compiler warnings without the
 # language's core (`policy/warning_cores.toml`) fail (#868); 37 Rust's are rustc's defaults not lowered and an
-# allow-by-default group, clippy no longer among them, and `-D clippy::all` denies warnings (#869).
-SCORE_VERSION = "37"
+# allow-by-default group, clippy no longer among them, and `-D clippy::all` denies warnings (#869); 38 C# and F#'s
+# are a CI build keeping the defaults, and EnforceCodeStyleInBuild is code-formatting (#870).
+SCORE_VERSION = "38"
 # Digest of the scored policy files (`policy_tables.SCORED`): a test fails if they change without a new SCORE_VERSION
 # and prints the new digest.
-POLICY_DIGEST = "6f5f6f6611b77b48"
+POLICY_DIGEST = "bbe31183929f0ada"
 
 # The policy tables, with their reasons: policy/score.toml (upstream #440).
 _TABLE = policy_tables.load("score")

@@ -3,8 +3,8 @@
 # not the rest: WARN. A setting covering only named warnings is never the core.
 #
 # A language asking one setting has it as its core, and needs no row. An empty list: the core is the defaults not
-# lowered, so no setting asked is the core (reading a lowered default is each language's own: #870). Of a C
-# family row, each compiler asks the names it knows (`-Wall` for GCC and Clang, `/W4` for MSVC).
+# lowered, so no setting asked is the core. Of a C family row, each compiler asks the names it knows (`-Wall` for GCC
+# and Clang, `/W4` for MSVC).
 #
 # Changing a row changes statuses: bump SCORE_VERSION in project_validator/score.py.
 
@@ -31,12 +31,18 @@
 "Ruby" = ["Ruby warnings"]
 # -unchecked joins the core with #871.
 "Scala" = ["-deprecation", "-feature"]
-"C#" = []
+"C#" = ["C#'s default warnings"]
+"F#" = ["F#'s default warnings"]
 # erlc warns by default; each `warn_*` option adds one named warning, and elvis goes beyond them.
 "Erlang" = []
 "Rust" = ["rustc's default warnings"]
 # swiftc warns by default; SwiftLint and complete concurrency checking go beyond it.
 "Swift" = []
+
+# The compilers' default warning levels: a `<WarningLevel>` (or `-p:WarningLevel=`) below lowers the defaults (#870).
+# csc's is 4; levels above add warning waves, beyond the defaults. fsc's is 3.
+[dotnet]
+default_warning_levels = { "C#" = 4, "F#" = 3 }
 
 # rustc's allow-by-default lint groups: one turned on (warn, deny or forbid) is Rust's rest.
 [rust]

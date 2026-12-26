@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import unittest
+from typing import ClassVar
 
 from project_validator.core import Result, Status
 from project_validator.ecosystems.dotnet import BUILD_OUTPUT, DOTNET, NUGET_PACKAGES, projects_reached
@@ -10,10 +11,14 @@ from project_validator.facts import Facts, Origin
 from project_validator.facts.build import BuildTarget
 from project_validator.facts.scopes import Reached
 from project_validator.facts.tools import ToolRun
+from project_validator.questions.practices import warning_answers
 from tests.support import (
     GITHUB_WORKFLOW,
+    checked_with_steps,
     checks_named,
     ci,
+    dotnet_projects,
+    github_job,
     make_context,
     run_as,
     run_in_layout,
@@ -97,19 +102,21 @@ class RecognitionTests(unittest.TestCase):
 
 class BuildSettingTests(unittest.TestCase):
     def test_analyzers_count_in_the_msbuild_settings_or_on_the_command_line(self) -> None:
-        props = _props("AnalysisLevel=latest-recommended", "EnforceCodeStyleInBuild=true", "Nullable=enable")
+        props = _props("AnalysisLevel=latest-recommended", "Nullable=enable")
         result = run_in_layout(self, CSHARP, COMPILER_WARNINGS, {**props, **ci(BUILD)})
         self.assertEqual(result.status, Status.PASS)
-        # MSBuild settings are the project's, whether or not CI builds it.
-        self.assertEqual(run_in_layout(self, CSHARP, COMPILER_WARNINGS, props).status, Status.PASS)
+        # The defaults are the core: without a CI build, no setting makes up for them (#870).
+        alone = run_in_layout(self, CSHARP, COMPILER_WARNINGS, props)
+        self.assertEqual(alone.message, "the core of the C# warning settings is missing: C#'s default warnings")
         partial = run_in_layout(self, CSHARP, COMPILER_WARNINGS, ci(f"{BUILD} -p:Nullable=enable"))
-        expected = "missing .NET analyzer settings: AnalysisMode Recommended or All, EnforceCodeStyleInBuild"
-        self.assertEqual(partial.message, expected)
+        self.assertEqual(partial.message, "missing C# warning settings: AnalysisMode Recommended or All")
 
     def test_fsharp_turns_on_compiler_warnings(self) -> None:
         props = _props("WarnOn=3390;1182")
         self.assertEqual(run_in_layout(self, FSHARP, COMPILER_WARNINGS, {**props, **ci(BUILD)}).status, Status.PASS)
-        self.assertEqual(run_in_layout(self, FSHARP, COMPILER_WARNINGS, ci(BUILD)).status, Status.FAIL)
+        # A build keeps the defaults, the core; <WarnOn> is the rest (#870).
+        self.assertEqual(run_in_layout(self, FSHARP, COMPILER_WARNINGS, ci(BUILD)).status, Status.WARN)
+        self.assertEqual(run_in_layout(self, FSHARP, COMPILER_WARNINGS, props).status, Status.FAIL)
 
     def test_warnings_as_errors_in_a_project_or_on_the_command_line(self) -> None:
         for files in ({**_props("TreatWarningsAsErrors=true"), **ci("dotnet test")}, ci(f"{BUILD} -warnaserror")):
@@ -398,3 +405,188 @@ class ProjectsReachedTests(unittest.TestCase):
         below = Reached("MSBuild", frozenset({"src/a/a.csproj", "src/b.csproj"}))
         self.assertEqual(projects_reached("src/Directory.Build.props", targets), below)
         self.assertEqual(projects_reached("src/b.csproj", targets), Reached("MSBuild", frozenset({"src/b.csproj"})))
+
+
+_FULL = "<AnalysisMode>All</AnalysisMode><Nullable>enable</Nullable>"
+_FSPROJ = (
+    '<Project Sdk="Microsoft.NET.Sdk"><PropertyGroup><TargetFramework>net8.0</TargetFramework>{more}</PropertyGroup>'
+    '<ItemGroup><Compile Include="Lib.fs" /></ItemGroup></Project>'
+)
+
+
+def _with_fsharp(props: str, more: str = "") -> dict[str, str]:
+    """A C# project and an F# one, `props` in the Directory.Build.props above both."""
+    return {
+        **dotnet_projects(props),
+        "src/Lib/Lib.fsproj": _FSPROJ.format(more=more),
+        "src/Lib/Lib.fs": "module Lib\nlet x = 1\n",
+    }
+
+
+def _found(language: str, files: dict[str, str], line: str = "dotnet build") -> tuple[tuple[str, tuple[str, ...]], ...]:
+    """The settings found for `language`'s compiler-warnings, with where, in a project built by `line` in CI."""
+    with temp_project({**files, **github_job("ubuntu-latest", line)}) as root:
+        [answer] = warning_answers(language, make_context(root).facts).units
+    return answer.compiled[0].found
+
+
+class WarningLevelTests(unittest.TestCase):
+    """C# and F# warn by default: the core is a CI build keeping the defaults, `<WarningLevel>` not lowered (#870)."""
+
+    def _run(self, files: dict[str, str], line: str = "dotnet build") -> Result:
+        return checked_with_steps(COMPILER_WARNINGS, files, line)
+
+    def test_a_build_keeping_the_defaults_is_the_core(self) -> None:
+        self.assertEqual(
+            self._run(dotnet_projects()),
+            Result.warned(
+                "missing C# warning settings: AnalysisMode Recommended or All, Nullable enable",
+                "found C#'s default warnings",
+                "enable AnalysisMode Recommended or All, Nullable enable",
+                cause="core-only",
+            ),
+        )
+        self.assertEqual(self._run(dotnet_projects(_FULL)).status, Status.PASS)
+
+    def test_each_project_built_keeps_its_defaults(self) -> None:
+        found = _found("C#", dotnet_projects(other=""))
+        self.assertEqual(found[0], ("C#'s default warnings", ("src/Logging/Logging.csproj", "src/Web/Web.csproj")))
+
+    def test_without_a_build_compiling_in_ci_there_is_no_core(self) -> None:
+        lines = ("echo build", "dotnet test --no-build", "dotnet restore")
+        found = [self._run(dotnet_projects(_FULL), line) for line in lines]
+        failed = "the core of the C# warning settings is missing: C#'s default warnings"
+        self.assertEqual([result.message for result in found], [failed] * 3)
+        compiling = ("dotnet test", "dotnet pack", "dotnet publish", "dotnet msbuild", "msbuild App.sln")
+        self.assertEqual([self._run(dotnet_projects(_FULL), line).status for line in compiling], [Status.PASS] * 5)
+
+    def test_a_warning_level_below_the_default_lowers_them_naming_where(self) -> None:
+        lowered = self._run(dotnet_projects(f"{_FULL}<WarningLevel>3</WarningLevel>"))
+        hint = (
+            "build in CI without a <WarningLevel> below 4, and set <AnalysisMode>All</AnalysisMode> and "
+            "<Nullable>enable</Nullable> in Directory.Build.props"
+        )
+        self.assertEqual(
+            (lowered.status, lowered.causes, lowered.details[-1]),
+            (Status.FAIL, ("no-core",), "C#'s default warnings: missing in Directory.Build.props"),
+        )
+        # Nothing found: the hint names the level and the rest.
+        self.assertEqual(self._run(dotnet_projects(), "echo hi").details[-1], hint)
+        on_the_line = self._run(dotnet_projects(_FULL), "dotnet build -p:WarningLevel=0")
+        self.assertEqual(on_the_line.message, "the core of the C# warning settings is missing: C#'s default warnings")
+
+    def test_only_a_level_below_the_default_is_named_as_lowering(self) -> None:
+        """Without a CI build the core is missing; a level at the default is not where."""
+        found = [
+            self._run(dotnet_projects(f"{_FULL}<WarningLevel>{level}</WarningLevel>"), "echo hi").details[-1]
+            for level in ("3", "4")
+        ]
+        self.assertEqual(found[0], "C#'s default warnings: missing in Directory.Build.props")
+        self.assertNotIn("missing in", found[1])
+
+    def test_the_default_level_or_above_keeps_them(self) -> None:
+        levels = ("4", "5", "9999")
+        found = [self._run(dotnet_projects(f"{_FULL}<WarningLevel>{level}</WarningLevel>")).status for level in levels]
+        found += [self._run(dotnet_projects(_FULL), "dotnet build -p:WarningLevel=4").status]
+        self.assertEqual(found, [Status.PASS] * 4)
+
+    def test_a_level_the_reader_does_not_resolve_is_unknown(self) -> None:
+        """It could be 0: unknown, naming it (docs/rules.md section 1), not kept."""
+        why = "WarningLevel is {}, which the reader does not resolve: it may lower the default warnings"
+        in_props = self._run(dotnet_projects(f"{_FULL}<WarningLevel>$(Level)</WarningLevel>"))
+        on_the_line = self._run(dotnet_projects(_FULL), "dotnet build -p:WarningLevel=$LEVEL")
+        self.assertEqual(
+            (in_props.status, in_props.details[0].partition(" (")[0]),
+            (Status.UNKNOWN, f"not read: the warning level in Directory.Build.props: {why.format('$(Level)')}"),
+        )
+        self.assertEqual(
+            (on_the_line.status, on_the_line.details[0].partition(" (")[0]),
+            (Status.UNKNOWN, f"not read: the warning level on a CI build's command line: {why.format('$LEVEL')}"),
+        )
+        # It hides nothing another check asks.
+        others = ("tests-run", "coverage", "static-analysis", "code-formatting", "warnings-as-errors")
+        unresolved = dotnet_projects("<WarningLevel>$(Level)</WarningLevel>")
+        found = [checked_with_steps(check, unresolved, "dotnet build").status for check in checks_named(*others)]
+        self.assertEqual(found, [Status.FAIL] * 5)
+        # A command that builds nothing gives no level, and compiles nothing: the core is missing.
+        restored = self._run(dotnet_projects(_FULL), "dotnet restore -p:WarningLevel=$LEVEL")
+        self.assertEqual(restored.status, Status.FAIL)
+
+    def test_each_language_has_its_own_default_level(self) -> None:
+        """fsc's default is 3, csc's 4: level 3 lowers C#'s alone."""
+        files = _with_fsharp("<WarningLevel>3</WarningLevel>")
+        self.assertEqual(_found("C#", files)[:1], ())
+        self.assertEqual(_found("F#", files)[0], ("F#'s default warnings", ("src/Lib/Lib.fsproj",)))
+        self.assertEqual(_found("F#", _with_fsharp("<WarningLevel>2</WarningLevel>"))[:1], ())
+        self.assertEqual(_found("F#", _with_fsharp(""), "dotnet build -p:WarningLevel=2")[:1], ())
+
+    def test_a_project_lowering_its_own_leaves_the_others_theirs(self) -> None:
+        files = _with_fsharp("", more="<WarningLevel>1</WarningLevel>")
+        self.assertEqual(_found("F#", files)[:1], ())
+        self.assertEqual(_found("C#", files)[0][0], "C#'s default warnings")
+
+    def test_a_lowered_project_alone_is_missed(self) -> None:
+        """The other project keeps its defaults: the reach names what is missed, not the whole build."""
+        lowered = "<PropertyGroup><WarningLevel>3</WarningLevel></PropertyGroup>"
+        result = self._run(dotnet_projects(_FULL, other=lowered))
+        self.assertEqual((result.status, result.details[0]), (Status.FAIL, "src/Web/Program.cs"))
+        self.assertEqual(_found("C#", dotnet_projects(other=lowered))[0][1], ("src/Logging/Logging.csproj",))
+
+    def test_with_no_project_file_read_the_build_keeps_them_unless_a_setting_lowers_them(self) -> None:
+        code = {"Logger.cs": "public class Logger {}\n"}
+        props = "<Project><PropertyGroup><WarningLevel>3</WarningLevel></PropertyGroup></Project>"
+        self.assertEqual(_found("C#", code)[0], ("C#'s default warnings", ("CI",)))
+        self.assertEqual(_found("C#", {**code, "Directory.Build.props": props})[:1], ())
+
+    def test_fsharp_s_hint_names_its_level_and_its_rest(self) -> None:
+        result = run_in_layout(self, FSHARP, COMPILER_WARNINGS, {})
+        self.assertEqual(
+            result.details[-1],
+            "build in CI without a <WarningLevel> below 3, and turn on F# warnings with <WarnOn> (or --warnon:)",
+        )
+
+
+class CodeStyleInBuildTests(unittest.TestCase):
+    """EnforceCodeStyleInBuild is code-formatting: each build of the projects it reaches checks the .editorconfig
+    style (docs/rules.md section 2, #870)."""
+
+    STYLE: ClassVar = {".editorconfig": "root = true\n[*.cs]\nindent_style = space\n"}
+    ON = "<EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>"
+
+    def _run(self, files: dict[str, str], line: str = "dotnet build") -> Result:
+        return checked_with_steps(CODE_FORMATTING, {**files, **self.STYLE}, line)
+
+    def test_a_build_with_it_set_checks_the_formatting(self) -> None:
+        found = [
+            self._run(dotnet_projects(self.ON)),
+            self._run(dotnet_projects("<EnforceCodeStyleInBuild> True </EnforceCodeStyleInBuild>")),
+            self._run(dotnet_projects(), "dotnet build -p:EnforceCodeStyleInBuild=true"),
+        ]
+        passed = Result.passed(".editorconfig is defined and CI runs EnforceCodeStyleInBuild")
+        self.assertEqual(found, [passed] * 3)
+
+    def test_without_a_build_or_set_false_it_checks_nothing(self) -> None:
+        found = [
+            self._run(dotnet_projects(self.ON), "dotnet test --no-build").status,
+            self._run(dotnet_projects("<EnforceCodeStyleInBuild>false</EnforceCodeStyleInBuild>")).status,
+            self._run(dotnet_projects(), "dotnet build -p:EnforceCodeStyleInBuild=false").status,
+        ]
+        self.assertEqual(found, [Status.FAIL] * 3)
+
+    def test_its_run_reads_the_setting_s_file(self) -> None:
+        with temp_project(
+            {**dotnet_projects(self.ON), **self.STYLE, **github_job("ubuntu-latest", "dotnet build")}
+        ) as root:
+            runs = [run for run in make_context(root).facts.of(ToolRun) if run.tool == "EnforceCodeStyleInBuild"]
+        self.assertEqual([run.read for run in runs], [("Directory.Build.props",)])
+
+    def test_it_reaches_the_projects_its_setting_reaches(self) -> None:
+        files = dotnet_projects(project=f"<PropertyGroup>{self.ON}</PropertyGroup>", other="")
+        result = self._run(files)
+        self.assertEqual(
+            (result.status, result.details[0]), (Status.FAIL, "no run reaches src/Web/ (1 lines, 50% of the C# lines)")
+        )
+
+    def test_the_hint_names_it_beside_the_formatters(self) -> None:
+        hint = self._run(dotnet_projects()).details[-1]
+        self.assertIn("dotnet build with <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>", hint)

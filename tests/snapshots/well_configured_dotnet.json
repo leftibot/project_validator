@@ -74,6 +74,7 @@
           "coverlet"
         ],
         "format": [
+          "EnforceCodeStyleInBuild",
           "dotnet format"
         ],
         "function-length": [
@@ -94,7 +95,7 @@
       },
       "group": "Tools",
       "subject": "CI",
-      "text": "format: dotnet format; analysis: Roslynator; test: dotnet test; coverage: coverlet; mutation: Stryker.NET; fuzz: SharpFuzz; security: .NET security analyzers; audit: NuGet audit of every package; function-length: lizard; copy-paste: jscpd"
+      "text": "format: EnforceCodeStyleInBuild, dotnet format; analysis: Roslynator; test: dotnet test; coverage: coverlet; mutation: Stryker.NET; fuzz: SharpFuzz; security: .NET security analyzers; audit: NuGet audit of every package; function-length: lizard; copy-paste: jscpd"
     },
     {
       "data": {
@@ -281,8 +282,10 @@
                   "AnalysisMode Recommended or All": [
                     "Directory.Build.props"
                   ],
-                  "EnforceCodeStyleInBuild": [
-                    "Directory.Build.props"
+                  "C#'s default warnings": [
+                    "fuzz/App.Fuzz/App.Fuzz.csproj",
+                    "src/App/App.csproj",
+                    "tests/App.Tests/App.Tests.csproj"
                   ],
                   "Nullable enable": [
                     "Directory.Build.props"
@@ -628,6 +631,9 @@
             "advisory": {},
             "answer": "yes",
             "defined": {
+              "EnforceCodeStyleInBuild": [
+                ".editorconfig"
+              ],
               "dotnet format": [
                 ".editorconfig"
               ]
@@ -637,6 +643,13 @@
                 "can": {
                   "apply": "csharpier format .",
                   "check": "csharpier check ."
+                },
+                "needs_definition": false,
+                "required": false
+              },
+              "EnforceCodeStyleInBuild": {
+                "can": {
+                  "check": "dotnet build with <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>"
                 },
                 "needs_definition": false,
                 "required": false
@@ -653,6 +666,14 @@
             "language": "C#",
             "level": "check",
             "runs": {
+              "EnforceCodeStyleInBuild": {
+                "levels": [
+                  "check"
+                ],
+                "read": [
+                  "Directory.Build.props"
+                ]
+              },
               "dotnet format": {
                 "levels": [
                   "check"
@@ -1340,7 +1361,7 @@
     },
     "code-formatting": {
       "details": [],
-      "message": ".editorconfig is defined and CI runs dotnet format",
+      "message": ".editorconfig is defined and CI runs dotnet format, EnforceCodeStyleInBuild",
       "status": "PASS"
     },
     "committed-artifacts": {
@@ -1360,7 +1381,7 @@
     },
     "compiler-warnings": {
       "details": [],
-      "message": "strict .NET analyzer settings are enabled: AnalysisMode Recommended or All, EnforceCodeStyleInBuild, Nullable enable",
+      "message": "strict C# warning settings are enabled: C#'s default warnings, AnalysisMode Recommended or All, Nullable enable",
       "status": "PASS"
     },
     "copy-paste-detection": {

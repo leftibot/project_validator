@@ -21,6 +21,7 @@ from project_validator.facts.practices import (
     Wording,
     always,
     ci_texts,
+    kept_defaults,
     required,
     requirement_reader,
 )
@@ -135,12 +136,8 @@ def _defaults(facts: Facts, _compiler: str | None) -> Iterator[Evidence]:
         for target in package_reach(setting.path, facts).targets
     }
     crates = facts.where(BuildTarget, build_system="Cargo")
-    if not crates:  # No `[package]` read: the build reaches all the code, unless a setting lowers them.
-        yield from () if lowered or any(_lowering(facts)) else (Evidence("CI"),)
-        return
-    for crate in crates:
-        if crate.name not in lowered:
-            yield Evidence(crate.origin.path, reached=Reached("Cargo", frozenset({crate.name})))
+    units = [(crate.origin.path, Reached("Cargo", frozenset({crate.name}))) for crate in crates]
+    yield from kept_defaults(units, lowered, lowering=any(_lowering(facts)))
 
 
 def _lowering(facts: Facts) -> Iterator[str]:

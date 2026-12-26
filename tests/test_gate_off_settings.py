@@ -38,7 +38,6 @@ class CancelledSettingsTests(unittest.TestCase):
         result = self._warnings(dotnet_projects(f"{_WARNINGS}<RunAnalyzers>false</RunAnalyzers>"))
         self.assertEqual(result.status, Status.WARN, result)
         self.assertIn("AnalysisMode Recommended or All runs in CI but cannot fail it", said(result), result)
-        self.assertIn("EnforceCodeStyleInBuild runs in CI but cannot fail it", said(result), result)
         self.assertIn("Directory.Build.props sets RunAnalyzers = false", said(result), result)
 
     def test_the_net_analyzers_turned_off_cancel_analysis_mode_alone(self) -> None:

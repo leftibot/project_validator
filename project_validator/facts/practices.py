@@ -73,6 +73,21 @@ type Place = tuple[str, str]
 """A language and a unit, where a practice is asked."""
 
 
+def kept_defaults(
+    units: Sequence[tuple[str, Reached]], lowered: Iterable[str], *, lowering: bool
+) -> Iterator[Evidence]:
+    """A compiler's default warnings, the core where warnings are on by default (docs/rules.md section 2), given that CI
+    compiles: in each unit (its file, and what it reaches) no lowering setting reaches; with no unit read, the build's,
+    unless a setting lowers them anywhere (#869, #870)."""
+    if not units:
+        yield from () if lowering else (Evidence("CI"),)
+        return
+    off = frozenset(lowered)
+    for path, reached in units:
+        if not reached.targets & off:
+            yield Evidence(path, reached=reached)
+
+
 def _nothing(_facts: Facts, _compiler: str | None) -> Iterator[Evidence]:
     return iter(())
 
@@ -601,6 +616,7 @@ __all__ = [
     "command_text",
     "decided_in_ci",
     "handled",
+    "kept_defaults",
     "known_practices",
     "met",
     "met_reaching",

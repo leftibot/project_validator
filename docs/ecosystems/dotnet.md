@@ -33,9 +33,13 @@ The toolchains are .NET SDK versions.
 
 ## `compiler-warnings`
 
-C#: `AnalysisMode` (or `AnalysisLevel`) Recommended or All, `EnforceCodeStyleInBuild`, and `Nullable` `enable`. F#
-alone: `<WarnOn>` or `--warnon:`. Not enforced when `RunAnalyzers` is false or an `.editorconfig` or `.globalconfig`
-sets `dotnet_analyzer_diagnostic.severity = none` for every C# project.
+The core is the compiler's default warnings, not lowered: CI builds the project (`dotnet build`, `test`, `pack`,
+`publish`, `run`, `msbuild`, or `msbuild` itself; not `--no-build`), and no `<WarningLevel>` (or
+`-p:WarningLevel=`) below the default reaches it: 4 for C#, 3 for F# (`policy/warning_cores.toml`). Lowered, the
+check fails naming the file ([#870](https://github.com/found-empty/emptyproof/issues/870)). The rest: C#
+`AnalysisMode` (or `AnalysisLevel`) Recommended or All and `Nullable` `enable`; F# `<WarnOn>` or `--warnon:`.
+`AnalysisMode` is not enforced when `RunAnalyzers` is false or an `.editorconfig` or `.globalconfig` sets
+`dotnet_analyzer_diagnostic.severity = none` for every C# project.
 
 ## `warnings-as-errors`
 
@@ -52,7 +56,11 @@ or `thresholds.break`). Changes only: `--since`.
 
 ## `code-formatting`
 
-C#: `dotnet format --verify-no-changes` (`.editorconfig`) or `csharpier check`. F#: `fantomas --check`.
+C#: `dotnet format --verify-no-changes` (`.editorconfig`), `csharpier check`, or a CI build with
+`EnforceCodeStyleInBuild` true for the projects it reaches (its code-style rules, IDE0055's formatting among them,
+read `.editorconfig`). It checks nothing when `RunAnalyzers` is false, or the blanket or the Style category's
+severity is `none`, for every C# project (`policy/inert_commands.toml` `msbuild_code_style_off`). F#: `fantomas
+--check`.
 
 ## `function-limits`
 

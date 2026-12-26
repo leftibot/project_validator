@@ -8,7 +8,8 @@ import project_validator.checks  # noqa: F401 - registers every profile's practi
 from project_validator.checks.compiler_warnings import compiler_warnings
 from project_validator.core import Result, Status
 from project_validator.facts import Facts
-from project_validator.facts.practices import Practice, PracticeName, Wording, known_practices
+from project_validator.facts.practices import Evidence, Practice, PracticeName, Wording, kept_defaults, known_practices
+from project_validator.facts.scopes import Reached
 from project_validator.policy import unknown
 from project_validator.policy.practices import CORES, judge_warnings
 from project_validator.questions import Answer
@@ -155,3 +156,23 @@ class CheckTests(unittest.TestCase):
 
     def test_wall_alone_warns(self) -> None:
         self.assertEqual(self._run({"CMakeLists.txt": "add_compile_options(-Wall)\n"}).status, Status.WARN)
+
+
+class KeptDefaultsTests(unittest.TestCase):
+    """Where warnings are on by default, each unit no lowering setting reaches keeps them (#869, #870)."""
+
+    def test_each_unit_not_lowered_keeps_them(self) -> None:
+        units = [
+            ("a/A.csproj", Reached("MSBuild", frozenset({"a/A.csproj"}))),
+            ("b/B.csproj", Reached("MSBuild", frozenset({"b/B.csproj"}))),
+        ]
+        self.assertEqual(
+            list(kept_defaults(units, ["b/B.csproj"], lowering=True)),
+            [Evidence("a/A.csproj", reached=units[0][1])],
+        )
+
+    def test_with_no_unit_read_the_build_keeps_them_unless_a_setting_lowers_them(self) -> None:
+        self.assertEqual(
+            (list(kept_defaults([], [], lowering=False)), list(kept_defaults([], [], lowering=True))),
+            ([Evidence("CI")], []),
+        )
