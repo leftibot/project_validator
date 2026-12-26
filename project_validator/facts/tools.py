@@ -51,6 +51,7 @@ from project_validator.facts.shell import ShellSyntaxError, file_operands, writt
 
 if TYPE_CHECKING:
     from project_validator.facts.scopes import Reached  # scopes reads `owner` and `within` from here
+    from project_validator.facts.testing import NoTestSelected  # testing reads tools
 
 type Levels = frozenset[str]
 
@@ -987,6 +988,11 @@ def _launches(launcher: Command, command: Command) -> bool:
     )
 
 
+def names_test_paths(command: Command) -> bool:
+    """Whether `command` runs a test runner on the paths it names (`pytest tests/a`; see `_test_run_paths`)."""
+    return any(_read_paths(resolved(command)))
+
+
 def _read_paths(argv: tuple[str, ...]) -> Iterator[str]:
     """The positional arguments before `--` that a test runner reads as paths (see `_test_run_paths`)."""
     words = before_separator(argv)
@@ -1352,13 +1358,12 @@ def _compiler_inputs(argv: tuple[str, ...]) -> tuple[str, ...]:
 
 def tool_runs(facts: Facts, tools: Iterable[Tool]) -> Iterator[ToolRun | InertRun | Unknown]:
     """The run of each of `tools` that each command is: a `ToolRun`, an `InertRun`, or unknown if unparsable."""
+    from project_validator.facts.local import LOCAL, LocalRun
     from project_validator.facts.testing import NoTestSelected
 
     tools = tuple(tools)
     sources = _Sources(facts)
     scopes = functools.cache(lambda name: _scoped(name, facts))
-    from project_validator.facts.local import LOCAL, LocalRun
-
     selects = {(found.origin, found.job, found.words): found for found in facts.of(NoTestSelected)}
     measured: dict[tuple[str, str], list[ToolRun]] = {}
     # Local automation's commands too (`facts.local`): detected, though they cannot gate.
@@ -1373,11 +1378,30 @@ def tool_runs(facts: Facts, tools: Iterable[Tool]) -> Iterator[ToolRun | InertRu
                 if command.job != LOCAL:  # what local automation runs hides nothing
                     yield run
             elif run is not None and any(run.provides.values()):
-                why = inert or (nothing.reason if nothing and set(run.provides) <= nothing.aspects else "")
+                why = inert or _unselected(tool, command, run, nothing)
+                if isinstance(why, Unknown):
+                    yield why
+                    continue
                 read = _read_alone(tool.name, command, facts)
                 scoped = scopes(tool.name).at(_settings_directory(tool.name, command), read)
                 for found in _judged(tool, command, run, why, sources, scoped):
                     yield _measured_by(found, command, measured)
+
+
+def _unselected(tool: Tool, command: Command, run: Run, nothing: NoTestSelected | None) -> str | Unknown:
+    """Why the run of `tool` selects no test (`NoTestSelected`), else "". One whose selection is not read is, like a
+    command not read, unknown where no run read reaches (docs/rules.md section 8, #889)."""
+    if nothing is None or not set(run.provides) <= nothing.aspects:
+        return ""
+    if not nothing.unread:
+        return nothing.reason
+    return Unknown(
+        origin=command.origin,
+        subject=f"the {tool.name} run",
+        reason=nothing.reason,
+        tools=(tool.name,),
+        job=command.job,
+    )
 
 
 def _measured_by(
@@ -1588,6 +1612,7 @@ __all__ = [
     "either",
     "handling",
     "known_tools",
+    "names_test_paths",
     "owner",
     "path_words",
     "pattern_matches",

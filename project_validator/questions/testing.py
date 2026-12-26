@@ -9,12 +9,12 @@ from __future__ import annotations
 from collections.abc import Iterable
 from dataclasses import replace
 
-from project_validator.facts import Facts
+from project_validator.facts import Command, Facts
 from project_validator.facts.paths import directory_of
 from project_validator.facts.roles import fixture_directory
 from project_validator.facts.structure import CodeElsewhere, Unit
 from project_validator.facts.testing import RUNS, TEST, TestedThrough
-from project_validator.facts.tools import ToolRun, owner, within
+from project_validator.facts.tools import ToolRun, names_test_paths, owner, within
 from project_validator.questions import EVERY_KIND, Answer, Question, runs_of
 from project_validator.questions.tooling import LanguageToolAnswers, ToolAnswer, aspect_answers, lending_units
 
@@ -34,6 +34,21 @@ def _fixtures(answer: ToolAnswer, facts: Facts) -> tuple[str, ...]:
         for path in answer.definitions()
         if (directory := fixture_directory(path)) is not None and not _ran_in(path, directory, runs)
     )
+
+
+def _selected(answer: ToolAnswer, facts: Facts) -> ToolAnswer:
+    """`answer` with the test files no run selects, when every run of the unit names the paths it runs
+    (`pytest tests/a`); a whole-suite run selects them all (docs/rules.md section 8, #889)."""
+    runs = runs_of(TEST, answer.language, answer.unit, facts, auxiliary=answer.auxiliary)
+    commands = {(command.origin, command.job): command for command in facts.of(Command)}
+    # Only a runner reading its arguments as test paths selects by them: a build file defines Cabal's or Bazel's tests.
+    if not runs or not all(
+        run.paths and (command := commands.get((run.origin, run.job))) and names_test_paths(command) for run in runs
+    ):
+        return answer
+    paths = tuple(found for run in runs for found in run.paths)
+    unselected = tuple(path for path in answer.definitions() if not any(within(path, found) for found in paths))
+    return replace(answer, unselected=unselected)
 
 
 def _of_tests(answer: ToolAnswer, facts: Facts, elsewhere: frozenset[str]) -> ToolAnswer:
@@ -109,7 +124,7 @@ def tests(language: str, facts: Facts) -> LanguageToolAnswers:
     """Whether each unit has tests of `language`, and whether CI runs them."""
     found = _answers(language, facts)
     elsewhere = frozenset(fact.directory for fact in facts.of(CodeElsewhere))
-    units = tuple(_through(_of_tests(answer, facts, elsewhere), facts) for answer in found.units)
+    units = tuple(_through(_selected(_of_tests(answer, facts, elsewhere), facts), facts) for answer in found.units)
     return replace(found, units=tuple(_borrowed(answer, units) for answer in units))
 
 

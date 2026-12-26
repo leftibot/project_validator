@@ -59,6 +59,13 @@ def _run(answer: ToolAnswer) -> str:
 def _found(answer: ToolAnswer, files: tuple[str, ...], *, allow_unknown: bool) -> Result:
     through = f" through {', '.join(answer.through)}" if answer.through else ""
     found = f"{_kinds(answer) or 'tests'}{through}: {counted(len(files), 'file')}{_lent(answer)}"
+    if answer.answer is Answer.YES and answer.unselected:
+        unselected = counted(len(answer.unselected), "test file")
+        return Result.failed(
+            f"{found}, run by {both(answer.providing())}, but no run selects {unselected}",
+            *answer.unselected,
+            "run every test file in CI: add the paths left out, or run the whole suite",
+        )
     if answer.answer is Answer.YES:
         return Result.passed(f"{found}, run by {both(answer.providing())}")
     if answer.answer is Answer.UNKNOWN and not allow_unknown:
