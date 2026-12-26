@@ -36,16 +36,22 @@ def ci_current(context: Context) -> Result:
         return replace(failed, floor=_in_use(context, certain))
     unsettled = tuple(found.reason for found in found.unsettled)
     if unsettled and not context.options.allow_unknown:
-        names = [found.provider for found in context.ci_currency.unsettled]
-        providers = f"{both(names)} {'run' if len(names) > 1 else 'runs'}"
-        # Judged as live everywhere else; only this check errs, and the ledger books it on its own (docs/rules.md
-        # section 6).
-        found_unknown = unknown(f"whether {providers}", (), *unsettled, because="nothing in the repository shows it")
-        return replace(found_unknown, causes=("unproven",))
+        # Judged as live everywhere else; only this check (and ci-present, when it is the only CI) errs, and the
+        # ledger books it on its own (docs/rules.md section 6).
+        return unproven(context)
     note = (*unsettled, *note)
     if found.defunct:
         return replace(_left_behind(found.defunct, reasons), floor=_in_use(context, found.defunct))
     return Result.passed("no CI configuration is known to be defunct", *note)
+
+
+def unproven(context: Context) -> Result:
+    """UNKNOWN: whether the outside CI services nothing in the repository shows running run, saying why of each."""
+    names = [found.provider for found in context.ci_currency.unsettled]
+    providers = f"{both(names)} {'run' if len(names) > 1 else 'runs'}"
+    reasons = (found.reason for found in context.ci_currency.unsettled)
+    found = unknown(f"whether {providers}", (), *reasons, because="nothing in the repository shows it")
+    return replace(found, causes=("unproven",))
 
 
 def _in_use(context: Context, defunct: Collection[Defunct]) -> float:

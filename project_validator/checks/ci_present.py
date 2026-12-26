@@ -1,9 +1,11 @@
 from __future__ import annotations
 
+from collections.abc import Iterable
 from fnmatch import fnmatchcase
 from pathlib import PurePosixPath
 
 from project_validator import policy_tables
+from project_validator.checks.ci_current import unproven
 from project_validator.ci import CiFile
 from project_validator.ci.local_checks import entry_command
 from project_validator.core import Context, Detail, Result, repository_check
@@ -89,4 +91,15 @@ def ci_present(context: Context) -> Result:
         # A step not read may be one (docs/rules.md section 1, rule 2).
         asks = f"whether the CI ({providers}) runs a build, test or check step"
         return lifted(placeholder, unread_steps, asks, allow_unknown=context.options.allow_unknown)
-    return Result.passed(f"CI configuration found for {providers}", *paths)
+    return _proven(context, live, providers, paths)
+
+
+def _proven(context: Context, live: tuple[CiFile, ...], providers: str, paths: Iterable[Detail]) -> Result:
+    """PASS, unless every live configuration is of an outside service nothing shows running: UNKNOWN, naming it and
+    the proof it needs; with `--allow-unknown`, PASS saying so (docs/rules.md section 6, #887)."""
+    unsettled = {found.provider: found.reason for found in context.ci_currency.unsettled}
+    if any(ci_file.provider.name not in unsettled for ci_file in live):
+        return Result.passed(f"CI configuration found for {providers}", *paths)
+    if context.options.allow_unknown:
+        return Result.passed(f"CI configuration found for {providers}", *paths, *unsettled.values())
+    return unproven(context)
