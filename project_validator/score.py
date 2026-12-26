@@ -85,8 +85,8 @@ if TYPE_CHECKING:
 # naming nothing is no path of a tool given only paths (#757); 57 words a command prints name no compiler (#923); 58 a
 # job is a platform only when it builds or tests (#773); 59 Emscripten is its own compiler and platform (#725); 60 a
 # `--preset` configure builds the build type its preset gives, one not read is unknown (#767); 61 a job's own clone of
-# the change is the project (#771).
-SCORE_VERSION = "61"
+# the change is the project (#771); 62 a BSD text with a further condition is no BSD-3-Clause (#789).
+SCORE_VERSION = "62"
 # Digest of the scored policy files (`policy_tables.SCORED`): a test fails if they change without a new SCORE_VERSION
 # and prints the new digest.
 POLICY_DIGEST = "ab11595e56a7a4da"

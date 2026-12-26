@@ -4,11 +4,13 @@ import unittest
 from collections.abc import Mapping
 
 from project_validator.checks.license import license_
-from project_validator.core import Result, Status
+from project_validator.core import Detail, Result, Status
+from project_validator.facts.licenses import LicenseFile
 from project_validator.policy.license import HINT, judge_license
 from project_validator.questions import Answer
-from project_validator.questions.license import LicenseAnswer, Mismatch
+from project_validator.questions.license import LicenseAnswer, Mismatch, license_answer
 from project_validator.questions.license import licenses as license_answers
+from project_validator.tools.licenses import _read, based_on
 from tests.support import FIXTURES, fixture_files, make_context, temp_project
 
 MIT = (FIXTURES / "well_configured_cpp" / "LICENSE").read_text(encoding="utf-8")
@@ -170,6 +172,99 @@ TMUX = (
     "purpose with or without fee is hereby granted, provided that the above\ncopyright notice and this permission"
     " notice appear in all copies.\n"
 )
+
+
+# The BSD conditions and disclaimer, with `{further}` between the last condition and the disclaimer.
+BSD = (
+    "Redistribution and use in source and binary forms, with or without modification, are permitted provided that "
+    "the following conditions are met:\n\n1. Redistributions of source code must retain the above copyright "
+    "notice.\n\n{advertising}{n}. Neither the name of the copyright holder nor the names of its contributors may be "
+    "used to endorse or promote products derived from this software without specific prior written permission."
+    '\n\n{further}THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS"\n'
+)
+ADVERTISING = (
+    "3. All advertising materials mentioning features or use of this software must display the following "
+    "acknowledgement: This product includes software developed by the organization.\n\n"
+)
+
+
+class FurtherConditionTests(unittest.TestCase):
+    """EnergyPlus (#789): a BSD text with a fourth condition is no BSD-3-Clause."""
+
+    def test_the_advertising_condition_makes_bsd_4_clause(self) -> None:
+        text = BSD.format(advertising=ADVERTISING, n=4, further="")
+        self.assertEqual(
+            _run({"LICENSE": text}), Result.passed("the project is licensed under BSD-4-Clause", "LICENSE")
+        )
+
+    def test_an_alternative_license_is_no_further_condition(self) -> None:
+        """#789: "Alternatively, ... the GPL" offers another license beside BSD-3-Clause; it adds no condition."""
+        alternative = (
+            "Alternatively, this software may be distributed under the terms of the GNU General Public License "
+            '("GPL") version 2 as published by the Free Software Foundation.\n\n'
+        )
+        text = BSD.format(advertising="", n=3, further=alternative)
+        self.assertEqual(based_on(text), "")
+        self.assertEqual(_run({"LICENSE": text}).status, Status.PASS)
+
+    def test_another_condition_is_a_license_based_on_bsd_3_clause(self) -> None:
+        further = '(4) Use of EnergyPlus(TM) Name. Licensee must refer to the software as "EnergyPlus version X".\n\n'
+        found = _run({"LICENSE.txt": BSD.format(advertising="", n=3, further=further)})
+        self.assertEqual(found.status, Status.WARN)
+        self.assertEqual(found.message, "LICENSE.txt holds a license based on BSD-3-Clause, with a further condition")
+        self.assertEqual(
+            found.details,
+            (
+                Detail.whole("LICENSE.txt"),
+                "a further condition makes it no standard license: drop it, or name it where users of the project look",
+            ),
+        )
+
+    def test_each_file_with_a_further_condition_is_named(self) -> None:
+        further = "(4) Licensee must refer to the software by its name.\n\n"
+        text = BSD.format(advertising="", n=3, further=further)
+        found = _run({"LICENSE.txt": text, "COPYING": text})
+        self.assertEqual(
+            found.message,
+            "; ".join(
+                f"{path} holds a license based on BSD-3-Clause, with a further condition"
+                for path in ("COPYING", "LICENSE.txt")
+            ),
+        )
+        self.assertEqual(found.details[:2], (Detail.whole("COPYING"), Detail.whole("LICENSE.txt")))
+
+    def test_only_a_bsd_3_clause_text_is_read_for_a_further_condition(self) -> None:
+        further = "4. Licensee must refer to the software by its name.\n\n"
+        self.assertEqual(based_on(BSD.format(advertising="", n=3, further=further)), "BSD-3-Clause")
+        self.assertEqual(based_on(BSD.format(advertising="", n=3, further="\n \n")), "")
+        self.assertEqual(
+            based_on("SPDX-License-Identifier: BSD-3-Clause\n" + BSD.format(advertising="", n=3, further=further)), ""
+        )
+        self.assertEqual(based_on(BSD.format(advertising=ADVERTISING, n=4, further=further)), "")
+        self.assertEqual(based_on(MIT), "")
+
+    def test_a_text_with_a_further_condition_holds_no_license_but_one_named_by_reuse_does(self) -> None:
+        text = BSD.format(advertising="", n=3, further="4. Licensee must refer to the software by its name.\n\n")
+        with temp_project({"LICENSE": text, "LICENSES/BSD-3-Clause.txt": text}) as root:
+            found = {
+                fact.origin.path: (fact.licenses, fact.based_on) for fact in make_context(root).facts.of(LicenseFile)
+            }
+        self.assertEqual(found["LICENSE"], (frozenset(), "BSD-3-Clause"))
+        self.assertEqual(found["LICENSES/BSD-3-Clause.txt"], (frozenset({"BSD-3-Clause"}), ""))
+
+    def test_the_three_conditions_alone_are_bsd_3_clause(self) -> None:
+        text = BSD.format(advertising="", n=3, further="")
+        self.assertEqual(
+            _run({"LICENSE": text}), Result.passed("the project is licensed under BSD-3-Clause", "LICENSE")
+        )
+
+
+class LicenseFileTests(unittest.TestCase):
+    def test_a_recognised_license_names_no_other(self) -> None:
+        """A license it holds is no license it names: only an unrecognised text is read for names."""
+        text = "SPDX-License-Identifier: MIT\n\nThis project is licensed under the Apache License 2.0.\n"
+        [found] = _read("LICENSE", text)
+        self.assertEqual((found.licenses, found.named), ({"MIT"}, frozenset()))
 
 
 class ReadmeAndPrefaceTests(unittest.TestCase):
@@ -347,6 +442,19 @@ class MonorepoLicenseTests(unittest.TestCase):
             with self.subTest(names=names), temp_project(licensed) as root:
                 message = license_.run(make_context(root)).message
                 self.assertEqual(message, f"no license file at the root; 2 package license files ({names})")
+
+    def test_with_a_root_license_the_packages_are_not_listed(self) -> None:
+        mit = fixture_files("well_configured_go")["LICENSE"]
+        files = {
+            "Cargo.toml": '[workspace]\nmembers = ["a"]\n',
+            "a/Cargo.toml": '[package]\nname = "a"\n',
+            "a/src/lib.rs": "",
+            "a/LICENSE": mit,
+            "LICENSE": mit,
+        }
+        with temp_project(files) as root:
+            answer = license_answer(make_context(root).facts)
+        self.assertEqual((answer.language, answer.packages), ("", ()))
 
 
 class LicenseWordingTests(unittest.TestCase):

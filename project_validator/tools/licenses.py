@@ -58,6 +58,10 @@ KNOWN_LICENSES = tuple(
         ("Unlicense", r"this is free and unencumbered software released into the public domain"),
         ("CC0-1.0", r"cc0 1\.0 universal"),
         ("MIT", r"permission is hereby granted, free of charge, to any person obtaining a copy"),
+        (
+            "BSD-4-Clause",
+            r"redistribution and use in source and binary forms.*all advertising materials mentioning features or use",
+        ),
         ("BSD-3-Clause", r"redistribution and use in source and binary forms.*neither the name"),
         ("BSD-2-Clause", r"redistribution and use in source and binary forms"),
         ("ISC", r"permission to use, copy, modify, and/?or distribute this software for any purpose .*provided that"),
@@ -108,11 +112,33 @@ def recognised(path: str, text: str) -> frozenset[str]:
     """The SPDX identifiers of the licenses in a license file; none when it is not recognised."""
     if PurePosixPath(path).parent.name == REUSE_DIRECTORY:
         return frozenset({PurePosixPath(path).stem})
-    head = text[:HEAD_SIZE]
+    return _recognised_text(text[:HEAD_SIZE])
+
+
+def _recognised_text(head: str) -> frozenset[str]:
+    """The SPDX identifiers of the licenses a license text's `head` holds."""
     if identifiers := SPDX_IDENTIFIER.findall(head):
         return frozenset(spdx for expression in identifiers for spdx in identifiers_in(expression))
     found = _opening(head)
     return identifiers_in(found[1]) if found else frozenset()
+
+
+# BSD-3-Clause's conditions, then what comes before its disclaimer: a further condition when it holds words (#789).
+_BEFORE_DISCLAIMER = re.compile(
+    r"neither the name.*?without specific prior written permission\.?(.*?)this software is provided by"
+)
+
+
+def based_on(text: str) -> str:
+    """The license whose text `text` holds with a further condition of its own (EnergyPlus's naming clause, #789),
+    else "". Such a text is no recognised license: its core without the rest (docs/rules.md section 2)."""
+    head = text[:HEAD_SIZE]
+    if SPDX_IDENTIFIER.search(head) or _recognised_text(head) != {"BSD-3-Clause"}:
+        return ""
+    found = _BEFORE_DISCLAIMER.search(_flat(head))
+    further = found[1].strip() if found else ""
+    # "Alternatively, ... the GPL" offers another license beside it: no condition on this one.
+    return "BSD-3-Clause" if re.search(r"\w", further) and not further.startswith("alternatively") else ""
 
 
 # More words than this before a license's text, excluding copyright lines, make a preface; a title or an
@@ -218,12 +244,13 @@ def _names_in(line: str) -> frozenset[str]:
     return frozenset(found | set(tokens)) if all(base_identifier(t) in _IDENTIFIERS for t in tokens) else frozenset()
 
 
-def _read(path: str, text: str) -> Iterator[Fact]:
+def _read(path: str, text: str) -> Iterator[LicenseFile]:
     file = PurePosixPath(path)
     reuse = file.parent.name == REUSE_DIRECTORY
     if reuse or (LICENSE_FILE.fullmatch(file.name) and file.suffix not in _code_suffixes()):
         declared = declared_only(text)
-        found = recognised(path, text) or declared
+        base = "" if reuse else based_on(text)
+        found = frozenset() if base else recognised(path, text) or declared
         named = frozenset() if found else _named(text)
         yield LicenseFile(
             origin=Origin(path=path),
@@ -232,6 +259,7 @@ def _read(path: str, text: str) -> Iterator[Fact]:
             named=named,
             declaration=bool(declared),
             preface=bool(found) and not declared and prefaced(text),
+            based_on=base,
         )
 
 
@@ -295,7 +323,7 @@ LICENSE_FILES = SettingsReader(name="license files", files=_LICENSE_FILES, read=
 
 def _read_vendored(path: str, text: str) -> Iterator[Fact]:
     for found in _read(path, text):
-        if isinstance(found, LicenseFile) and not found.note:
+        if not found.note:
             yield VendoredLicenseFile(origin=found.origin, licenses=found.licenses | found.named)
 
 

@@ -20,7 +20,8 @@ class LicenseFile(Fact):
 
     `note`: holds no license but says something about the license files beside it (CRAN's stub). `named`: licenses
     an unrecognised text names. `declaration`: names its licenses without their text (upstream #480). `preface`: the
-    project's own text comes before the license (upstream #595).
+    project's own text comes before the license (upstream #595). `based_on`: the license whose text it holds with a
+    further condition of its own (#789); it then holds no recognised license.
     """
 
     licenses: frozenset[str]
@@ -28,6 +29,7 @@ class LicenseFile(Fact):
     named: frozenset[str] = frozenset()
     declaration: bool = False
     preface: bool = False
+    based_on: str = ""
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
