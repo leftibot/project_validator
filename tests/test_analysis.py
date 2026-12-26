@@ -31,6 +31,7 @@ MIXED = {
 
 def _analysis(files: dict[str, str], **options: object) -> Analysis:
     with temp_project(files) as root:
+        # The test passes options of any type.
         return analyse(make_context(root), discover().checks, **options)  # type: ignore[arg-type]
 
 

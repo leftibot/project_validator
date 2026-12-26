@@ -114,6 +114,7 @@ class MutationSetupTests(unittest.TestCase):
         workflow = yaml.safe_load(WORKFLOW.read_text(encoding="utf-8"))
         job = workflow["jobs"]["mutmut"]
         script = next(step["run"] for step in job["steps"] if "budget_minutes" in step.get("run", ""))
+        # The workflow sets budget_minutes.
         budget = int(re.search(r"budget_minutes=(\d+)", script)[1])  # type: ignore[index]
         # Priming run (5 minutes), the budget, timeout's 2 minutes before KILL, setup and the report.
         self.assertLessEqual(5 + budget + 2 + 5, job["timeout-minutes"])
@@ -243,6 +244,7 @@ class FullRunTests(unittest.TestCase):
         )
 
     def test_the_budget_and_its_kill_fit_in_the_job_s_timeout(self) -> None:
+        # The workflow sets budget_minutes.
         budget = int(re.search(r"budget_minutes=(\d+)", self.script)[1])  # type: ignore[index]
         self.assertLessEqual(5 + budget + 2 + 10, self.job["timeout-minutes"])
         self.assertLessEqual(self.job["timeout-minutes"], 360)

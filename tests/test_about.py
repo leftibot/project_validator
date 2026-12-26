@@ -292,6 +292,7 @@ class DependenciesTest(unittest.TestCase):
         for manager, files in cases.items():
             with self.subTest(manager=manager):
                 found = next(detail for detail in _about(files) if detail.group == "Dependencies")
+                # A detail's data values are typed object.
                 counts = (len(list(found.data["direct"])), len(list(found.data["development"])))  # type: ignore[call-overload]
                 self.assertEqual(expected[manager], counts)
 
@@ -351,10 +352,12 @@ def _git(root: Path, *arguments: str, date: str = "2026-01-01T12:00:00+00:00", e
         "GIT_CONFIG_GLOBAL": os.devnull,
         "GIT_CONFIG_NOSYSTEM": "1",
     }
+    # Git from PATH, an argument list and no shell.
     subprocess.run(["git", "-C", str(root), *arguments], check=True, capture_output=True, env=environment)  # noqa: S603, S607
 
 
 def _output(root: Path, *arguments: str) -> str:
+    # Git from PATH, an argument list and no shell.
     found = subprocess.run(["git", "-C", str(root), *arguments], check=True, capture_output=True, text=True)  # noqa: S603, S607
     return found.stdout.strip()
 

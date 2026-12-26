@@ -87,7 +87,9 @@ class SchemaTests(unittest.TestCase):
         for name, version in JSON_FORMATS.items():
             with self.subTest(format=name):
                 properties = schemas.schema(name)["properties"]
+                # A schema is JSON, typed object.
                 self.assertEqual(properties["format"], {"const": name})  # type: ignore[index]
+                # A schema is JSON, typed object.
                 self.assertEqual(properties["version"], {"const": version})  # type: ignore[index]
                 self.assertEqual(PINNED[name], (version, _digest(name)), "bump the format's version, then the pin")
 
@@ -98,14 +100,17 @@ class SchemaTests(unittest.TestCase):
         )
 
     def test_the_enums_are_the_code_s_own(self) -> None:
+        # A schema is JSON, typed object.
         results: Mapping[str, Mapping[str, object]] = schemas.schema("results")["$defs"]  # type: ignore[assignment]
+        # A schema is JSON, typed object.
         answers: Mapping[str, Mapping[str, object]] = schemas.schema("answers")["$defs"]  # type: ignore[assignment]
         self.assertEqual(results["status"]["enum"], [status.value for status in Status])
         self.assertEqual(results["tier"]["enum"], [CORE, AUXILIARY, PROJECT])
         self.assertEqual(results["cause"]["enum"], list(CAUSES))
         self.assertEqual(answers["answer"]["enum"], [answer.value for answer in Answer])
+        # A schema is JSON, typed object.
         reports: Mapping[str, object] = schemas.schema("project-reports")["properties"]  # type: ignore[assignment]
-        row = reports["project-reports"]["items"]["properties"]  # type: ignore[index]
+        row = reports["project-reports"]["items"]["properties"]  # type: ignore[index]  # a schema is JSON, typed object
         self.assertEqual(row["kind"]["enum"], list(KINDS))
         self.assertEqual(row["size"]["enum"], ["", *(name for _, name in SIZES), LARGE])
 

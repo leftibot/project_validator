@@ -317,6 +317,7 @@ class NearestLicenseTests(unittest.TestCase):
         [python] = license_answers("Python", facts).units
         self.assertEqual((javascript.answer, python.answer), (Answer.NO, Answer.YES))
         self.assertEqual(python.licenses(), frozenset({"MIT"}))
+        # `as_dict()` gives JSON-shaped values, typed object.
         self.assertEqual(javascript.as_dict()["mismatches"][0]["manifest"], "package.json")  # type: ignore[index]
 
 
@@ -354,6 +355,7 @@ class LicenseWordingTests(unittest.TestCase):
     MIT, APACHE = frozenset({"MIT"}), frozenset({"Apache-2.0", "BSD-3-Clause"})
 
     def _judged(self, **fields: object) -> Result:
+        # The test passes fields of any type.
         answer = LicenseAnswer(language="Python", answer=Answer.NO, **fields)  # type: ignore[arg-type]
         return judge_license(answer, allow_unknown=False)
 

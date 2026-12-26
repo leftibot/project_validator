@@ -194,7 +194,7 @@ class HandMadePracticeTests(unittest.TestCase):
         made = required(strict, in_files=False, cancelled=cancelled, noted=noted, aspect=ANALYSIS)
         self.assertEqual((made.cancelled, made.noted, made.aspect), (cancelled, noted, ANALYSIS))
         self.assertIsNotNone(made.in_files)
-        self.assertIsNone(made.in_files.search("lint --strict"))  # type: ignore[union-attr]
+        self.assertIsNone(made.in_files.search("lint --strict"))  # type: ignore[union-attr]  # asserted not None above
 
     def test_a_tool_s_run_meets_only_a_requirement_for_what_it_provides(self) -> None:
         """biome's formatter and its linter share a name (upstream #762)."""

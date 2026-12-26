@@ -1232,6 +1232,7 @@ class TuiPageTests(unittest.TestCase):
         analysis = _analysis()
         score = analysis.score
         self.assertIsNotNone(score)
+        # Asserted not None above.
         done = dataclasses.replace(analysis, score=dataclasses.replace(score, next_steps=()))  # type: ignore[type-var]
         self.assertEqual(tui.next_steps(done), "Every quality gate that applies is in place.")
 
@@ -1259,7 +1260,7 @@ async def _analysed_tui() -> AsyncIterator[tuple[Any, Any]]:
         async with app.run_test() as pilot:
             for _ in range(100):
                 await pilot.pause(0.05)
-                if app.analysis is not None:  # type: ignore[attr-defined]
+                if app.analysis is not None:  # type: ignore[attr-defined]  # the app under test is the validator's
                     break
             yield app, pilot
 
@@ -1308,8 +1309,9 @@ async def _loading_log() -> list[str]:
         async with app.run_test() as pilot:
             for _ in range(100):
                 await pilot.pause(0.05)
-                if app.analysis is not None:  # type: ignore[attr-defined]
+                if app.analysis is not None:  # type: ignore[attr-defined]  # the app under test is the validator's
                     break
+            # #loading is the log widget.
             logged = [line.text.rstrip() for line in app.query_one("#loading").lines]  # type: ignore[attr-defined]
             await pilot.press("q")
     return logged[1:]

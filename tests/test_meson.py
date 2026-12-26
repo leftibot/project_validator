@@ -271,6 +271,7 @@ class ValueTests(unittest.TestCase):
 
         def run(target: object, name: str, *arguments: str) -> object:
             values = [(argument, ALWAYS) for argument in arguments]
+            # The test calls each method with values of any kind.
             [(value, _)] = method(target, call(name, *arguments), values)  # type: ignore[arg-type]
             return value
 

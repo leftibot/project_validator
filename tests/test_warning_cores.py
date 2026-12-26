@@ -33,7 +33,7 @@ def _judged(
         practice=_FLAGS,
         answer=answer,
         compiled=compiled,
-        **fields,  # type: ignore[arg-type]
+        **fields,  # type: ignore[arg-type]  # the test passes fields of any type
     )
     return judge_warnings(given, allow_unknown=allow_unknown)
 

@@ -11,6 +11,7 @@ from tests.support import github_job, project_facts
 
 
 def _pinned(facts: object) -> list[tuple[str, str]]:
+    # The facts given are Pinned ones.
     return [(fact.package, fact.version) for fact in facts]  # type: ignore[attr-defined]
 
 

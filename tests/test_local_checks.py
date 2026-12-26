@@ -6,7 +6,7 @@ from __future__ import annotations
 import unittest
 
 from project_validator.ci.local_checks import LOCAL_CHECKS, entry_command, local_check_files
-from project_validator.core import Options, Status
+from project_validator.core import Check, Options, Status
 from project_validator.facts import CiJob, Unknown
 from project_validator.plugins import discover
 from project_validator.runner import run_check
@@ -18,7 +18,7 @@ PYTHON = {"pkg/__init__.py": "", "tests/test_pkg.py": "def test_x():\n    pass\n
 WORKFLOW = "on: push\njobs:\n  test:\n    runs-on: ubuntu-latest\n    steps:\n      - run: pytest\n"
 
 
-def _check(name: str):  # type: ignore[no-untyped-def]
+def _check(name: str) -> Check:
     return next(found for found in discover().checks if found.name == name)
 
 

@@ -36,6 +36,7 @@ class FollowTests(unittest.TestCase):
     def test_the_chain_is_followed_at_most_the_limit_deep(self) -> None:
         at = _follow(Chain(("Makefile", "a.mk")), "b.mk")
         self.assertEqual(at, Chain(("Makefile", "a.mk", "b.mk")))
+        # The assertion above makes at a Chain.
         self.assertEqual(_follow(at, "c.mk"), Refused(LIMIT.reason))  # type: ignore[arg-type]
 
     def test_a_file_the_project_does_not_hold_is_refused_with_why(self) -> None:

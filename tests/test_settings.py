@@ -57,6 +57,7 @@ class QueryTests(unittest.TestCase):
     def test_settings_in_the_order_of_the_files_given(self) -> None:
         found = self.FACTS.settings("tool", paths=["pyproject.toml", "a/setup.cfg"])
         self.assertEqual([setting.value for setting in found], ["false", ("app",), "true"])
+        # The file above sets it.
         self.assertEqual(self.FACTS.setting("tool", "run.branch", paths=["a/setup.cfg"]).value, "true")  # type: ignore[union-attr]
         self.assertIsNone(self.FACTS.setting("tool", "run.omit"))
 
@@ -79,6 +80,7 @@ class FormatTests(unittest.TestCase):
 
     def test_tables_and_sections_are_flattened_under_dotted_keys(self) -> None:
         toml = list(toml_settings("t", "p.toml", '[tool.x.run]\nbranch = true\nomit = ["a"]\n', "tool", "x"))
+        # The readers give Setting facts.
         self.assertEqual([(found.key, found.value) for found in toml], [("run.branch", True), ("run.omit", ("a",))])  # type: ignore[attr-defined]
         self.assertEqual(toml[0].origin, Origin(path="p.toml", at=("run", "branch")))
         ini = list(
@@ -86,8 +88,10 @@ class FormatTests(unittest.TestCase):
                 "t", "s.cfg", "[x:run]\nbranch = 1\n[other]\na = 1\n", lambda s: "run." if s == "x:run" else None
             )
         )
+        # The readers give Setting facts.
         self.assertEqual([(found.key, found.value) for found in ini], [("run.branch", "1")])  # type: ignore[attr-defined]
         json = list(json_settings("t", "c.json", '{"a": {"b": 1}} // x', "a", comments=True))
+        # The readers give Setting facts.
         self.assertEqual([(found.key, found.value) for found in json], [("b", 1)])  # type: ignore[attr-defined]
         pairs = list(key_value_settings("t", "gcovr.cfg", "# xml = no\nxml = out.xml\nflag\n"))
         self.assertEqual([(found.key, found.value) for found in pairs], [("xml", "out.xml")])
@@ -100,7 +104,7 @@ class FormatTests(unittest.TestCase):
         ):
             [unknown] = list(found)
             self.assertIsInstance(unknown, Unknown)
-            self.assertEqual(unknown.tools, ("t",))  # type: ignore[attr-defined]
+            self.assertEqual(unknown.tools, ("t",))  # type: ignore[attr-defined]  # asserted an Unknown above
 
     def test_a_test_fixture_that_does_not_parse_hides_nothing(self) -> None:
         """An unparsable test fixture (vite's BOM package.json) hides no settings (#184); the project's own does."""

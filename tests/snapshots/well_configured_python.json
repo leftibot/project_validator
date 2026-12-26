@@ -21,13 +21,13 @@
       "data": {
         "lines": {
           "Python": {
-            "test": 16
+            "test": 18
           }
         }
       },
       "group": "Size",
       "subject": "outside the product",
-      "text": "Python: 16 lines in tests"
+      "text": "Python: 18 lines in tests"
     },
     {
       "data": {

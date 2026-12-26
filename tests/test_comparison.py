@@ -110,6 +110,7 @@ class CompareTests(unittest.TestCase):
 
     def test_a_cell_of_the_earlier_score_that_is_not_one_is_left_out(self) -> None:
         before = _before(report("static-analysis", PASS, place(PASS, "clang-tidy")))
+        # A loaded report's cells are typed object.
         before["cells"] = ["not a cell", *before["cells"]]  # type: ignore[misc]
         [lost] = compare(before, score([report("static-analysis", FAIL, place(FAIL))])).regressions
         self.assertEqual(lost.before, PASS)  # the cell after the bad one is still read

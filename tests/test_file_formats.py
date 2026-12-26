@@ -81,6 +81,7 @@ def _zip(*members: tuple[str, bytes]) -> bytes:
 
 def _tar(*members: tuple[str, bytes], mode: str = "w") -> bytes:
     buffer = io.BytesIO()
+    # The mode is a str here, the stubs want a literal.
     with tarfile.open(fileobj=buffer, mode=mode) as archive:  # type: ignore[call-overload]
         for name, data in members:
             info = tarfile.TarInfo(name)

@@ -88,6 +88,7 @@ class RuleOrderTests(unittest.TestCase):
         self.assertIs(_rules({"exists": ["Dockerfile"], "when": "never"}, {"when": "always"}), RUNS)
 
     def test_a_rule_that_is_no_mapping_is_passed_over(self) -> None:
+        # The test gives a rule that is no mapping.
         self.assertIs(_rules("junk", {"when": "always"}), RUNS)  # type: ignore[arg-type]
 
 

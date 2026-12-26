@@ -62,7 +62,7 @@ class DataFileTests(unittest.TestCase):
 
     def test_the_data_files_are_facts_parsed_by_the_known_parsers(self) -> None:
         plugin = types.ModuleType("wdata_plugin")
-        plugin.PARSER = PARSER  # type: ignore[attr-defined]
+        plugin.PARSER = PARSER  # type: ignore[attr-defined]  # a module made at run time declares no PARSER
         with isolated_registry(), temp_project({"a.wdata": "bad"}) as root:
             register(FORMAT_ECOSYSTEM)
             add_plugin_modules([plugin])

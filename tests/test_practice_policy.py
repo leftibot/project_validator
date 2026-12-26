@@ -21,6 +21,7 @@ UNREAD = ("ci.yml: not read",)
 
 def _answer(practice: Practice = FLAGS, **fields: object) -> PracticeAnswer:
     given: dict[str, object] = {"unit": ".", "answer": Answer.NO, "compiled": NONE_FOUND, **fields}
+    # The test passes fields of any type.
     return PracticeAnswer(language="C", practice=practice, **given)  # type: ignore[arg-type]
 
 

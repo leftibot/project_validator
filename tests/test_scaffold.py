@@ -46,8 +46,8 @@ class ScaffoldTests(unittest.TestCase):
             "scaffolded_nim", self.root / "project_validator/ecosystems/nim/__init__.py"
         )
         self.assertIsNotNone(spec)
-        module = importlib.util.module_from_spec(spec)  # type: ignore[arg-type]
-        spec.loader.exec_module(module)  # type: ignore[union-attr]
+        module = importlib.util.module_from_spec(spec)  # type: ignore[arg-type]  # asserted not None above
+        spec.loader.exec_module(module)  # type: ignore[union-attr]  # a spec from a file has a loader
         self.assertIsInstance(module.NIM, Ecosystem)
         self.assertEqual(module.NIM.source_suffixes, {".nim": "Nim", ".nims": "Nim"})
 
@@ -57,8 +57,8 @@ class ScaffoldTests(unittest.TestCase):
         spec = importlib.util.spec_from_file_location(
             "scaffolded_nim_toolchain", self.root / "project_validator/ecosystems/nim/__init__.py"
         )
-        module = importlib.util.module_from_spec(spec)  # type: ignore[arg-type]
-        spec.loader.exec_module(module)  # type: ignore[union-attr]
+        module = importlib.util.module_from_spec(spec)  # type: ignore[arg-type]  # asserted not None above
+        spec.loader.exec_module(module)  # type: ignore[union-attr]  # a spec from a file has a loader
         self.assertTrue(uses(module.NIM, "uses: jiro4989/setup-nim-action@v2\nwith:\n  nim-version: 2.0.8"))
         [named] = (found for found in module.NIM.toolchain.versions if found.search("nim-version: 2.0.8"))
         self.assertEqual(named.search("nim-version: 2.0.8")[1], "2.0.8")

@@ -23,6 +23,7 @@ def evaluated(text: str) -> None:
     with tempfile.TemporaryDirectory(prefix="fuzz_meson_") as directory:
         root = pathlib.Path(directory)
         (root / "meson.build").write_text(text, encoding="utf-8", errors="surrogateescape")
+        # Reading the facts runs the parser under test.
         meson_project(Context(Project(root), PROVIDERS, Options())).facts  # noqa: B018
 
 

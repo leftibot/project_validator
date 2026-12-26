@@ -272,6 +272,7 @@ class JobAttributionTests(unittest.TestCase):
         with temp_project(
             {**MIXED_PROJECT, **self._jobs(("ubuntu-latest", "pip install gcovr && cmake -B b"))}
         ) as root:
+            # `as_dict()` gives JSON-shaped values, typed object.
             [job] = make_context(root).structure.as_dict()["ci"]["jobs"]  # type: ignore[index]
             # The job runs cmake, so it works with the CMake code too.
             self.assertEqual(job["ecosystems"], ["C++", "CMake", "Python"])

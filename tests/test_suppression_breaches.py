@@ -23,6 +23,34 @@ RUST = {"Cargo.toml": "[package]\nname = 'app'\nversion = '0.1.0'\n"}
 CLIPPY = github_job("ubuntu-latest", "cargo clippy -- -D warnings")
 
 
+class RolesTests(unittest.TestCase):
+    """Suppressions in examples, tools and tests are judged; in test data and vendored code they are not (#712)."""
+
+    def _details(self, path: str) -> list[tuple[tuple[str, ...], tuple[str, ...]]]:
+        files = {**PYTHON, **RUFF, "app/core.py": "x = 1\n", path: "import os  # noqa\n"}
+        with temp_project(files) as root:
+            result = static_analysis.run(make_context(root))
+        return [(place.auxiliary, place.result.details) for place in result.places]
+
+    def test_a_suppression_in_an_example_is_the_product_s(self) -> None:
+        self.assertEqual(
+            self._details("examples/demo.py"), [((), ("examples/demo.py:1: a ruff check suppression names no rule",))]
+        )
+
+    def test_a_suppression_in_tooling_is_the_product_s(self) -> None:
+        self.assertEqual(
+            self._details("tools/gen.py"), [((), ("tools/gen.py:1: a ruff check suppression names no rule",))]
+        )
+
+    def test_a_suppression_in_a_test_is_judged_in_the_tests_place(self) -> None:
+        said = ("tests/test_a.py:1: a ruff check suppression names no rule",)
+        self.assertEqual(self._details("tests/test_a.py"), [((), ()), (("only in test code",), said)])
+
+    def test_test_data_and_vendored_code_are_not_judged(self) -> None:
+        for path in ("tests/fixtures/bad.py", "vendor/lib.py"):
+            self.assertEqual([details for _, details in self._details(path)], [()] * len(self._details(path)), path)
+
+
 class PythonTests(unittest.TestCase):
     def test_a_noqa_naming_no_rule_or_giving_no_reason_fails(self) -> None:
         for line, why in (("x = 1  # noqa\n", "names no rule"), ("x = 1  # noqa: E501\n", "gives no reason")):
@@ -504,8 +532,13 @@ class UnsafeRustTests(unittest.TestCase):
         files["b/Cargo.toml"] += '[lints.clippy]\nundocumented_unsafe_blocks = "warn"\n'
         self.assertEqual(_unsafe_breaches(files), ["a: a/src/lib.rs:2: an unsafe block gives no reason"])
 
-    def test_unsafe_in_tests_and_vendored_code_is_not_judged(self) -> None:
-        self.assertEqual(_unsafe_breaches({"src/lib.rs": "", "tests/it.rs": UNSAFE, "vendor/x/src/lib.rs": UNSAFE}), [])
+    def test_unsafe_in_vendored_code_is_not_judged(self) -> None:
+        self.assertEqual(_unsafe_breaches({"src/lib.rs": "", "vendor/x/src/lib.rs": UNSAFE}), [])
+
+    def test_unsafe_in_tests_is_judged_in_their_place(self) -> None:
+        """Tests are judged at full strength (#714), and section 7 makes no exception for them (#712)."""
+        found = _unsafe_breaches({"src/lib.rs": "", "tests/it.rs": UNSAFE})
+        self.assertEqual(found, ["Rust (tests only): tests/it.rs:2: an unsafe block gives no reason"])
 
 
 class DenoTests(unittest.TestCase):

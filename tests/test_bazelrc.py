@@ -75,6 +75,7 @@ class BazelrcTests(unittest.TestCase):
             self.assertEqual(warnings_as_errors.run(make_context(root)).status, Status.FAIL)
         facts = _facts({".bazelrc": "build -c opt\n", **github_job("ubuntu-latest", "bazel build //...")})
         [expanded] = (command for command in facts.of(Command) if "--ignore_all_rc_files" in command.argv)
+        # Bazel sets build_types; only other ecosystems leave it None.
         self.assertEqual(BAZEL.build_types(expanded), {"release"})  # type: ignore[misc]
 
     def test_the_config_of_the_hosts_os_applies_where_it_is_enabled(self) -> None:

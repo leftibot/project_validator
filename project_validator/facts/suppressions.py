@@ -24,6 +24,7 @@ from project_validator.core import Project
 from project_validator.facts import Command, Fact, Facts, Origin, Setting, resolved
 from project_validator.facts.arguments import COMPILERS
 from project_validator.facts.paths import directory_of
+from project_validator.facts.roles import fixture_data
 from project_validator.facts.tools import GLOB, pattern_matches
 
 BLANKET, KEY, STYLISTIC = "blanket", "key", "stylistic"
@@ -470,13 +471,14 @@ _COMMENT_TEXT = re.compile(r"^\s*(?:\*/|-->)?\s*(?:--?|:|#|//)?")
 
 
 def suppression_facts(project: Project, facts: Facts, markers: Iterable[Marker]) -> Iterator[Suppressions]:
-    """The suppressions in each product source file, per tool."""
+    """The suppressions in each source file but test data, per tool: examples, tooling and tests are judged
+    (docs/rules.md section 3, #712); vendored code has no lines."""
     from project_validator.facts.structure import SourceFile  # structure reads the profiles, which define markers
 
     markers = tuple(markers)
     for source in facts.of(SourceFile):
         matching = [marker for marker in markers if source.language in marker.languages]
-        if not matching or source.role != "product" or not source.lines:
+        if not matching or not source.lines or fixture_data(source.path):
             continue
         text = project.read_text(source.path)
         for marker in matching:
