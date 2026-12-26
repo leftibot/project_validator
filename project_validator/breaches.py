@@ -43,10 +43,10 @@ def _policy() -> _Policy:
     )
 
 
-def _runs(tool: str, ran: tuple[str, ...]) -> bool:
+def honoured(tool: str, ran: Iterable[str]) -> bool:
     """Whether CI runs `tool`, or a tool obeying its suppressions, or it needs no run of its own."""
     policy = _policy()
-    return tool in policy.always or any(name in ran for name in (tool, *policy.honoured_by.get(tool, ())))
+    return tool in policy.always or not {tool, *policy.honoured_by.get(tool, ())}.isdisjoint(ran)
 
 
 # Why a suppression breaches its check: the first fault found (one naming no rule may give no reason too).
@@ -75,7 +75,7 @@ def allowed(suppressions: Suppressions, facts: Facts) -> Iterator[Suppression]:
     """The allowed exceptions among `suppressions`: they weaken their tool's strength, where one that breaches loses
     its file's lines instead (#932)."""
     enforced = _enforced(facts, suppressions)
-    return (found for found in suppressions.found if enforced or not _breach(found, found.tool or suppressions.tool))
+    return (found for found in suppressions.found if enforced or not _breach(found, suppressions.silenced(found)))
 
 
 def _unreasoned(disabled: Disabled) -> bool:
@@ -149,7 +149,12 @@ def _configured(
     none (`TestCode.free`)."""
     for disabled in facts.of(Disabled):
         tool = disabled.tool
-        if not _unreasoned(disabled) or _policy().checks[tool] != check or not _runs(tool, ran) or tests.free(disabled):
+        if (
+            not _unreasoned(disabled)
+            or _policy().checks[tool] != check
+            or not honoured(tool, ran)
+            or tests.free(disabled)
+        ):
             continue
         rule = disabled.diagnostic
         if covered := _covered(disabled, tests, sources):
@@ -166,8 +171,8 @@ def _inline(facts: Facts, paths: set[str], check: str, ran: tuple[str, ...], tes
         if path not in paths or _enforced(facts, suppressions):
             continue
         for found in suppressions.found:
-            tool = found.tool or suppressions.tool
-            if _policy().checks.get(tool) != check or not _runs(tool, ran) or (path, found.line) in seen:
+            tool = suppressions.silenced(found)
+            if _policy().checks.get(tool) != check or not honoured(tool, ran) or (path, found.line) in seen:
                 continue
             if why := _breach(found, tool):
                 if found.rules and not tests.counted(tool, path, found.rules):

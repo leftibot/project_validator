@@ -8,6 +8,7 @@ import subprocess
 import unittest
 from collections.abc import Mapping
 from pathlib import Path
+from typing import ClassVar
 
 from project_validator.about import Detail, about
 from project_validator.analysis import analyse
@@ -550,6 +551,38 @@ class InlineCommentsTest(unittest.TestCase):
             'no reason (src/lib.rs:4); "p is valid" (src/lib.rs:3)', found["rustc suppression reasons"].text
         )
         self.assertEqual("rustc: 2 turn off rules that find bugs (unsafe block 2 times)", found["inline comments"].text)
+
+
+class InlineToolTests(unittest.TestCase):
+    """Each suppression is listed by the tool it silences, wherever CI runs that tool or one obeying it (#898)."""
+
+    CRATE: ClassVar[dict[str, str]] = {"Cargo.toml": "[package]\nname = 'a'\n"}
+
+    def test_an_unprefixed_allow_is_rustc_s_without_a_clippy_run(self) -> None:
+        code = "#[allow(clippy::unwrap_used)]\nfn f() {}\n// Kept for the FFI.\n#[allow(dead_code)]\nfn g() {}\n"
+        found = _group({**self.CRATE, "src/lib.rs": code}, "Tools")
+        shown = (
+            found["inline comments"].text,
+            found["rustc suppression reasons"].text,
+            "clippy suppression reasons" in found,
+        )
+        self.assertEqual(
+            shown, ("rustc: 1 turns off rules that find bugs (dead_code)", '"Kept for the FFI." (src/lib.rs:4)', False)
+        )
+
+    def test_with_a_clippy_run_each_is_its_own_tool_s(self) -> None:
+        code = "#[allow(clippy::unwrap_used)]\nfn f() {}\n#[allow(dead_code)]\nfn g() {}\n"
+        files = {**self.CRATE, "src/lib.rs": code, **_workflow(["push"], {"run": "cargo clippy"})}
+        found = _group(files, "Tools")
+        self.assertEqual(
+            (found["clippy suppression reasons"].text, found["rustc suppression reasons"].text),
+            ("no reason (src/lib.rs:1)", "no reason (src/lib.rs:3)"),
+        )
+
+    def test_a_tool_obeying_another_s_markers_lists_them(self) -> None:
+        files = {"app.py": "x: int = 'a'  # type: ignore[assignment]\n", **_workflow(["push"], {"run": "pyright"})}
+        found = _group(files, "Tools")
+        self.assertEqual(found["mypy suppression reasons"].text, "no reason (app.py:1)")
 
 
 class PinnedToolTest(unittest.TestCase):

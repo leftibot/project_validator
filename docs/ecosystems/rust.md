@@ -65,6 +65,10 @@ for a fn or trait also a doc comment's `# Safety` section. A clippy run before m
 `clippy::undocumented_unsafe_blocks` denied (its level, `-D`, or warned with `-D warnings`) meets it for the files it
 reaches. The report lists each with its reason.
 
+An `#[allow]` naming no `clippy::` lint (`#[allow(dead_code)]`) silences rustc, not clippy: it weakens rustc and is
+listed under rustc wherever the code is built, a clippy run or not. rustc has no table in `policy/diagnostics.toml`,
+so each of its lints finds bugs ([#898](https://github.com/found-empty/emptyproof/issues/898)).
+
 ## `warnings-as-errors`
 
 `RUSTFLAGS="-D warnings"`, `cargo clippy -- -D warnings`, `[lints.rust] warnings = "deny"` or `#![deny(warnings)]`;
