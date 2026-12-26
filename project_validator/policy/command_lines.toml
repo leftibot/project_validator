@@ -71,6 +71,24 @@ options = ["--input", "-i"]
 program = "detekt-cli"
 options = ["--input", "-i"]
 
+# clj-kondo and lua-language-server lint the paths their `--lint` and `--check` name (#757).
+[[path_options]]
+program = "clj-kondo"
+options = ["--lint"]
+
+[[path_options]]
+program = "lua-language-server"
+options = ["--check"]
+
+# Pester runs, and PSScriptAnalyzer checks, the paths `-Path` names (#757).
+[[path_options]]
+program = "Invoke-Pester"
+options = ["-Path"]
+
+[[path_options]]
+program = "Invoke-ScriptAnalyzer"
+options = ["-Path"]
+
 # Maven builds only the reactor modules `-pl` names (`mvn install -pl person-service -am`): their directories are what
 # it reaches. `-am` also builds what they depend on, which is not read, so those modules are not credited.
 [[path_options]]

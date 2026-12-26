@@ -122,7 +122,7 @@ class LuaTests(unittest.TestCase):
         self.assertEqual(self._run(static_analysis, ci("busted")).status, Status.FAIL)
 
     def test_the_language_server_type_checks_annotations(self) -> None:
-        configured = {".luarc.json": '{"runtime.version": "Lua 5.4"}\n', **ci("lua-language-server --check src")}
+        configured = {".luarc.json": '{"runtime.version": "Lua 5.4"}\n', **ci("lua-language-server --check .")}
         self.assertEqual(self._run(type_checking, configured).message, "lua-language-server (.luarc.json) runs")
         self.assertEqual(self._run(type_checking, ci("luau-analyze .")).status, Status.PASS)
 

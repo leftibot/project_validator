@@ -133,7 +133,7 @@ class CodeFormattingTests(unittest.TestCase):
     def test_a_job_that_only_shows_the_diff_does_not_enforce_it(self) -> None:
         """Only showing a formatter's diff does not enforce formatting (upstream #285), unless a later step fails on
         the diff step's output."""
-        shown = {"run": 'clang-format -i src/*.c\nDIFF=$(git diff)\necho "diff=$DIFF" >> $GITHUB_OUTPUT', "id": "f"}
+        shown = {"run": 'clang-format -i src/*.c*\nDIFF=$(git diff)\necho "diff=$DIFF" >> $GITHUB_OUTPUT', "id": "f"}
         files = {**CLANG_FORMAT, **_uses(shown, {"run": "echo done"})}
         result = self._run(files)
         self.assertNotEqual(result.status, Status.PASS, result)
@@ -177,7 +177,7 @@ class CodeFormattingTests(unittest.TestCase):
         self.assertEqual(self._run({**CLANG_FORMAT, **workflow}).status, Status.FAIL)
 
     def test_running_clang_format_without_a_config_file_fails(self) -> None:
-        result = self._run(github_job("ubuntu-latest", "clang-format --dry-run -Werror src/*.cpp"))
+        result = self._run(github_job("ubuntu-latest", "clang-format --dry-run -Werror src/*.c*"))
         self.assertEqual(
             result, Result.failed("no clang-format configuration found; formatting is not defined", self.HINT)
         )
@@ -212,7 +212,7 @@ class PythonCodeFormattingTests(unittest.TestCase):
         return run_as(self, code_formatting, files, PYTHON)
 
     def test_formatter_in_any_ci_passes_with_its_default_style(self) -> None:
-        commands = {"ruff format": "ruff format --check .", "black": "python -m black src tests --check"}
+        commands = {"ruff format": "ruff format --check .", "black": "python -m black . --check"}
         # ruff format fails when it reformats a file with --exit-non-zero-on-format.
         self.assertEqual(self._run(github_job("x", "ruff format --exit-non-zero-on-format .")).status, Status.PASS)
         for provider in CI_FILES:

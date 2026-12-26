@@ -69,6 +69,11 @@ job configures (#717). Headers and templates are compiled where they are include
   does not set it (an empty list sets it), a later base before an earlier one. A base's patterns are relative to the
   base; those under `${configDir}`, to the project file read. Other project files in the folder are not read (#755).
   For `data-wellformed`, the project file read is parsed in CI, whatever its name (#946).
+- A word after an option is the option's value only where the program's options are listed
+  (`policy/inert_commands.toml`, from each parser's source; a subcommand's list, such as `cargo test`, before the
+  program's). After an unlisted program's option, a word naming project code may be its value or a path: the run
+  reaches it or all its code, UNKNOWN. A bare word naming nothing (`ruff check gone`) is no path of a tool given only
+  paths, so the run is inert (#757).
 - A run given its files by a listing (`git ls-files`, `find`; through `xargs`, `-exec` or `$(...)`) reaches what
   the listing names. `git diff --name-only` lists some of the files under its paths (the words after `--`, else
   those from the first that ends in `/`), and a `grep` lets through some of a listing: which files is UNKNOWN, and

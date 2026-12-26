@@ -81,8 +81,9 @@ if TYPE_CHECKING:
 # marker inside a string literal is none (#969); 53 each role is judged as the table of section 3 says: tests and named
 # code beside the product and the site's code in places of their own, and the failsafe (#714); 54 inline suppressions in
 # examples, tooling and tests are judged, test data's are not (#712); 55 cppcheck without a non-zero --error-exitcode
-# cannot fail CI (#781).
-SCORE_VERSION = "55"
+# cannot fail CI (#781); 56 a word an unlisted program's option may take leaves its reach unknown, and a bare word
+# naming nothing is no path of a tool given only paths (#757).
+SCORE_VERSION = "56"
 # Digest of the scored policy files (`policy_tables.SCORED`): a test fails if they change without a new SCORE_VERSION
 # and prints the new digest.
 POLICY_DIGEST = "ab11595e56a7a4da"

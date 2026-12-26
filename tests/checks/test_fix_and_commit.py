@@ -42,7 +42,8 @@ PULL_REQUEST: object = ["pull_request"]
 MERGED: dict[str, object] = {"push": {"branches": ["main"]}}
 CHECKOUT: Step = {"uses": "actions/checkout@v4"}
 HEAD_CHECKOUT: Step = {"uses": "actions/checkout@v4", "with": {"ref": HEAD}}
-FIX: Step = {"run": "clang-format -i src/*.cpp"}
+# The C and C++ layouts' sources (`src/main.c`, `src/main.cpp`); with `-i` a flag, the glob names them (#757).
+FIX: Step = {"run": "clang-format -i src/*.c*"}
 ADD_AND_COMMIT = "EndBug/add-and-commit@{}"
 AUTO_COMMIT = "stefanzweifel/git-auto-commit-action@{}"
 PINNED = "0d3d3bd7e4a5a8d5b3f8e9b1b2c3d4e5f6a7b8c9"
@@ -236,7 +237,7 @@ class UnlandedFixTests(unittest.TestCase):
         self.assertEqual(self._run(_fixed(PULL_REQUEST, *steps)), PASSED)
 
     def test_nothing_is_said_of_fixes_where_the_formatter_only_checks(self) -> None:
-        check = {"run": "clang-format --dry-run -Werror src/*.cpp"}
+        check = {"run": "clang-format --dry-run -Werror src/*.c*"}
         files = _job(PULL_REQUEST, CHECKOUT, check, {"uses": ADD_AND_COMMIT.format("v9")})
         self.assertEqual(self._run(files), PASSED)
 
@@ -280,7 +281,7 @@ class UnlandedFixTests(unittest.TestCase):
         self.assertEqual(self._run(files), _counted(uses))
 
     def test_nothing_is_said_where_another_job_enforces_the_formatting(self) -> None:
-        check = {"run": "clang-format --dry-run -Werror src/*.cpp"}
+        check = {"run": "clang-format --dry-run -Werror src/*.c*"}
         files = self._with_job(_fixed(PULL_REQUEST, {"uses": ADD_AND_COMMIT.format("v9")}), check)
         self.assertEqual(self._run(files), PASSED)
 
@@ -379,7 +380,7 @@ class LateRewriteTests(unittest.TestCase):
     def test_a_check_after_merge_adds_nothing_to_one_that_gates(self) -> None:
         # With no formatting defined the gating check fails; the late run of the same tool does not turn that into
         # a warning.
-        check = {"run": "clang-format --dry-run -Werror src/*.cpp"}
+        check = {"run": "clang-format --dry-run -Werror src/*.c*"}
         files = {
             **_job(PULL_REQUEST, CHECKOUT, check),
             ".github/workflows/late.yml": _job(MERGED, check)[GITHUB_WORKFLOW],
@@ -389,17 +390,17 @@ class LateRewriteTests(unittest.TestCase):
         self.assertEqual(self._run(files), expected)
 
     def test_a_rewrite_only_developers_run_is_no_rewrite_of_cis(self) -> None:
-        local = {"Makefile": "format:\n\tclang-format -i src/*.cpp\n", "src/main.cpp": "int main() { return 0; }\n"}
+        local = {"Makefile": "format:\n\tclang-format -i src/*.c*\n", "src/main.cpp": "int main() { return 0; }\n"}
         files = {**_job(PULL_REQUEST, CHECKOUT), **local}
         message = "clang-format runs only from make format (Makefile), which CI never runs"
         self.assertEqual(run_check(code_formatting, files).message, message)
 
     def test_a_check_only_developers_run_is_no_news_where_ci_rewrites(self) -> None:
-        local = {"Makefile": "format:\n\tclang-format --dry-run -Werror src/*.cpp\n", **SeveralToolsTests.SOURCES}
+        local = {"Makefile": "format:\n\tclang-format --dry-run -Werror src/*.c*\n", **SeveralToolsTests.SOURCES}
         self.assertEqual(run_check(code_formatting, {**_fixed(PULL_REQUEST), **local}), Result.failed(REWRITES, HINT))
 
     def test_a_check_after_merge_still_warns_beside_a_rewrite(self) -> None:
-        check = {"run": "clang-format --dry-run -Werror src/*.cpp"}
+        check = {"run": "clang-format --dry-run -Werror src/*.c*"}
         late = _fixed(MERGED, check)
         # Also where the rewrite runs before merge, in a workflow of its own.
         early = {**_job(MERGED, CHECKOUT, check), ".github/workflows/fix.yml": _fixed(PULL_REQUEST)[GITHUB_WORKFLOW]}

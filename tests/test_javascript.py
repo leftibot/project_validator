@@ -114,7 +114,7 @@ class JavaScriptTests(unittest.TestCase):
             ci("dprint check"),
             ci("pnpm exec oxfmt --check"),
             {**_scripts(fmt="oxfmt"), **ci("pnpm fmt", "git diff --exit-code")},
-            {**_scripts(fmt="prettier -c src"), **ci("pnpm fmt")},
+            {**_scripts(fmt="prettier -c ."), **ci("pnpm fmt")},
             {**_scripts(check="npm run fmt", fmt="prettier -l ."), **ci("yarn run check")},
         ):
             with self.subTest(files=files):
@@ -400,7 +400,7 @@ class JavaScriptTests(unittest.TestCase):
         for command in ("vp fmt src", "vp check --fix"):
             with self.subTest(command=command):
                 self.assertEqual(self._run(code_formatting, ci(command)).status, Status.FAIL)
-        for command in ("vp check", "vp lint src"):
+        for command in ("vp check", "vp lint ."):
             with self.subTest(command=command):
                 linted = Result.passed("strict JavaScript linters are enabled: oxlint")
                 self.assertEqual(self._run(compiler_warnings, ci(command)), linted)
