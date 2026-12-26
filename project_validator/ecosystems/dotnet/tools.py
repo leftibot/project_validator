@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import re
 from collections.abc import Iterator
+from dataclasses import replace
 from fnmatch import fnmatchcase
 from pathlib import PurePosixPath
 from xml.etree import ElementTree
@@ -14,10 +15,15 @@ from project_validator.ecosystems.dotnet import (
     FSHARP,
     MSBUILD_PROPERTY_OPTION,
     SETTINGS_FILES,
+    WARNING_LEVEL,
+    WARNING_LEVEL_OPTION,
     analyzers_off,
     builds_project,
     category_off,
+    code_style_off,
     msbuild_property,
+    projects_reached,
+    unresolved_level,
 )
 from project_validator.facts import Command, Facts, Setting, Unknown, resolved
 from project_validator.facts.analysis import analysed, analyzer
@@ -25,13 +31,14 @@ from project_validator.facts.arguments import option_values, starts_with
 from project_validator.facts.audit import audited, auditor
 from project_validator.facts.coverage import Gates, Granularity, coverage_tool, gated_on, measured, reported
 from project_validator.facts.expansion import joined
-from project_validator.facts.formatting import Enforcement, flagged, format_tool
+from project_validator.facts.formatting import FORMAT, Enforcement, flagged, format_tool
 from project_validator.facts.paths import directory_of
+from project_validator.facts.scopes import joined as joined_reach
 from project_validator.facts.security import scanned, scanner
 from project_validator.facts.settings import SettingsReader, file_reader, matched_settings, settings, xml_root
 from project_validator.facts.suppressions import Marker
 from project_validator.facts.testing import TestFile, TestFiles, test_runner, tested
-from project_validator.facts.tools import Definition, Run, defined_by, starts, unless_off
+from project_validator.facts.tools import Definition, Run, defined_by, provided, starts, unless_off
 from project_validator.tools.audits import multi_ecosystem_audits
 from project_validator.tools.editorconfig import EDITORCONFIG
 from project_validator.tools.limits import function_length_limiters
@@ -56,6 +63,37 @@ CSHARPIER = format_tool(
     can={Enforcement.CHECK: "csharpier check .", Enforcement.APPLY: "csharpier format ."},
     formats=flagged(("csharpier",), ("dotnet", "csharpier"), checks=("check", "--check")),
     style=defined_by(files=("CSharpier",)),
+)
+
+
+_CODE_STYLE_OPTION = re.compile(rf"{MSBUILD_PROPERTY_OPTION}EnforceCodeStyleInBuild=true\b", re.IGNORECASE)
+
+
+def _checks_code_style(command: Command, facts: Facts) -> Run | None:
+    """A build checking the .editorconfig code style, IDE0055's formatting among it, in the projects
+    EnforceCodeStyleInBuild true reaches (docs/rules.md section 2: it is code-formatting; #870)."""
+    if not builds_project(command):
+        return None
+    if any(_CODE_STYLE_OPTION.search(word) for word in resolved(command)):
+        return provided(FORMAT, Enforcement.CHECK)
+    read = [
+        found
+        for found in facts.settings("MSBuild")
+        if found.key == "EnforceCodeStyleInBuild" and str(found.value).strip().lower() == "true"
+    ]
+    if not read:
+        return None
+    reached = joined_reach(projects_reached(found.path, facts) for found in read)
+    return replace(provided(FORMAT, Enforcement.CHECK, read=read), reached=reached)
+
+
+CODE_STYLE_IN_BUILD = format_tool(
+    name="EnforceCodeStyleInBuild",
+    languages=frozenset({CSHARP}),
+    can={Enforcement.CHECK: "dotnet build with <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>"},
+    formats=unless_off(_checks_code_style, code_style_off),
+    style=defined_by(files=(EDITORCONFIG.name,)),
+    reads=("MSBuild",),
 )
 
 
@@ -122,6 +160,22 @@ _REFERENCE = re.compile(r"""<(?:Global)?PackageReference\s+(?:Include|Update)\s*
 _FRIENDLY_NAME = re.compile(r"""friendlyName\s*=\s*["']([^"']+)["']""", re.IGNORECASE)
 
 
+def _read_msbuild_files(path: str, text: str) -> Iterator[Setting | Unknown]:
+    """An MSBuild file's settings; a warning level it does not resolve is also an unknown (#870)."""
+    found = list(_read_msbuild_properties(path, text))
+    yield from found
+    for level in (setting for setting in found if isinstance(setting, Setting) and setting.key == WARNING_LEVEL):
+        yield from unresolved_level(f"the warning level in {path}", level.value, level.origin)
+
+
+def _given_levels(command: Command) -> Iterator[Unknown]:
+    """A warning level a build's command line gives that the reader does not resolve (`-p:WarningLevel=$LEVEL`)."""
+    if builds_project(command):
+        for word in resolved(command):
+            for found in WARNING_LEVEL_OPTION.finditer(word):
+                yield from unresolved_level("the warning level on a CI build's command line", found[1], command.origin)
+
+
 def _read_msbuild_properties(path: str, text: str) -> Iterator[Setting]:
     """An MSBuild file's properties, package references and SDKs; matched by regex if it does not parse."""
     root = xml_root("MSBuild", path, text)
@@ -168,7 +222,9 @@ def _named_run_settings(command: Command) -> list[str]:
     return [joined(command.directory, path) for path in option_values(argv, "--settings", "-s")]
 
 
-MSBUILD_PROPERTIES = SettingsReader(name="MSBuild", files=SETTINGS_FILES, read=_read_msbuild_properties)
+MSBUILD_PROPERTIES = SettingsReader(
+    name="MSBuild", files=SETTINGS_FILES, read=_read_msbuild_files, given_by=_given_levels
+)
 
 
 RUN_SETTINGS = SettingsReader(

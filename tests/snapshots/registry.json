@@ -698,6 +698,21 @@
     },
     {
       "can": {
+        "format": {
+          "check": "dotnet build with <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>"
+        }
+      },
+      "languages": [
+        "C#"
+      ],
+      "name": "EnforceCodeStyleInBuild",
+      "reads": [
+        "MSBuild"
+      ],
+      "required": []
+    },
+    {
+      "can": {
         "analysis": {
           "checks": "Error Prone (a compiler plugin, run by every build)"
         }

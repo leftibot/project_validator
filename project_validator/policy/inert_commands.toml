@@ -277,23 +277,27 @@ AnalysisMode = "none"
 # Set to this value (ignoring case; for lists like NoWarn, as an item) in the same project file or a
 # Directory.Build.props above, for every C# project the setting covers, the setting is not enforced.
 #
-# `RunAnalyzers` false disables both AnalysisMode's rules and EnforceCodeStyleInBuild's IDE rules;
-# `EnableNETAnalyzers` false drops only the SDK analyzers AnalysisMode configures. `nullable` is the one NoWarn item
-# meaning all nullable warnings, so it alone cancels `Nullable` enable.
+# `RunAnalyzers` false disables AnalysisMode's rules; `EnableNETAnalyzers` false drops only the SDK analyzers
+# AnalysisMode configures. `nullable` is the one NoWarn item meaning all nullable warnings, so it alone cancels
+# `Nullable` enable.
 #
-# An .editorconfig or .globalconfig setting every analyzer diagnostic to none cancels both too (#477), for projects
-# below its folder, and only from a section matching every C# file. A single category: see `msbuild_categories_off`.
+# An .editorconfig or .globalconfig setting every analyzer diagnostic to none cancels AnalysisMode too (#477), for
+# projects below its folder, and only from a section matching every C# file. A single category: see
+# `msbuild_categories_off`.
 [msbuild_cancels."AnalysisMode Recommended or All"]
 RunAnalyzers = "false"
 EnableNETAnalyzers = "false"
 "dotnet_analyzer_diagnostic.severity" = "none"
 
-[msbuild_cancels.EnforceCodeStyleInBuild]
-RunAnalyzers = "false"
-"dotnet_analyzer_diagnostic.severity" = "none"
-
 [msbuild_cancels."Nullable enable"]
 NoWarn = "nullable"
+
+# What leaves EnforceCodeStyleInBuild, a code-formatting check of the builds (#870), checking nothing when set for
+# every C# project as above: its IDE rules off, or the Style category holding them (IDE0055's formatting among them).
+[msbuild_code_style_off]
+RunAnalyzers = "false"
+"dotnet_analyzer_diagnostic.severity" = "none"
+"dotnet_analyzer_diagnostic.category-Style.severity" = "none"
 
 # Tools whose diagnostics are one analyzer category; an .editorconfig setting it to none for every C# project leaves
 # the tool checking nothing (upstream #477). Other categories (`Performance`, ...) are reported beside the AnalysisMode

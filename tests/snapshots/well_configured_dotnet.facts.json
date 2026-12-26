@@ -2437,14 +2437,6 @@
     },
     {
       "heuristic": true,
-      "key": "EnforceCodeStyleInBuild",
-      "kind": "Setting",
-      "origin": "Directory.Build.props",
-      "tool": "MSBuild warning settings",
-      "value": true
-    },
-    {
-      "heuristic": true,
       "key": "Nullable enable",
       "kind": "Setting",
       "origin": "Directory.Build.props",
@@ -3010,6 +3002,45 @@
       "job": ".github/workflows/ci.yml:test[0]",
       "kind": "ToolRun",
       "languages": [
+        "C#"
+      ],
+      "names_rules": false,
+      "origin": ".github/workflows/ci.yml:17:9 (jobs.test.steps[6].run)",
+      "paths": [],
+      "provides": {
+        "format": [
+          "check"
+        ]
+      },
+      "reached": {
+        "build": "MSBuild",
+        "targets": [
+          "fuzz/App.Fuzz/App.Fuzz.csproj",
+          "src/App/App.csproj",
+          "tests/App.Tests/App.Tests.csproj"
+        ]
+      },
+      "read": [
+        "Directory.Build.props"
+      ],
+      "scope": [
+        "."
+      ],
+      "stops": [],
+      "tool": "EnforceCodeStyleInBuild",
+      "ungated": "",
+      "unlanded": "",
+      "unread": "",
+      "via": []
+    },
+    {
+      "advisory": "",
+      "excluded": [],
+      "heuristic": false,
+      "included": [],
+      "job": ".github/workflows/ci.yml:test[0]",
+      "kind": "ToolRun",
+      "languages": [
         "C#",
         "F#"
       ],
@@ -3337,6 +3368,45 @@
       "job": ".github/workflows/ci.yml:test[1]",
       "kind": "ToolRun",
       "languages": [
+        "C#"
+      ],
+      "names_rules": false,
+      "origin": ".github/workflows/ci.yml:17:9 (jobs.test.steps[6].run)",
+      "paths": [],
+      "provides": {
+        "format": [
+          "check"
+        ]
+      },
+      "reached": {
+        "build": "MSBuild",
+        "targets": [
+          "fuzz/App.Fuzz/App.Fuzz.csproj",
+          "src/App/App.csproj",
+          "tests/App.Tests/App.Tests.csproj"
+        ]
+      },
+      "read": [
+        "Directory.Build.props"
+      ],
+      "scope": [
+        "."
+      ],
+      "stops": [],
+      "tool": "EnforceCodeStyleInBuild",
+      "ungated": "",
+      "unlanded": "",
+      "unread": "",
+      "via": []
+    },
+    {
+      "advisory": "",
+      "excluded": [],
+      "heuristic": false,
+      "included": [],
+      "job": ".github/workflows/ci.yml:test[1]",
+      "kind": "ToolRun",
+      "languages": [
         "C#",
         "F#"
       ],
@@ -3664,6 +3734,45 @@
       "job": ".github/workflows/ci.yml:test[2]",
       "kind": "ToolRun",
       "languages": [
+        "C#"
+      ],
+      "names_rules": false,
+      "origin": ".github/workflows/ci.yml:17:9 (jobs.test.steps[6].run)",
+      "paths": [],
+      "provides": {
+        "format": [
+          "check"
+        ]
+      },
+      "reached": {
+        "build": "MSBuild",
+        "targets": [
+          "fuzz/App.Fuzz/App.Fuzz.csproj",
+          "src/App/App.csproj",
+          "tests/App.Tests/App.Tests.csproj"
+        ]
+      },
+      "read": [
+        "Directory.Build.props"
+      ],
+      "scope": [
+        "."
+      ],
+      "stops": [],
+      "tool": "EnforceCodeStyleInBuild",
+      "ungated": "",
+      "unlanded": "",
+      "unread": "",
+      "via": []
+    },
+    {
+      "advisory": "",
+      "excluded": [],
+      "heuristic": false,
+      "included": [],
+      "job": ".github/workflows/ci.yml:test[2]",
+      "kind": "ToolRun",
+      "languages": [
         "C#",
         "F#"
       ],
@@ -3978,6 +4087,45 @@
       ],
       "stops": [],
       "tool": "Roslynator",
+      "ungated": "",
+      "unlanded": "",
+      "unread": "",
+      "via": []
+    },
+    {
+      "advisory": "",
+      "excluded": [],
+      "heuristic": false,
+      "included": [],
+      "job": ".github/workflows/ci.yml:test[3]",
+      "kind": "ToolRun",
+      "languages": [
+        "C#"
+      ],
+      "names_rules": false,
+      "origin": ".github/workflows/ci.yml:17:9 (jobs.test.steps[6].run)",
+      "paths": [],
+      "provides": {
+        "format": [
+          "check"
+        ]
+      },
+      "reached": {
+        "build": "MSBuild",
+        "targets": [
+          "fuzz/App.Fuzz/App.Fuzz.csproj",
+          "src/App/App.csproj",
+          "tests/App.Tests/App.Tests.csproj"
+        ]
+      },
+      "read": [
+        "Directory.Build.props"
+      ],
+      "scope": [
+        "."
+      ],
+      "stops": [],
+      "tool": "EnforceCodeStyleInBuild",
       "ungated": "",
       "unlanded": "",
       "unread": "",
@@ -4305,6 +4453,45 @@
       ],
       "stops": [],
       "tool": "Roslynator",
+      "ungated": "",
+      "unlanded": "",
+      "unread": "",
+      "via": []
+    },
+    {
+      "advisory": "",
+      "excluded": [],
+      "heuristic": false,
+      "included": [],
+      "job": ".github/workflows/ci.yml:test[4]",
+      "kind": "ToolRun",
+      "languages": [
+        "C#"
+      ],
+      "names_rules": false,
+      "origin": ".github/workflows/ci.yml:17:9 (jobs.test.steps[6].run)",
+      "paths": [],
+      "provides": {
+        "format": [
+          "check"
+        ]
+      },
+      "reached": {
+        "build": "MSBuild",
+        "targets": [
+          "fuzz/App.Fuzz/App.Fuzz.csproj",
+          "src/App/App.csproj",
+          "tests/App.Tests/App.Tests.csproj"
+        ]
+      },
+      "read": [
+        "Directory.Build.props"
+      ],
+      "scope": [
+        "."
+      ],
+      "stops": [],
+      "tool": "EnforceCodeStyleInBuild",
       "ungated": "",
       "unlanded": "",
       "unread": "",
@@ -4632,6 +4819,45 @@
       ],
       "stops": [],
       "tool": "Roslynator",
+      "ungated": "",
+      "unlanded": "",
+      "unread": "",
+      "via": []
+    },
+    {
+      "advisory": "",
+      "excluded": [],
+      "heuristic": false,
+      "included": [],
+      "job": ".github/workflows/ci.yml:test[5]",
+      "kind": "ToolRun",
+      "languages": [
+        "C#"
+      ],
+      "names_rules": false,
+      "origin": ".github/workflows/ci.yml:17:9 (jobs.test.steps[6].run)",
+      "paths": [],
+      "provides": {
+        "format": [
+          "check"
+        ]
+      },
+      "reached": {
+        "build": "MSBuild",
+        "targets": [
+          "fuzz/App.Fuzz/App.Fuzz.csproj",
+          "src/App/App.csproj",
+          "tests/App.Tests/App.Tests.csproj"
+        ]
+      },
+      "read": [
+        "Directory.Build.props"
+      ],
+      "scope": [
+        "."
+      ],
+      "stops": [],
+      "tool": "EnforceCodeStyleInBuild",
       "ungated": "",
       "unlanded": "",
       "unread": "",

@@ -7,14 +7,14 @@ count as CI configuration when CI builds the project.
 from __future__ import annotations
 
 import re
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Iterator, Mapping
 from dataclasses import replace
 from fnmatch import fnmatchcase
 from pathlib import Path, PurePosixPath
 
 from project_validator import policy_tables
 from project_validator.ecosystems.model import BuildSystem, Ecosystem, input_named, subcommands, toolchain_patterns
-from project_validator.facts import Command, ConfigurationFile, Facts, Setting, resolved
+from project_validator.facts import Command, ConfigurationFile, Facts, Origin, Setting, Unknown, resolved
 from project_validator.facts.analysis import analysed, analyzer
 from project_validator.facts.arguments import program
 from project_validator.facts.axes import versions_axis
@@ -65,6 +65,26 @@ RUNS_BUILD = re.compile(r"\bdotnet\s+(?:build|test|publish|pack|run|restore)\b")
 MSBUILD_PROPERTY_OPTION = r"(?:--|[-/])p(?:roperty)?:"
 
 
+# The compiler's warning level, a property or `-p:WarningLevel=` (#870): the core of compiler-warnings reads it.
+WARNING_LEVEL = "WarningLevel"
+# What an unresolved level hides: only compiler-warnings reads it, not every check of the MSBuild settings.
+WARNING_LEVEL_SETTINGS = "MSBuild warning level"
+WARNING_LEVEL_OPTION = re.compile(rf"{MSBUILD_PROPERTY_OPTION}{WARNING_LEVEL}=([^\s;]+)", re.IGNORECASE)
+
+
+def level_of(value: object) -> int | None:
+    """A warning level's number; None when the reader does not resolve it (`$(Level)`, `$LEVEL`)."""
+    text = str(value).strip()
+    return int(text) if text.isdigit() else None
+
+
+def unresolved_level(subject: str, value: object, origin: Origin) -> Iterator[Unknown]:
+    """An unknown for a warning level the reader does not resolve: it may lower the defaults (#870)."""
+    if level_of(value) is None:
+        reason = f"WarningLevel is {value}, which the reader does not resolve: it may lower the default warnings"
+        yield Unknown(origin=origin, subject=subject, reason=reason, hides="settings", tools=(WARNING_LEVEL_SETTINGS,))
+
+
 def msbuild_property(name: str, values: str) -> str:
     """An MSBuild property set to one of `values`, in a project file or on the command line."""
     return rf"<{name}>\s*(?:{values})\s*</{name}>|{MSBUILD_PROPERTY_OPTION}{name}=(?:{values})\b"
@@ -102,6 +122,14 @@ def analyzers_off(_command: Command, facts: Facts) -> str:
     """Why a build runs no analyzer: every C# project has `msbuild_analyzers_off` set in scope; else ""."""
     return _off_everywhere(
         facts, policy_tables.load("inert_commands")["msbuild_analyzers_off"], "turn every analyzer off"
+    )
+
+
+def code_style_off(_command: Command, facts: Facts) -> str:
+    """Why a build checks no code style for EnforceCodeStyleInBuild: every C# project has `msbuild_code_style_off`
+    set in scope; else "" (#870)."""
+    return _off_everywhere(
+        facts, policy_tables.load("inert_commands")["msbuild_code_style_off"], "turn the code-style rules off"
     )
 
 

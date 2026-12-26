@@ -120,8 +120,8 @@
                 "compiler": null,
                 "found": {},
                 "missing": [
+                  "C#'s default warnings",
                   "AnalysisMode Recommended or All",
-                  "EnforceCodeStyleInBuild",
                   "Nullable enable"
                 ]
               }
@@ -406,6 +406,13 @@
                 "can": {
                   "apply": "csharpier format .",
                   "check": "csharpier check ."
+                },
+                "needs_definition": false,
+                "required": false
+              },
+              "EnforceCodeStyleInBuild": {
+                "can": {
+                  "check": "dotnet build with <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>"
                 },
                 "needs_definition": false,
                 "required": false
@@ -924,9 +931,9 @@
     },
     "code-formatting": {
       "details": [
-        "consider a CI job that runs dotnet format --verify-no-changes (or csharpier check .)"
+        "consider a CI job that runs dotnet format --verify-no-changes (or csharpier check . or dotnet build with <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>)"
       ],
-      "message": "CI never runs dotnet format or CSharpier; its formatting is not enforced",
+      "message": "CI never runs dotnet format, CSharpier or EnforceCodeStyleInBuild; its formatting is not enforced",
       "status": "FAIL"
     },
     "committed-artifacts": {
@@ -949,9 +956,9 @@
     },
     "compiler-warnings": {
       "details": [
-        "set <AnalysisMode>All</AnalysisMode>, <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild> and <Nullable>enable</Nullable> in Directory.Build.props"
+        "build in CI without a <WarningLevel> below 4, and set <AnalysisMode>All</AnalysisMode> and <Nullable>enable</Nullable> in Directory.Build.props"
       ],
-      "message": "no .NET analyzer settings found; enable at least AnalysisMode Recommended or All, EnforceCodeStyleInBuild, Nullable enable",
+      "message": "no C# warning settings found; enable at least C#'s default warnings, AnalysisMode Recommended or All, Nullable enable",
       "status": "FAIL"
     },
     "copy-paste-detection": {
