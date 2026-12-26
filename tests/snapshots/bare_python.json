@@ -124,7 +124,8 @@
                 "compiler": null,
                 "found": {},
                 "missing": [
-                  "warnings as errors"
+                  "the test run's default warnings",
+                  "-X dev"
                 ]
               }
             ],
@@ -965,7 +966,8 @@
                 "compiler": null,
                 "found": {},
                 "missing": [
-                  "warnings as errors"
+                  "all warnings as errors",
+                  "one category of warnings as errors"
                 ]
               }
             ],
@@ -1073,9 +1075,9 @@
     },
     "compiler-warnings": {
       "details": [
-        "run the tests with -W error (or filterwarnings = [\"error\"] in the pytest settings)"
+        "run the tests in CI keeping Python's default warnings (no -W ignore or -p no:warnings), with -X dev"
       ],
-      "message": "no Python warning settings found; enable at least warnings as errors",
+      "message": "no Python warning settings found; enable at least the test run's default warnings, -X dev",
       "status": "FAIL"
     },
     "copy-paste-detection": {

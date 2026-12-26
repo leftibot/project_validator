@@ -70,11 +70,12 @@ if TYPE_CHECKING:
 # language's core (`policy/warning_cores.toml`) fail (#868); 37 Rust's are rustc's defaults not lowered and an
 # allow-by-default group, clippy no longer among them, and `-D clippy::all` denies warnings (#869); 38 C# and F#'s
 # are a CI build keeping the defaults, and EnforceCodeStyleInBuild is code-formatting (#870); 39 Java's core is
-# -Xlint, Scala's gains -unchecked, and Kotlin's is a CI build keeping kotlinc's defaults (#871).
-SCORE_VERSION = "39"
+# -Xlint, Scala's gains -unchecked, and Kotlin's is a CI build keeping kotlinc's defaults (#871); 40 Python's core is a
+# test run keeping the default warnings and -X dev the rest; one category as errors warns (#872).
+SCORE_VERSION = "40"
 # Digest of the scored policy files (`policy_tables.SCORED`): a test fails if they change without a new SCORE_VERSION
 # and prints the new digest.
-POLICY_DIGEST = "1726ccf047c36da3"
+POLICY_DIGEST = "e2fa97d863d1a85f"
 
 # The policy tables, with their reasons: policy/score.toml (upstream #440).
 _TABLE = policy_tables.load("score")

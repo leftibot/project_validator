@@ -224,3 +224,66 @@ class PythonWarningsAsErrorsTests(unittest.TestCase):
     def test_fails_without_one(self) -> None:
         result = self._run(github_job("ubuntu-latest", "python -m pytest"))
         self.assertEqual(result.status, Status.FAIL)
+
+    def test_all_warnings_in_every_spelling_pass(self) -> None:
+        """`error` anywhere a later bare action does not override (#872)."""
+        cases = (
+            github_job("ubuntu-latest", "python -Werror -m pytest"),
+            github_job("ubuntu-latest", "pytest --pythonwarnings error"),
+            github_job("ubuntu-latest", "PYTHONWARNINGS=error python -m unittest"),
+            {
+                **github_job("ubuntu-latest", "pytest"),
+                "pyproject.toml": '[tool.pytest.ini_options]\naddopts = "-W error"\n',
+            },
+            {**github_job("ubuntu-latest", "pytest"), "pytest.ini": "[pytest]\naddopts = -q -W error\n"},
+            {
+                **github_job("ubuntu-latest", "pytest"),
+                "pyproject.toml": "[tool.pytest.ini_options]\n"
+                'filterwarnings = [\n  "ignore::UserWarning",\n  "error",\n]\n',
+            },
+            {
+                **github_job("ubuntu-latest", "pytest"),
+                "pytest.ini": "[pytest]\nfilterwarnings =\n    ignore::UserWarning\n    error\n",
+            },
+            {
+                **github_job("ubuntu-latest", "pytest"),
+                "pytest.ini": "[pytest]\nfilterwarnings =\n    error\n    ignore::UserWarning\n",
+            },
+        )
+        self.assertEqual([self._run(files).status for files in cases], [Status.PASS] * len(cases))
+
+    def test_one_category_is_the_core(self) -> None:
+        cases = (
+            github_job("ubuntu-latest", "python -W error::DeprecationWarning -m pytest"),
+            github_job("ubuntu-latest", "PYTHONWARNINGS=error::DeprecationWarning pytest"),
+            {
+                **github_job("ubuntu-latest", "pytest"),
+                "pyproject.toml": '[tool.pytest.ini_options]\nfilterwarnings = ["error::DeprecationWarning"]\n',
+            },
+            {
+                **github_job("ubuntu-latest", "pytest"),
+                "pytest.ini": "[pytest]\nfilterwarnings =\n    error::DeprecationWarning\n",
+            },
+        )
+        warned = Result.warned(
+            "only the core of warnings as errors: errors fail CI with one category of warnings as errors, not every "
+            "warning",
+            'run the code with -W error (or filterwarnings = ["error"] in the pytest settings)',
+            cause="core-only",
+        )
+        self.assertEqual([self._run(files) for files in cases], [warned] * len(cases))
+
+    def test_error_overridden_later_is_none(self) -> None:
+        cases = (
+            github_job("ubuntu-latest", "python -W error -W default -m pytest"),
+            {
+                **github_job("ubuntu-latest", "pytest"),
+                "pytest.ini": "[pytest]\nfilterwarnings =\n    error\n    ignore\n",
+            },
+            {
+                **github_job("ubuntu-latest", "pytest"),
+                "pyproject.toml": '[tool.pytest.ini_options]\nfilterwarnings = ["error", "default"]\n',
+            },
+            github_job("ubuntu-latest", "cmake -DCMAKE_CXX_FLAGS=-Werror && pytest"),
+        )
+        self.assertEqual([self._run(files).status for files in cases], [Status.FAIL] * len(cases))

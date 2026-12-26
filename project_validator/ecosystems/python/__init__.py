@@ -32,13 +32,34 @@ from project_validator.facts.licenses import declared_license_reader, toml_licen
 from project_validator.facts.manifests import Unreadable, load_toml, nested, read_toml
 from project_validator.facts.outputs import BuildOutput, directories, ignored_at_top_level
 from project_validator.facts.paths import directory_of
-from project_validator.facts.practices import Practice, PracticeName, Wording, always, required, requirement_reader
+from project_validator.facts.practices import (
+    Practice,
+    PracticeName,
+    Requirement,
+    Wording,
+    always,
+    command_text,
+    required,
+    requirement_reader,
+)
 from project_validator.facts.security import scanned, scanner
 from project_validator.facts.settings import SettingsReader, ini_settings, toml_settings
 from project_validator.facts.shebangs import by_shebang
 from project_validator.facts.shell import split_words
 from project_validator.facts.testing import TestFile, TestFiles, test_runner, tested, tests_of
-from project_validator.facts.tools import ANCHORED, GLOB, Claim, Run, Scoping, defined_by, either, starts, when, within
+from project_validator.facts.tools import (
+    ANCHORED,
+    GLOB,
+    Claim,
+    Run,
+    Scoping,
+    ToolRun,
+    defined_by,
+    either,
+    starts,
+    when,
+    within,
+)
 from project_validator.facts.versions import declared_version_reader, pinned_file, toml_version
 from project_validator.text import Pattern
 from project_validator.tools.audits import multi_ecosystem_audits
@@ -444,38 +465,102 @@ def _setting(name: str, regex: str) -> Pattern:
 
 WARNING_SETTINGS_FILES = ("pyproject.toml", "setup.cfg", "tox.ini", "pytest.ini")
 
-# Python reports problems such as deprecations as warnings; the strict setting makes them errors, however spelled
-# (`-W error`, PYTHONWARNINGS, pytest's filterwarnings).
+# Python's warning filter actions: of two filters for all warnings, the later wins (`-W error -W ignore`; pytest's
+# filterwarnings list, whose later entries take precedence).
+_ACTIONS = "error|ignore|default|always|all|module|once"
+_W = r"(?<![\w-])(?:-W[^\S\n]*|--pythonwarnings[=\s]+)[\"']?"
+_ENV = r"\bPYTHONWARNINGS[\"']?[^\S\n]*[=:][^\S\n]*[\"']?"
+_ENDS = r"(?=[\s\"',]|$)"
+# The options of Python, pytest, or pytest's settings, before the filter (`python -X dev -W error`, `addopts = -W ...`).
+_BEFORE = r"(?:\bpython[\d.]*|\bpy\.?test|\baddopts)\b[^\n]*?"
+# A filterwarnings entry: in a TOML list or as an INI line, the first beside the key or one indented under it.
+_TOML_ENTRY = r"\bfilterwarnings\s*=\s*\[[^\]]*?[\"']{entry}"
+_INI_ENTRY = r"^[^\S\n]*filterwarnings[^\S\n]*=(?:[^\n]*\n[^\S\n]+)*?[^\S\n]*{entry}"
+
+
+def _for_all(action: str) -> str:
+    """`action` for all warnings, as the last such filter given: on a Python or pytest command line, in PYTHONWARNINGS,
+    in pytest's addopts or its filterwarnings."""
+    later = rf"(?![^\n]*?{_W}(?:{_ACTIONS}){_ENDS})"
+    toml_later = rf"(?![^\]]*[\"'](?:{_ACTIONS})[\"'])"
+    ini_later = rf"(?!(?:\n[^\S\n]+[^\n]*)*?\n[^\S\n]+(?:{_ACTIONS})[^\S\n]*$)"
+    return (
+        rf"{_BEFORE}{_W}{action}{_ENDS}{later}|{_ENV}{action}{_ENDS}"
+        rf"|{_TOML_ENTRY.format(entry=action)}[\"']{toml_later}|{_INI_ENTRY.format(entry=action)}[^\S\n]*${ini_later}"
+    )
+
+
+def _for_some(action: str) -> str:
+    """`action` for some warnings only, by category, message or module (`-W error::DeprecationWarning`)."""
+    entry = rf"{action}:(?!:*[\"'\s]|:*$)"
+    return (
+        rf"{_BEFORE}{_W}{entry}|{_ENV}{entry}"
+        rf"|{_TOML_ENTRY.format(entry=entry)}|{_INI_ENTRY.format(entry=entry)}"
+    )
+
+
+# Python reports problems such as deprecations as warnings: made errors, all of them (the rest of warnings-as-errors)
+# or some (its core); lowered, Python's defaults in the test run (the core of compiler-warnings) are gone; dev mode
+# shows them all (its rest, docs/rules.md section 2, #872).
 PYTHON_WARNINGS = (
+    _setting("all warnings as errors", _for_all("error")),
+    _setting("one category of warnings as errors", _for_some("error")),
+    _setting("-X dev", r"(?<![\w-])-X[^\S\n]*dev\b|\bPYTHONDEVMODE[\"']?[^\S\n]*[=:][^\S\n]*[\"']?1\b"),
     _setting(
-        "warnings as errors",
-        r"\bpython[\d.]*\s+(?:-\w+(?:\s+[^-\s]\S*)?\s+)*-W\s*error\b|\bpytest\b[^\n]*\s-W\s*error\b"
-        r"|\bPYTHONWARNINGS\W+error\b|\bfilterwarnings\s*=\s*\[?\s*[\"']?error\b",
+        "Python warnings lowered",
+        rf"{_for_all('ignore')}|(?:{_BEFORE}|\baddopts\b[^\n]*?)(?<![\w-])(?:-p[^\S\n]*no:warnings|--disable-(?:pytest-)?warnings)\b",
     ),
 )
-
-
-_PYTHON_WARNINGS = tuple(
-    replace(required(warning), hints=("-W", "PYTHONWARNINGS", "filterwarnings")) for warning in PYTHON_WARNINGS
+# What runs the code with Python's warnings: its test runners (docs/rules.md section 2: a CI run of it).
+_TEST_RUNS = ("pytest", "unittest", "nox")
+_ALL_ERRORS, _SOME_ERRORS, _DEV_MODE, _LOWERED = (
+    replace(
+        required(warning, reached_by=_TEST_RUNS),
+        hints=("-W", "PYTHONWARNINGS", "--pythonwarnings", "filterwarnings", "addopts"),
+    )
+    for warning in PYTHON_WARNINGS
 )
-PYTHON_WARNING_SETTINGS = requirement_reader("Python warning settings", WARNING_SETTINGS_FILES, _PYTHON_WARNINGS)
+_DEV_MODE = replace(_DEV_MODE, hints=("-X", "PYTHONDEVMODE"))
+_SOME_ERRORS = replace(_SOME_ERRORS, core_only=True)
+PYTHON_WARNING_SETTINGS = requirement_reader(
+    "Python warning settings", WARNING_SETTINGS_FILES, (_ALL_ERRORS, _SOME_ERRORS, _DEV_MODE, _LOWERED)
+)
+_LOWERS = re.compile(PYTHON_WARNINGS[-1].regex.pattern, re.MULTILINE)
+
+
+def _lowering(facts: Facts) -> Iterator[str]:
+    """The pytest settings lowering Python's default warnings, named where the core is missing."""
+    return (setting.path for setting in facts.settings(PYTHON_WARNING_SETTINGS.name) if setting.key == _LOWERED.name)
+
+
+def _lowers(run: ToolRun, facts: Facts) -> bool:
+    """Whether a test run lowers Python's default warnings: on its command line or in its environment, or, for pytest,
+    in the pytest settings above where it runs."""
+    texts = (command_text(each) for each in facts.of(Command) if (each.origin, each.job) == (run.origin, run.job))
+    if any(_LOWERS.search(text) for text in texts):
+        return True
+    places = (directory_of(path) for path in _lowering(facts)) if run.tool == PYTEST.name else ()
+    return any(within(scope, place) for place in places for scope in run.scope)
+
+
+_DEFAULTS = Requirement(name="the test run's default warnings", tools=_TEST_RUNS, undone=_lowers, lacking=_lowering)
 WARNINGS = Practice(
     name=PracticeName.WARNINGS,
     languages=PYTHON_ONLY,
-    requirements=always(*_PYTHON_WARNINGS),
+    requirements=always(_DEFAULTS, _DEV_MODE),
     reads=(PYTHON_WARNING_SETTINGS.name,),
     words=Wording(
         kind="Python warning settings",
-        separator=" ",
-        hint='run the tests with -W error (or filterwarnings = ["error"] in the pytest settings)',
+        separator=", ",
+        hint="run the tests in CI keeping Python's default warnings (no -W ignore or -p no:warnings), with -X dev",
     ),
 )
 
-# The same settings are Python's warnings-as-errors (docs/rules.md section 2): warnings made errors in what runs.
+# Python's warnings-as-errors (docs/rules.md section 2): warnings made errors in what runs, one category the core.
 WARNINGS_AS_ERRORS = Practice(
     name=PracticeName.WARNINGS_AS_ERRORS,
     languages=PYTHON_ONLY,
-    requirements=always(*_PYTHON_WARNINGS),
+    requirements=always(_ALL_ERRORS, _SOME_ERRORS),
     any_one=True,
     reads=(PYTHON_WARNING_SETTINGS.name,),
     words=Wording(

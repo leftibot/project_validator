@@ -283,7 +283,10 @@
               {
                 "compiler": null,
                 "found": {
-                  "warnings as errors": [
+                  "-X dev": [
+                    "CI (.github/workflows/ci.yml)"
+                  ],
+                  "the test run's default warnings": [
                     "CI (.github/workflows/ci.yml)"
                   ]
                 },
@@ -1280,11 +1283,13 @@
               {
                 "compiler": null,
                 "found": {
-                  "warnings as errors": [
+                  "all warnings as errors": [
                     "CI (.github/workflows/ci.yml)"
                   ]
                 },
-                "missing": []
+                "missing": [
+                  "one category of warnings as errors"
+                ]
               }
             ],
             "language": "Python",
@@ -1393,7 +1398,7 @@
     },
     "compiler-warnings": {
       "details": [],
-      "message": "strict Python warning settings are enabled: warnings as errors",
+      "message": "strict Python warning settings are enabled: the test run's default warnings, -X dev",
       "status": "PASS"
     },
     "copy-paste-detection": {
@@ -1570,7 +1575,7 @@
     },
     "warnings-as-errors": {
       "details": [],
-      "message": "warnings are treated as errors with warnings as errors",
+      "message": "warnings are treated as errors with all warnings as errors",
       "status": "PASS"
     }
   }
