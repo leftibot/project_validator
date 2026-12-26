@@ -476,6 +476,17 @@ class CommentsTableTests(unittest.TestCase):
                     re.compile(pattern)
                 self.assertEqual({len(pair) for pair in entry["block"]} - {2}, set())
 
+    def test_each_string_entry_lists_languages_whose_comments_are_listed_and_their_literals(self) -> None:
+        """#969: sorted languages, each once, with comments to match first; regular expressions for whole literals."""
+        table = policy_tables.load("comments")
+        commented = {language for entry in table["comments"] for language in entry["languages"]}
+        listed = [language for entry in table["strings"] for language in entry["languages"]]
+        self.assertEqual(sorted(listed), sorted(set(listed) & commented))
+        for entry in table["strings"]:
+            self.assertEqual(sorted(entry), ["languages", "literals"], entry)
+            self.assertEqual(entry["languages"], sorted(set(entry["languages"])))
+            re.compile("|".join(f"(?:{found})" for found in entry["literals"]))
+
     def test_each_run_lists_its_languages_and_what_starts_its_lines(self) -> None:
         """#711: what may stand between a reason's comment and its suppression, for languages whose comments are
         listed, each once."""
