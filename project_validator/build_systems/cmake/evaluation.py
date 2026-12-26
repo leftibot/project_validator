@@ -12,7 +12,6 @@ as if included, and uncalled functions as if called.
 
 from __future__ import annotations
 
-import posixpath
 from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass, field, replace
 from functools import partial
@@ -40,7 +39,9 @@ from project_validator.build_systems.cmake.values import (
     by_argument,
     elements,
     expanded,
+    project_path,
     reference,
+    rooted,
 )
 from project_validator.facts import Origin
 from project_validator.facts.conditions import (
@@ -565,11 +566,11 @@ class Evaluation:
         if not words:
             return
         name, origin = words[0].text, frame.origin(invocation)
-        top = frame.scope.get("CMAKE_SOURCE_DIR") == (Item(frame.directory),)
+        top = frame.scope.get("CMAKE_SOURCE_DIR") == (Item(rooted(frame.directory)),)
         for variable, value in (
             ("PROJECT_NAME", name),
-            ("PROJECT_SOURCE_DIR", frame.directory),
-            (f"{name}_SOURCE_DIR", frame.directory),
+            ("PROJECT_SOURCE_DIR", rooted(frame.directory)),
+            (f"{name}_SOURCE_DIR", rooted(frame.directory)),
             ("PROJECT_IS_TOP_LEVEL", "ON" if top else "OFF"),
             (f"{name}_IS_TOP_LEVEL", "ON" if top else "OFF"),
         ):
@@ -605,17 +606,17 @@ def _appended(name: str, arguments: tuple[Argument, ...]) -> tuple[Argument, ...
 
 def _within(files: frozenset[str], directory: str, path: str) -> str | None:
     """`path` from `directory`, when it is one of the project's `files`."""
-    found = posixpath.normpath(posixpath.join(directory, path))
+    found = project_path(directory, path)
     return found if found in files else None
 
 
 def _set_list_file(scope: Scope, directory: str, path: str) -> None:
-    scope.variables["CMAKE_CURRENT_LIST_DIR"] = (Item(directory),)
-    scope.variables["CMAKE_CURRENT_LIST_FILE"] = (Item(path),)
+    scope.variables["CMAKE_CURRENT_LIST_DIR"] = (Item(rooted(directory)),)
+    scope.variables["CMAKE_CURRENT_LIST_FILE"] = (Item(rooted(path)),)
 
 
 def _set_directory(scope: Scope, directory: str, path: str) -> None:
-    scope.variables["CMAKE_CURRENT_SOURCE_DIR"] = (Item(directory),)
+    scope.variables["CMAKE_CURRENT_SOURCE_DIR"] = (Item(rooted(directory)),)
     _set_list_file(scope, directory, path)
 
 
@@ -626,7 +627,7 @@ def _root_scope(directory: str, path: str) -> Scope:
         ("CMAKE_COMMAND", "cmake"),
         ("CMAKE_CTEST_COMMAND", "ctest"),
         ("CMAKE_CPACK_COMMAND", "cpack"),
-        ("CMAKE_SOURCE_DIR", directory),
+        ("CMAKE_SOURCE_DIR", rooted(directory)),
     ):
         scope.variables[name] = (Item(value),)
     _set_directory(scope, directory, path)

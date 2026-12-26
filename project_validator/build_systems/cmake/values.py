@@ -7,10 +7,12 @@ gives each possible value with its builds. A variable the project never sets (an
 
 from __future__ import annotations
 
+import posixpath
 import re
-from collections.abc import Callable, Iterator
-from dataclasses import dataclass
+from collections.abc import Callable, Iterator, Mapping
+from dataclasses import dataclass, fields, is_dataclass, replace
 from itertools import groupby
+from typing import cast
 
 from project_validator import policy_tables
 from project_validator.facts import Origin
@@ -156,6 +158,45 @@ def elements(text: str) -> Iterator[str]:
         yield element.replace(ESCAPED_SEMICOLON, ";")
 
 
+# CMake's directory variables (`CMAKE_SOURCE_DIR`, `CMAKE_CURRENT_LIST_DIR`, ...) hold absolute paths, which a path
+# that starts with one is not joined to (#784). While the files are read, this stands in for the project's root.
+PROJECT_ROOT = "/<project>"
+_ROOTED = re.compile(re.escape(PROJECT_ROOT) + r"(/(?=[^\s;]))?")
+
+
+def rooted(path: str) -> str:
+    """A project path (from the root) as CMake's directory variables hold it."""
+    return posixpath.normpath(f"{PROJECT_ROOT}/{path}")
+
+
+def project_path(directory: str, text: str) -> str:
+    """A path CMake reads in `directory` (from the root, or from a directory variable), from the project's root; one
+    outside it stays absolute."""
+    path = posixpath.join(directory, text)
+    if path == PROJECT_ROOT or path.startswith(f"{PROJECT_ROOT}/"):
+        path = path[len(PROJECT_ROOT) + 1 :]
+    return posixpath.normpath(path)
+
+
+def unrooted[T](value: T) -> T:
+    """`value` as it leaves the reader: each path from a directory variable is from the project's root again
+    (`/<project>/src` is `src`, `/<project>` is `.`), in its strings, collections and dataclass fields."""
+    found: object
+    if isinstance(value, str):
+        found = _ROOTED.sub(lambda match: "" if match[1] else ".", value)
+    elif isinstance(value, tuple | list | frozenset):
+        found = type(value)(unrooted(each) for each in value)
+    elif isinstance(value, Mapping):
+        found = {unrooted(key): unrooted(each) for key, each in value.items()}
+    elif is_dataclass(value) and not isinstance(value, type):
+        found = replace(
+            value, **{each.name: unrooted(getattr(value, each.name)) for each in fields(value) if each.init}
+        )
+    else:
+        found = value
+    return cast(T, found)  # pragma: no mutate (a cast does nothing at run time)
+
+
 def by_argument(words: list[Value]) -> list[list[Value]]:
     """`words` grouped by argument: values an argument takes in other builds (set in both `if()` branches) follow
     the first."""
@@ -170,12 +211,16 @@ def by_argument(words: list[Value]) -> list[list[Value]]:
 
 __all__ = [
     "ESCAPED_SEMICOLON",
+    "PROJECT_ROOT",
     "Item",
     "Lookup",
     "Value",
     "by_argument",
     "elements",
     "expanded",
+    "project_path",
     "reference",
     "referenced",
+    "rooted",
+    "unrooted",
 ]

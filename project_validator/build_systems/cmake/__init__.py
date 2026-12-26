@@ -16,6 +16,7 @@ from project_validator.build_systems.cmake.ctest import CTEST, TEST_EXECUTABLES
 from project_validator.build_systems.cmake.evaluation import Evaluation
 from project_validator.build_systems.cmake.presets import PRESET_FILES, preset_facts
 from project_validator.build_systems.cmake.run_cmake import RUN_CMAKE_ACTION
+from project_validator.build_systems.cmake.values import unrooted
 from project_validator.build_systems.model import own_build_files
 from project_validator.core import Context
 from project_validator.facts import Command, Fact, Origin, PartlyRead, Unknown, resolved
@@ -60,7 +61,7 @@ def _evaluated(files: Mapping[str, str], source: Callable[[str], str | None] = l
         for name, found in collector.targets.items()
     }
     facts = (*collector.scoped(), *collector.test_executables(), *_read_in_part(evaluation))
-    return CMakeProject(facts=tuple(dict.fromkeys(facts)), targets=targets)
+    return CMakeProject(facts=unrooted(tuple(dict.fromkeys(facts))), targets=unrooted(targets))
 
 
 def _read_in_part(evaluation: Evaluation) -> Iterator[Fact]:
@@ -172,10 +173,15 @@ def _scripts_run(command: Command, context: Context) -> list[Expansion] | None:
         Unknown(origin=Origin(path=at, span=problem.span), subject=f"the CMake script {at}", reason=problem.reason)
         for at, problem in (*evaluation.problems.items(), *evaluation.notes.items())
     ]
-    return [
-        *problems,
-        *(Script(text=command_line(argv), origin=origin) for argv, origin in collector.processes),
-    ] or None
+    return (
+        unrooted(
+            [
+                *problems,
+                *(Script(text=command_line(argv), origin=origin) for argv, origin in collector.processes),
+            ]
+        )
+        or None
+    )
 
 
 SCRIPTS = CommandExpander(name="CMake scripts", expand=_scripts_run)
