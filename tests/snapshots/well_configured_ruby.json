@@ -1970,7 +1970,7 @@
     },
     "dependency-updates": {
       "details": [
-        "packages, GitHub Actions: .github/dependabot.yml"
+        "GitHub Actions and packages: .github/dependabot.yml"
       ],
       "message": "packages: the dependencies are updated by Dependabot (bundler); GitHub Actions: the references are updated by Dependabot (github-actions)",
       "status": "PASS"

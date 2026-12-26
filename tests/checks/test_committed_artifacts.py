@@ -92,12 +92,15 @@ class CommittedArtifactsTests(unittest.TestCase):
     def test_lists_at_most_five(self) -> None:
         files = {"CMakeLists.txt": "", **{f"o{index}.o": "" for index in range(7)}}
         result = _run(files)
-        self.assertEqual(result.message, "7 build outputs are committed")
-        self.assertEqual(result.details, (*(f"o{index}.o" for index in range(5)), "and 2 more", HINT))
+        # An empty CMakeLists.txt declares CMake's default languages, C and C++, so the result names them (#738).
+        self.assertEqual(result.message, "C and C++: 7 build outputs are committed")
+        listed = (*(f"o{index}.o" for index in range(5)), "and 2 more", HINT)
+        self.assertEqual(result.details, tuple(f"C and C++: {detail}" for detail in listed))
 
     def test_lists_five_with_nothing_more(self) -> None:
         files = {"CMakeLists.txt": "", **{f"o{index}.o": "" for index in range(5)}}
-        self.assertEqual(_run(files).details, (*(f"o{index}.o" for index in range(5)), HINT))
+        listed = (*(f"o{index}.o" for index in range(5)), HINT)
+        self.assertEqual(_run(files).details, tuple(f"C and C++: {detail}" for detail in listed))
 
     def test_a_file_named_like_an_output_directory_is_not_in_it(self) -> None:
         """target/ holds target/a but not targets.txt; app.test is an output, app.test.go is not (#933)."""
@@ -130,7 +133,8 @@ class CommittedArtifactsTests(unittest.TestCase):
         self.assertEqual(result.message, "Python: 1 build output is committed; Rust: no build outputs are committed")
 
     def test_honours_excludes(self) -> None:
-        self.assertEqual(_run({"CMakeLists.txt": "", "tests/fixtures/a.o": ""}, exclude="tests/fixtures"), PASSED)
+        result = _run({"CMakeLists.txt": "", "tests/fixtures/a.o": ""}, exclude="tests/fixtures")
+        self.assertEqual((result.status, result.message), (Status.PASS, f"C and C++: {PASSED.message}"))
 
     @unittest.skipUnless(shutil.which("git"), "git is not installed")
     def test_only_tracked_files_are_judged_in_a_git_checkout(self) -> None:

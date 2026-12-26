@@ -1241,7 +1241,7 @@
     },
     "ci-build-types": {
       "details": [],
-      "message": "not applicable to PowerShell, Shell",
+      "message": "not applicable to PowerShell and Shell",
       "status": "SKIP"
     },
     "ci-current": {
@@ -1263,39 +1263,39 @@
     },
     "code-formatting": {
       "details": [
-        "consider a CI job that runs shfmt -d ."
+        "Shell: consider a CI job that runs shfmt -d ."
       ],
-      "message": "CI never runs shfmt; its formatting is not enforced",
+      "message": "Shell: CI never runs shfmt; its formatting is not enforced",
       "status": "FAIL"
     },
     "committed-artifacts": {
       "details": [],
-      "message": "not applicable to PowerShell, Shell",
+      "message": "not applicable to PowerShell and Shell",
       "status": "SKIP"
     },
     "compile-commands": {
       "details": [],
-      "message": "not applicable to PowerShell, Shell",
+      "message": "not applicable to PowerShell and Shell",
       "status": "SKIP"
     },
     "compiler-extensions": {
       "details": [],
-      "message": "not applicable to PowerShell, Shell",
+      "message": "not applicable to PowerShell and Shell",
       "status": "SKIP"
     },
     "compiler-warnings": {
       "details": [
-        "src/Shop.ps1: lacks Set-StrictMode -Version Latest, $ErrorActionPreference = 'Stop'",
-        "start each script with Set-StrictMode and $ErrorActionPreference = 'Stop'"
+        "PowerShell and Shell: src/Shop.ps1: lacks Set-StrictMode -Version Latest, $ErrorActionPreference = 'Stop'",
+        "PowerShell and Shell: start each script with Set-StrictMode and $ErrorActionPreference = 'Stop'"
       ],
-      "message": "strict mode is off in 1 script",
+      "message": "PowerShell and Shell: strict mode is off in 1 script",
       "status": "FAIL"
     },
     "copy-paste-detection": {
       "details": [
-        "consider running in CI: jscpd (npx jscpd --threshold 0 .)"
+        "PowerShell and Shell: consider running in CI: jscpd (npx jscpd --threshold 0 .)"
       ],
-      "message": "no copy-paste detection found in what CI runs",
+      "message": "PowerShell and Shell: no copy-paste detection found in what CI runs",
       "status": "FAIL"
     },
     "coverage": {
@@ -1308,17 +1308,17 @@
     },
     "data-wellformed": {
       "details": [],
-      "message": "not applicable to PowerShell, Shell",
+      "message": "not applicable to PowerShell and Shell",
       "status": "SKIP"
     },
     "dependency-audit": {
       "details": [],
-      "message": "not applicable to PowerShell, Shell",
+      "message": "not applicable to PowerShell and Shell",
       "status": "SKIP"
     },
     "dependency-management": {
       "details": [],
-      "message": "not applicable to PowerShell, Shell",
+      "message": "not applicable to PowerShell and Shell",
       "status": "SKIP"
     },
     "dependency-updates": {
@@ -1333,17 +1333,17 @@
     },
     "function-limits": {
       "details": [],
-      "message": "not applicable to PowerShell, Shell",
+      "message": "not applicable to PowerShell and Shell",
       "status": "SKIP"
     },
     "fuzz-testing": {
       "details": [],
-      "message": "not applicable to PowerShell, Shell",
+      "message": "not applicable to PowerShell and Shell",
       "status": "SKIP"
     },
     "hardening": {
       "details": [],
-      "message": "not applicable to PowerShell, Shell",
+      "message": "not applicable to PowerShell and Shell",
       "status": "SKIP"
     },
     "large-files": {
@@ -1360,27 +1360,27 @@
     },
     "link-check": {
       "details": [],
-      "message": "not applicable to PowerShell, Shell",
+      "message": "not applicable to PowerShell and Shell",
       "status": "SKIP"
     },
     "migration-safety": {
       "details": [],
-      "message": "not applicable to PowerShell, Shell",
+      "message": "not applicable to PowerShell and Shell",
       "status": "SKIP"
     },
     "mutation-testing": {
       "details": [],
-      "message": "not applicable to PowerShell, Shell",
+      "message": "not applicable to PowerShell and Shell",
       "status": "SKIP"
     },
     "out-of-source-build": {
       "details": [],
-      "message": "not applicable to PowerShell, Shell",
+      "message": "not applicable to PowerShell and Shell",
       "status": "SKIP"
     },
     "platform-matrix": {
       "details": [],
-      "message": "not applicable to PowerShell, Shell",
+      "message": "not applicable to PowerShell and Shell",
       "status": "SKIP"
     },
     "repository-hygiene": {
@@ -1390,22 +1390,22 @@
     },
     "sanitizers": {
       "details": [],
-      "message": "not applicable to PowerShell, Shell",
+      "message": "not applicable to PowerShell and Shell",
       "status": "SKIP"
     },
     "schema-compatibility": {
       "details": [],
-      "message": "not applicable to PowerShell, Shell",
+      "message": "not applicable to PowerShell and Shell",
       "status": "SKIP"
     },
     "schema-declared": {
       "details": [],
-      "message": "not applicable to PowerShell, Shell",
+      "message": "not applicable to PowerShell and Shell",
       "status": "SKIP"
     },
     "schema-examples": {
       "details": [],
-      "message": "not applicable to PowerShell, Shell",
+      "message": "not applicable to PowerShell and Shell",
       "status": "SKIP"
     },
     "schema-validation": {
@@ -1429,7 +1429,7 @@
     },
     "security-scanning": {
       "details": [],
-      "message": "not applicable to PowerShell, Shell",
+      "message": "not applicable to PowerShell and Shell",
       "status": "SKIP"
     },
     "static-analysis": {
@@ -1437,7 +1437,7 @@
         "PowerShell: consider running Invoke-ScriptAnalyzer -Path . -Recurse -EnableExit in CI",
         "Shell: consider running shellcheck <scripts> (or ludeeus/action-shellcheck) in CI"
       ],
-      "message": "PowerShell, Shell: no static analyzer runs",
+      "message": "PowerShell and Shell: no static analyzer runs",
       "status": "FAIL"
     },
     "tests-run": {
@@ -1450,17 +1450,17 @@
     },
     "top-level-guard": {
       "details": [],
-      "message": "not applicable to PowerShell, Shell",
+      "message": "not applicable to PowerShell and Shell",
       "status": "SKIP"
     },
     "type-checking": {
       "details": [],
-      "message": "not applicable to PowerShell, Shell",
+      "message": "not applicable to PowerShell and Shell",
       "status": "SKIP"
     },
     "vcs-ignore": {
       "details": [],
-      "message": "not applicable to PowerShell, Shell",
+      "message": "not applicable to PowerShell and Shell",
       "status": "SKIP"
     },
     "warnings-as-errors": {
@@ -1468,7 +1468,7 @@
         "PowerShell: give Invoke-ScriptAnalyzer -EnableExit, so that a finding fails the job",
         "Shell: run shellcheck in CI: it fails on any finding"
       ],
-      "message": "PowerShell, Shell: warnings are not treated as errors in CI configuration",
+      "message": "PowerShell and Shell: warnings are not treated as errors in CI configuration",
       "status": "FAIL"
     }
   }

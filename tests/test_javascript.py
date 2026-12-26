@@ -56,6 +56,14 @@ _THRESHOLDS = {
 }
 
 
+def _ungated(tool: str) -> Result:
+    """The result of `tool`'s coverage with no threshold; deno test only measures it."""
+    if tool == "deno test":
+        message = f"branch coverage is measured with deno test{UNGATED}"
+        return Result.failed(message, _REPORT_HINT, _gate_hint(tool), cause="report-only")
+    return Result.failed(f"branch coverage is reported with {tool}{UNGATED}", _gate_hint(tool), cause="report-only")
+
+
 def _gate_hint(tool: str) -> str:
     ways = _THRESHOLDS.get(tool) or ", ".join(_THRESHOLDS.values())
     return f"fail CI when branch coverage falls below a threshold ({ways}, a Codecov status target)"
@@ -71,6 +79,11 @@ STRICT_HINT = (
 )
 
 STRICT_TSCONFIG = {"tsconfig.json": '{\n  // checked strictly\n  "compilerOptions": {"strict": true,},\n}\n'}
+
+
+def _labelled(path: str, message: str) -> str:
+    """`message` as a project whose `path` adds TypeScript beside its JavaScript says it (#738)."""
+    return f"JavaScript and TypeScript: {message}" if path.endswith(".ts") else message
 
 
 def _package(**fields: object) -> dict[str, str]:
@@ -140,12 +153,8 @@ class JavaScriptTests(unittest.TestCase):
         for path in ("src/app.test.ts", "app.spec.jsx", "lib/app_test.mjs", "src/__tests__/app.js"):
             with self.subTest(path=path):
                 result = self._run(tests_run, {path: "", **ci("npx vitest run")})
-                self.assertEqual(
-                    result,
-                    Result.passed(
-                        "*.test.*, *.spec.*, __tests__/ or test/ files: 1 file, run by a JavaScript test runner"
-                    ),
-                )
+                found = "*.test.*, *.spec.*, __tests__/ or test/ files: 1 file, run by a JavaScript test runner"
+                self.assertEqual((result.status, result.message), (Status.PASS, _labelled(path, found)))
         for path in ("src/latest.js", "test.md", "app.test.py"):
             with self.subTest(path=path):
                 self.assertEqual(self._run(tests_run, {path: ""}).status, Status.FAIL)
@@ -184,19 +193,13 @@ class JavaScriptTests(unittest.TestCase):
         )
         for tool, files in cases:
             with self.subTest(tool=tool):
-                expected = (
-                    Result.failed(
-                        f"branch coverage is measured with deno test{UNGATED}",
-                        _REPORT_HINT,
-                        _gate_hint(tool),
-                        cause="report-only",
-                    )
-                    if tool == "deno test"
-                    else Result.failed(
-                        f"branch coverage is reported with {tool}{UNGATED}", _gate_hint(tool), cause="report-only"
-                    )
+                expected = _ungated(tool)
+                found = self._run(coverage, files)
+                typed = any(path.endswith(".ts") for path in files)
+                self.assertEqual(
+                    (found.status, found.message),
+                    (expected.status, _labelled(".ts" if typed else "", expected.message)),
                 )
-                self.assertEqual(self._run(coverage, files), expected)
 
     def test_runner_coverage_settings_count_only_where_ci_runs_the_runner(self) -> None:
         """A runner's settings count only where CI runs it; Bun counts lines."""
@@ -223,7 +226,8 @@ class JavaScriptTests(unittest.TestCase):
         passed = Result.passed("branch coverage is gated with Jest")
         for path, text in gated.items():
             with self.subTest(path=path):
-                self.assertEqual(self._run(coverage, {path: text} | ci("npx jest --coverage")), passed)
+                found = self._run(coverage, {path: text} | ci("npx jest --coverage"))
+                self.assertEqual((found.status, found.message), (passed.status, _labelled(path, passed.message)))
         packaged = _package(jest={"collectCoverage": True, "coverageThreshold": {"global": {"branches": 90}}})
         self.assertEqual(self._run(coverage, packaged | ci("npx jest")), passed)
         # Lines alone: enforced, but not branch coverage.

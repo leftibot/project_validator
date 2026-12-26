@@ -5,13 +5,14 @@ from __future__ import annotations
 import contextlib
 import io
 import json
+import re
 import subprocess
 import tempfile
 import textwrap
 import unittest
 from collections.abc import Callable, Iterable, Iterator, Mapping
 from contextlib import contextmanager
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 from types import MappingProxyType
 from typing import Any, ClassVar
@@ -20,7 +21,7 @@ from unittest import mock
 import project_validator
 from project_validator import policy_tables
 from project_validator.cli import main
-from project_validator.core import Check, Context, Options, Project, Result, Status
+from project_validator.core import Check, Context, Options, Project, Result, Status, reworded
 from project_validator.ecosystems import BUILT_IN, C_FAMILY, Ecosystem, ecosystems_for, registered, without
 from project_validator.ecosystems.c import C
 from project_validator.ecosystems.cpp import CXX
@@ -191,21 +192,42 @@ def run_in_every_layout(
     if layouts is None:
         layouts = c_family_layouts(selected)
     results: dict[str, Result] = {}
+    languages_of: dict[str, frozenset[str]] = {}
     # Formats a layout's own files bring (a CMake layout's CMake code) are left out of every layout's result.
     brought = frozenset().union(*(_brought_formats(layout) for layout in layouts), _ci_languages(files, layouts))
     for layout in layouts:
         with temp_project({**layout.files, **files}) as root:
-            result = selected.run(make_context(root, options, auxiliary=auxiliary))
-            if (kept := _without_formats(result, brought)) is None:
-                # Several units of one ecosystem do not refold: judge again without the formats.
-                with without(brought):
-                    kept = selected.run(make_context(root, options, auxiliary=auxiliary))
-        results[layout.name] = kept
-    expected = results[layouts[0].name]
+            results[layout.name], languages_of[layout.name] = _judged_without(
+                selected, root, brought, options, auxiliary
+            )
+    return _agreed(test, results, languages_of, layouts[0].name)
+
+
+def _agreed(
+    test: unittest.TestCase, results: dict[str, Result], languages_of: dict[str, frozenset[str]], first: str
+) -> Result:
+    """The `first` layout's result, which every layout's must equal. Layouts of different languages agree but for the
+    labels naming them; layouts of the same keep theirs."""
+    if len(set(languages_of.values())) > 1:
+        results = {name: _without_language_labels(found, languages_of[name]) for name, found in results.items()}
+    expected = results[first]
     for name, result in results.items():
         with test.subTest(layout=name):
             test.assertEqual(result, expected)
     return expected
+
+
+def _judged_without(
+    selected: Check, root: Path, brought: frozenset[str], options: Options | None, auxiliary: tuple[str, ...]
+) -> tuple[Result, frozenset[str]]:
+    """`selected`'s result at `root` without the formats `brought`, and the project's languages."""
+    context = make_context(root, options, auxiliary=auxiliary)
+    languages = context.structure.languages
+    if (kept := _without_formats(selected.run(context), brought)) is None:
+        # Several units of one ecosystem do not refold: judge again without the formats.
+        with without(brought):
+            kept = selected.run(make_context(root, options, auxiliary=auxiliary))
+    return kept, languages
 
 
 def _ci_languages(files: Mapping[str, str], layouts: Iterable[ProjectLayout]) -> frozenset[str]:
@@ -230,6 +252,25 @@ def _brought_formats(layout: ProjectLayout) -> frozenset[str]:
             ecosystem.label for ecosystem in registered() if ecosystem.kind == "format" and ecosystem.languages & found
         )
     return _BROUGHT[layout.name]
+
+
+def _without_language_labels(result: Result, languages: frozenset[str]) -> Result:
+    """`result` without the labels naming its languages: a layout's second language (C++ beside Python bindings)
+    labels it with the languages judged (docs/rules.md, G5, #738), and layouts of different languages must agree but
+    for that."""
+    if len(languages) < 2:
+        return result
+
+    def unlabelled(text: str) -> str:
+        parts = []
+        for part in text.split("; "):
+            label, mark, rest = part.partition(": ")
+            names = re.split(r", | and ", re.sub(r" \([^)]*\)$", "", label))
+            parts.append(rest if mark and all(name in languages for name in names) else part)
+        return "; ".join(parts)
+
+    details = tuple(reworded(unlabelled(str(detail)), detail) for detail in result.details)
+    return replace(result, message=unlabelled(result.message), details=details)
 
 
 def _without_formats(result: Result, labels: frozenset[str]) -> Result | None:

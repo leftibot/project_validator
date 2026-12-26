@@ -435,7 +435,7 @@ class LanguagesOfOneEcosystemTests(unittest.TestCase):
         # A language no known tool handles is not judged by the check at all.
         with _known_tools(c_only), temp_project(files) as root:
             self.assertEqual(
-                coverage.run(make_context(root)).message, f"branch coverage is measured with ccov{UNGATED}"
+                coverage.run(make_context(root)).message, f"C: branch coverage is measured with ccov{UNGATED}"
             )
 
 

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import unittest
 
-from project_validator.words import counted, every, folder, plain, share, thousands
+from project_validator.words import counted, every, folder, plain, share, thousands, together
 
 
 class CountedTests(unittest.TestCase):
@@ -58,6 +58,14 @@ class PlainTests(unittest.TestCase):
 
     def test_a_lone_backtick_is_kept(self) -> None:
         self.assertEqual(plain("echo `date"), "echo `date")
+
+
+class TogetherTests(unittest.TestCase):
+    def test_names_are_joined_once_each_the_last_by_and(self) -> None:
+        self.assertEqual(together(["C"]), "C")
+        self.assertEqual(together(["C", "C++", "C"]), "C and C++")
+        self.assertEqual(together(["C", "C++", "Fortran"]), "C, C++ and Fortran")
+        self.assertEqual(together([]), "")
 
 
 if __name__ == "__main__":

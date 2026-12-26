@@ -10,6 +10,7 @@ from project_validator.facts.structure import SourceFile
 from project_validator.named import read_named
 from project_validator.plugins import discover
 from project_validator.runner import run_check
+from project_validator.words import together
 from tests.support import (
     C_FAMILY_LAYOUTS,
     CI_FILES,
@@ -174,8 +175,14 @@ class LanguageApplicabilityTests(unittest.TestCase):
             with layout_project(self, layout, {".github/workflows/ci.yml": GITHUB_CI}) as root:
                 result = run_check(_check("warnings", C_FAMILY), make_context(root))
                 self.assertEqual(result.status, Status.SKIP)
-                found = ", ".join(sorted(layout.languages)) or "a project of no recognised language"
+                found = together(sorted(layout.languages)) or "a project of no recognised language"
                 self.assertEqual(result.message, f"not applicable to {found}")
+
+    def test_the_languages_a_check_is_not_asked_of_are_named_together(self) -> None:
+        """#738: `JavaScript, Python and Shell`, as every label joins them."""
+        with temp_project({"a.py": "x = 1\n", "b.sh": "echo hi\n", "c.js": "let x = 1;\n"}) as root:
+            result = run_check(_check("warnings", C_FAMILY), make_context(root))
+        self.assertEqual(result.message, "not applicable to JavaScript, Python and Shell")
 
     def test_c_family_checks_run_for_c_family_languages(self) -> None:
         for layout in C_FAMILY_LAYOUTS:

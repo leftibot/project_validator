@@ -1359,7 +1359,7 @@
         "C: consider running clang-tidy (CMAKE_CXX_CLANG_TIDY, checks chosen in a .clang-tidy), cppcheck --error-exitcode=1 (CMAKE_CXX_CPPCHECK) or scan-build --status-bugs (the Clang Static Analyzer) in CI",
         "CMake: consider running cmake-lint CMakeLists.txt or cmakelint CMakeLists.txt in CI"
       ],
-      "message": "C, CMake: no static analyzer runs",
+      "message": "C and CMake: no static analyzer runs",
       "status": "FAIL"
     },
     "tests-run": {

@@ -8,6 +8,7 @@ from dataclasses import dataclass, replace
 
 from project_validator.core import Check, Context, ExtractionError, Placed, Progress, Result, Status
 from project_validator.hints import fitted
+from project_validator.words import together
 
 
 class SelectionError(Exception):
@@ -41,7 +42,7 @@ def _skipped(selected: Check, context: Context) -> Result | None:
         return None
     # Name only languages, not formats (every project has data files), so adding a language changes no other
     # project's results.
-    found = ", ".join(sorted(structure.languages)) or "a project of no recognised language"
+    found = together(sorted(structure.languages)) or "a project of no recognised language"
     return Result.skipped(f"not applicable to {found}")
 
 

@@ -536,7 +536,7 @@
     },
     "dependency-updates": {
       "details": [
-        "GitHub Actions, Dockerfile images: .github/dependabot.yml"
+        "Dockerfile images and GitHub Actions: .github/dependabot.yml"
       ],
       "message": "GitHub Actions: the references are updated by Dependabot (github-actions); Dockerfile images: the references are updated by Dependabot (docker)",
       "status": "PASS"

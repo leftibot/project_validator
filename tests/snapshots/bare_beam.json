@@ -1434,7 +1434,7 @@
     },
     "ci-build-types": {
       "details": [],
-      "message": "not applicable to Elixir, Erlang",
+      "message": "not applicable to Elixir and Erlang",
       "status": "SKIP"
     },
     "ci-current": {
@@ -1464,21 +1464,21 @@
     },
     "committed-artifacts": {
       "details": [
-        "_build/",
-        "erl_crash.dump",
-        "remove them from version control (git rm -r --cached <path>) and ignore them"
+        "Elixir and Erlang: _build/",
+        "Elixir and Erlang: erl_crash.dump",
+        "Elixir and Erlang: remove them from version control (git rm -r --cached <path>) and ignore them"
       ],
-      "message": "2 build outputs are committed",
+      "message": "Elixir and Erlang: 2 build outputs are committed",
       "status": "FAIL"
     },
     "compile-commands": {
       "details": [],
-      "message": "not applicable to Elixir, Erlang",
+      "message": "not applicable to Elixir and Erlang",
       "status": "SKIP"
     },
     "compiler-extensions": {
       "details": [],
-      "message": "not applicable to Elixir, Erlang",
+      "message": "not applicable to Elixir and Erlang",
       "status": "SKIP"
     },
     "compiler-warnings": {
@@ -1491,9 +1491,9 @@
     },
     "copy-paste-detection": {
       "details": [
-        "consider running in CI: jscpd (npx jscpd --threshold 0 .)"
+        "Elixir and Erlang: consider running in CI: jscpd (npx jscpd --threshold 0 .)"
       ],
-      "message": "no copy-paste detection found in what CI runs",
+      "message": "Elixir and Erlang: no copy-paste detection found in what CI runs",
       "status": "FAIL"
     },
     "coverage": {
@@ -1501,19 +1501,19 @@
         "Elixir: consider measuring line coverage in CI: mix test --cover, mix coveralls (excoveralls)",
         "Erlang: consider measuring line coverage in CI: mix test --cover, mix coveralls (excoveralls), rebar3 cover (after eunit or ct with --cover)"
       ],
-      "message": "Elixir, Erlang: no line coverage measurement found in what CI runs",
+      "message": "Elixir and Erlang: no line coverage measurement found in what CI runs",
       "status": "FAIL"
     },
     "data-wellformed": {
       "details": [],
-      "message": "not applicable to Elixir, Erlang",
+      "message": "not applicable to Elixir and Erlang",
       "status": "SKIP"
     },
     "dependency-audit": {
       "details": [
-        "consider running in CI: mix deps.audit (mix_audit), osv-scanner, trivy fs or snyk test"
+        "Elixir: consider running in CI: mix deps.audit (mix_audit), osv-scanner, trivy fs or snyk test"
       ],
-      "message": "no dependency vulnerability audit found in what CI runs",
+      "message": "Elixir: no dependency vulnerability audit found in what CI runs",
       "status": "FAIL"
     },
     "dependency-management": {
@@ -1525,9 +1525,9 @@
     },
     "dependency-updates": {
       "details": [
-        "add .github/dependabot.yml with an entry for `mix` in `/`; or add a Renovate configuration (renovate.json)"
+        "Elixir and Erlang: add .github/dependabot.yml with an entry for `mix` in `/`; or add a Renovate configuration (renovate.json)"
       ],
-      "message": "no automated dependency updates configured",
+      "message": "Elixir and Erlang: no automated dependency updates configured",
       "status": "FAIL"
     },
     "file-soundness": {
@@ -1537,19 +1537,19 @@
     },
     "function-limits": {
       "details": [
-        "consider running in CI: lizard --length 30"
+        "Erlang: consider running in CI: lizard --length 30"
       ],
-      "message": "function length is never limited",
+      "message": "Erlang: function length is never limited",
       "status": "FAIL"
     },
     "fuzz-testing": {
       "details": [],
-      "message": "not applicable to Elixir, Erlang",
+      "message": "not applicable to Elixir and Erlang",
       "status": "SKIP"
     },
     "hardening": {
       "details": [],
-      "message": "not applicable to Elixir, Erlang",
+      "message": "not applicable to Elixir and Erlang",
       "status": "SKIP"
     },
     "large-files": {
@@ -1566,29 +1566,29 @@
     },
     "link-check": {
       "details": [],
-      "message": "not applicable to Elixir, Erlang",
+      "message": "not applicable to Elixir and Erlang",
       "status": "SKIP"
     },
     "migration-safety": {
       "details": [],
-      "message": "not applicable to Elixir, Erlang",
+      "message": "not applicable to Elixir and Erlang",
       "status": "SKIP"
     },
     "mutation-testing": {
       "details": [],
-      "message": "not applicable to Elixir, Erlang",
+      "message": "not applicable to Elixir and Erlang",
       "status": "SKIP"
     },
     "out-of-source-build": {
       "details": [],
-      "message": "not applicable to Elixir, Erlang",
+      "message": "not applicable to Elixir and Erlang",
       "status": "SKIP"
     },
     "platform-matrix": {
       "details": [
-        "add a CI configuration that runs on at least 2 operating systems and 2 Erlang/OTP or Elixir versions, 3 combinations in all"
+        "Elixir and Erlang: add a CI configuration that runs on at least 2 operating systems and 2 Erlang/OTP or Elixir versions, 3 combinations in all"
       ],
-      "message": "no CI configuration found",
+      "message": "Elixir and Erlang: no CI configuration found",
       "status": "FAIL"
     },
     "repository-hygiene": {
@@ -1598,22 +1598,22 @@
     },
     "sanitizers": {
       "details": [],
-      "message": "not applicable to Elixir, Erlang",
+      "message": "not applicable to Elixir and Erlang",
       "status": "SKIP"
     },
     "schema-compatibility": {
       "details": [],
-      "message": "not applicable to Elixir, Erlang",
+      "message": "not applicable to Elixir and Erlang",
       "status": "SKIP"
     },
     "schema-declared": {
       "details": [],
-      "message": "not applicable to Elixir, Erlang",
+      "message": "not applicable to Elixir and Erlang",
       "status": "SKIP"
     },
     "schema-examples": {
       "details": [],
-      "message": "not applicable to Elixir, Erlang",
+      "message": "not applicable to Elixir and Erlang",
       "status": "SKIP"
     },
     "schema-validation": {
@@ -1637,9 +1637,9 @@
     },
     "security-scanning": {
       "details": [
-        "consider running in CI: mix sobelow --exit or semgrep ci"
+        "Elixir: consider running in CI: mix sobelow --exit or semgrep ci"
       ],
-      "message": "no code security scanning found in what CI runs",
+      "message": "Elixir: no code security scanning found in what CI runs",
       "status": "FAIL"
     },
     "static-analysis": {
@@ -1647,7 +1647,7 @@
         "Elixir: consider running mix credo or mix recode in CI",
         "Erlang: consider running rebar3 lint (elvis) or rebar3 xref in CI"
       ],
-      "message": "Elixir, Erlang: no static analyzer runs",
+      "message": "Elixir and Erlang: no static analyzer runs",
       "status": "FAIL"
     },
     "tests-run": {
@@ -1655,12 +1655,12 @@
         "Elixir: add tests (ExUnit tests (test/**/*_test.exs), EUnit tests (*_test() functions) or Common Test suites (*_SUITE.erl)), and run them in CI with mix test",
         "Erlang: add tests (ExUnit tests (test/**/*_test.exs), EUnit tests (*_test() functions) or Common Test suites (*_SUITE.erl)), and run them in CI with mix test or rebar3 eunit (or rebar3 ct)"
       ],
-      "message": "Elixir, Erlang: no tests found (ExUnit tests (test/**/*_test.exs), EUnit tests (*_test() functions) or Common Test suites (*_SUITE.erl))",
+      "message": "Elixir and Erlang: no tests found (ExUnit tests (test/**/*_test.exs), EUnit tests (*_test() functions) or Common Test suites (*_SUITE.erl))",
       "status": "FAIL"
     },
     "top-level-guard": {
       "details": [],
-      "message": "not applicable to Elixir, Erlang",
+      "message": "not applicable to Elixir and Erlang",
       "status": "SKIP"
     },
     "type-checking": {
@@ -1668,7 +1668,7 @@
         "Elixir: consider running a type checker in CI: mix dialyzer (dialyxir) or rebar3 dialyzer",
         "Erlang: consider running a type checker in CI: mix dialyzer (dialyxir) or rebar3 dialyzer or elp eqwalize-all (eqWAlizer)"
       ],
-      "message": "Elixir, Erlang: no type checker runs",
+      "message": "Elixir and Erlang: no type checker runs",
       "status": "FAIL"
     },
     "vcs-ignore": {
