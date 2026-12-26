@@ -43,14 +43,14 @@
           "schedule"
         ],
         "forks": true,
-        "jobs": 5,
+        "jobs": 1,
         "oses": [
           "linux"
         ]
       },
       "group": "CI",
       "subject": "the CI",
-      "text": "runs on pull_request, push, schedule; pull requests from forks run it; 5 jobs on 1 OS (linux) and 1 architecture (x64)"
+      "text": "runs on pull_request, push, schedule; pull requests from forks run it; 1 job on 1 OS (linux) and 1 architecture (x64)"
     },
     {
       "data": {

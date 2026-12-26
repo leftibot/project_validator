@@ -8,12 +8,9 @@
 programs_that_do_nothing = [":", "echo", "printf", "true"]
 # Programs that only fail: they run no tool, but are no placeholder.
 programs_that_only_fail = ["false"]
-# Programs that handle files or publish what another job built: a job that runs only these, formatters and, beside
-# them, programs that do nothing builds nothing, so it is no platform the project is built on (upstream #724).
-programs_that_build_nothing = ["cat", "cp", "find", "gh", "ls", "mkdir", "mv", "rm"]
-# What a tool can do that builds nothing: a job whose tools can do nothing else (they format code, or lint the CI
-# configuration) is no platform either (upstream #682, #745).
-capabilities_that_build_nothing = ["ci-lint", "format"]
+# What a tool can do that tests: a job is a platform the project is built on when it builds (`builds` below), runs
+# such a tool, runs an action that may build, or runs what could not be read; any other job builds nothing (#773).
+capabilities_that_test = ["coverage", "fuzz", "mutation", "test"]
 
 # Builds, for `test_run_paths` (upstream #476): a build writes outputs without naming them (`make` writing `./test`), so
 # after one in the same job any path may exist, except a project source or build file (`dotnet test missing.csproj`),
@@ -21,10 +18,30 @@ capabilities_that_build_nothing = ["ci-lint", "format"]
 builds = [
     ["make"], ["gmake"], ["ninja"], ["cmake"], ["meson"], ["scons"], ["bazel"], ["bazelisk"], ["xcodebuild"],
     ["gcc"], ["g++"], ["clang"], ["clang++"], ["cc"], ["c++"], ["cl"], ["rustc"], ["javac"], ["tsc"],
+    ["clang-cl"], ["icx"], ["icpx"], ["icc"], ["icpc"], ["nvcc"], ["emcc"], ["em++"], ["gfortran"], ["ifx"], ["ifort"],
+    ["flang"], ["flang-new"], ["nvfortran"], ["lfortran"],
     ["cargo", "build"], ["cargo", "test"], ["go", "build"], ["go", "test"], ["zig", "build"], ["swift", "build"],
     ["dotnet", "build"], ["dotnet", "publish"], ["msbuild"], ["mvn"], ["mvnw"], ["gradle"], ["gradlew"], ["sbt"],
     ["npm", "run"], ["yarn"], ["pnpm"], ["pip", "install"], ["pip3", "install"], ["python", "setup.py"],
+    # Other ecosystems' builds and test runs (#773): a job running one is a platform the project is built on.
+    ["dune", "build"], ["dune", "test"], ["dune", "runtest"], ["cabal", "build"], ["cabal", "test"], ["stack", "build"],
+    ["stack", "test"], ["nix", "build"], ["fpm", "build"], ["fpm", "test"], ["buf", "build"], ["mix", "compile"],
+    ["mix", "test"], ["rebar3", "compile"], ["rebar3", "eunit"], ["rebar3", "ct"], ["gleam", "build"],
+    ["gleam", "test"], ["dart", "compile"], ["dart", "test"], ["flutter", "build"], ["flutter", "test"],
+    ["swift", "test"], ["zig", "test"], ["dotnet", "test"], ["eask", "compile"], ["eask", "test"], ["raco", "make"],
+    ["raco", "test"], ["scala-cli"],
+    # Not ctest or npm test: they run what is built and make no path. A job running one is a platform by its test
+    # run (#773).
+    # C and C++ build tools and package managers that build (C's CI_PROGRAMS), and Scala's compiler (#773).
+    ["xmake"], ["premake"], ["premake4"], ["premake5"], ["conan"], ["vcpkg"], ["scalac"],
+    ["docker", "build"],
+    # Runs that build first, and Cargo's check, which compiles (#773).
+    ["cargo", "run"], ["cargo", "check"], ["go", "run"], ["dotnet", "run"], ["python", "-m", "build"],
+    ["python3", "-m", "build"],
 ]
+# Compilers also named for the target they build for (`aarch64-linux-gnu-g++`, `x86_64-w64-mingw32-gcc`); a version
+# suffix (`g++-13`, `clang++-18.1`) is dropped from any program of `builds` (#773).
+cross_compilers = ["gcc", "g++", "clang", "clang++", "gfortran", "cc", "c++"]
 
 # Options that stop any tool. Short options are left out: they mean other things elsewhere (ctest's `-V` is verbose).
 [options]

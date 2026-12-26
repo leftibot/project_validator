@@ -91,14 +91,14 @@
           "push"
         ],
         "forks": true,
-        "jobs": 4,
+        "jobs": 2,
         "oses": [
           "linux"
         ]
       },
       "group": "CI",
       "subject": "the CI",
-      "text": "runs on pull_request, push; pull requests from forks run it; 4 jobs on 1 OS (linux) and 1 architecture (x64)"
+      "text": "runs on pull_request, push; pull requests from forks run it; 2 jobs on 1 OS (linux) and 1 architecture (x64)"
     },
     {
       "data": {

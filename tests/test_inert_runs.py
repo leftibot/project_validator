@@ -530,6 +530,12 @@ class TestPathsNothingMakesTests(unittest.TestCase):
             with self.subTest(made=made):
                 self.assertEqual(self._runs(made, "pytest build/test_gen.py"), ())
 
+    def test_a_test_run_makes_no_path(self) -> None:
+        """#773: a test runner is no build, so a path no step makes stays missing after it."""
+        for earlier in ("ctest --test-dir build", "npm test"):
+            with self.subTest(earlier=earlier):
+                self.assertEqual(self._runs(earlier, "pytest gone/"), ())
+
     def test_a_path_made_only_later_is_not_there_when_it_runs(self) -> None:
         self.assertEqual(self._runs("pytest build/tests", "mkdir -p build"), ())
 

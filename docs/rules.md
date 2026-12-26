@@ -311,9 +311,10 @@ Bars that are not flags:
   checked (`if ! wait "$pid"`, `wait "$pid" ||`, or under `set -e`; go-github's per-module loops).
 - Without `set -e`, a command can fail CI only when nothing runs after it: the script's last command, or the last
   of an `if` or `case` branch whose compound commands end the script (#775).
-- A job that builds nothing is no platform the project is built on (`platform-matrix`, `ci-build-types`): it only
-  uses actions that run none of the project, formats code, lints the CI configuration (#745), or handles files and
-  publishes what another job built (`find`, `cp`, `gh release`; `policy/inert_commands.toml`).
+- A job is a platform the project is built on (`platform-matrix`, `ci-build-types`) only when it builds, compiles or
+  tests: a build or compiler (`builds` in `policy/inert_commands.toml`), a tool's test run, or an action that may
+  build. One that runs what is not read (a project script no command is read from, such as a Python one) may build. Any
+  other job builds nothing, whatever else it runs: formatting, analysis, linting, publishing (#773).
 - A compiler a job names for Fortran alone (gfortran, ifx and ifort, flang) is its Fortran compiler only: C and
   C++ there are built with the compilers it names for them, else the runner's default (#777).
 

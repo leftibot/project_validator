@@ -439,8 +439,8 @@ def runs_nothing(command: Command) -> bool:
     return program(resolved(command)) in {*table["programs_that_do_nothing"], *table["programs_that_only_fail"]}
 
 
-# A program installed under its version (`clang-tidy-22`) is the program.
-_VERSION_SUFFIX = re.compile(r"-\d+$")
+# A program installed under its version (`clang-tidy-22`, `clang++-18.1`) is the program.
+_VERSION_SUFFIX = re.compile(r"-\d+(?:\.\d+)*$")
 
 
 def _inert(command: Command) -> str:
@@ -1032,10 +1032,15 @@ def path_words(argv: tuple[str, ...]) -> tuple[str, ...]:
     )
 
 
-def _builds(command: Command) -> bool:
-    """Whether `command` is a build, which writes files without naming them (policy/inert_commands.toml)."""
-    builds = policy_tables.load("inert_commands")["builds"]
-    return starts_with(resolved(command), *(tuple(found) for found in builds)) is not None
+def builds(command: Command) -> bool:
+    """Whether `command` is a build, which writes files without naming them (policy/inert_commands.toml): its program
+    also by a versioned or cross-compiling name (`g++-13`, `aarch64-linux-gnu-g++`, #773)."""
+    table = policy_tables.load("inert_commands")
+    argv = resolved(command)
+    name = _VERSION_SUFFIX.sub("", program(argv))
+    target = name.rpartition("-")[2]
+    named = (target if target in table["cross_compilers"] else name, *argv[1:])
+    return starts_with(named, *(tuple(found) for found in table["builds"])) is not None
 
 
 def build_trees(command: Command) -> Iterator[str]:
@@ -1315,7 +1320,7 @@ class _Sources:
         before = job[: next((at for at, found in enumerate(job) if found is command), None)]  # all, if not in it
         # A launcher of the command (`python -m pytest gone/`) makes nothing it names.
         earlier = [found for found in before if not _launches(found, command)]
-        if any(_builds(found) for found in earlier) and not self._read_by_builds(path):
+        if any(builds(found) for found in earlier) and not self._read_by_builds(path):
             return True
         made = (found for before in earlier for found in _named_paths(before) if not self.tracked.holds(found))
         return any(within(path, found) or within(found, path) for found in made)

@@ -1674,23 +1674,6 @@
       "configurations": [],
       "default_compiler": false,
       "ecosystems": [
-        "JSON Schema"
-      ],
-      "fortran_compilers": [],
-      "heuristic": false,
-      "job": ".github/workflows/ci-lint.yml:ci-lint",
-      "kind": "Job",
-      "name": ".github/workflows/ci-lint.yml: ci-lint",
-      "origin": ".github/workflows/ci-lint.yml:3:3 (jobs.ci-lint)",
-      "os": "linux",
-      "services": [],
-      "toolchains": []
-    },
-    {
-      "compilers": [],
-      "configurations": [],
-      "default_compiler": false,
-      "ecosystems": [
         "Haskell"
       ],
       "fortran_compilers": [],
@@ -1829,21 +1812,6 @@
       "kind": "Job",
       "name": ".github/workflows/ci.yml: lint",
       "origin": ".github/workflows/ci.yml:18:3 (jobs.lint)",
-      "os": "linux",
-      "services": [],
-      "toolchains": []
-    },
-    {
-      "compilers": [],
-      "configurations": [],
-      "default_compiler": false,
-      "ecosystems": [],
-      "fortran_compilers": [],
-      "heuristic": false,
-      "job": ".github/workflows/copy-paste-detection.yml:copy-paste-detection",
-      "kind": "Job",
-      "name": ".github/workflows/copy-paste-detection.yml: copy-paste-detection",
-      "origin": ".github/workflows/copy-paste-detection.yml:2:3 (jobs.copy-paste-detection)",
       "os": "linux",
       "services": [],
       "toolchains": []
@@ -3278,16 +3246,6 @@
           "compilers": [],
           "configurations": [],
           "ecosystems": [
-            "JSON Schema"
-          ],
-          "name": ".github/workflows/ci-lint.yml: ci-lint",
-          "os": "linux",
-          "toolchains": []
-        },
-        {
-          "compilers": [],
-          "configurations": [],
-          "ecosystems": [
             "Haskell"
           ],
           "name": ".github/workflows/ci.yml: test (ubuntu-latest, 9.8)",
@@ -3361,14 +3319,6 @@
           "configurations": [],
           "ecosystems": [],
           "name": ".github/workflows/ci.yml: lint",
-          "os": "linux",
-          "toolchains": []
-        },
-        {
-          "compilers": [],
-          "configurations": [],
-          "ecosystems": [],
-          "name": ".github/workflows/copy-paste-detection.yml: copy-paste-detection",
           "os": "linux",
           "toolchains": []
         }

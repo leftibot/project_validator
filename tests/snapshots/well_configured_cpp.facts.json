@@ -4602,23 +4602,6 @@
       "reference": "actions/checkout@11d5960a326750d5838078e36cf38b85af677262"
     },
     {
-      "compilers": [],
-      "configurations": [],
-      "default_compiler": false,
-      "ecosystems": [
-        "JSON Schema"
-      ],
-      "fortran_compilers": [],
-      "heuristic": false,
-      "job": ".github/workflows/ci-lint.yml:ci-lint",
-      "kind": "Job",
-      "name": ".github/workflows/ci-lint.yml: ci-lint",
-      "origin": ".github/workflows/ci-lint.yml:3:3 (jobs.ci-lint)",
-      "os": "linux",
-      "services": [],
-      "toolchains": []
-    },
-    {
       "compilers": [
         "gcc"
       ],
@@ -5175,23 +5158,6 @@
       "kind": "Job",
       "name": ".github/workflows/codeql-analysis.yml: analyze",
       "origin": ".github/workflows/codeql-analysis.yml:5:3 (jobs.analyze)",
-      "os": "linux",
-      "services": [],
-      "toolchains": []
-    },
-    {
-      "compilers": [
-        "gcc"
-      ],
-      "configurations": [],
-      "default_compiler": true,
-      "ecosystems": [],
-      "fortran_compilers": [],
-      "heuristic": false,
-      "job": ".github/workflows/copy-paste-detection.yml:cpd",
-      "kind": "Job",
-      "name": ".github/workflows/copy-paste-detection.yml: cpd",
-      "origin": ".github/workflows/copy-paste-detection.yml:5:3 (jobs.cpd)",
       "os": "linux",
       "services": [],
       "toolchains": []
@@ -11136,16 +11102,6 @@
       ],
       "jobs": [
         {
-          "compilers": [],
-          "configurations": [],
-          "ecosystems": [
-            "JSON Schema"
-          ],
-          "name": ".github/workflows/ci-lint.yml: ci-lint",
-          "os": "linux",
-          "toolchains": []
-        },
-        {
           "compilers": [
             "gcc"
           ],
@@ -11469,16 +11425,6 @@
             "CMake"
           ],
           "name": ".github/workflows/codeql-analysis.yml: analyze",
-          "os": "linux",
-          "toolchains": []
-        },
-        {
-          "compilers": [
-            "gcc"
-          ],
-          "configurations": [],
-          "ecosystems": [],
-          "name": ".github/workflows/copy-paste-detection.yml: cpd",
           "os": "linux",
           "toolchains": []
         }

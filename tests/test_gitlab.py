@@ -120,7 +120,7 @@ class ServiceTests(unittest.TestCase):
                 "parallel": {"matrix": [{"PG": ["16", "17"]}]},
                 "script": ["pytest"],
             },
-            "lint": {"script": ["ruff check ."]},
+            "lint": {"script": ["make lint"]},
         }
         jobs = {job.name.rpartition(": ")[2]: sorted(job.services) for job in parse_pipeline(pipeline)}
         self.assertEqual(jobs["test (16)"], ["mysql:8.4", "postgres:16"])

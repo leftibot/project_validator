@@ -237,7 +237,7 @@ class PerlTests(unittest.TestCase):
         self.assertIn("2 Perl versions (5.38, 5.40)", result.message)
         for line, version in (
             ("docker run perl:5.36 prove -l t", "5.36"),
-            ("perlbrew install perl-5.38.2", "5.38.2"),
+            ("perlbrew install perl-5.38.2 && prove -l t", "5.38.2"),
             ("prove -l t", "default"),
         ):
             with self.subTest(line=line):

@@ -123,7 +123,7 @@
           "push"
         ],
         "forks": true,
-        "jobs": 7,
+        "jobs": 5,
         "oses": [
           "linux",
           "windows"
@@ -131,7 +131,7 @@
       },
       "group": "CI",
       "subject": "the CI",
-      "text": "runs on pull_request, push; pull requests from forks run it; 7 jobs on 2 OSes (linux, windows) and 1 architecture (x64)"
+      "text": "runs on pull_request, push; pull requests from forks run it; 5 jobs on 2 OSes (linux, windows) and 1 architecture (x64)"
     },
     {
       "data": {

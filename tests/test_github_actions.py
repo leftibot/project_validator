@@ -68,7 +68,7 @@ class WorkflowJobTests(unittest.TestCase):
                 "build": {
                     "runs-on": "${{ matrix.config.os }}",
                     "strategy": {"matrix": {"config": [{"os": "ubuntu-latest", "cxx": "clang++"}]}},
-                    "steps": [{"run": "install gcc"}],
+                    "steps": [{"run": "install gcc"}, {"run": "make"}],
                 }
             }
         }
@@ -78,7 +78,7 @@ class WorkflowJobTests(unittest.TestCase):
     def test_compilers_fall_back_to_what_the_job_runs_then_runner_default(self) -> None:
         workflow = {
             "jobs": {
-                "named": {"runs-on": "macos-latest", "steps": [{"run": "brew install gcc"}]},
+                "named": {"runs-on": "macos-latest", "steps": [{"run": "brew install gcc"}, {"run": "make"}]},
                 "unnamed": {"runs-on": "windows-latest", "steps": [{"run": "cmake --build build"}]},
             }
         }

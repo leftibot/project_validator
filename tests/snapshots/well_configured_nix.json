@@ -75,7 +75,7 @@
           "push"
         ],
         "forks": true,
-        "jobs": 6,
+        "jobs": 4,
         "oses": [
           "linux",
           "macos"
@@ -83,7 +83,7 @@
       },
       "group": "CI",
       "subject": "the CI",
-      "text": "runs on pull_request, push; pull requests from forks run it; 6 jobs on 2 OSes (linux, macos) and 2 architectures (arm64, x64)"
+      "text": "runs on pull_request, push; pull requests from forks run it; 4 jobs on 2 OSes (linux, macos) and 2 architectures (arm64, x64)"
     },
     {
       "data": {

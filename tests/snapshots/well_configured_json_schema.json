@@ -37,22 +37,18 @@
     },
     {
       "data": {
-        "architectures": [
-          "x64"
-        ],
+        "architectures": [],
         "events": [
           "pull_request",
           "push"
         ],
         "forks": true,
-        "jobs": 3,
-        "oses": [
-          "linux"
-        ]
+        "jobs": 0,
+        "oses": []
       },
       "group": "CI",
       "subject": "the CI",
-      "text": "runs on pull_request, push; pull requests from forks run it; 3 jobs on 1 OS (linux) and 1 architecture (x64)"
+      "text": "runs on pull_request, push; pull requests from forks run it"
     },
     {
       "data": {

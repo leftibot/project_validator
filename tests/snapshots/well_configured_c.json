@@ -103,7 +103,7 @@
           "push"
         ],
         "forks": true,
-        "jobs": 24,
+        "jobs": 22,
         "oses": [
           "linux",
           "macos",
@@ -112,7 +112,7 @@
       },
       "group": "CI",
       "subject": "the CI",
-      "text": "runs on pull_request, push; pull requests from forks run it; 24 jobs on 3 OSes (linux, macos, windows) and 2 architectures (arm64, x64)"
+      "text": "runs on pull_request, push; pull requests from forks run it; 22 jobs on 3 OSes (linux, macos, windows) and 2 architectures (arm64, x64)"
     },
     {
       "data": {
@@ -2851,8 +2851,7 @@
         ".github/workflows/ci.yml: test (windows-latest, msvc, Debug, ON): windows / msvc",
         ".github/workflows/ci.yml: test (windows-latest, msvc, Debug, OFF): windows / msvc",
         ".github/workflows/ci.yml: format: linux / gcc (runner default)",
-        ".github/workflows/codeql-analysis.yml: analyze: linux / gcc (runner default)",
-        ".github/workflows/copy-paste-detection.yml: cpd: linux / gcc (runner default)"
+        ".github/workflows/codeql-analysis.yml: analyze: linux / gcc (runner default)"
       ],
       "message": "CI covers 3 OSes (linux, macos, windows), 3 compilers (clang, gcc, msvc), 5 combinations",
       "status": "PASS"
