@@ -86,8 +86,9 @@ if TYPE_CHECKING:
 # job is a platform only when it builds or tests (#773); 59 Emscripten is its own compiler and platform (#725); 60 a
 # `--preset` configure builds the build type its preset gives, one not read is unknown (#767); 61 a job's own clone of
 # the change is the project (#771); 62 a BSD text with a further condition is no BSD-3-Clause (#789); 63 Bazel's
-# platform configs follow the command line too (#916).
-SCORE_VERSION = "63"
+# platform configs follow the command line too (#916); 64 Automake's standard targets run their -local and -hook targets
+# (#924).
+SCORE_VERSION = "64"
 # Digest of the scored policy files (`policy_tables.SCORED`): a test fails if they change without a new SCORE_VERSION
 # and prints the new digest.
 POLICY_DIGEST = "ab11595e56a7a4da"

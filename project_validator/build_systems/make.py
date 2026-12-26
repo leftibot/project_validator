@@ -47,6 +47,8 @@ from project_validator.templates import Reference, Syntax
 MAKEFILES = ("GNUmakefile", "makefile", "Makefile")
 # Targets of every Automake makefile, whose recipes are the project's build and tests.
 AUTOMAKE_TARGETS = frozenset(policy_tables.load("automake")["targets"]["standard"])
+# Standard target -> the `-local` hooks it runs where Makefile.am defines them (`policy/automake.toml`).
+AUTOMAKE_HOOKS: Mapping[str, list[str]] = policy_tables.load("automake")["hooks"]
 _PROGRAMS = frozenset({"make", "gmake", "mingw32-make"})
 _RECURSIVE_MAKE = re.compile(r"\$[({]MAKE[)}]")
 # Stands in for `$$` (a literal `$` for the shell) while references are expanded.
@@ -704,14 +706,17 @@ def _make_targets(command: Command, context: Context) -> Iterator[Expansion] | N
     assigned = {found["name"]: found["value"] for word in words if (found := make_syntax.ASSIGNMENT.match(word))}
     overrides = {"MAKECMDGOALS": " ".join(goals), **assigned}
     environment = command.env if whole_environment(command) else None
+    # Recipes run where `-C` moves make.
+    moved = directory if directory != posixpath.normpath(command.directory or ".") else None
     if (path := _makefile(context, directory, options)) is not None:
         makefile = _read(context, path, overrides, environment)
         named = goals or ([makefile.default] if makefile.default else [])
-        # Recipes run where `-C` moves make.
-        moved = directory if directory != posixpath.normpath(command.directory or ".") else None
         return _goals(makefile, path, named, command, _checked_in(context, directory, named), directory=moved)
     if (automake := _automake(context, directory)) is not None:
-        return _goals(_read(context, automake, overrides, environment), automake, goals, command, AUTOMAKE_TARGETS)
+        makefile = _read(context, automake, overrides, environment)
+        # A bare `make` makes `all`, Automake's default goal.
+        goals = goals or ["all"]
+        return _goals(makefile, automake, goals, command, AUTOMAKE_TARGETS, directory=moved, hooks=AUTOMAKE_HOOKS)
     return _configured_by_cmake(command, context, directory, goals)
 
 
@@ -785,13 +790,17 @@ def _goals(
     command: Command,
     generated: frozenset[str] = frozenset(),
     directory: str | None = None,
+    hooks: Mapping[str, list[str]] | None = None,
 ) -> Iterator[Expansion]:
-    """The recipes of `goals`; a goal with no rule is unknown, unless generated makefiles define it (Automake, PGXS)."""
+    """The recipes of `goals`; a goal with no rule is unknown, unless generated makefiles define it (Automake, PGXS),
+    where it runs the `hooks` of it the makefile defines (Automake's `check-local`)."""
     for problem in dict.fromkeys(makefile.problems):
         yield Unknown(origin=command.origin, subject=f"the includes of {path}", reason=problem)
     visited: set[str] = set()
     for goal in goals:
         if _rule(makefile, goal) is None and (goal in generated or _from_pgxs(makefile, goal)):
+            for hook in (hooks or {}).get(goal, ()):  # a hook the makefile does not define runs nothing
+                yield from _recipes(makefile, path, hook, visited, directory=directory)
             continue
         if _rule(makefile, goal) is None and (default := makefile.rules.get(".DEFAULT")) is not None:
             # make runs `.DEFAULT`'s recipe for a goal no rule builds (redis hands `make valgrind` to src/).

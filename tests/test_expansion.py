@@ -531,6 +531,58 @@ lint:
         found = project_facts({**files, **github_job("ubuntu-latest", "TOOL=ruff make -C sub lint check MODE=fast")})
         self.assertEqual(_expanded(found), [("ruff", "--mode", "fast", "lint", "check")])
 
+    def test_an_automake_target_runs_the_hooks_makefile_am_defines_after_it(self) -> None:
+        """#924: `install-exec-hook`, `install-data-hook`, `uninstall-hook` and `dist-hook` run too."""
+        hooks = "install-exec-hook:\n\tldconfig\ninstall-data-hook:\n\tgen-index\nuninstall-hook:\n\trm -f idx\n"
+        hooks += "dist-hook:\n\tgen-version\n"
+        for line, expected in (
+            ("make install", [("ldconfig",), ("gen-index",)]),
+            ("make uninstall", [("rm", "-f", "idx")]),
+            ("make dist", [("gen-version",)]),
+        ):
+            with self.subTest(line=line):
+                found = project_facts({"Makefile.am": hooks, **github_job("ubuntu-latest", line)})
+                self.assertEqual(_expanded(found), expected)
+
+    def test_an_automake_target_runs_the_local_hooks_makefile_am_defines(self) -> None:
+        """#924: Automake's `check` runs `all-local`, then `check-local`; a hook not defined runs nothing."""
+        hooks = "all-local:\n\tgen-docs\ncheck-local:\n\tctest -L unit\nclean-local:\n\trm -rf out\n"
+        for line, expected in (
+            ("make check", [("gen-docs",), ("ctest", "-L", "unit")]),
+            ("make distclean", [("rm", "-rf", "out")]),
+            ("make install", [("gen-docs",)]),
+            ("make dist", []),
+            # The default goal is `all`.
+            ("make", [("gen-docs",)]),
+        ):
+            with self.subTest(line=line):
+                found = project_facts({"Makefile.am": hooks, **github_job("ubuntu-latest", line)})
+                self.assertEqual(_expanded(found), expected)
+
+    def test_each_goal_runs_where_make_runs_it(self) -> None:
+        """#924: under `-C`, every goal's hooks or `.DEFAULT` recipe runs in that folder, from that makefile; `$*`
+        is empty for `.DEFAULT`."""
+        hooks = "all-local:\n\tgen-docs\ncheck-local:\n\tctest\nclean-local:\n\trm -rf out\n"
+        for files, line, expected in (
+            (
+                {"sub/Makefile.am": hooks},
+                "make -C sub check distclean",
+                [("gen-docs",), ("ctest",), ("rm", "-rf", "out")],
+            ),
+            ({"sub/Makefile": ".DEFAULT:\n\techo $@ $*\n"}, "make -C sub a b", [("echo", "a"), ("echo", "b")]),
+        ):
+            with self.subTest(line=line):
+                found = project_facts({**files, **github_job("ubuntu-latest", line)}).of(Command)
+                ran = [fact for fact in found if fact.argv[0] != "make"]
+                self.assertEqual([(fact.argv, fact.directory) for fact in ran], [(argv, "sub") for argv in expected])
+                self.assertEqual({fact.origin.path for fact in ran}, {next(iter(files))})
+
+    def test_a_makefile_s_include_problem_is_unknown_for_its_includes(self) -> None:
+        """An include that includes the makefile again is refused."""
+        files = {"Makefile": "include a.mk\nlint:\n\tvale\n", "a.mk": "include Makefile\n"}
+        found = project_facts({**files, **github_job("ubuntu-latest", "make lint")})
+        self.assertIn("the includes of Makefile", [fact.subject for fact in found.of(Unknown)])
+
     def test_a_makefile_named_joined_to_f_is_read(self) -> None:
         named = {"build.mk": "test:\n\tctest\n", **github_job("ubuntu-latest", "make -fbuild.mk test")}
         self.assertEqual(_expanded(project_facts(named)), [("ctest",)])
