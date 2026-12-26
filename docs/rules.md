@@ -11,7 +11,7 @@ setting applies) is in [reading.md](reading.md); how results become a score, in 
 1. **Judge the process, not the snapshot.** What is judged is the process that keeps code conforming. The status
    says whether that process has a hole; the score says how big the hole is.
 2. **One ladder** for every check, language and unit. Importance changes a check's weight, never its status.
-3. **All code is product** unless it is tests, the documentation site, test data, vendored, or named by the project
+3. **All code is product** unless it is tests, the documentation site's, test data, vendored, or named by the project
    in the repository.
 4. **Worst of.** Every unit and language is judged on its own code; the project's status is the worst cell.
 5. **Only the repository counts.** Exceptions must be written in it, named and reasoned, and are listed in the
@@ -173,7 +173,7 @@ Bars that are not flags:
 
 ## 3. Product, auxiliary, test data
 
-- **Product:** all code outside vendored directories (known names, submodules, or named in the repository file),
+- **Product:** all code but the roles below (tests, the documentation site's, named auxiliary, test data, vendored),
   wherever it is and whatever its size: `scripts/`, `tools/`, `ci/`, `docs/`, `examples/`, `benchmarks/`, a root
   `release.sh`, one C file in a C++ project, a generator in `src/`, a testing library, code in hidden service folders
   (`.github/`, `.ci/`, `.devcontainer/`, ...). Build files (CMake, Bazel, Meson) are product at full strength.
@@ -187,16 +187,28 @@ Bars that are not flags:
   - **The documentation site,** automatically: identified by its configuration (Sphinx, MkDocs, Jekyll, VitePress,
     ...; plain Markdown by a root `docs/` folder) and judged by its own page, which lists each generator met. Code the
     site's configuration is or names (its config file, `.vitepress/`, Sphinx extensions on its path, `html_js_files`,
-    `html_static_path`, and what those load at build time: theme imports, data loaders) is the site's, still asked
-    by its language, except `tests-run` and `coverage` (SKIP). Code its pages only display (`<<<` snippets) is
+    `html_static_path`, and what those load at build time: theme imports, data loaders) is the site's: auxiliary, asked
+    by its language what the table below gives it. Code its pages only display (`<<<` snippets) is
     product, like `examples/`. Other code inside `docs/` is product; an app that serves the documentation (Next.js)
     is product.
   - **Named auxiliary code:** anything else, only when the project names it in the repository file.
 
   Both automatic roles are identified by their tools, never guessed from folder names.
-- **Auxiliary code (tests and named) is asked only** `code-formatting`, `static-analysis`, `type-checking`,
-  `compiler-warnings`, `warnings-as-errors` and `security-scanning`. Not asked: tests, coverage, sanitizers,
-  fuzzing, mutation, hardening, platform matrix, dependency checks.
+- **Auxiliary code (tests, the site's and named) is asked only** `code-formatting`, `static-analysis`,
+  `type-checking`, `compiler-warnings`, `warnings-as-errors`, `security-scanning` and `data-wellformed`
+  (`policy/score.toml` `[tiers.auxiliary]`). Not asked: tests, coverage, sanitizers, fuzzing, mutation, hardening,
+  platform matrix, dependency checks. Each role, by check:
+
+  | Checks | Product, examples included | Tests | The site's code | Named auxiliary | Test data, vendored |
+  | --- | --- | --- | --- | --- | --- |
+  | The seven above | full weight | half weight | half weight | half weight | not judged |
+  | `tests-run`, `coverage` | full weight | not asked | not asked, shown as SKIP | not asked | not judged |
+  | Every other check of a unit's code (sanitizers, dependency checks, ...) | full weight | not asked | not asked | not asked | not judged |
+  | Checks of the whole repository (`license`, `ci-present`, ...) | one answer for the repository | | | | |
+
+  The site's code shows these two as SKIP, so its page says what it saw there (2026-12-08); test code has no such
+  page. Examples are product unless named auxiliary, so they are asked tests. A unit of tests alone is not asked the
+  dependency checks.
 - **Failsafe:** auxiliary code at 33% or more of a unit's code lines (tests and vendored code not counted) is all
   product, named auxiliary code included.
 - **Test data** (deliberately bad code: fixtures, test inputs, rule examples) is not judged. Known layouts are
@@ -421,6 +433,8 @@ lost (#558). Switched off for product code, it is one like any other.
 - Every test file the unit owns, or that another unit's tests are known to lend it, is selected by a run before
   merge. One no run selects is FAIL, naming it. A unit with product code and no tests, own or lent, is FAIL, however
   small (a facade); its message points to `[auxiliary]` in the repository file for examples and demos.
+- A test registered in a build file (`add_test`, Meson's `test()`) is a test wherever the file is, `examples/`
+  included (#718).
 - Selection is read literally: whole-suite commands (`pytest`, `go test ./...`, `cargo test`, `ctest`) select all;
   paths, packages and `-p` narrow it; selection not read (`-k` expressions, variables) is UNKNOWN for that unit.
 - The `test` target of a build tree the job configures with CMake (`make test`, `ninja -C build test`,
@@ -744,3 +758,8 @@ None.
 - 2026-12-21: The content checks (strict mode, data-wellformed, schema-validation, dependency-updates) give each
   script, file or manifest its own cause, each one item (#939): a core-only script beside a failing one fills as
   core-only, not whole.
+- 2026-12-25: Section 3 gains a table of each role by check (#718), as settled on 2026-12-19: auxiliary code (tests,
+  the site's, named) is asked the seven checks of `[tiers.auxiliary]`, `data-wellformed` included, at half weight;
+  examples are product; an `add_test` registers a test, `examples/` included. No decision is reversed: the site
+  bullet, which asked the site's code every check, now matches "the documentation site stays an automatic reduced
+  tier" (2026-12-08). #714 brings the code to it.
