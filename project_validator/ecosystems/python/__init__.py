@@ -552,7 +552,8 @@ WARNINGS = Practice(
     words=Wording(
         kind="Python warning settings",
         separator=", ",
-        hint="run the tests in CI keeping Python's default warnings (no -W ignore or -p no:warnings), with -X dev",
+        hint="run the tests in CI keeping Python's default warnings (no -W ignore or -p no:warnings), in dev mode: "
+        "PYTHONDEVMODE=1 in the step's environment (pytest-xdist's workers do not inherit -X dev)",
     ),
 )
 

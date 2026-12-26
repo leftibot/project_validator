@@ -109,7 +109,10 @@ jobs:
       # past ten minutes fails alone (the slowest takes about 90 seconds on a developer machine). The tests run in a
       # random order, a different one each run (pytest-randomly), so that one depending on what ran before it fails:
       # the order's seed is in the log (`Using --randomly-seed=<n>`), and `-p randomly --randomly-seed=<n>` repeats it.
+      # Dev mode (in the environment, so that every worker has it) shows all of Python's warnings.
       - name: Test
+        env:
+          PYTHONDEVMODE: "1"
         run: python -W error -m pytest -W error -n auto -p no:cacheprovider -p randomly --timeout=600
 
   formatting:

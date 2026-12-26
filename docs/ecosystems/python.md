@@ -35,11 +35,11 @@ The toolchains are Python versions.
 ## `compiler-warnings`
 
 The core is a CI test run (pytest, unittest or nox) keeping Python's default warnings; the rest is dev mode (`-X dev`
-or `PYTHONDEVMODE=1`). Each counts in the units its run reaches. A filter for all warnings lowers the defaults:
-`-W ignore` or `PYTHONWARNINGS=ignore` on the run, or `-p no:warnings`, `--disable-warnings` or a bare `ignore` in
-`filterwarnings` in the pytest settings above it. The settings file is then named. A later filter for all warnings
-overrides an earlier one (`-W ignore -W default`); one category ignored (`-W ignore::DeprecationWarning`) lowers
-nothing ([#872](https://github.com/found-empty/emptyproof/issues/872)).
+or `PYTHONDEVMODE=1`, which pytest-xdist's workers inherit too). Each counts in the units its run reaches. A filter for
+all warnings lowers the defaults: `-W ignore` or `PYTHONWARNINGS=ignore` on the run, or `-p no:warnings`,
+`--disable-warnings` or a bare `ignore` in `filterwarnings` in the pytest settings above it. The settings file is then
+named. A later filter for all warnings overrides an earlier one (`-W ignore -W default`); one category ignored (`-W
+ignore::DeprecationWarning`) lowers nothing ([#872](https://github.com/found-empty/emptyproof/issues/872)).
 
 ## `warnings-as-errors`
 

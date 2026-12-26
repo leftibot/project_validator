@@ -4,12 +4,13 @@ muon fmt, analysed by muon analyze, and Meson's warnings fail CI."""
 from __future__ import annotations
 
 import unittest
+from functools import partial
 
 from project_validator.checks.code_formatting import code_formatting
 from project_validator.checks.static_analysis import static_analysis
 from project_validator.checks.warnings_as_errors import warnings_as_errors
 from project_validator.core import Result, Status
-from tests.support import LayoutTestCase, ci, make_context, temp_project
+from tests.support import LayoutTestCase, assert_rewriting_enforces_nothing, ci, make_context, temp_project
 
 _FILES = "meson.build data/meson.build meson.options"
 
@@ -49,11 +50,8 @@ class FormattingTests(LayoutTestCase, layout="Meson build files"):
         self.assertIn("no run reaches meson.options (1 lines, 25% of the Meson lines)", result.details)
 
     def test_rewriting_or_printing_enforces_nothing(self) -> None:
-        for line in ("meson format -i -r", f"meson format --inplace {_FILES}", f"muon fmt -i {_FILES}"):
-            with self.subTest(line=line):
-                self.assertEqual(self._run(code_formatting, ci(line)).status, Status.FAIL)
-                # Unless the job fails on what it changed.
-                self.assertEqual(self._run(code_formatting, ci(line, "git diff --exit-code")).status, Status.PASS)
+        lines = ("meson format -i -r", f"meson format --inplace {_FILES}", f"muon fmt -i {_FILES}")
+        assert_rewriting_enforces_nothing(self, partial(self._run, code_formatting), lines)
         for line in ("meson format meson.build", "muon fmt meson.build"):  # they print the formatted file
             with self.subTest(line=line):
                 result = self._run(code_formatting, ci(line, "git diff --exit-code"))

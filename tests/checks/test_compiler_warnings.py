@@ -247,6 +247,14 @@ class CompilerWarningsTests(unittest.TestCase):
         self.assertEqual(result, Result.passed(f"strict compiler warning flags are enabled: {self.GCC_FLAGS}"))
 
 
+def _web_and_api(files: dict[str, str]) -> tuple[Status, Status]:
+    """compiler-warnings' status in the units web/ and api/."""
+    with temp_project(files) as root:
+        result = compiler_warnings.run(make_context(root))
+    statuses = {place.unit: place.result.status for place in result.places}
+    return statuses["web"], statuses["api"]
+
+
 class JavaScriptLinterReachTests(unittest.TestCase):
     def test_a_linter_counts_in_the_units_its_run_reaches(self) -> None:
         """Its command and its run reach web/ only, so api/ has no linter (ground-truth rule, 2026-12-07)."""
@@ -257,10 +265,7 @@ class JavaScriptLinterReachTests(unittest.TestCase):
             "eslint.config.js": "export default [];\n",
             **github_job("ubuntu-latest", "cd web && npx eslint ."),
         }
-        with temp_project(files) as root:
-            result = compiler_warnings.run(make_context(root))
-        statuses = {place.unit: place.result.status for place in result.places}
-        self.assertEqual((statuses["web"], statuses["api"]), (Status.PASS, Status.FAIL))
+        self.assertEqual(_web_and_api(files), (Status.PASS, Status.FAIL))
 
 
 class PythonCompilerWarningsTests(unittest.TestCase):
@@ -268,7 +273,15 @@ class PythonCompilerWarningsTests(unittest.TestCase):
     warnings-as-errors (docs/rules.md section 2, #872)."""
 
     CORE = "the test run's default warnings"
-    HINT = "run the tests in CI keeping Python's default warnings (no -W ignore or -p no:warnings), with -X dev"
+    UNITS: ClassVar[dict[str, str]] = {
+        **{f"{unit}/pyproject.toml": "[project]\nname = 'p'\n" for unit in ("web", "api")},
+        "web/a.py": "",
+        "api/b.py": "",
+    }
+    HINT = (
+        "run the tests in CI keeping Python's default warnings (no -W ignore or -p no:warnings), in dev mode: "
+        "PYTHONDEVMODE=1 in the step's environment (pytest-xdist's workers do not inherit -X dev)"
+    )
     NO_CORE = f"no Python warning settings found; enable at least {CORE}, -X dev"
 
     def _run(self, files: dict[str, str]) -> Result:
@@ -341,19 +354,12 @@ class PythonCompilerWarningsTests(unittest.TestCase):
         self.assertEqual(found, [Status.FAIL, Status.WARN])
 
     def test_pytest_settings_lower_the_runs_below_them_only(self) -> None:
-        manifest = "[project]\nname = 'p'\n"
         files = {
-            "web/pyproject.toml": manifest,
-            "web/a.py": "",
-            "api/pyproject.toml": manifest,
-            "api/b.py": "",
+            **self.UNITS,
             "api/pytest.ini": "[pytest]\nfilterwarnings = ignore\n",
             **github_job("ubuntu-latest", "cd web && python -X dev -m pytest", "cd api && python -X dev -m pytest"),
         }
-        with temp_project(files) as root:
-            result = compiler_warnings.run(make_context(root))
-        statuses = {place.unit: place.result.status for place in result.places}
-        self.assertEqual((statuses["web"], statuses["api"]), (Status.PASS, Status.FAIL))
+        self.assertEqual(_web_and_api(files), (Status.PASS, Status.FAIL))
 
     def test_a_later_filter_overrides_ignoring(self) -> None:
         kept = (
@@ -364,18 +370,11 @@ class PythonCompilerWarningsTests(unittest.TestCase):
         self.assertEqual([self._job("pytest", **files).status for files in kept], [Status.WARN] * 3)
 
     def test_a_test_run_counts_in_the_units_it_reaches(self) -> None:
-        manifest = "[project]\nname = 'p'\n"
         files = {
-            "web/pyproject.toml": manifest,
-            "web/a.py": "",
-            "api/pyproject.toml": manifest,
-            "api/b.py": "",
+            **self.UNITS,
             **github_job("ubuntu-latest", "cd web && python -X dev -m pytest"),
         }
-        with temp_project(files) as root:
-            result = compiler_warnings.run(make_context(root))
-        statuses = {place.unit: place.result.status for place in result.places}
-        self.assertEqual((statuses["web"], statuses["api"]), (Status.PASS, Status.FAIL))
+        self.assertEqual(_web_and_api(files), (Status.PASS, Status.FAIL))
 
     def test_c_and_cxx_flags_do_not_count(self) -> None:  # duplicate: ok
         self.assertEqual(self._run(WELL_CONFIGURED).status, Status.FAIL)

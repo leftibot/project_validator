@@ -1075,7 +1075,7 @@
     },
     "compiler-warnings": {
       "details": [
-        "run the tests in CI keeping Python's default warnings (no -W ignore or -p no:warnings), with -X dev"
+        "run the tests in CI keeping Python's default warnings (no -W ignore or -p no:warnings), in dev mode: PYTHONDEVMODE=1 in the step's environment (pytest-xdist's workers do not inherit -X dev)"
       ],
       "message": "no Python warning settings found; enable at least the test run's default warnings, -X dev",
       "status": "FAIL"
