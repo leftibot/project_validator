@@ -131,6 +131,17 @@ class StrengthTests(unittest.TestCase):
         with temp_project(files) as root:
             self.assertEqual(strengths(make_context(root).facts), {"rustc": 0.984})
 
+    def test_an_unprefixed_allow_weakens_rustc_not_clippy(self) -> None:
+        """`#[allow(unused_must_use)]` with its reason silences rustc's lint, not clippy's (#898)."""
+        files = {
+            "Cargo.toml": "[package]\nname = 'app'\nversion = '0.1.0'\n",
+            **github_job("ubuntu-latest", "cargo clippy -- -D warnings"),
+            "src/lib.rs": "// The result is logged.\n#[allow(unused_must_use)]\nfn f() {}\n",
+        }
+        with temp_project(files) as root:
+            found = strengths(make_context(root).facts)
+        self.assertEqual(sorted(found), ["rustc"])
+
     def test_a_comment_that_breaches_its_check_costs_no_strength(self) -> None:
         """It loses its file's lines instead (#932): one giving no reason, or naming no rule its syntax could name."""
         self.assertEqual(_cost(*_spread(5)), 0.0)

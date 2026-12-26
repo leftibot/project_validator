@@ -8,14 +8,13 @@ from collections import Counter
 from collections.abc import Iterator
 from dataclasses import dataclass, field
 
-from project_validator import policy_tables
 from project_validator.about.detail import Detail
+from project_validator.breaches import honoured
 from project_validator.facts import Facts
-from project_validator.facts.suppressions import Suppressions, finding_bugs
+from project_validator.facts.suppressions import Suppression, Suppressions, finding_bugs
 from project_validator.facts.tools import ToolRun
 
 # Counted without CI naming it: compilers run wherever the code is built.
-_ALWAYS = frozenset(policy_tables.load("suppression_checks")["always"]["tools"])
 
 
 def _rules(counted: Counter[str]) -> str:
@@ -44,24 +43,26 @@ class _Tally:
         return [f"{self.comments} {'turns' if self.comments == 1 else 'turn'} off {what} ({_rules(self.rules)})"]
 
 
-def _shown(facts: Facts) -> Iterator[Suppressions]:
-    """The suppressions of the tools CI runs, and the compilers'."""
-    running = {run.tool for run in facts.of(ToolRun)} | _ALWAYS
-    return (suppressions for suppressions in facts.of(Suppressions) if suppressions.tool in running)
+def _shown(facts: Facts) -> Iterator[tuple[str, str, Suppression]]:
+    """Each suppression, with the tool it silences and its file, where CI runs that tool or one obeying it, or the
+    tool needs no run (a compiler's, #898)."""
+    running = {run.tool for run in facts.of(ToolRun)}
+    for suppressions in facts.of(Suppressions):
+        for each in suppressions.found:
+            if honoured(tool := suppressions.silenced(each), running):
+                yield tool, suppressions.origin.path, each
 
 
 def _counted(facts: Facts) -> dict[str, tuple[_Tally, _Tally]]:
     """Per tool CI runs: its non-bug lint suppressions, and its bug-finding ones."""
     found: dict[str, tuple[_Tally, _Tally]] = {}
-    for suppressions in _shown(facts):
-        if suppressions.found:
-            lint, bugs = found.setdefault(suppressions.tool, (_Tally(), _Tally()))
-            for each in suppressions.found:
-                finding = finding_bugs(suppressions.tool, each.rules)
-                if finding:
-                    bugs.add(finding)
-                else:
-                    lint.add(each.rules)
+    for tool, _path, each in _shown(facts):
+        lint, bugs = found.setdefault(tool, (_Tally(), _Tally()))
+        finding = finding_bugs(tool, each.rules)
+        if finding:
+            bugs.add(finding)
+        else:
+            lint.add(each.rules)
     return found
 
 
@@ -82,10 +83,8 @@ def inline_comments(facts: Facts) -> Iterator[Detail]:
 def _reasons(facts: Facts) -> dict[str, dict[str, list[str]]]:
     """Per tool CI runs: each reason its suppressions give ("" for none), with where, most used first."""
     found: dict[str, dict[str, list[str]]] = {}
-    for suppressions in _shown(facts):
-        for each in suppressions.found:
-            reasons = found.setdefault(suppressions.tool, {})
-            reasons.setdefault(each.reason, []).append(f"{suppressions.origin.path}:{each.line}")
+    for tool, path, each in _shown(facts):
+        found.setdefault(tool, {}).setdefault(each.reason, []).append(f"{path}:{each.line}")
     return {
         tool: dict(sorted(reasons.items(), key=lambda item: (-len(item[1]), item[0])))
         for tool, reasons in sorted(found.items())

@@ -94,6 +94,10 @@ class Suppressions(Fact):
     def justified(self) -> int:
         return sum(each.justified for each in self.found)
 
+    def silenced(self, found: Suppression) -> str:
+        """The tool `found` silences: its own, when its marker covers two (#898)."""
+        return found.tool or self.tool
+
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class Diagnostics:
@@ -341,7 +345,7 @@ def _found(text: str, marker: Marker, language: str | None) -> tuple[tuple[Suppr
         tool = marker.tool
         if marker.unprefixed and named and not any(code.startswith(marker.prefix) for code in named):
             tool = marker.unprefixed
-        kind = KEY if finding_bugs(marker.tool, rules) else STYLISTIC
+        kind = KEY if finding_bugs(tool, rules) else STYLISTIC
         line = text[: match.start()].count("\n") + 1
         reason = _given(match["reason"] or "", own["text"] if own else "", _reason_above(lines, line, language))
         found.append(Suppression(rules=rules, justified=bool(reason), kind=kind, line=line, tool=tool, reason=reason))

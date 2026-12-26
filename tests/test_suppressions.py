@@ -426,6 +426,13 @@ class SuppressionTests(unittest.TestCase):
         found = [each for fact in project_facts(files).of(Suppressions) for each in fact.found]
         self.assertEqual([(each.line, each.tool) for each in found], [(1, "clippy"), (3, "rustc")])
 
+    def test_an_unprefixed_allow_is_of_rustc_s_kind(self) -> None:
+        """rustc has no table in policy/diagnostics.toml: its lints all find bugs, though clippy's table calls
+        `unused_must_use` stylistic (#898)."""
+        files = {"src/lib.rs": "#[allow(unused_must_use)]\nfn f() {}\n", "Cargo.toml": '[package]\nname = "a"\n'}
+        found = [each for fact in project_facts(files).of(Suppressions) for each in fact.found]
+        self.assertEqual([(each.tool, each.kind) for each in found], [("rustc", KEY)])
+
     def test_a_marker_of_whole_files_only_finds_no_line(self) -> None:
         marker = Marker(tool="luacheck", languages=frozenset({"Lua"}), blanket=re.compile(r"luacheck:\s*ignore"))
         found = _marked("-- luacheck: ignore\nx = 1\n", marker)

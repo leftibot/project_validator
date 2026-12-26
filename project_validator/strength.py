@@ -70,11 +70,12 @@ def _comments(facts: Facts) -> dict[tuple[str, str], dict[str, int]]:
     tests = TestCode(facts)
     for suppressions in facts.of(Suppressions):
         for each in allowed(suppressions, facts):
-            rules = tests.counted(suppressions.tool, suppressions.origin.path, each.rules)
+            tool = suppressions.silenced(each)
+            rules = tests.counted(tool, suppressions.origin.path, each.rules)
             if each.rules and not rules:
                 continue
-            for rule in finding_bugs(suppressions.tool, rules):
-                files = found.setdefault((suppressions.tool, rule), {})
+            for rule in finding_bugs(tool, rules):
+                files = found.setdefault((tool, rule), {})
                 files[suppressions.origin.path] = files.get(suppressions.origin.path, 0) + 1
     return found
 
