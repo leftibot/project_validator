@@ -25,4 +25,6 @@ jobs:
       - run: cargo mutants --in-diff changes.diff
       - run: cargo fuzz run parse -- -max_total_time=30
         if: matrix.toolchain == 'nightly'
+      - run: cargo miri test
+        if: matrix.toolchain == 'nightly'
       - uses: codecov/codecov-action@fb8b3582c8e4def4969c97caa2f19720cb33a72f # v7

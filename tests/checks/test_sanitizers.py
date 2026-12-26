@@ -578,12 +578,11 @@ class RustSanitizersTests(unittest.TestCase):
     def _run(self, files: dict[str, str]) -> Result:
         return run_as(self, sanitizers, files, RUST)
 
-    def test_miri_or_a_nightly_sanitizer_passes_and_nothing_fails(self) -> None:
+    def test_miri_passes_and_nothing_fails(self) -> None:
         self.assertEqual(self._run(dict(WELL_CONFIGURED_RUST)).status, Status.PASS)
         for line, found in (
             ("cargo +nightly miri test", "cargo miri test"),
             ("cargo miri nextest run", "cargo miri test"),
-            ("RUSTFLAGS=-Zsanitizer=address cargo +nightly test --target x86_64-unknown-linux-gnu", "-Zsanitizer"),
         ):
             with self.subTest(line=line):
                 result = self._run(github_job("ubuntu-latest", line))
@@ -593,6 +592,57 @@ class RustSanitizersTests(unittest.TestCase):
         self.assertEqual(
             result.message, "no sanitizer runs in CI; run cargo +nightly miri test or build with -Zsanitizer=address"
         )
+
+
+class RustSanitizerReachTests(unittest.TestCase):
+    """Miri is the rest, `-Zsanitizer` alone the core; each counts where its run or Cargo configuration reaches
+    (docs/rules.md sections 2 and 4, #902)."""
+
+    PACKAGES: ClassVar[dict[str, str]] = {
+        "Cargo.toml": '[workspace]\nmembers = ["one", "two"]\n',
+        "one/Cargo.toml": '[package]\nname = "one-crate"\n',
+        "two/Cargo.toml": '[package]\nname = "two-crate"\n',
+        "one/src/lib.rs": "",
+        "two/src/lib.rs": "",
+    }
+
+    def _units(self, *steps: str, **files: str) -> dict[str, Status]:
+        with temp_project({**self.PACKAGES, **files, **github_job("ubuntu-latest", *steps)}) as root:
+            result = sanitizers.run(make_context(root))
+        return {place.unit: place.result.status for place in result.places}
+
+    def test_a_miri_run_counts_for_the_packages_it_tests(self) -> None:
+        runs = (
+            "cargo +nightly miri test -p one-crate",
+            "cd one && cargo miri test",
+            "cargo miri test --package two-crate",
+        )
+        found = [self._units(line) for line in runs]
+        expected = [{"one": Status.PASS, "two": Status.FAIL}] * 2 + [{"one": Status.FAIL, "two": Status.PASS}]
+        self.assertEqual(found, expected)
+
+    def test_a_miri_run_of_other_packages_counts_nowhere(self) -> None:
+        runs = ("cargo miri test -p serde", "cargo miri test -p 'tw*'", "cargo miri test -p serde -p two-crate")
+        found = [self._units(line) for line in runs]
+        expected = [{"one": Status.FAIL, "two": Status.FAIL}] + [{"one": Status.FAIL, "two": Status.PASS}] * 2
+        self.assertEqual(found, expected)
+
+    def test_another_command_s_run_of_other_packages_takes_nothing_from_miri(self) -> None:
+        found = self._units("cargo miri run", "cargo test -p serde")
+        self.assertEqual(found, {"one": Status.PASS, "two": Status.PASS})
+
+    def test_a_miri_run_of_the_workspace_counts_everywhere(self) -> None:
+        self.assertEqual(self._units("cargo miri test"), {"one": Status.PASS, "two": Status.PASS})
+
+    def test_a_sanitizer_in_cargo_configuration_reaches_everything_below_it(self) -> None:
+        config = {".cargo/config.toml": '[build]\nrustflags = ["-Zsanitizer=address"]\n'}
+        found = [self._units(line, **config) for line in ("cargo +nightly test", "cargo fmt --check")]
+        self.assertEqual(found, [{"one": Status.WARN, "two": Status.WARN}] * 2)
+
+    def test_a_sanitizer_alone_is_the_core(self) -> None:
+        line = "RUSTFLAGS=-Zsanitizer=address cargo +nightly test --target x86_64-unknown-linux-gnu"
+        result = run_as(self, sanitizers, github_job("ubuntu-latest", line), RUST)
+        self.assertEqual((result.status, result.causes), (Status.WARN, ("core-only",)))
 
 
 _CGO_FILE = 'package a\n\nimport "C"\n'

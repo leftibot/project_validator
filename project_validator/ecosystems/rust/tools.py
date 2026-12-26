@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import re
 from collections.abc import Iterable, Iterator
+from dataclasses import replace
+from fnmatch import fnmatchcase
 from pathlib import PurePosixPath
 
 from project_validator.ecosystems.rust import RUST_LANGUAGE, cargo_argv, cargo_subcommand
@@ -185,12 +187,51 @@ RUST_TEST_FILES = TestFiles(
 )
 
 
-def _cargo_test(command: Command, _facts: Facts) -> Run | None:
-    """`cargo test`, nextest, llvm-cov or tarpaulin (any toolchain), or `wasm-pack test` (upstream #482)."""
+# Each package's name, as its manifest declares it: what `-p` selects.
+CARGO_PACKAGE_NAMES = SettingsReader(
+    name="Cargo package names",
+    files=("Cargo.toml",),
+    read=lambda path, text: toml_settings("Cargo package names", path, text, "package"),
+)
+
+
+def _selected(argv: tuple[str, ...], facts: Facts) -> Run:
+    """A test run of the packages `-p` or `--package` selects (`cargo test -p one`, `-p 'o*'`); the whole workspace
+    without `-p`, or when no manifest's name is read. Selecting only names no manifest declares (a dependency's
+    tests) tests none of the project's packages (#902)."""
+    names = option_values(argv, "-p", "--package")
+    folders = {
+        str(setting.value): directory_of(setting.path)
+        for setting in facts.settings(CARGO_PACKAGE_NAMES.name)
+        if setting.key == "name"
+    }
+    if not names or not folders:
+        return tested()
+    paths = tuple(
+        dict.fromkeys(folder for name, folder in folders.items() if any(fnmatchcase(name, each) for each in names))
+    )
+    if paths:
+        return replace(tested(), paths=paths)
+    return replace(tested(), inert=f"-p {', '.join(names)} selects no package of this project")
+
+
+_CARGO_TESTS = (
+    ("cargo", "test"),
+    ("cargo", "nextest"),
+    ("cargo", "llvm-cov"),
+    ("cargo", "tarpaulin"),
+    ("cargo", "miri", "test"),
+    ("cargo", "miri", "nextest"),
+)
+
+
+def _cargo_test(command: Command, facts: Facts) -> Run | None:
+    """`cargo test`, nextest, llvm-cov, tarpaulin or Miri's test run (any toolchain and global options), on the packages
+    `-p` selects; or `wasm-pack test` (upstream #482)."""
     argv = cargo_argv(resolved(command))
-    runs = starts_with(argv, ("cargo", "test"), ("cargo", "nextest"), ("cargo", "llvm-cov"), ("cargo", "tarpaulin"))
-    runs = runs or starts_with(argv, ("wasm-pack", "test"))
-    return tested() if runs else None
+    if starts_with(argv, *_CARGO_TESTS):
+        return _selected(argv, facts)
+    return tested() if starts_with(argv, ("wasm-pack", "test")) else None
 
 
 CARGO_TEST = test_runner(

@@ -208,16 +208,24 @@ HARDENING = Practice(
 
 
 # Miri checks the tests for undefined behaviour; nightly's -Zsanitizer builds with a sanitizer.
+# Each counts where its test run reaches (`cargo miri test -p one`, `cd one && ...`), and the sanitizer also where
+# Cargo configuration's rustflags set it: everything below the configuration (docs/rules.md section 4). The sanitizer
+# alone is the core, Miri the rest (section 2, #902).
 _MIRI = required(
-    _setting("cargo miri test", rf"\bcargo\s+(?:{CARGO_OPTIONS}\s+)*miri\s+(?:test|run|nextest)\b"), in_files=False
+    _setting("cargo miri test", rf"\bcargo\s+(?:{CARGO_OPTIONS}\s+)*miri\s+(?:test|run|nextest)\b"),
+    in_files=False,
+    reached_by=("cargo test",),
 )
-_SANITIZER = required(_setting("-Zsanitizer", r"-Z\s*sanitizer=\w+"), in_files=False)
+_SANITIZER = required(_setting("-Zsanitizer", r"-Z\s*sanitizer=\w+"), reached_by=("cargo test",), core_only=True)
+RUST_SANITIZER_SETTINGS = requirement_reader("Rust sanitizer settings", CARGO_CONFIG_FILES, (_SANITIZER,))
 
 SANITIZERS = Practice(
     name=PracticeName.SANITIZERS,
     languages=RUST_LANGUAGE,
     requirements=always(_MIRI, _SANITIZER),
     any_one=True,
+    reads=(RUST_SANITIZER_SETTINGS.name,),
+    scope=package_reach,
     words=Wording(
         kind="sanitizers",
         hint="run cargo +nightly miri test, or build with RUSTFLAGS=-Zsanitizer=address on nightly, in CI",
