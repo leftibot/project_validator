@@ -358,6 +358,29 @@
     ],
     "compiler-warnings": [
       {
+        "apart": [
+          {
+            "answer": "yes",
+            "compilers": [
+              {
+                "compiler": null,
+                "found": {
+                  "mix credo --strict": [
+                    "CI (.github/workflows/ci.yml)"
+                  ]
+                },
+                "missing": []
+              }
+            ],
+            "language": "Elixir",
+            "named": [
+              "only in test code"
+            ],
+            "practice": "compiler-warnings",
+            "unit": ".",
+            "unknowns": []
+          }
+        ],
         "auxiliary": {},
         "language": "Elixir",
         "units": [
@@ -411,6 +434,38 @@
     ],
     "copy-paste-detection": [
       {
+        "apart": [
+          {
+            "advisory": {},
+            "answer": "yes",
+            "defined": {},
+            "known": {
+              "jscpd": {
+                "can": {
+                  "detected": "jscpd (npx jscpd --threshold 0 .)"
+                },
+                "needs_definition": false,
+                "required": false
+              }
+            },
+            "language": "Elixir",
+            "level": "detected",
+            "named": [
+              "only in test code"
+            ],
+            "runs": {
+              "jscpd": {
+                "levels": [
+                  "detected"
+                ],
+                "read": []
+              }
+            },
+            "unit": ".",
+            "unknown_definitions": [],
+            "unknowns": []
+          }
+        ],
         "auxiliary": {},
         "language": "Elixir",
         "units": [
@@ -479,6 +534,70 @@
     ],
     "coverage": [
       {
+        "apart": [
+          {
+            "branch": {
+              "answer": "impossible",
+              "gated": [],
+              "gates": {},
+              "known": [],
+              "reported": [],
+              "rung": null,
+              "tools": []
+            },
+            "language": "Elixir",
+            "line": {
+              "answer": "yes",
+              "gated": [
+                "mix test --cover"
+              ],
+              "gates": {},
+              "known": [
+                "mix test --cover",
+                "mix coveralls (excoveralls)"
+              ],
+              "reported": [
+                "mix test --cover"
+              ],
+              "rung": "gated",
+              "tools": [
+                "mix test --cover"
+              ]
+            },
+            "named": [
+              "only in test code"
+            ],
+            "path": {
+              "answer": "impossible",
+              "gated": [],
+              "gates": {},
+              "known": [],
+              "reported": [],
+              "rung": null,
+              "tools": []
+            },
+            "region": {
+              "answer": "impossible",
+              "gated": [],
+              "gates": {},
+              "known": [],
+              "reported": [],
+              "rung": null,
+              "tools": []
+            },
+            "statement": {
+              "answer": "impossible",
+              "gated": [],
+              "gates": {},
+              "known": [],
+              "reported": [],
+              "rung": null,
+              "tools": []
+            },
+            "unit": ".",
+            "unknowns": []
+          }
+        ],
         "auxiliary": {},
         "language": "Elixir",
         "units": [
@@ -612,6 +731,59 @@
     ],
     "dependency-audit": [
       {
+        "apart": [
+          {
+            "advisory": {},
+            "answer": "yes",
+            "defined": {},
+            "known": {
+              "mix_audit": {
+                "can": {
+                  "runs": "mix deps.audit (mix_audit)"
+                },
+                "needs_definition": false,
+                "required": false
+              },
+              "osv-scanner": {
+                "can": {
+                  "runs": "osv-scanner"
+                },
+                "needs_definition": false,
+                "required": false
+              },
+              "snyk": {
+                "can": {
+                  "runs": "snyk test"
+                },
+                "needs_definition": false,
+                "required": false
+              },
+              "trivy": {
+                "can": {
+                  "runs": "trivy fs"
+                },
+                "needs_definition": false,
+                "required": false
+              }
+            },
+            "language": "Elixir",
+            "level": "runs",
+            "named": [
+              "only in test code"
+            ],
+            "runs": {
+              "mix_audit": {
+                "levels": [
+                  "runs"
+                ],
+                "read": []
+              }
+            },
+            "unit": ".",
+            "unknown_definitions": [],
+            "unknowns": []
+          }
+        ],
         "auxiliary": {},
         "language": "Elixir",
         "units": [
@@ -796,6 +968,43 @@
     ],
     "formatting": [
       {
+        "apart": [
+          {
+            "advisory": {},
+            "answer": "yes",
+            "defined": {
+              "mix format": [
+                ".formatter.exs"
+              ]
+            },
+            "known": {
+              "mix format": {
+                "can": {
+                  "apply": "mix format",
+                  "check": "mix format --check-formatted"
+                },
+                "needs_definition": false,
+                "required": false
+              }
+            },
+            "language": "Elixir",
+            "level": "check",
+            "named": [
+              "only in test code"
+            ],
+            "runs": {
+              "mix format": {
+                "levels": [
+                  "check"
+                ],
+                "read": []
+              }
+            },
+            "unit": ".",
+            "unknown_definitions": [],
+            "unknowns": []
+          }
+        ],
         "auxiliary": {},
         "language": "Elixir",
         "units": [
@@ -870,6 +1079,23 @@
     ],
     "function-limits": [
       {
+        "apart": [
+          {
+            "advisory": {},
+            "answer": "impossible",
+            "defined": {},
+            "known": {},
+            "language": "Elixir",
+            "level": "limits",
+            "named": [
+              "only in test code"
+            ],
+            "runs": {},
+            "unit": ".",
+            "unknown_definitions": [],
+            "unknowns": []
+          }
+        ],
         "auxiliary": {},
         "language": "Elixir",
         "units": [
@@ -1030,6 +1256,23 @@
     ],
     "link-check": [
       {
+        "apart": [
+          {
+            "advisory": {},
+            "answer": "impossible",
+            "defined": {},
+            "known": {},
+            "language": "Elixir",
+            "level": "checked",
+            "named": [
+              "only in test code"
+            ],
+            "runs": {},
+            "unit": ".",
+            "unknown_definitions": [],
+            "unknowns": []
+          }
+        ],
         "auxiliary": {},
         "language": "Elixir",
         "units": [
@@ -1068,6 +1311,23 @@
     ],
     "migration-safety": [
       {
+        "apart": [
+          {
+            "advisory": {},
+            "answer": "impossible",
+            "defined": {},
+            "known": {},
+            "language": "Elixir",
+            "level": "linted",
+            "named": [
+              "only in test code"
+            ],
+            "runs": {},
+            "unit": ".",
+            "unknown_definitions": [],
+            "unknowns": []
+          }
+        ],
         "auxiliary": {},
         "language": "Elixir",
         "units": [
@@ -1106,6 +1366,23 @@
     ],
     "mutation-testing": [
       {
+        "apart": [
+          {
+            "advisory": {},
+            "answer": "impossible",
+            "defined": {},
+            "known": {},
+            "language": "Elixir",
+            "level": "runs",
+            "named": [
+              "only in test code"
+            ],
+            "runs": {},
+            "unit": ".",
+            "unknown_definitions": [],
+            "unknowns": []
+          }
+        ],
         "auxiliary": {},
         "language": "Elixir",
         "units": [
@@ -1240,6 +1517,23 @@
     ],
     "schema-compatibility": [
       {
+        "apart": [
+          {
+            "advisory": {},
+            "answer": "impossible",
+            "defined": {},
+            "known": {},
+            "language": "Elixir",
+            "level": "breaking",
+            "named": [
+              "only in test code"
+            ],
+            "runs": {},
+            "unit": ".",
+            "unknown_definitions": [],
+            "unknowns": []
+          }
+        ],
         "auxiliary": {},
         "language": "Elixir",
         "units": [
@@ -1279,6 +1573,23 @@
     "schema-declared": [],
     "schema-examples": [
       {
+        "apart": [
+          {
+            "advisory": {},
+            "answer": "impossible",
+            "defined": {},
+            "known": {},
+            "language": "Elixir",
+            "level": "checked",
+            "named": [
+              "only in test code"
+            ],
+            "runs": {},
+            "unit": ".",
+            "unknown_definitions": [],
+            "unknowns": []
+          }
+        ],
         "auxiliary": {},
         "language": "Elixir",
         "units": [
@@ -1317,6 +1628,23 @@
     ],
     "schema-validation": [
       {
+        "apart": [
+          {
+            "advisory": {},
+            "answer": "impossible",
+            "defined": {},
+            "known": {},
+            "language": "Elixir",
+            "level": "validates",
+            "named": [
+              "only in test code"
+            ],
+            "runs": {},
+            "unit": ".",
+            "unknown_definitions": [],
+            "unknowns": []
+          }
+        ],
         "auxiliary": {},
         "language": "Elixir",
         "units": [
@@ -1387,6 +1715,52 @@
     ],
     "security-scanning": [
       {
+        "apart": [
+          {
+            "advisory": {},
+            "answer": "yes",
+            "defined": {},
+            "known": {
+              "GitLab SAST": {
+                "can": {
+                  "scans": ""
+                },
+                "needs_definition": false,
+                "required": false
+              },
+              "Sobelow": {
+                "can": {
+                  "scans": "mix sobelow --exit"
+                },
+                "needs_definition": false,
+                "required": false
+              },
+              "semgrep": {
+                "can": {
+                  "scans": "semgrep ci"
+                },
+                "needs_definition": false,
+                "required": false
+              }
+            },
+            "language": "Elixir",
+            "level": "scans",
+            "named": [
+              "only in test code"
+            ],
+            "runs": {
+              "Sobelow": {
+                "levels": [
+                  "scans"
+                ],
+                "read": []
+              }
+            },
+            "unit": ".",
+            "unknown_definitions": [],
+            "unknowns": []
+          }
+        ],
         "auxiliary": {},
         "language": "Elixir",
         "units": [
@@ -1454,6 +1828,49 @@
     ],
     "static-analysis": [
       {
+        "apart": [
+          {
+            "advisory": {},
+            "answer": "yes",
+            "defined": {
+              "Credo": [
+                ".credo.exs"
+              ]
+            },
+            "known": {
+              "Credo": {
+                "can": {
+                  "checks": "mix credo"
+                },
+                "needs_definition": false,
+                "required": false
+              },
+              "Recode": {
+                "can": {
+                  "checks": "mix recode"
+                },
+                "needs_definition": false,
+                "required": false
+              }
+            },
+            "language": "Elixir",
+            "level": "checks",
+            "named": [
+              "only in test code"
+            ],
+            "runs": {
+              "Credo": {
+                "levels": [
+                  "checks"
+                ],
+                "read": []
+              }
+            },
+            "unit": ".",
+            "unknown_definitions": [],
+            "unknowns": []
+          }
+        ],
         "auxiliary": {},
         "language": "Elixir",
         "units": [
@@ -1540,6 +1957,42 @@
     ],
     "tests": [
       {
+        "apart": [
+          {
+            "advisory": {},
+            "answer": "yes",
+            "defined": {
+              "mix test": [
+                "test/shop_test.exs"
+              ]
+            },
+            "known": {
+              "mix test": {
+                "can": {
+                  "runs": "mix test"
+                },
+                "needs_definition": true,
+                "required": false
+              }
+            },
+            "language": "Elixir",
+            "level": "runs",
+            "named": [
+              "only in test code"
+            ],
+            "runs": {
+              "mix test": {
+                "levels": [
+                  "runs"
+                ],
+                "read": []
+              }
+            },
+            "unit": ".",
+            "unknown_definitions": [],
+            "unknowns": []
+          }
+        ],
         "auxiliary": {},
         "language": "Elixir",
         "units": [
@@ -1635,6 +2088,42 @@
     ],
     "type-checking": [
       {
+        "apart": [
+          {
+            "advisory": {},
+            "answer": "yes",
+            "defined": {},
+            "known": {
+              "Dialyzer": {
+                "can": {
+                  "checks": "mix dialyzer (dialyxir) or rebar3 dialyzer",
+                  "strict": "Dialyzer's optional warnings (underspecs, unmatched_returns, ...) in mix.exs or rebar.config"
+                },
+                "needs_definition": false,
+                "required": false
+              }
+            },
+            "language": "Elixir",
+            "level": "checks",
+            "named": [
+              "only in test code"
+            ],
+            "runs": {
+              "Dialyzer": {
+                "levels": [
+                  "checks",
+                  "strict"
+                ],
+                "read": [
+                  "mix.exs"
+                ]
+              }
+            },
+            "unit": ".",
+            "unknown_definitions": [],
+            "unknowns": []
+          }
+        ],
         "auxiliary": {},
         "language": "Elixir",
         "units": [
@@ -1761,6 +2250,30 @@
     ],
     "warnings-as-errors": [
       {
+        "apart": [
+          {
+            "answer": "yes",
+            "compilers": [
+              {
+                "compiler": null,
+                "found": {
+                  "--warnings-as-errors": [
+                    "CI (.github/workflows/ci.yml)",
+                    "mix.exs"
+                  ]
+                },
+                "missing": []
+              }
+            ],
+            "language": "Elixir",
+            "named": [
+              "only in test code"
+            ],
+            "practice": "warnings-as-errors",
+            "unit": ".",
+            "unknowns": []
+          }
+        ],
         "auxiliary": {},
         "language": "Elixir",
         "units": [
@@ -1868,7 +2381,7 @@
     },
     "code-formatting": {
       "details": [],
-      "message": "Elixir: .formatter.exs is defined and CI runs mix format; Erlang: CI enforces the erlfmt style",
+      "message": "Elixir: .formatter.exs is defined and CI runs mix format; Elixir (tests only): .formatter.exs is defined and CI runs mix format; Erlang: CI enforces the erlfmt style",
       "status": "PASS"
     },
     "committed-artifacts": {
@@ -1888,7 +2401,7 @@
     },
     "compiler-warnings": {
       "details": [],
-      "message": "Elixir: strict Elixir linters are enabled: mix credo --strict; Erlang: strict Erlang warnings are enabled: warn_* erl_opts, elvis",
+      "message": "Elixir: strict Elixir linters are enabled: mix credo --strict; Elixir (tests only): strict Elixir linters are enabled: mix credo --strict; Erlang: strict Erlang warnings are enabled: warn_* erl_opts, elvis",
       "status": "PASS"
     },
     "copy-paste-detection": {
@@ -2034,7 +2547,7 @@
     },
     "static-analysis": {
       "details": [],
-      "message": "Elixir: Credo (.credo.exs) runs; Erlang: elvis runs",
+      "message": "Elixir: Credo (.credo.exs) runs; Elixir (tests only): Credo (.credo.exs) runs; Erlang: elvis runs",
       "status": "PASS"
     },
     "tests-run": {
@@ -2059,7 +2572,7 @@
     },
     "warnings-as-errors": {
       "details": [],
-      "message": "Elixir: warnings are treated as errors with --warnings-as-errors; Erlang: warnings are treated as errors with warnings_as_errors",
+      "message": "Elixir: warnings are treated as errors with --warnings-as-errors; Elixir (tests only): warnings are treated as errors with --warnings-as-errors; Erlang: warnings are treated as errors with warnings_as_errors",
       "status": "PASS"
     }
   }

@@ -8,7 +8,6 @@ from dataclasses import replace
 from typing import ClassVar
 
 from project_validator.build_systems.make import Makefile, make_goals, parse_makefile
-from project_validator.ecosystems.python.tox import braces
 from project_validator.facts import ActionStep, Command, Facts, Origin, Unknown, as_dict, resolved
 from project_validator.facts.arguments import given_options, option_reason, positional
 from project_validator.facts.conditions import ALWAYS
@@ -29,6 +28,7 @@ from project_validator.facts.expansion import (
 from project_validator.facts.paths import outermost_first
 from project_validator.facts.tools import REGEX, ToolRun
 from project_validator.parsing import Span
+from project_validator.text import braces
 from tests.support import GITHUB_WORKFLOW, github_job, github_steps, make_context, project_facts, temp_project
 from tests.support import command as shell_command
 
@@ -1106,8 +1106,32 @@ def _tox(files: dict[str, str], line: str) -> list[tuple[str, ...]]:
 
 
 class ToxTests(unittest.TestCase):
+    def test_an_environment_s_sections_expand_their_ranges(self) -> None:
+        """`[testenv:py3{8-9}]` defines py39; `[testenv]` with no commands defines none; with them, every environment's
+        (#714)."""
+        import configparser
+
+        from project_validator.ecosystems.python.tox import _holds, _ini_envs
+
+        def parsed(ini: str) -> configparser.ConfigParser:
+            parser = configparser.ConfigParser(interpolation=None)
+            parser.read_string(ini)
+            return parser
+
+        self.assertEqual(
+            _ini_envs(parsed("[testenv:py3{8-9}]\ncommands = pytest\n"), "py39"), [("testenv:py3{8-9}", "pytest")]
+        )
+        self.assertEqual(_ini_envs(parsed("[testenv]\ndeps = x\n"), "lint"), [])
+        self.assertEqual(_ini_envs(parsed("[testenv]\ncommands = pytest\n"), "lint"), [("testenv", "pytest")])
+        self.assertTrue(_holds("py3{8-9}", {"py39"}))
+        self.assertFalse(_holds("!py38", {"py38"}))
+
     def test_braces_expand_into_alternatives_and_ranges(self) -> None:
-        self.assertEqual(braces("py3{11-13}-{a,b}"), [f"py3{n}-{x}" for n in (11, 12, 13) for x in "ab"])
+        self.assertEqual(braces("py3{11-13}-{a,b}", ranges=True), [f"py3{n}-{x}" for n in (11, 12, 13) for x in "ab"])
+
+    def test_a_number_range_is_tox_s_alone(self) -> None:
+        """A glob's `{0-3}` is that text, not tox's range (#714)."""
+        self.assertEqual(braces("v{0-3}/*.{cs,vb}"), ["v{0-3}/*.cs", "v{0-3}/*.vb"])
 
     def test_options_that_take_a_value_name_no_subcommand(self) -> None:
         """`tox -e fuzz --result-json 3.11`: the value is the option's, not a subcommand (#199)."""
@@ -1147,6 +1171,16 @@ class ToxTests(unittest.TestCase):
         self.assertIn(("ruff", "check", "."), found)
         self.assertIn(("coverage", "run", "-m", "pytest"), found)
         self.assertIn(("ty", "check"), found)
+
+    def test_an_env_list_leaves_out_comments_and_reads_lists(self) -> None:
+        ini = "[tox]\nenv_list = lint  # the linters # all\n[testenv:lint]\ncommands = ruff check\n"
+        self.assertEqual(_tox({"tox.ini": ini}, "tox"), [("ruff", "check")])
+        toml = 'env_list = ["lint", "test"]\n[env.lint]\ncommands = [["ruff", "check"]]\n'
+        toml += '[env.test]\ncommands = [["pytest"]]\n'
+        self.assertEqual(_tox({"tox.toml": toml}, "tox"), [("ruff", "check"), ("pytest",)])
+
+    def test_no_env_list_runs_no_environment(self) -> None:
+        self.assertEqual(_tox({"tox.toml": '[env_run_base]\ncommands = [["pytest"]]\n'}, "tox"), [])
 
     def test_toml_configurations(self) -> None:
         pyproject = '[tool.tox]\nenv_list = ["lint"]\n[tool.tox.env.lint]\ncommands = [["ruff", "check"]]\n'

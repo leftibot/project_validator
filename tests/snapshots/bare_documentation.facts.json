@@ -23,7 +23,22 @@
       "kind": "AuxiliaryCode",
       "named": [],
       "origin": ".",
+      "own": [
+        [
+          "mkdocs.yml",
+          "Documentation site"
+        ]
+      ],
       "primary": []
+    },
+    {
+      "kind": "data",
+      "names": [
+        "Documentation site"
+      ],
+      "of_repository": true,
+      "origin": ".",
+      "percent": 100
     },
     {
       "build_systems": [],

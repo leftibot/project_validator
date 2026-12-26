@@ -15,7 +15,7 @@ jobs:
       - run: pip-audit -r requirements-dev.txt
       - run: ruff format --check
       - run: ruff check
-      - run: mypy src
+      - run: mypy src tests
       - run: lizard --length 30 --warnings_only .
       - run: python -X dev -W error -m coverage run -m pytest
       - run: python -m coverage report

@@ -1,7 +1,8 @@
 """How much of a language's product code a gate's tool runs reach, weighed by lines (upstream #333).
 
-A run reaches the paths its command names, or its whole scope when it names none. Tests, tooling, examples, build
-files written in a language (Package.swift), tools' configuration and outside generators' output do not count. Code
+A run reaches the paths its command names, or its whole scope when it names none. Tests, vendored code, build files
+written in a language (Package.swift), tools' configuration and outside generators' output do not count; named
+auxiliary code counts only for an answer about it (docs/rules.md section 3, #714). Code
 only runs with unknown files (`ruff check $CHANGED_FILES`) could reach has unknown reach. A check may skip some kinds of
 files (`policy/skipped_files.toml`): told which check asks, the selection leaves them out for that check only.
 """
@@ -18,6 +19,7 @@ from project_validator import policy_tables
 from project_validator.ecosystems import formats
 from project_validator.facts import Facts
 from project_validator.facts.analysis import ANALYSIS, TYPE_CHECK
+from project_validator.facts.auxiliary import code_label, selectors
 from project_validator.facts.formatting import FORMAT
 from project_validator.facts.paths import directory_of
 from project_validator.facts.skipped import SkippableFile
@@ -40,7 +42,7 @@ class Reach:
     reasons: tuple[str, ...] = ()
 
 
-# Roles that are not product code (docs/rules.md section 3): tests, CI folders, vendored code and templates.
+# Roles that are not product code (docs/rules.md section 3): tests and vendored code; templates' reach is #811.
 _NOT_PRODUCT = frozenset({"test", "vendored", "template"})
 
 # Tools' configuration written in the language (vitest.config.ts, .prettierrc.cjs): not product code.
@@ -95,9 +97,18 @@ def skipped_files(language: str, unit: str, facts: Facts, check: str) -> list[So
     return [source for source in product_files(language, unit, facts) if skipped_kind(source.path, facts) in kinds]
 
 
-def product_files(language: str, unit: str | None, facts: Facts, check: str | None = None) -> list[SourceFile]:
+def product_files(
+    language: str,
+    unit: str | None,
+    facts: Facts,
+    check: str | None = None,
+    auxiliary: tuple[str, ...] | None = (),
+) -> list[SourceFile]:
     """The unit's product files of `language` (every unit's for None), without build files, tools' configuration or
-    generated files, nor the files `check` skips (`skips`)."""
+    generated files, nor the files `check` skips (`skips`). With `auxiliary` (what named the code an answer is about),
+    the files those names make auxiliary, test code among them (`TEST_CODE`); with none, none that a name does (#714);
+    with None, all but tests."""
+    named = selectors(facts)
     # Without units, `owner` makes the root the one.
     units = tuple(found.directory for found in facts.of(Unit))
     kinds = skips(check)
@@ -107,34 +118,45 @@ def product_files(language: str, unit: str | None, facts: Facts, check: str | No
         source
         for source in facts.of(SourceFile)
         if source.language == language
-        and source.role not in _NOT_PRODUCT  # examples, docs, tooling and benchmarks are product (rules section 3)
-        and source.path not in builds
-        and not _configuration(source.path)
-        and not source.generator  # outside generators' output is not the project's to check
+        and _own(source, builds, tests=auxiliary is not None)
         and (unit is None or owner(directory_of(source.path), units) == unit)
         and not (kinds and skipped_kind(source.path, facts) in kinds)
+        and selected(code_label(named, source.path, language, source.role), auxiliary)
     ]
+
+
+def _own(source: SourceFile, builds: set[str], *, tests: bool) -> bool:
+    """Whether `source` is the project's code to judge: not a build file, tools' configuration or an outside
+    generator's output. Examples, docs, tooling and benchmarks are product (rules section 3); tests are when `tests`."""
+    role = source.role not in _NOT_PRODUCT or (tests and source.role == "test")
+    return role and source.path not in builds and not _configuration(source.path) and not source.generator
+
+
+def selected(name: str, auxiliary: tuple[str, ...] | None) -> bool:
+    """Whether code made auxiliary by `name` ("" for product code) is what an answer about `auxiliary` code covers
+    (None: any code)."""
+    if auxiliary is None:
+        return True
+    return name in auxiliary if auxiliary else not name
 
 
 # How runs reach a file: by a run whose files are known, only by one whose files are not, or by none.
 _REACHED, _UNREAD, _MISSED = "reached", "unread", "missed"
 
 
-def reach(language: str, unit: str, facts: Facts, runs: Iterable[ToolRun], check: str | None = None) -> Reach | None:
-    """What `runs` reach of `language`'s product code in `unit` (without the files `check` skips); None when they
-    reach all of it (or it has no lines)."""
-    runs = tuple(runs)
-    known = [run for run in runs if not run.unread]
-    files = product_files(language, unit, facts, check)
+def reach(
+    language: str,
+    unit: str,
+    facts: Facts,
+    runs: Iterable[ToolRun],
+    check: str | None = None,
+    auxiliary: tuple[str, ...] = (),
+) -> Reach | None:
+    """What `runs` reach of `language`'s product code in `unit` (or its `auxiliary` code, see `product_files`; without
+    the files `check` skips); None when they reach all of it (or it has no lines)."""
+    files = product_files(language, unit, facts, check, auxiliary)
     total = sum(source.lines for source in files)
-    how = {source.path: _REACHED for source in files}
-    reasons: dict[str, None] = {}
-    for source in files:
-        if any(run.reaches(source.path) for run in known):
-            continue
-        guessed = [run for run in runs if run.unread and run.reaches(source.path)]
-        how[source.path] = _UNREAD if guessed else _MISSED
-        reasons.update(dict.fromkeys(map(unknown_reach, guessed)))
+    how, reasons = _reached_files(files, tuple(runs))
     found = _by_place(files, how, unit)
     lost = sum(found[_MISSED].values())
     if not lost and not found[_UNREAD]:
@@ -146,6 +168,21 @@ def reach(language: str, unit: str, facts: Facts, runs: Iterable[ToolRun], check
         unread=tuple(sorted(found[_UNREAD].items())),
         reasons=tuple(reasons),
     )
+
+
+def _reached_files(files: Iterable[SourceFile], runs: tuple[ToolRun, ...]) -> tuple[dict[str, str], dict[str, None]]:
+    """How `runs` reach each file (reached, unread or missed), and why an unread run's reach is unknown."""
+    known = [run for run in runs if not run.unread]
+    how: dict[str, str] = {}
+    reasons: dict[str, None] = {}
+    for source in files:
+        how[source.path] = _REACHED
+        if any(run.reaches(source.path) for run in known):
+            continue
+        guessed = [run for run in runs if run.unread and run.reaches(source.path)]
+        how[source.path] = _UNREAD if guessed else _MISSED
+        reasons.update(dict.fromkeys(map(unknown_reach, guessed)))
+    return how, reasons
 
 
 def unknown_reach(run: ToolRun) -> str:
@@ -223,6 +260,7 @@ __all__ = [
     "folders",
     "product_files",
     "reach",
+    "selected",
     "skipped_files",
     "skipped_kind",
     "skipped_why",

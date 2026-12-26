@@ -228,6 +228,29 @@
     ],
     "compiler-warnings": [
       {
+        "apart": [
+          {
+            "answer": "yes",
+            "compilers": [
+              {
+                "compiler": null,
+                "found": {
+                  "sblint": [
+                    "CI (.github/workflows/ci.yml)"
+                  ]
+                },
+                "missing": []
+              }
+            ],
+            "language": "Common Lisp",
+            "named": [
+              "only in test code"
+            ],
+            "practice": "compiler-warnings",
+            "unit": ".",
+            "unknowns": []
+          }
+        ],
         "auxiliary": {},
         "language": "Common Lisp",
         "units": [
@@ -254,6 +277,38 @@
     ],
     "copy-paste-detection": [
       {
+        "apart": [
+          {
+            "advisory": {},
+            "answer": "yes",
+            "defined": {},
+            "known": {
+              "jscpd": {
+                "can": {
+                  "detected": "jscpd (npx jscpd --threshold 0 .)"
+                },
+                "needs_definition": false,
+                "required": false
+              }
+            },
+            "language": "Common Lisp",
+            "level": "detected",
+            "named": [
+              "only in test code"
+            ],
+            "runs": {
+              "jscpd": {
+                "levels": [
+                  "detected"
+                ],
+                "read": []
+              }
+            },
+            "unit": ".",
+            "unknown_definitions": [],
+            "unknowns": []
+          }
+        ],
         "auxiliary": {},
         "language": "Common Lisp",
         "units": [
@@ -289,6 +344,69 @@
     ],
     "coverage": [
       {
+        "apart": [
+          {
+            "branch": {
+              "answer": "yes",
+              "gated": [
+                "sb-cover"
+              ],
+              "gates": {},
+              "known": [
+                "(require :sb-cover) before the tests, with (sb-cover:report \"coverage/\") after"
+              ],
+              "reported": [
+                "sb-cover"
+              ],
+              "rung": "gated",
+              "tools": [
+                "sb-cover"
+              ]
+            },
+            "language": "Common Lisp",
+            "line": {
+              "answer": "impossible",
+              "gated": [],
+              "gates": {},
+              "known": [],
+              "reported": [],
+              "rung": null,
+              "tools": []
+            },
+            "named": [
+              "only in test code"
+            ],
+            "path": {
+              "answer": "impossible",
+              "gated": [],
+              "gates": {},
+              "known": [],
+              "reported": [],
+              "rung": null,
+              "tools": []
+            },
+            "region": {
+              "answer": "impossible",
+              "gated": [],
+              "gates": {},
+              "known": [],
+              "reported": [],
+              "rung": null,
+              "tools": []
+            },
+            "statement": {
+              "answer": "impossible",
+              "gated": [],
+              "gates": {},
+              "known": [],
+              "reported": [],
+              "rung": null,
+              "tools": []
+            },
+            "unit": ".",
+            "unknowns": []
+          }
+        ],
         "auxiliary": {},
         "language": "Common Lisp",
         "units": [
@@ -355,6 +473,23 @@
     ],
     "dependency-audit": [
       {
+        "apart": [
+          {
+            "advisory": {},
+            "answer": "impossible",
+            "defined": {},
+            "known": {},
+            "language": "Common Lisp",
+            "level": "runs",
+            "named": [
+              "only in test code"
+            ],
+            "runs": {},
+            "unit": ".",
+            "unknown_definitions": [],
+            "unknowns": []
+          }
+        ],
         "auxiliary": {},
         "language": "Common Lisp",
         "units": [
@@ -423,6 +558,23 @@
     ],
     "formatting": [
       {
+        "apart": [
+          {
+            "advisory": {},
+            "answer": "impossible",
+            "defined": {},
+            "known": {},
+            "language": "Common Lisp",
+            "level": "check",
+            "named": [
+              "only in test code"
+            ],
+            "runs": {},
+            "unit": ".",
+            "unknown_definitions": [],
+            "unknowns": []
+          }
+        ],
         "auxiliary": {},
         "language": "Common Lisp",
         "units": [
@@ -443,6 +595,23 @@
     ],
     "function-limits": [
       {
+        "apart": [
+          {
+            "advisory": {},
+            "answer": "impossible",
+            "defined": {},
+            "known": {},
+            "language": "Common Lisp",
+            "level": "limits",
+            "named": [
+              "only in test code"
+            ],
+            "runs": {},
+            "unit": ".",
+            "unknown_definitions": [],
+            "unknowns": []
+          }
+        ],
         "auxiliary": {},
         "language": "Common Lisp",
         "units": [
@@ -519,6 +688,23 @@
     ],
     "link-check": [
       {
+        "apart": [
+          {
+            "advisory": {},
+            "answer": "impossible",
+            "defined": {},
+            "known": {},
+            "language": "Common Lisp",
+            "level": "checked",
+            "named": [
+              "only in test code"
+            ],
+            "runs": {},
+            "unit": ".",
+            "unknown_definitions": [],
+            "unknowns": []
+          }
+        ],
         "auxiliary": {},
         "language": "Common Lisp",
         "units": [
@@ -539,6 +725,23 @@
     ],
     "migration-safety": [
       {
+        "apart": [
+          {
+            "advisory": {},
+            "answer": "impossible",
+            "defined": {},
+            "known": {},
+            "language": "Common Lisp",
+            "level": "linted",
+            "named": [
+              "only in test code"
+            ],
+            "runs": {},
+            "unit": ".",
+            "unknown_definitions": [],
+            "unknowns": []
+          }
+        ],
         "auxiliary": {},
         "language": "Common Lisp",
         "units": [
@@ -559,6 +762,23 @@
     ],
     "mutation-testing": [
       {
+        "apart": [
+          {
+            "advisory": {},
+            "answer": "impossible",
+            "defined": {},
+            "known": {},
+            "language": "Common Lisp",
+            "level": "runs",
+            "named": [
+              "only in test code"
+            ],
+            "runs": {},
+            "unit": ".",
+            "unknown_definitions": [],
+            "unknowns": []
+          }
+        ],
         "auxiliary": {},
         "language": "Common Lisp",
         "units": [
@@ -640,6 +860,23 @@
     ],
     "schema-compatibility": [
       {
+        "apart": [
+          {
+            "advisory": {},
+            "answer": "impossible",
+            "defined": {},
+            "known": {},
+            "language": "Common Lisp",
+            "level": "breaking",
+            "named": [
+              "only in test code"
+            ],
+            "runs": {},
+            "unit": ".",
+            "unknown_definitions": [],
+            "unknowns": []
+          }
+        ],
         "auxiliary": {},
         "language": "Common Lisp",
         "units": [
@@ -661,6 +898,23 @@
     "schema-declared": [],
     "schema-examples": [
       {
+        "apart": [
+          {
+            "advisory": {},
+            "answer": "impossible",
+            "defined": {},
+            "known": {},
+            "language": "Common Lisp",
+            "level": "checked",
+            "named": [
+              "only in test code"
+            ],
+            "runs": {},
+            "unit": ".",
+            "unknown_definitions": [],
+            "unknowns": []
+          }
+        ],
         "auxiliary": {},
         "language": "Common Lisp",
         "units": [
@@ -681,6 +935,23 @@
     ],
     "schema-validation": [
       {
+        "apart": [
+          {
+            "advisory": {},
+            "answer": "impossible",
+            "defined": {},
+            "known": {},
+            "language": "Common Lisp",
+            "level": "validates",
+            "named": [
+              "only in test code"
+            ],
+            "runs": {},
+            "unit": ".",
+            "unknown_definitions": [],
+            "unknowns": []
+          }
+        ],
         "auxiliary": {},
         "language": "Common Lisp",
         "units": [
@@ -718,6 +989,23 @@
     ],
     "security-scanning": [
       {
+        "apart": [
+          {
+            "advisory": {},
+            "answer": "impossible",
+            "defined": {},
+            "known": {},
+            "language": "Common Lisp",
+            "level": "scans",
+            "named": [
+              "only in test code"
+            ],
+            "runs": {},
+            "unit": ".",
+            "unknown_definitions": [],
+            "unknowns": []
+          }
+        ],
         "auxiliary": {},
         "language": "Common Lisp",
         "units": [
@@ -738,6 +1026,38 @@
     ],
     "static-analysis": [
       {
+        "apart": [
+          {
+            "advisory": {},
+            "answer": "yes",
+            "defined": {},
+            "known": {
+              "sblint": {
+                "can": {
+                  "checks": "sblint <your .asd file>"
+                },
+                "needs_definition": false,
+                "required": false
+              }
+            },
+            "language": "Common Lisp",
+            "level": "checks",
+            "named": [
+              "only in test code"
+            ],
+            "runs": {
+              "sblint": {
+                "levels": [
+                  "checks"
+                ],
+                "read": []
+              }
+            },
+            "unit": ".",
+            "unknown_definitions": [],
+            "unknowns": []
+          }
+        ],
         "auxiliary": {},
         "language": "Common Lisp",
         "units": [
@@ -773,6 +1093,42 @@
     ],
     "tests": [
       {
+        "apart": [
+          {
+            "advisory": {},
+            "answer": "yes",
+            "defined": {
+              "asdf:test-system": [
+                "tests/main.lisp"
+              ]
+            },
+            "known": {
+              "asdf:test-system": {
+                "can": {
+                  "runs": "sbcl --non-interactive --eval \"(asdf:test-system :<your system>)\" (or rove <your .asd file>, 40ants/run-tests)"
+                },
+                "needs_definition": true,
+                "required": false
+              }
+            },
+            "language": "Common Lisp",
+            "level": "runs",
+            "named": [
+              "only in test code"
+            ],
+            "runs": {
+              "asdf:test-system": {
+                "levels": [
+                  "runs"
+                ],
+                "read": []
+              }
+            },
+            "unit": ".",
+            "unknown_definitions": [],
+            "unknowns": []
+          }
+        ],
         "auxiliary": {},
         "language": "Common Lisp",
         "units": [
@@ -819,6 +1175,23 @@
     ],
     "type-checking": [
       {
+        "apart": [
+          {
+            "advisory": {},
+            "answer": "impossible",
+            "defined": {},
+            "known": {},
+            "language": "Common Lisp",
+            "level": "checks",
+            "named": [
+              "only in test code"
+            ],
+            "runs": {},
+            "unit": ".",
+            "unknown_definitions": [],
+            "unknowns": []
+          }
+        ],
         "auxiliary": {},
         "language": "Common Lisp",
         "units": [
@@ -860,6 +1233,29 @@
     ],
     "warnings-as-errors": [
       {
+        "apart": [
+          {
+            "answer": "yes",
+            "compilers": [
+              {
+                "compiler": null,
+                "found": {
+                  "uiop:*compile-file-warnings-behaviour* :error": [
+                    "CI (.github/workflows/ci.yml)"
+                  ]
+                },
+                "missing": []
+              }
+            ],
+            "language": "Common Lisp",
+            "named": [
+              "only in test code"
+            ],
+            "practice": "warnings-as-errors",
+            "unit": ".",
+            "unknowns": []
+          }
+        ],
         "auxiliary": {},
         "language": "Common Lisp",
         "units": [

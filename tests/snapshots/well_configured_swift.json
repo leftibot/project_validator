@@ -276,6 +276,32 @@
     ],
     "compiler-warnings": [
       {
+        "apart": [
+          {
+            "answer": "yes",
+            "compilers": [
+              {
+                "compiler": null,
+                "found": {
+                  "SwiftLint": [
+                    "CI (.github/workflows/ci.yml)"
+                  ],
+                  "complete concurrency checking": [
+                    "Package.swift"
+                  ]
+                },
+                "missing": []
+              }
+            ],
+            "language": "Swift",
+            "named": [
+              "only in test code"
+            ],
+            "practice": "compiler-warnings",
+            "unit": ".",
+            "unknowns": []
+          }
+        ],
         "auxiliary": {},
         "language": "Swift",
         "units": [
@@ -305,6 +331,45 @@
     ],
     "copy-paste-detection": [
       {
+        "apart": [
+          {
+            "advisory": {},
+            "answer": "yes",
+            "defined": {},
+            "known": {
+              "PMD CPD": {
+                "can": {
+                  "detected": "PMD CPD (pmd cpd --dir .)"
+                },
+                "needs_definition": false,
+                "required": false
+              },
+              "jscpd": {
+                "can": {
+                  "detected": "jscpd (npx jscpd --threshold 0 .)"
+                },
+                "needs_definition": false,
+                "required": false
+              }
+            },
+            "language": "Swift",
+            "level": "detected",
+            "named": [
+              "only in test code"
+            ],
+            "runs": {
+              "jscpd": {
+                "levels": [
+                  "detected"
+                ],
+                "read": []
+              }
+            },
+            "unit": ".",
+            "unknown_definitions": [],
+            "unknowns": []
+          }
+        ],
         "auxiliary": {},
         "language": "Swift",
         "units": [
@@ -347,6 +412,79 @@
     ],
     "coverage": [
       {
+        "apart": [
+          {
+            "branch": {
+              "answer": "impossible",
+              "gated": [],
+              "gates": {},
+              "known": [],
+              "reported": [],
+              "rung": null,
+              "tools": []
+            },
+            "language": "Swift",
+            "line": {
+              "answer": "yes",
+              "gated": [
+                "swift test"
+              ],
+              "gates": {},
+              "known": [
+                "swift test --enable-code-coverage",
+                "xcodebuild test -enableCodeCoverage YES"
+              ],
+              "reported": [
+                "swift test"
+              ],
+              "rung": "gated",
+              "tools": [
+                "swift test"
+              ]
+            },
+            "named": [
+              "only in test code"
+            ],
+            "path": {
+              "answer": "impossible",
+              "gated": [],
+              "gates": {},
+              "known": [],
+              "reported": [],
+              "rung": null,
+              "tools": []
+            },
+            "region": {
+              "answer": "yes",
+              "gated": [
+                "swift test"
+              ],
+              "gates": {},
+              "known": [
+                "swift test --enable-code-coverage",
+                "xcodebuild test -enableCodeCoverage YES"
+              ],
+              "reported": [
+                "swift test"
+              ],
+              "rung": "gated",
+              "tools": [
+                "swift test"
+              ]
+            },
+            "statement": {
+              "answer": "impossible",
+              "gated": [],
+              "gates": {},
+              "known": [],
+              "reported": [],
+              "rung": null,
+              "tools": []
+            },
+            "unit": ".",
+            "unknowns": []
+          }
+        ],
         "auxiliary": {},
         "language": "Swift",
         "units": [
@@ -423,6 +561,66 @@
     ],
     "dependency-audit": [
       {
+        "apart": [
+          {
+            "advisory": {},
+            "answer": "yes",
+            "defined": {},
+            "known": {
+              "GitLab Dependency Scanning": {
+                "can": {
+                  "runs": "GitLab Dependency Scanning (Security/Dependency-Scanning.gitlab-ci.yml)"
+                },
+                "needs_definition": false,
+                "required": false
+              },
+              "dependency review": {
+                "can": {
+                  "runs": "actions/dependency-review-action"
+                },
+                "needs_definition": false,
+                "required": false
+              },
+              "osv-scanner": {
+                "can": {
+                  "runs": "osv-scanner"
+                },
+                "needs_definition": false,
+                "required": false
+              },
+              "snyk": {
+                "can": {
+                  "runs": "snyk test"
+                },
+                "needs_definition": false,
+                "required": false
+              },
+              "trivy": {
+                "can": {
+                  "runs": "trivy fs"
+                },
+                "needs_definition": false,
+                "required": false
+              }
+            },
+            "language": "Swift",
+            "level": "runs",
+            "named": [
+              "only in test code"
+            ],
+            "runs": {
+              "osv-scanner": {
+                "levels": [
+                  "runs"
+                ],
+                "read": []
+              }
+            },
+            "unit": ".",
+            "unknown_definitions": [],
+            "unknowns": []
+          }
+        ],
         "auxiliary": {},
         "language": "Swift",
         "units": [
@@ -554,6 +752,47 @@
     ],
     "formatting": [
       {
+        "apart": [
+          {
+            "advisory": {},
+            "answer": "yes",
+            "defined": {},
+            "known": {
+              "SwiftFormat": {
+                "can": {
+                  "apply": "swiftformat",
+                  "check": "swiftformat --lint"
+                },
+                "needs_definition": false,
+                "required": false
+              },
+              "swift-format": {
+                "can": {
+                  "apply": "swift format -i",
+                  "check": "swift format lint --strict"
+                },
+                "needs_definition": false,
+                "required": false
+              }
+            },
+            "language": "Swift",
+            "level": "check",
+            "named": [
+              "only in test code"
+            ],
+            "runs": {
+              "swift-format": {
+                "levels": [
+                  "check"
+                ],
+                "read": []
+              }
+            },
+            "unit": ".",
+            "unknown_definitions": [],
+            "unknowns": []
+          }
+        ],
         "auxiliary": {},
         "language": "Swift",
         "units": [
@@ -598,6 +837,53 @@
     ],
     "function-limits": [
       {
+        "apart": [
+          {
+            "advisory": {},
+            "answer": "yes",
+            "defined": {},
+            "known": {
+              "SwiftLint's function_body_length": {
+                "can": {
+                  "limits": "swiftlint --strict"
+                },
+                "needs_definition": false,
+                "required": false
+              },
+              "lizard": {
+                "can": {
+                  "limits": "lizard --length 30"
+                },
+                "needs_definition": false,
+                "required": false
+              }
+            },
+            "language": "Swift",
+            "level": "limits",
+            "named": [
+              "only in test code"
+            ],
+            "runs": {
+              "SwiftLint's function_body_length": {
+                "levels": [
+                  "limits",
+                  "measures"
+                ],
+                "read": []
+              },
+              "lizard": {
+                "levels": [
+                  "limits",
+                  "measures"
+                ],
+                "read": []
+              }
+            },
+            "unit": ".",
+            "unknown_definitions": [],
+            "unknowns": []
+          }
+        ],
         "auxiliary": {},
         "language": "Swift",
         "units": [
@@ -701,6 +987,28 @@
     ],
     "hardening": [
       {
+        "apart": [
+          {
+            "answer": "yes",
+            "compilers": [
+              {
+                "compiler": null,
+                "found": {},
+                "missing": [
+                  "-Ounchecked",
+                  "unchecked exclusivity"
+                ]
+              }
+            ],
+            "language": "Swift",
+            "named": [
+              "only in test code"
+            ],
+            "practice": "hardening",
+            "unit": ".",
+            "unknowns": []
+          }
+        ],
         "auxiliary": {},
         "language": "Swift",
         "units": [
@@ -745,6 +1053,23 @@
     ],
     "link-check": [
       {
+        "apart": [
+          {
+            "advisory": {},
+            "answer": "impossible",
+            "defined": {},
+            "known": {},
+            "language": "Swift",
+            "level": "checked",
+            "named": [
+              "only in test code"
+            ],
+            "runs": {},
+            "unit": ".",
+            "unknown_definitions": [],
+            "unknowns": []
+          }
+        ],
         "auxiliary": {},
         "language": "Swift",
         "units": [
@@ -765,6 +1090,23 @@
     ],
     "migration-safety": [
       {
+        "apart": [
+          {
+            "advisory": {},
+            "answer": "impossible",
+            "defined": {},
+            "known": {},
+            "language": "Swift",
+            "level": "linted",
+            "named": [
+              "only in test code"
+            ],
+            "runs": {},
+            "unit": ".",
+            "unknown_definitions": [],
+            "unknowns": []
+          }
+        ],
         "auxiliary": {},
         "language": "Swift",
         "units": [
@@ -785,6 +1127,42 @@
     ],
     "mutation-testing": [
       {
+        "apart": [
+          {
+            "advisory": {},
+            "answer": "yes",
+            "defined": {
+              "Muter": [
+                "muter.conf.yml"
+              ]
+            },
+            "known": {
+              "Muter": {
+                "can": {
+                  "runs": "muter"
+                },
+                "needs_definition": false,
+                "required": false
+              }
+            },
+            "language": "Swift",
+            "level": "runs",
+            "named": [
+              "only in test code"
+            ],
+            "runs": {
+              "Muter": {
+                "levels": [
+                  "runs"
+                ],
+                "read": []
+              }
+            },
+            "unit": ".",
+            "unknown_definitions": [],
+            "unknowns": []
+          }
+        ],
         "auxiliary": {},
         "language": "Swift",
         "units": [
@@ -908,6 +1286,34 @@
     ],
     "sanitizers": [
       {
+        "apart": [
+          {
+            "answer": "yes",
+            "compilers": [
+              {
+                "compiler": null,
+                "found": {
+                  "swift --sanitize=address": [
+                    "CI (.github/workflows/ci.yml)"
+                  ]
+                },
+                "missing": [
+                  "swift --sanitize=thread",
+                  "swift --sanitize=undefined",
+                  "-enableAddressSanitizer YES",
+                  "-enableThreadSanitizer YES"
+                ]
+              }
+            ],
+            "language": "Swift",
+            "named": [
+              "only in test code"
+            ],
+            "practice": "sanitizers",
+            "unit": ".",
+            "unknowns": []
+          }
+        ],
         "auxiliary": {},
         "language": "Swift",
         "units": [
@@ -939,6 +1345,23 @@
     ],
     "schema-compatibility": [
       {
+        "apart": [
+          {
+            "advisory": {},
+            "answer": "impossible",
+            "defined": {},
+            "known": {},
+            "language": "Swift",
+            "level": "breaking",
+            "named": [
+              "only in test code"
+            ],
+            "runs": {},
+            "unit": ".",
+            "unknown_definitions": [],
+            "unknowns": []
+          }
+        ],
         "auxiliary": {},
         "language": "Swift",
         "units": [
@@ -960,6 +1383,23 @@
     "schema-declared": [],
     "schema-examples": [
       {
+        "apart": [
+          {
+            "advisory": {},
+            "answer": "impossible",
+            "defined": {},
+            "known": {},
+            "language": "Swift",
+            "level": "checked",
+            "named": [
+              "only in test code"
+            ],
+            "runs": {},
+            "unit": ".",
+            "unknown_definitions": [],
+            "unknowns": []
+          }
+        ],
         "auxiliary": {},
         "language": "Swift",
         "units": [
@@ -980,6 +1420,23 @@
     ],
     "schema-validation": [
       {
+        "apart": [
+          {
+            "advisory": {},
+            "answer": "impossible",
+            "defined": {},
+            "known": {},
+            "language": "Swift",
+            "level": "validates",
+            "named": [
+              "only in test code"
+            ],
+            "runs": {},
+            "unit": ".",
+            "unknown_definitions": [],
+            "unknowns": []
+          }
+        ],
         "auxiliary": {},
         "language": "Swift",
         "units": [
@@ -1017,6 +1474,61 @@
     ],
     "security-scanning": [
       {
+        "apart": [
+          {
+            "advisory": {
+              "CodeQL": "it fails only GitHub's code-scanning check, on new alerts above the threshold the repository's settings choose"
+            },
+            "answer": "yes",
+            "defined": {},
+            "known": {
+              "CodeQL": {
+                "can": {
+                  "scans": ""
+                },
+                "needs_definition": false,
+                "required": false
+              },
+              "DevSkim": {
+                "can": {
+                  "scans": ""
+                },
+                "needs_definition": false,
+                "required": false
+              },
+              "GitLab SAST": {
+                "can": {
+                  "scans": ""
+                },
+                "needs_definition": false,
+                "required": false
+              },
+              "semgrep": {
+                "can": {
+                  "scans": "semgrep ci"
+                },
+                "needs_definition": false,
+                "required": false
+              }
+            },
+            "language": "Swift",
+            "level": "scans",
+            "named": [
+              "only in test code"
+            ],
+            "runs": {
+              "semgrep": {
+                "levels": [
+                  "scans"
+                ],
+                "read": []
+              }
+            },
+            "unit": ".",
+            "unknown_definitions": [],
+            "unknowns": []
+          }
+        ],
         "auxiliary": {},
         "language": "Swift",
         "units": [
@@ -1075,6 +1587,42 @@
     ],
     "static-analysis": [
       {
+        "apart": [
+          {
+            "advisory": {},
+            "answer": "yes",
+            "defined": {
+              "SwiftLint": [
+                ".swiftlint.yml"
+              ]
+            },
+            "known": {
+              "SwiftLint": {
+                "can": {
+                  "checks": "swiftlint --strict (or the SwiftLint build tool plugin)"
+                },
+                "needs_definition": false,
+                "required": false
+              }
+            },
+            "language": "Swift",
+            "level": "checks",
+            "named": [
+              "only in test code"
+            ],
+            "runs": {
+              "SwiftLint": {
+                "levels": [
+                  "checks"
+                ],
+                "read": []
+              }
+            },
+            "unit": ".",
+            "unknown_definitions": [],
+            "unknowns": []
+          }
+        ],
         "auxiliary": {},
         "language": "Swift",
         "units": [
@@ -1114,6 +1662,49 @@
     ],
     "tests": [
       {
+        "apart": [
+          {
+            "advisory": {},
+            "answer": "yes",
+            "defined": {
+              "swift test or xcodebuild test": [
+                "Tests/AppCoreTests/CalculatorTests.swift"
+              ]
+            },
+            "known": {
+              "bazel test": {
+                "can": {
+                  "runs": "bazel test"
+                },
+                "needs_definition": true,
+                "required": false
+              },
+              "swift test or xcodebuild test": {
+                "can": {
+                  "runs": "swift test or xcodebuild test"
+                },
+                "needs_definition": true,
+                "required": false
+              }
+            },
+            "language": "Swift",
+            "level": "runs",
+            "named": [
+              "only in test code"
+            ],
+            "runs": {
+              "swift test or xcodebuild test": {
+                "levels": [
+                  "runs"
+                ],
+                "read": []
+              }
+            },
+            "unit": ".",
+            "unknown_definitions": [],
+            "unknowns": []
+          }
+        ],
         "auxiliary": {},
         "language": "Swift",
         "units": [
@@ -1167,6 +1758,23 @@
     ],
     "type-checking": [
       {
+        "apart": [
+          {
+            "advisory": {},
+            "answer": "impossible",
+            "defined": {},
+            "known": {},
+            "language": "Swift",
+            "level": "checks",
+            "named": [
+              "only in test code"
+            ],
+            "runs": {},
+            "unit": ".",
+            "unknown_definitions": [],
+            "unknowns": []
+          }
+        ],
         "auxiliary": {},
         "language": "Swift",
         "units": [
@@ -1205,6 +1813,29 @@
     ],
     "warnings-as-errors": [
       {
+        "apart": [
+          {
+            "answer": "yes",
+            "compilers": [
+              {
+                "compiler": null,
+                "found": {
+                  "-warnings-as-errors": [
+                    "CI (.github/workflows/ci.yml)"
+                  ]
+                },
+                "missing": []
+              }
+            ],
+            "language": "Swift",
+            "named": [
+              "only in test code"
+            ],
+            "practice": "warnings-as-errors",
+            "unit": ".",
+            "unknowns": []
+          }
+        ],
         "auxiliary": {},
         "language": "Swift",
         "units": [

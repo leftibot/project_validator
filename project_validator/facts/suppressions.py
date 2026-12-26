@@ -357,6 +357,13 @@ def _literals(text: str, language: str | None) -> tuple[tuple[int, int], ...]:
     return tuple(found.span() for found in lexed.finditer(text) if found["literal"]) if lexed else ()
 
 
+def string_values(text: str, language: str) -> Iterator[str]:
+    """The text of each of `text`'s plain string literals (no `${...}` in it), in order: one in a comment is none."""
+    for start, end in _literals(text, language):
+        if "${" not in (value := text[start + 1 : end - 1]):
+            yield value
+
+
 def _outside(pattern: re.Pattern[str], text: str, literals: tuple[tuple[int, int], ...]) -> Iterator[re.Match[str]]:
     """The matches of `pattern` in `text` that start in no literal: one that does is looked past a character at a time,
     so it hides no marker after the literal (`"# noqa"  # noqa: E501`). A plugin's marker may match empty: past each

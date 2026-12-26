@@ -245,6 +245,38 @@
     ],
     "compiler-warnings": [
       {
+        "apart": [
+          {
+            "answer": "yes",
+            "compilers": [
+              {
+                "compiler": null,
+                "found": {
+                  "-Xlint or -Wunused": [
+                    "build.sbt"
+                  ],
+                  "-deprecation": [
+                    "build.sbt"
+                  ],
+                  "-feature": [
+                    "build.sbt"
+                  ],
+                  "-unchecked": [
+                    "build.sbt"
+                  ]
+                },
+                "missing": []
+              }
+            ],
+            "language": "Scala",
+            "named": [
+              "only in test code"
+            ],
+            "practice": "compiler-warnings",
+            "unit": ".",
+            "unknowns": []
+          }
+        ],
         "auxiliary": {},
         "language": "Scala",
         "units": [
@@ -280,6 +312,45 @@
     ],
     "copy-paste-detection": [
       {
+        "apart": [
+          {
+            "advisory": {},
+            "answer": "yes",
+            "defined": {},
+            "known": {
+              "PMD CPD": {
+                "can": {
+                  "detected": "PMD CPD (pmd cpd --dir .)"
+                },
+                "needs_definition": false,
+                "required": false
+              },
+              "jscpd": {
+                "can": {
+                  "detected": "jscpd (npx jscpd --threshold 0 .)"
+                },
+                "needs_definition": false,
+                "required": false
+              }
+            },
+            "language": "Scala",
+            "level": "detected",
+            "named": [
+              "only in test code"
+            ],
+            "runs": {
+              "jscpd": {
+                "levels": [
+                  "detected"
+                ],
+                "read": []
+              }
+            },
+            "unit": ".",
+            "unknown_definitions": [],
+            "unknowns": []
+          }
+        ],
         "auxiliary": {},
         "language": "Scala",
         "units": [
@@ -322,6 +393,84 @@
     ],
     "coverage": [
       {
+        "apart": [
+          {
+            "branch": {
+              "answer": "yes",
+              "gated": [
+                "scoverage"
+              ],
+              "gates": {
+                "scoverage": "coverageMinimumBranchTotal with coverageFailOnMinimum := true"
+              },
+              "known": [
+                "sbt coverage test coverageReport (or mill __.scoverage.xmlReport)",
+                "sbt jacoco"
+              ],
+              "reported": [
+                "scoverage"
+              ],
+              "rung": "gated",
+              "tools": [
+                "scoverage"
+              ]
+            },
+            "language": "Scala",
+            "line": {
+              "answer": "no",
+              "gated": [],
+              "gates": {},
+              "known": [
+                "sbt jacoco"
+              ],
+              "reported": [],
+              "rung": null,
+              "tools": []
+            },
+            "named": [
+              "only in test code"
+            ],
+            "path": {
+              "answer": "impossible",
+              "gated": [],
+              "gates": {},
+              "known": [],
+              "reported": [],
+              "rung": null,
+              "tools": []
+            },
+            "region": {
+              "answer": "impossible",
+              "gated": [],
+              "gates": {},
+              "known": [],
+              "reported": [],
+              "rung": null,
+              "tools": []
+            },
+            "statement": {
+              "answer": "yes",
+              "gated": [
+                "scoverage"
+              ],
+              "gates": {
+                "scoverage": "coverageMinimumStmtTotal with coverageFailOnMinimum := true"
+              },
+              "known": [
+                "sbt coverage test coverageReport (or mill __.scoverage.xmlReport)"
+              ],
+              "reported": [
+                "scoverage"
+              ],
+              "rung": "gated",
+              "tools": [
+                "scoverage"
+              ]
+            },
+            "unit": ".",
+            "unknowns": []
+          }
+        ],
         "auxiliary": {},
         "language": "Scala",
         "units": [
@@ -403,6 +552,59 @@
     ],
     "dependency-audit": [
       {
+        "apart": [
+          {
+            "advisory": {},
+            "answer": "yes",
+            "defined": {},
+            "known": {
+              "GitLab Dependency Scanning": {
+                "can": {
+                  "runs": "GitLab Dependency Scanning (Security/Dependency-Scanning.gitlab-ci.yml)"
+                },
+                "needs_definition": false,
+                "required": false
+              },
+              "dependency review": {
+                "can": {
+                  "runs": "actions/dependency-review-action"
+                },
+                "needs_definition": false,
+                "required": false
+              },
+              "sbt-dependency-check": {
+                "can": {
+                  "runs": "sbt dependencyCheck (OWASP dependency-check)"
+                },
+                "needs_definition": false,
+                "required": false
+              },
+              "snyk": {
+                "can": {
+                  "runs": "snyk test"
+                },
+                "needs_definition": false,
+                "required": false
+              }
+            },
+            "language": "Scala",
+            "level": "runs",
+            "named": [
+              "only in test code"
+            ],
+            "runs": {
+              "sbt-dependency-check": {
+                "levels": [
+                  "runs"
+                ],
+                "read": []
+              }
+            },
+            "unit": ".",
+            "unknown_definitions": [],
+            "unknowns": []
+          }
+        ],
         "auxiliary": {},
         "language": "Scala",
         "units": [
@@ -507,6 +709,43 @@
     ],
     "formatting": [
       {
+        "apart": [
+          {
+            "advisory": {},
+            "answer": "yes",
+            "defined": {
+              "scalafmt": [
+                ".scalafmt.conf"
+              ]
+            },
+            "known": {
+              "scalafmt": {
+                "can": {
+                  "apply": "sbt scalafmtAll",
+                  "check": "sbt scalafmtCheckAll (or scalafmt --check, mill __.checkFormat, scala-cli fmt --check)"
+                },
+                "needs_definition": true,
+                "required": false
+              }
+            },
+            "language": "Scala",
+            "level": "check",
+            "named": [
+              "only in test code"
+            ],
+            "runs": {
+              "scalafmt": {
+                "levels": [
+                  "check"
+                ],
+                "read": []
+              }
+            },
+            "unit": ".",
+            "unknown_definitions": [],
+            "unknowns": []
+          }
+        ],
         "auxiliary": {},
         "language": "Scala",
         "units": [
@@ -547,6 +786,39 @@
     ],
     "function-limits": [
       {
+        "apart": [
+          {
+            "advisory": {},
+            "answer": "yes",
+            "defined": {},
+            "known": {
+              "lizard": {
+                "can": {
+                  "limits": "lizard --length 30"
+                },
+                "needs_definition": false,
+                "required": false
+              }
+            },
+            "language": "Scala",
+            "level": "limits",
+            "named": [
+              "only in test code"
+            ],
+            "runs": {
+              "lizard": {
+                "levels": [
+                  "limits",
+                  "measures"
+                ],
+                "read": []
+              }
+            },
+            "unit": ".",
+            "unknown_definitions": [],
+            "unknowns": []
+          }
+        ],
         "auxiliary": {},
         "language": "Scala",
         "units": [
@@ -639,6 +911,23 @@
     ],
     "link-check": [
       {
+        "apart": [
+          {
+            "advisory": {},
+            "answer": "impossible",
+            "defined": {},
+            "known": {},
+            "language": "Scala",
+            "level": "checked",
+            "named": [
+              "only in test code"
+            ],
+            "runs": {},
+            "unit": ".",
+            "unknown_definitions": [],
+            "unknowns": []
+          }
+        ],
         "auxiliary": {},
         "language": "Scala",
         "units": [
@@ -659,6 +948,23 @@
     ],
     "migration-safety": [
       {
+        "apart": [
+          {
+            "advisory": {},
+            "answer": "impossible",
+            "defined": {},
+            "known": {},
+            "language": "Scala",
+            "level": "linted",
+            "named": [
+              "only in test code"
+            ],
+            "runs": {},
+            "unit": ".",
+            "unknown_definitions": [],
+            "unknowns": []
+          }
+        ],
         "auxiliary": {},
         "language": "Scala",
         "units": [
@@ -679,6 +985,23 @@
     ],
     "mutation-testing": [
       {
+        "apart": [
+          {
+            "advisory": {},
+            "answer": "impossible",
+            "defined": {},
+            "known": {},
+            "language": "Scala",
+            "level": "runs",
+            "named": [
+              "only in test code"
+            ],
+            "runs": {},
+            "unit": ".",
+            "unknown_definitions": [],
+            "unknowns": []
+          }
+        ],
         "auxiliary": {},
         "language": "Scala",
         "units": [
@@ -760,6 +1083,23 @@
     ],
     "schema-compatibility": [
       {
+        "apart": [
+          {
+            "advisory": {},
+            "answer": "impossible",
+            "defined": {},
+            "known": {},
+            "language": "Scala",
+            "level": "breaking",
+            "named": [
+              "only in test code"
+            ],
+            "runs": {},
+            "unit": ".",
+            "unknown_definitions": [],
+            "unknowns": []
+          }
+        ],
         "auxiliary": {},
         "language": "Scala",
         "units": [
@@ -781,6 +1121,23 @@
     "schema-declared": [],
     "schema-examples": [
       {
+        "apart": [
+          {
+            "advisory": {},
+            "answer": "impossible",
+            "defined": {},
+            "known": {},
+            "language": "Scala",
+            "level": "checked",
+            "named": [
+              "only in test code"
+            ],
+            "runs": {},
+            "unit": ".",
+            "unknown_definitions": [],
+            "unknowns": []
+          }
+        ],
         "auxiliary": {},
         "language": "Scala",
         "units": [
@@ -801,6 +1158,23 @@
     ],
     "schema-validation": [
       {
+        "apart": [
+          {
+            "advisory": {},
+            "answer": "impossible",
+            "defined": {},
+            "known": {},
+            "language": "Scala",
+            "level": "validates",
+            "named": [
+              "only in test code"
+            ],
+            "runs": {},
+            "unit": ".",
+            "unknown_definitions": [],
+            "unknowns": []
+          }
+        ],
         "auxiliary": {},
         "language": "Scala",
         "units": [
@@ -838,6 +1212,45 @@
     ],
     "security-scanning": [
       {
+        "apart": [
+          {
+            "advisory": {},
+            "answer": "yes",
+            "defined": {},
+            "known": {
+              "GitLab SAST": {
+                "can": {
+                  "scans": ""
+                },
+                "needs_definition": false,
+                "required": false
+              },
+              "semgrep": {
+                "can": {
+                  "scans": "semgrep ci"
+                },
+                "needs_definition": false,
+                "required": false
+              }
+            },
+            "language": "Scala",
+            "level": "scans",
+            "named": [
+              "only in test code"
+            ],
+            "runs": {
+              "semgrep": {
+                "levels": [
+                  "scans"
+                ],
+                "read": []
+              }
+            },
+            "unit": ".",
+            "unknown_definitions": [],
+            "unknowns": []
+          }
+        ],
         "auxiliary": {},
         "language": "Scala",
         "units": [
@@ -880,6 +1293,42 @@
     ],
     "static-analysis": [
       {
+        "apart": [
+          {
+            "advisory": {},
+            "answer": "yes",
+            "defined": {
+              "scalafix": [
+                ".scalafix.conf"
+              ]
+            },
+            "known": {
+              "scalafix": {
+                "can": {
+                  "checks": "sbt \"scalafixAll --check\" (or mill __.fix --check)"
+                },
+                "needs_definition": true,
+                "required": false
+              }
+            },
+            "language": "Scala",
+            "level": "checks",
+            "named": [
+              "only in test code"
+            ],
+            "runs": {
+              "scalafix": {
+                "levels": [
+                  "checks"
+                ],
+                "read": []
+              }
+            },
+            "unit": ".",
+            "unknown_definitions": [],
+            "unknowns": []
+          }
+        ],
         "auxiliary": {},
         "language": "Scala",
         "units": [
@@ -919,6 +1368,62 @@
     ],
     "tests": [
       {
+        "apart": [
+          {
+            "advisory": {},
+            "answer": "yes",
+            "defined": {
+              "mill __.test": [
+                "src/test/scala/shop/ShopSuite.scala"
+              ],
+              "sbt test": [
+                "src/test/scala/shop/ShopSuite.scala"
+              ],
+              "scala-cli test": [
+                "src/test/scala/shop/ShopSuite.scala"
+              ]
+            },
+            "known": {
+              "mill __.test": {
+                "can": {
+                  "runs": "mill __.test"
+                },
+                "needs_definition": true,
+                "required": false
+              },
+              "sbt test": {
+                "can": {
+                  "runs": "sbt test"
+                },
+                "needs_definition": true,
+                "required": false
+              },
+              "scala-cli test": {
+                "can": {
+                  "runs": "scala-cli test ."
+                },
+                "needs_definition": true,
+                "required": false
+              }
+            },
+            "language": "Scala",
+            "level": "runs",
+            "named": [
+              "only in test code"
+            ],
+            "runs": {
+              "sbt test": {
+                "levels": [
+                  "runs"
+                ],
+                "read": []
+              }
+            },
+            "unit": ".",
+            "unknown_definitions": [],
+            "unknowns": []
+          }
+        ],
         "auxiliary": {},
         "language": "Scala",
         "units": [
@@ -985,6 +1490,23 @@
     ],
     "type-checking": [
       {
+        "apart": [
+          {
+            "advisory": {},
+            "answer": "impossible",
+            "defined": {},
+            "known": {},
+            "language": "Scala",
+            "level": "checks",
+            "named": [
+              "only in test code"
+            ],
+            "runs": {},
+            "unit": ".",
+            "unknown_definitions": [],
+            "unknowns": []
+          }
+        ],
         "auxiliary": {},
         "language": "Scala",
         "units": [
@@ -1023,6 +1545,32 @@
     ],
     "warnings-as-errors": [
       {
+        "apart": [
+          {
+            "answer": "yes",
+            "compilers": [
+              {
+                "compiler": null,
+                "found": {
+                  "-Werror": [
+                    "build.sbt"
+                  ]
+                },
+                "missing": [
+                  "sbt-tpolecat's CI mode",
+                  "sbt-typelevel's fatal warnings"
+                ]
+              }
+            ],
+            "language": "Scala",
+            "named": [
+              "only in test code"
+            ],
+            "practice": "warnings-as-errors",
+            "unit": ".",
+            "unknowns": []
+          }
+        ],
         "auxiliary": {},
         "language": "Scala",
         "units": [

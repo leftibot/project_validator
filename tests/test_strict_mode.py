@@ -101,10 +101,10 @@ class JudgeStrictModeTests(unittest.TestCase):
 _CRATE = "[package]\nname = 'x'\nversion = '0.1.0'\n"
 _UNITS = {
     "a/Cargo.toml": _CRATE,
-    "a/src/lib.rs": "",
+    "a/src/lib.rs": "".join(f"pub fn f{n}() {{}}\n" for n in range(6)),
     "a/build.sh": "#!/bin/sh\nset -eu\n",
     "b/Cargo.toml": _CRATE,
-    "b/src/lib.rs": "",
+    "b/src/lib.rs": "".join(f"pub fn f{n}() {{}}\n" for n in range(6)),
     "b/run.sh": "#!/bin/sh\n",
 }
 

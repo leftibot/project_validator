@@ -28,6 +28,7 @@ from tests.support import (
     github_job,
     github_steps,
     make_context,
+    product_result,
     run_check,
     temp_project,
 )
@@ -165,8 +166,9 @@ class PerlTests(unittest.TestCase):
         """An author test that uses Test::Perl::Critic, run by `prove -l xt`, runs perlcritic over the code
         (Perl-Critic/Perl-Critic; the profile doc says so)."""
         critic = {"xt/critic.t": "use Test::Perl::Critic;\nall_critic_ok();\n", "perlcriticrc": "severity = 3\n"}
+        # It checks lib/, not the tests: those are judged apart, and fail (#714).
         result = _run(static_analysis, "Perl modules", {**critic, **github_job(CI, "prove -l xt")})
-        self.assertEqual(result.status, Status.PASS, result)
+        self.assertEqual(product_result(result).status, Status.PASS, result)
 
     def test_test_warnings_in_a_test_class_counts(self) -> None:
         """`use Test::Warnings` in `t/lib/TestFor/*.pm`, loaded by the `t/*.t` files, fails every test on a

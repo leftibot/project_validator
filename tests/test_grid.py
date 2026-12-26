@@ -235,6 +235,53 @@ class RenderGridTests(unittest.TestCase):
         self.assertEqual(render_grid([]), "")
 
 
+def _wide(units: tuple[str, ...], ecosystems: int) -> str:
+    """The grid of one check passing in each of `units` for `ecosystems` ecosystems each."""
+    places = tuple(
+        Placed(ecosystem=f"E{index}", unit=unit, result=Result.passed("ok"))
+        for unit in units
+        for index in range(ecosystems)
+    )
+    return render_grid([placed_report(cxx("a"), *places)])
+
+
+class WideGridTests(unittest.TestCase):
+    """Past `MOST_COLUMNS` (8) columns, a grid of several units is a table per unit (#714)."""
+
+    def test_nine_columns_over_three_units_are_a_table_per_unit(self) -> None:
+        out = _wide((".", "lib", "tools"), 3)
+        self.assertIn(
+            "## Results by ecosystem\n\n### In the root\n\n| Check | E0 | E1 | E2 |\n|---|---|---|---|\n"
+            f"| {linked('a')} | ✅ | ✅ | ✅ |\n\n### In lib\n\n",
+            out,
+        )
+        self.assertIn("\n### In tools\n\n| Check | E0 | E1 | E2 |\n", out)
+
+    def test_eight_columns_over_two_units_are_one_table(self) -> None:
+        root = " | ".join(f"E{index} in the root" for index in range(4))
+        lib = " | ".join(f"E{index} in lib" for index in range(4))
+        self.assertIn(f"| Check | {root} | {lib} |\n", _wide((".", "lib"), 4))
+
+    def test_nine_columns_in_one_unit_are_one_table(self) -> None:
+        out = _wide((".",), 9)
+        self.assertIn("| Check | E0 | E1 | E2 | E3 | E4 | E5 | E6 | E7 | E8 |\n", out)
+        self.assertNotIn("### In", out)
+
+
+class GridColumnsTests(unittest.TestCase):
+    def test_the_root_comes_first_whatever_the_other_units_are_called(self) -> None:
+        """A MATLAB package folder (`+shop`) sorts before `.` by name: the root still leads."""
+        places = (
+            Placed(ecosystem="C", unit="+shop", result=Result.passed("ok")),
+            Placed(ecosystem="C", unit=".", result=Result.passed("ok")),
+        )
+        self.assertIn("| Check | C in the root | C in +shop |\n", render_grid([placed_report(cxx("a"), *places)]))
+
+    def test_a_cell_names_each_tool_that_ran(self) -> None:
+        place = Placed(ecosystem="C", unit=".", result=Result.passed("ok"), tools=("clang-tidy", "cppcheck"))
+        self.assertIn("| ✅ clang-tidy, cppcheck |\n", render_grid([placed_report(cxx("a"), place)]))
+
+
 class MarkdownScoreTests(unittest.TestCase):
     """The score and its tables lead the Markdown report, each after a blank line so GitHub renders it (#549)."""
 
@@ -342,6 +389,22 @@ class AuxiliaryGridTests(unittest.TestCase):
     def test_the_column_heading_names_it_and_the_cells_do_not(self) -> None:
         out = render_grid([self.REPORT])
         self.assertIn(f"| Check | C++ | Python (tests only) |\n|---|---|---|\n| {linked('coverage')} | ❌ | ⚠️ |\n", out)
+
+    def test_code_apart_in_a_unit_has_a_column_beside_its_product(self) -> None:
+        """Tests beside the product, in its unit, are judged in a place of their own (#714): a column of their own."""
+        apart = Placed(ecosystem="Python", unit=".", result=Result.failed("none"), auxiliary=("only in test code",))
+        reports = [
+            placed_report(
+                cxx("static-analysis"), Placed(ecosystem="Python", unit=".", result=Result.passed("ok")), apart
+            ),
+            placed_report(cxx("coverage"), Placed(ecosystem="Python", unit=".", result=Result.passed("ok"))),
+        ]
+        out = render_grid(reports)
+        self.assertIn(
+            f"| Check | Python | Python (tests only) |\n|---|---|---|\n| {linked('static-analysis')} | ✅ | ❌ |\n"
+            f"| {linked('coverage')} | ✅ | — |\n",
+            out,
+        )
 
     def test_the_findings_name_each_place_once_with_its_details_below(self) -> None:
         out = render_grid([self.REPORT])

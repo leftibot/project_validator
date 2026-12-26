@@ -125,6 +125,7 @@
       "kind": "AuxiliaryCode",
       "named": [],
       "origin": ".",
+      "own": [],
       "primary": []
     },
     {
@@ -4315,7 +4316,9 @@
       "argv": [
         "cmakelint",
         "CMakeLists.txt",
-        "cmake/*.cmake"
+        "cmake/*.cmake",
+        "test/CMakeLists.txt",
+        "fuzz_test/CMakeLists.txt"
       ],
       "condition": null,
       "directory": null,
@@ -4325,7 +4328,7 @@
       "included": [],
       "job": ".github/workflows/ci.yml:format",
       "kind": "Command",
-      "line": "cmakelint CMakeLists.txt cmake/*.cmake",
+      "line": "cmakelint CMakeLists.txt cmake/*.cmake test/CMakeLists.txt fuzz_test/CMakeLists.txt",
       "origin": ".github/workflows/ci.yml:48:9 (jobs.format.steps[5].run)",
       "piped": [],
       "requires": "",
@@ -10902,7 +10905,9 @@
       "origin": ".github/workflows/ci.yml:48:9 (jobs.format.steps[5].run)",
       "paths": [
         "CMakeLists.txt",
-        "cmake/*.cmake"
+        "cmake/*.cmake",
+        "test/CMakeLists.txt",
+        "fuzz_test/CMakeLists.txt"
       ],
       "provides": {
         "analysis": [

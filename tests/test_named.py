@@ -9,15 +9,23 @@ from dataclasses import replace
 
 from project_validator.comparison import ComparisonError, compare
 from project_validator.core import Status
+from project_validator.facts import Facts
+from project_validator.facts.analysis import ANALYSIS, CHECKS
+from project_validator.facts.formatting import FORMAT, Enforcement
+from project_validator.facts.practices import PracticeName
 from project_validator.losses import NAMED_TITLE, named_entries
 from project_validator.named import COMMAND_LINE, FILE_NAME, Named, read_named
+from project_validator.questions.formatting import FormatAnswer, format_answer
+from project_validator.questions.practices import practice_answers
+from project_validator.questions.tooling import aspect_answers, extended
 from project_validator.score import score
-from tests.support import json_output, temp_project
+from tests.support import checks_named, github_job, json_output, make_context, temp_project
 from tests.test_cli import run_cli
 from tests.test_score import place, report
 
+# The product outweighs the named code: at a third of the code lines it would be product (docs/rules.md section 3).
 CODE = {
-    "src/main.c": "int main(void) { return 0; }\n",
+    "src/main.c": "".join(f"int f{n}(void) {{ return {n}; }}\n" for n in range(6)),
     "tools/gen.py": "print(1)\n",
     "bad/a.py": "x =\n",
     "lib/dav.js": "var x\n",
@@ -33,6 +41,56 @@ SCOPE = {
     "test-data": {"bad/a.py": "deliberately broken"},
     "vendored": {"lib/dav.js": "copy of tsdav 2.0.3"},
 }
+
+
+# A product unit with its tests beside it (#714).
+_TESTS_BESIDE = {
+    "pyproject.toml": "[project]\nname = 'a'\n",
+    "src/a/__init__.py": "x = 1\n" * 10,
+    "tests/test_a.py": "def test_a():\n    assert 1\n",
+    **github_job("lint", "ruff check src && ruff format --check . && pytest"),
+}
+_TESTS_ONLY = ("only in test code",)
+
+
+def _facts_of_tests_beside() -> Facts:
+    with temp_project(_TESTS_BESIDE) as root:
+        return make_context(root).facts
+
+
+class AnswersApartTests(unittest.TestCase):
+    """Each question gives tests beside the product an answer apart, built when it is asked (#714)."""
+
+    def test_a_tool_question_answers_the_tests_apart(self) -> None:
+        found = aspect_answers(ANALYSIS, CHECKS)("Python", _facts_of_tests_beside())
+        self.assertEqual([(answer.unit, named) for answer, named in found.apart], [(".", _TESTS_ONLY)])
+
+    def test_an_extended_question_extends_the_answers_apart_too(self) -> None:
+        found = extended(aspect_answers(FORMAT, Enforcement.CHECK), format_answer)("Python", _facts_of_tests_beside())
+        self.assertEqual(
+            [(type(answer), answer.unit, named) for answer, named in found.apart], [(FormatAnswer, ".", _TESTS_ONLY)]
+        )
+
+    def test_a_unit_s_tests_weigh_their_share_of_its_lines(self) -> None:
+        """9 product lines and 3 of tests in the root: the tests' place weighs a quarter of the unit; another unit's
+        code is not counted (#934, #714)."""
+        files = {
+            **_TESTS_BESIDE,
+            "src/a/__init__.py": "x = 1\n" * 9,
+            "tests/test_a.py": "def test_a():\n    assert 1\ny = 2\n",
+            "lib/pyproject.toml": "[project]\nname = 'b'\n",
+            "lib/b/__init__.py": "z = 1\n" * 30,
+        }
+        with temp_project(files) as root:
+            places = checks_named("static-analysis")[0].run(make_context(root)).places
+        self.assertEqual(
+            [(found.unit, found.auxiliary, found.part) for found in places],
+            [(".", (), 0.75), (".", _TESTS_ONLY, 0.25), ("lib", (), 1.0)],
+        )
+
+    def test_a_practice_answers_the_tests_as_their_unit(self) -> None:
+        found = practice_answers(PracticeName.WARNINGS)("Python", _facts_of_tests_beside())
+        self.assertEqual(found.apart, ((found.units[0], _TESTS_ONLY),))
 
 
 class ReadingTests(unittest.TestCase):
@@ -105,6 +163,38 @@ class JudgingTests(unittest.TestCase):
             "JavaScript", {place["ecosystem"] for result in found["results"] for place in result["places"]}
         )
         self.assertEqual(found["score"]["scope"], SCOPE)
+
+    def test_tests_beside_product_code_are_judged_apart(self) -> None:
+        """Test files in a product unit are asked the auxiliary checks in a place of their own (docs/rules.md
+        section 3, #714)."""
+        files = {
+            "pyproject.toml": "[project]\nname = 'a'\n",
+            "src/a/__init__.py": "x = 1\n" * 10,
+            "tests/test_a.py": "def test_a():\n    assert 1\n",
+            **github_job("lint", "ruff check src && pytest"),
+        }
+        with temp_project(files) as root:
+            _, output, _ = run_cli(str(root), "--format", "json", "--allow-unknown")
+        found = {result["check"]: result for result in json.loads(output)["results"]}
+        said = [(place["auxiliary"], place["status"]) for place in found["static-analysis"]["places"]]
+        self.assertEqual(said, [([], "PASS"), (["only in test code"], "FAIL")])
+        self.assertEqual(len(found["data-wellformed"]["places"]), len(found["data-wellformed"]["places"][:1]))
+
+    def test_named_code_beside_product_code_of_its_language_is_judged_apart(self) -> None:
+        """Product reach leaves out named code; the named code is a place of its own, auxiliary (#714)."""
+        files = {
+            "src/app.py": "print(2)\n" * 3,
+            "tools/gen.py": "print(1)\n",
+            FILE_NAME: '[auxiliary]\n"tools/" = "a generator run by hand"\n',
+            **github_job("lint", "ruff check src"),
+        }
+        with temp_project(files) as root:
+            _, output, _ = run_cli(str(root), "--format", "json", "--allow-unknown")
+        analysis = next(result for result in json.loads(output)["results"] if result["check"] == "static-analysis")
+        python = [
+            (place["auxiliary"], place["status"]) for place in analysis["places"] if place["ecosystem"] == "Python"
+        ]
+        self.assertEqual(python, [([], "PASS"), (["tools"], "FAIL")])
 
     def test_each_named_entry_is_shown(self) -> None:
         with temp_project({**CODE, FILE_NAME: NAMED}) as root:

@@ -238,6 +238,42 @@
     ],
     "compiler-extensions": [
       {
+        "apart": [
+          {
+            "answer": "yes",
+            "compilers": [
+              {
+                "compiler": "gcc",
+                "found": {
+                  "-std=f2018": [
+                    "CI (.github/workflows/ci.yml)"
+                  ]
+                },
+                "missing": [
+                  "fortran_std=f2018"
+                ]
+              },
+              {
+                "compiler": "intel",
+                "found": {
+                  "-stand f18": [
+                    "CI (.github/workflows/ci.yml)"
+                  ]
+                },
+                "missing": [
+                  "fortran_std=f2018"
+                ]
+              }
+            ],
+            "language": "Fortran",
+            "named": [
+              "only in test code"
+            ],
+            "practice": "compiler-extensions",
+            "unit": ".",
+            "unknowns": []
+          }
+        ],
         "auxiliary": {},
         "language": "Fortran",
         "units": [
@@ -277,6 +313,52 @@
     ],
     "compiler-warnings": [
       {
+        "apart": [
+          {
+            "answer": "yes",
+            "compilers": [
+              {
+                "compiler": "gcc",
+                "found": {
+                  "-Wall": [
+                    "CI (.github/workflows/ci.yml)",
+                    ".github/workflows/ci.yml (fpm's debug profile)"
+                  ],
+                  "-Wextra": [
+                    "CI (.github/workflows/ci.yml)",
+                    ".github/workflows/ci.yml (fpm's debug profile)"
+                  ],
+                  "-Wimplicit-interface": [
+                    "CI (.github/workflows/ci.yml)",
+                    ".github/workflows/ci.yml (fpm's debug profile)",
+                    ".github/workflows/ci.yml (fpm's release profile)"
+                  ],
+                  "-Wpedantic": [
+                    "CI (.github/workflows/ci.yml)"
+                  ]
+                },
+                "missing": []
+              },
+              {
+                "compiler": "intel",
+                "found": {
+                  "-warn all": [
+                    "CI (.github/workflows/ci.yml)",
+                    ".github/workflows/ci.yml (fpm's debug profile)"
+                  ]
+                },
+                "missing": []
+              }
+            ],
+            "language": "Fortran",
+            "named": [
+              "only in test code"
+            ],
+            "practice": "compiler-warnings",
+            "unit": ".",
+            "unknowns": []
+          }
+        ],
         "auxiliary": {},
         "language": "Fortran",
         "units": [
@@ -326,6 +408,45 @@
     ],
     "copy-paste-detection": [
       {
+        "apart": [
+          {
+            "advisory": {},
+            "answer": "yes",
+            "defined": {},
+            "known": {
+              "PMD CPD": {
+                "can": {
+                  "detected": "PMD CPD (pmd cpd --dir .)"
+                },
+                "needs_definition": false,
+                "required": false
+              },
+              "jscpd": {
+                "can": {
+                  "detected": "jscpd (npx jscpd --threshold 0 .)"
+                },
+                "needs_definition": false,
+                "required": false
+              }
+            },
+            "language": "Fortran",
+            "level": "detected",
+            "named": [
+              "only in test code"
+            ],
+            "runs": {
+              "jscpd": {
+                "levels": [
+                  "detected"
+                ],
+                "read": []
+              }
+            },
+            "unit": ".",
+            "unknown_definitions": [],
+            "unknowns": []
+          }
+        ],
         "auxiliary": {},
         "language": "Fortran",
         "units": [
@@ -368,6 +489,88 @@
     ],
     "coverage": [
       {
+        "apart": [
+          {
+            "branch": {
+              "answer": "yes",
+              "gated": [
+                "gcovr"
+              ],
+              "gates": {
+                "gcovr": "gcovr --fail-under-branch",
+                "lcov": "lcov --fail-under-branches"
+              },
+              "known": [
+                "gcovr --xml",
+                "lcov --rc branch_coverage=1",
+                "gcov --branch-counts"
+              ],
+              "reported": [
+                "gcovr"
+              ],
+              "rung": "gated",
+              "tools": [
+                "gcovr"
+              ]
+            },
+            "language": "Fortran",
+            "line": {
+              "answer": "yes",
+              "gated": [],
+              "gates": {
+                "gcovr": "gcovr --fail-under-line",
+                "lcov": "lcov --fail-under-lines"
+              },
+              "known": [
+                "gcovr",
+                "lcov",
+                "gcov"
+              ],
+              "reported": [
+                "gcovr"
+              ],
+              "rung": "reported",
+              "tools": [
+                "gcovr"
+              ]
+            },
+            "named": [
+              "only in test code"
+            ],
+            "path": {
+              "answer": "no",
+              "gated": [],
+              "gates": {},
+              "known": [
+                "lcov --mcdc-coverage",
+                "gcov --conditions"
+              ],
+              "reported": [],
+              "rung": null,
+              "tools": []
+            },
+            "region": {
+              "answer": "impossible",
+              "gated": [],
+              "gates": {},
+              "known": [],
+              "reported": [],
+              "rung": null,
+              "tools": []
+            },
+            "statement": {
+              "answer": "impossible",
+              "gated": [],
+              "gates": {},
+              "known": [],
+              "reported": [],
+              "rung": null,
+              "tools": []
+            },
+            "unit": ".",
+            "unknowns": []
+          }
+        ],
         "auxiliary": {},
         "language": "Fortran",
         "units": [
@@ -453,6 +656,23 @@
     ],
     "dependency-audit": [
       {
+        "apart": [
+          {
+            "advisory": {},
+            "answer": "impossible",
+            "defined": {},
+            "known": {},
+            "language": "Fortran",
+            "level": "runs",
+            "named": [
+              "only in test code"
+            ],
+            "runs": {},
+            "unit": ".",
+            "unknown_definitions": [],
+            "unknowns": []
+          }
+        ],
         "auxiliary": {},
         "language": "Fortran",
         "units": [
@@ -528,6 +748,38 @@
     ],
     "formatting": [
       {
+        "apart": [
+          {
+            "advisory": {},
+            "answer": "yes",
+            "defined": {},
+            "known": {
+              "fprettify": {
+                "can": {
+                  "apply": "fprettify --recursive ., with the job failing on git diff --exit-code"
+                },
+                "needs_definition": false,
+                "required": false
+              }
+            },
+            "language": "Fortran",
+            "level": "check",
+            "named": [
+              "only in test code"
+            ],
+            "runs": {
+              "fprettify": {
+                "levels": [
+                  "check"
+                ],
+                "read": []
+              }
+            },
+            "unit": ".",
+            "unknown_definitions": [],
+            "unknowns": []
+          }
+        ],
         "auxiliary": {},
         "language": "Fortran",
         "units": [
@@ -563,6 +815,39 @@
     ],
     "function-limits": [
       {
+        "apart": [
+          {
+            "advisory": {},
+            "answer": "yes",
+            "defined": {},
+            "known": {
+              "lizard": {
+                "can": {
+                  "limits": "lizard --length 30"
+                },
+                "needs_definition": false,
+                "required": false
+              }
+            },
+            "language": "Fortran",
+            "level": "limits",
+            "named": [
+              "only in test code"
+            ],
+            "runs": {
+              "lizard": {
+                "levels": [
+                  "limits",
+                  "measures"
+                ],
+                "read": []
+              }
+            },
+            "unit": ".",
+            "unknown_definitions": [],
+            "unknowns": []
+          }
+        ],
         "auxiliary": {},
         "language": "Fortran",
         "units": [
@@ -629,6 +914,47 @@
     ],
     "hardening": [
       {
+        "apart": [
+          {
+            "answer": "yes",
+            "compilers": [
+              {
+                "compiler": "gcc",
+                "found": {
+                  "-fcf-protection": [
+                    "CI (.github/workflows/ci.yml)"
+                  ],
+                  "-fstack-clash-protection": [
+                    "CI (.github/workflows/ci.yml)"
+                  ],
+                  "-fstack-protector-strong": [
+                    "CI (.github/workflows/ci.yml)"
+                  ]
+                },
+                "missing": []
+              },
+              {
+                "compiler": "intel",
+                "found": {
+                  "-fcf-protection": [
+                    "CI (.github/workflows/ci.yml)"
+                  ],
+                  "-fstack-protector-strong": [
+                    "CI (.github/workflows/ci.yml)"
+                  ]
+                },
+                "missing": []
+              }
+            ],
+            "language": "Fortran",
+            "named": [
+              "only in test code"
+            ],
+            "practice": "hardening",
+            "unit": ".",
+            "unknowns": []
+          }
+        ],
         "auxiliary": {},
         "language": "Fortran",
         "units": [
@@ -692,6 +1018,23 @@
     ],
     "link-check": [
       {
+        "apart": [
+          {
+            "advisory": {},
+            "answer": "impossible",
+            "defined": {},
+            "known": {},
+            "language": "Fortran",
+            "level": "checked",
+            "named": [
+              "only in test code"
+            ],
+            "runs": {},
+            "unit": ".",
+            "unknown_definitions": [],
+            "unknowns": []
+          }
+        ],
         "auxiliary": {},
         "language": "Fortran",
         "units": [
@@ -712,6 +1055,23 @@
     ],
     "migration-safety": [
       {
+        "apart": [
+          {
+            "advisory": {},
+            "answer": "impossible",
+            "defined": {},
+            "known": {},
+            "language": "Fortran",
+            "level": "linted",
+            "named": [
+              "only in test code"
+            ],
+            "runs": {},
+            "unit": ".",
+            "unknown_definitions": [],
+            "unknowns": []
+          }
+        ],
         "auxiliary": {},
         "language": "Fortran",
         "units": [
@@ -732,6 +1092,23 @@
     ],
     "mutation-testing": [
       {
+        "apart": [
+          {
+            "advisory": {},
+            "answer": "impossible",
+            "defined": {},
+            "known": {},
+            "language": "Fortran",
+            "level": "runs",
+            "named": [
+              "only in test code"
+            ],
+            "runs": {},
+            "unit": ".",
+            "unknown_definitions": [],
+            "unknowns": []
+          }
+        ],
         "auxiliary": {},
         "language": "Fortran",
         "units": [
@@ -833,6 +1210,23 @@
     ],
     "schema-compatibility": [
       {
+        "apart": [
+          {
+            "advisory": {},
+            "answer": "impossible",
+            "defined": {},
+            "known": {},
+            "language": "Fortran",
+            "level": "breaking",
+            "named": [
+              "only in test code"
+            ],
+            "runs": {},
+            "unit": ".",
+            "unknown_definitions": [],
+            "unknowns": []
+          }
+        ],
         "auxiliary": {},
         "language": "Fortran",
         "units": [
@@ -854,6 +1248,23 @@
     "schema-declared": [],
     "schema-examples": [
       {
+        "apart": [
+          {
+            "advisory": {},
+            "answer": "impossible",
+            "defined": {},
+            "known": {},
+            "language": "Fortran",
+            "level": "checked",
+            "named": [
+              "only in test code"
+            ],
+            "runs": {},
+            "unit": ".",
+            "unknown_definitions": [],
+            "unknowns": []
+          }
+        ],
         "auxiliary": {},
         "language": "Fortran",
         "units": [
@@ -874,6 +1285,23 @@
     ],
     "schema-validation": [
       {
+        "apart": [
+          {
+            "advisory": {},
+            "answer": "impossible",
+            "defined": {},
+            "known": {},
+            "language": "Fortran",
+            "level": "validates",
+            "named": [
+              "only in test code"
+            ],
+            "runs": {},
+            "unit": ".",
+            "unknown_definitions": [],
+            "unknowns": []
+          }
+        ],
         "auxiliary": {},
         "language": "Fortran",
         "units": [
@@ -911,6 +1339,23 @@
     ],
     "security-scanning": [
       {
+        "apart": [
+          {
+            "advisory": {},
+            "answer": "impossible",
+            "defined": {},
+            "known": {},
+            "language": "Fortran",
+            "level": "scans",
+            "named": [
+              "only in test code"
+            ],
+            "runs": {},
+            "unit": ".",
+            "unknown_definitions": [],
+            "unknowns": []
+          }
+        ],
         "auxiliary": {},
         "language": "Fortran",
         "units": [
@@ -931,6 +1376,38 @@
     ],
     "static-analysis": [
       {
+        "apart": [
+          {
+            "advisory": {},
+            "answer": "yes",
+            "defined": {},
+            "known": {
+              "fortitude": {
+                "can": {
+                  "checks": "fortitude check"
+                },
+                "needs_definition": false,
+                "required": false
+              }
+            },
+            "language": "Fortran",
+            "level": "checks",
+            "named": [
+              "only in test code"
+            ],
+            "runs": {
+              "fortitude": {
+                "levels": [
+                  "checks"
+                ],
+                "read": []
+              }
+            },
+            "unit": ".",
+            "unknown_definitions": [],
+            "unknowns": []
+          }
+        ],
         "auxiliary": {},
         "language": "Fortran",
         "units": [
@@ -966,6 +1443,70 @@
     ],
     "tests": [
       {
+        "apart": [
+          {
+            "advisory": {},
+            "answer": "yes",
+            "defined": {
+              "fpm test": [
+                "test/check.f90"
+              ]
+            },
+            "known": {
+              "R CMD check": {
+                "can": {
+                  "runs": ""
+                },
+                "needs_definition": true,
+                "required": false
+              },
+              "a test executable": {
+                "can": {
+                  "runs": "a test executable"
+                },
+                "needs_definition": true,
+                "required": false
+              },
+              "ctest": {
+                "can": {
+                  "runs": "ctest"
+                },
+                "needs_definition": true,
+                "required": false
+              },
+              "fpm test": {
+                "can": {
+                  "runs": "fpm test"
+                },
+                "needs_definition": true,
+                "required": false
+              },
+              "meson test": {
+                "can": {
+                  "runs": "meson test"
+                },
+                "needs_definition": true,
+                "required": false
+              }
+            },
+            "language": "Fortran",
+            "level": "runs",
+            "named": [
+              "only in test code"
+            ],
+            "runs": {
+              "fpm test": {
+                "levels": [
+                  "runs"
+                ],
+                "read": []
+              }
+            },
+            "unit": ".",
+            "unknown_definitions": [],
+            "unknowns": []
+          }
+        ],
         "auxiliary": {},
         "language": "Fortran",
         "units": [
@@ -1040,6 +1581,23 @@
     ],
     "type-checking": [
       {
+        "apart": [
+          {
+            "advisory": {},
+            "answer": "impossible",
+            "defined": {},
+            "known": {},
+            "language": "Fortran",
+            "level": "checks",
+            "named": [
+              "only in test code"
+            ],
+            "runs": {},
+            "unit": ".",
+            "unknown_definitions": [],
+            "unknowns": []
+          }
+        ],
         "auxiliary": {},
         "language": "Fortran",
         "units": [
@@ -1078,6 +1636,38 @@
     ],
     "warnings-as-errors": [
       {
+        "apart": [
+          {
+            "answer": "yes",
+            "compilers": [
+              {
+                "compiler": "gcc",
+                "found": {
+                  "-Werror": [
+                    "CI (.github/workflows/ci.yml)"
+                  ]
+                },
+                "missing": []
+              },
+              {
+                "compiler": "intel",
+                "found": {
+                  "-warn errors": [
+                    "CI (.github/workflows/ci.yml)"
+                  ]
+                },
+                "missing": []
+              }
+            ],
+            "language": "Fortran",
+            "named": [
+              "only in test code"
+            ],
+            "practice": "warnings-as-errors",
+            "unit": ".",
+            "unknowns": []
+          }
+        ],
         "auxiliary": {},
         "language": "Fortran",
         "units": [

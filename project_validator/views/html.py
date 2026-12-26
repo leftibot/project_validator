@@ -192,7 +192,8 @@ GLOSSARY = (
     ("slot", "one gate for one language in one unit, or for the whole project: a pass fills it, a warning half."),
     (
         "auxiliary code",
-        "tests, tooling, examples and the like (--auxiliary): it weighs half; its failures are failures.",
+        "tests, the documentation site's code, and code .project_validator.toml names: it weighs half; its failures "
+        "are failures. Examples are product.",
     ),
     ("reach", "how much of the product's code a tool reads: a tool that reads part of it fills that part."),
     ("extra credit", "points above 100% for a second analyser, scanner or fuzzer, once every gate is in place."),
@@ -326,9 +327,10 @@ def _units_card(analysis: Analysis) -> str:
 
 
 ROLES_EXPLAINED = (
-    "Every source outside vendored code is judged as the product, unless <code>--auxiliary</code> names it (by role, "
-    "language or directory): auxiliary code weighs half in the score, is not asked for the product's own gates, and "
-    "<code>--require-tier core</code> leaves it out of the exit."
+    "Every source outside vendored code is judged as the product, examples included, unless it is tests, the "
+    "documentation site's, or named under <code>[auxiliary]</code> in <code>.project_validator.toml</code> "
+    "(<code>--auxiliary</code> tries a name out): auxiliary code weighs half in the score, is not asked for the "
+    "product's own gates, and <code>--require-tier core</code> leaves it out of the exit."
 )
 
 

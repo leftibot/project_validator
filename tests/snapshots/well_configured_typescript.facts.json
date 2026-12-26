@@ -153,6 +153,7 @@
       "kind": "AuxiliaryCode",
       "named": [],
       "origin": ".",
+      "own": [],
       "primary": []
     },
     {
@@ -3447,7 +3448,8 @@
       "origin": "tsconfig.json:include",
       "tool": "TypeScript",
       "value": [
-        "src"
+        "src",
+        "fuzz"
       ]
     },
     {
@@ -3601,6 +3603,11 @@
         [
           ".",
           "src",
+          "anchored"
+        ],
+        [
+          ".",
+          "fuzz",
           "anchored"
         ]
       ],
@@ -3955,6 +3962,11 @@
           ".",
           "src",
           "anchored"
+        ],
+        [
+          ".",
+          "fuzz",
+          "anchored"
         ]
       ],
       "job": ".github/workflows/ci.yml:test[1]",
@@ -4307,6 +4319,11 @@
         [
           ".",
           "src",
+          "anchored"
+        ],
+        [
+          ".",
+          "fuzz",
           "anchored"
         ]
       ],
@@ -4661,6 +4678,11 @@
           ".",
           "src",
           "anchored"
+        ],
+        [
+          ".",
+          "fuzz",
+          "anchored"
         ]
       ],
       "job": ".github/workflows/ci.yml:test[3]",
@@ -5013,6 +5035,11 @@
         [
           ".",
           "src",
+          "anchored"
+        ],
+        [
+          ".",
+          "fuzz",
           "anchored"
         ]
       ],
@@ -5366,6 +5393,11 @@
         [
           ".",
           "src",
+          "anchored"
+        ],
+        [
+          ".",
+          "fuzz",
           "anchored"
         ]
       ],

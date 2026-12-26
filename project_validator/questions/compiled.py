@@ -29,8 +29,11 @@ class Uncompiled:
     unread: tuple[str, ...] = ()
 
 
-def uncompiled(language: str, unit: str, facts: Facts, *, lost: frozenset[str]) -> Uncompiled | None:
-    """The product files of `language` in `unit` that no CI build compiles; None when there is none to name, or the
+def uncompiled(
+    language: str, unit: str, facts: Facts, *, lost: frozenset[str], auxiliary: tuple[str, ...] = ()
+) -> Uncompiled | None:
+    """The product files of `language` in `unit` (or its `auxiliary` code, see `product_files`) that no CI build
+    compiles; None when there is none to name, or the
     build files do not settle it: more than one build system may build the language (one naming no language may
     build any). Its share is of the lines not in the files `lost` already (#932)."""
     builds = {found.build_system for found in facts.of(BuildFile) if _may_compile(found, language)}
@@ -38,7 +41,7 @@ def uncompiled(language: str, unit: str, facts: Facts, *, lost: frozenset[str]) 
     if len(builds) != 1:
         return None
     unlisted = {found.origin.path for found in facts.of(Unlisted)}
-    sources = product_files(language, unit, facts)
+    sources = product_files(language, unit, facts, auxiliary=auxiliary)
     found = {source: why for source in sources if (why := _why(source.path, targets, unlisted, facts))}
     if not sum(source.lines for source in found):  # files with no lines hold nothing to compile
         return None

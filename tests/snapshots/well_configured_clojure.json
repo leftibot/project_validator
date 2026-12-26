@@ -237,6 +237,32 @@
     ],
     "compiler-warnings": [
       {
+        "apart": [
+          {
+            "answer": "yes",
+            "compilers": [
+              {
+                "compiler": null,
+                "found": {
+                  "*warn-on-reflection*": [
+                    "src/shop/core.clj"
+                  ],
+                  "clj-kondo": [
+                    "CI (.github/workflows/ci.yml)"
+                  ]
+                },
+                "missing": []
+              }
+            ],
+            "language": "Clojure",
+            "named": [
+              "only in test code"
+            ],
+            "practice": "compiler-warnings",
+            "unit": ".",
+            "unknowns": []
+          }
+        ],
         "auxiliary": {},
         "language": "Clojure",
         "units": [
@@ -266,6 +292,38 @@
     ],
     "copy-paste-detection": [
       {
+        "apart": [
+          {
+            "advisory": {},
+            "answer": "yes",
+            "defined": {},
+            "known": {
+              "jscpd": {
+                "can": {
+                  "detected": "jscpd (npx jscpd --threshold 0 .)"
+                },
+                "needs_definition": false,
+                "required": false
+              }
+            },
+            "language": "Clojure",
+            "level": "detected",
+            "named": [
+              "only in test code"
+            ],
+            "runs": {
+              "jscpd": {
+                "levels": [
+                  "detected"
+                ],
+                "read": []
+              }
+            },
+            "unit": ".",
+            "unknown_definitions": [],
+            "unknowns": []
+          }
+        ],
         "auxiliary": {},
         "language": "Clojure",
         "units": [
@@ -301,6 +359,69 @@
     ],
     "coverage": [
       {
+        "apart": [
+          {
+            "branch": {
+              "answer": "impossible",
+              "gated": [],
+              "gates": {},
+              "known": [],
+              "reported": [],
+              "rung": null,
+              "tools": []
+            },
+            "language": "Clojure",
+            "line": {
+              "answer": "impossible",
+              "gated": [],
+              "gates": {},
+              "known": [],
+              "reported": [],
+              "rung": null,
+              "tools": []
+            },
+            "named": [
+              "only in test code"
+            ],
+            "path": {
+              "answer": "impossible",
+              "gated": [],
+              "gates": {},
+              "known": [],
+              "reported": [],
+              "rung": null,
+              "tools": []
+            },
+            "region": {
+              "answer": "impossible",
+              "gated": [],
+              "gates": {},
+              "known": [],
+              "reported": [],
+              "rung": null,
+              "tools": []
+            },
+            "statement": {
+              "answer": "yes",
+              "gated": [
+                "cloverage"
+              ],
+              "gates": {},
+              "known": [
+                "lein cloverage (or clojure -M:coverage, an alias running cloverage): form coverage"
+              ],
+              "reported": [
+                "cloverage"
+              ],
+              "rung": "gated",
+              "tools": [
+                "cloverage"
+              ]
+            },
+            "unit": ".",
+            "unknowns": []
+          }
+        ],
         "auxiliary": {},
         "language": "Clojure",
         "units": [
@@ -367,6 +488,45 @@
     ],
     "dependency-audit": [
       {
+        "apart": [
+          {
+            "advisory": {},
+            "answer": "yes",
+            "defined": {},
+            "known": {
+              "clj-watson": {
+                "can": {
+                  "runs": "clj-watson scan -p deps.edn"
+                },
+                "needs_definition": false,
+                "required": false
+              },
+              "nvd-clojure": {
+                "can": {
+                  "runs": "clojure -M:nvd (or lein nvd check)"
+                },
+                "needs_definition": false,
+                "required": false
+              }
+            },
+            "language": "Clojure",
+            "level": "runs",
+            "named": [
+              "only in test code"
+            ],
+            "runs": {
+              "nvd-clojure": {
+                "levels": [
+                  "runs"
+                ],
+                "read": []
+              }
+            },
+            "unit": ".",
+            "unknown_definitions": [],
+            "unknowns": []
+          }
+        ],
         "auxiliary": {},
         "language": "Clojure",
         "units": [
@@ -457,6 +617,59 @@
     ],
     "formatting": [
       {
+        "apart": [
+          {
+            "advisory": {},
+            "answer": "yes",
+            "defined": {
+              "cljfmt": [
+                ".cljfmt.edn"
+              ]
+            },
+            "known": {
+              "cljfmt": {
+                "can": {
+                  "apply": "cljfmt fix",
+                  "check": "cljfmt check (or lein cljfmt check)"
+                },
+                "needs_definition": false,
+                "required": false
+              },
+              "cljstyle": {
+                "can": {
+                  "apply": "cljstyle fix",
+                  "check": "cljstyle check"
+                },
+                "needs_definition": false,
+                "required": false
+              },
+              "zprint": {
+                "can": {
+                  "apply": "zprint --write src/**/*.clj",
+                  "check": "zprint --check src/**/*.clj"
+                },
+                "needs_definition": false,
+                "required": false
+              }
+            },
+            "language": "Clojure",
+            "level": "check",
+            "named": [
+              "only in test code"
+            ],
+            "runs": {
+              "cljfmt": {
+                "levels": [
+                  "check"
+                ],
+                "read": []
+              }
+            },
+            "unit": ".",
+            "unknown_definitions": [],
+            "unknowns": []
+          }
+        ],
         "auxiliary": {},
         "language": "Clojure",
         "units": [
@@ -513,6 +726,23 @@
     ],
     "function-limits": [
       {
+        "apart": [
+          {
+            "advisory": {},
+            "answer": "impossible",
+            "defined": {},
+            "known": {},
+            "language": "Clojure",
+            "level": "limits",
+            "named": [
+              "only in test code"
+            ],
+            "runs": {},
+            "unit": ".",
+            "unknown_definitions": [],
+            "unknowns": []
+          }
+        ],
         "auxiliary": {},
         "language": "Clojure",
         "units": [
@@ -589,6 +819,23 @@
     ],
     "link-check": [
       {
+        "apart": [
+          {
+            "advisory": {},
+            "answer": "impossible",
+            "defined": {},
+            "known": {},
+            "language": "Clojure",
+            "level": "checked",
+            "named": [
+              "only in test code"
+            ],
+            "runs": {},
+            "unit": ".",
+            "unknown_definitions": [],
+            "unknowns": []
+          }
+        ],
         "auxiliary": {},
         "language": "Clojure",
         "units": [
@@ -609,6 +856,23 @@
     ],
     "migration-safety": [
       {
+        "apart": [
+          {
+            "advisory": {},
+            "answer": "impossible",
+            "defined": {},
+            "known": {},
+            "language": "Clojure",
+            "level": "linted",
+            "named": [
+              "only in test code"
+            ],
+            "runs": {},
+            "unit": ".",
+            "unknown_definitions": [],
+            "unknowns": []
+          }
+        ],
         "auxiliary": {},
         "language": "Clojure",
         "units": [
@@ -629,6 +893,23 @@
     ],
     "mutation-testing": [
       {
+        "apart": [
+          {
+            "advisory": {},
+            "answer": "impossible",
+            "defined": {},
+            "known": {},
+            "language": "Clojure",
+            "level": "runs",
+            "named": [
+              "only in test code"
+            ],
+            "runs": {},
+            "unit": ".",
+            "unknown_definitions": [],
+            "unknowns": []
+          }
+        ],
         "auxiliary": {},
         "language": "Clojure",
         "units": [
@@ -710,6 +991,23 @@
     ],
     "schema-compatibility": [
       {
+        "apart": [
+          {
+            "advisory": {},
+            "answer": "impossible",
+            "defined": {},
+            "known": {},
+            "language": "Clojure",
+            "level": "breaking",
+            "named": [
+              "only in test code"
+            ],
+            "runs": {},
+            "unit": ".",
+            "unknown_definitions": [],
+            "unknowns": []
+          }
+        ],
         "auxiliary": {},
         "language": "Clojure",
         "units": [
@@ -731,6 +1029,23 @@
     "schema-declared": [],
     "schema-examples": [
       {
+        "apart": [
+          {
+            "advisory": {},
+            "answer": "impossible",
+            "defined": {},
+            "known": {},
+            "language": "Clojure",
+            "level": "checked",
+            "named": [
+              "only in test code"
+            ],
+            "runs": {},
+            "unit": ".",
+            "unknown_definitions": [],
+            "unknowns": []
+          }
+        ],
         "auxiliary": {},
         "language": "Clojure",
         "units": [
@@ -751,6 +1066,23 @@
     ],
     "schema-validation": [
       {
+        "apart": [
+          {
+            "advisory": {},
+            "answer": "impossible",
+            "defined": {},
+            "known": {},
+            "language": "Clojure",
+            "level": "validates",
+            "named": [
+              "only in test code"
+            ],
+            "runs": {},
+            "unit": ".",
+            "unknown_definitions": [],
+            "unknowns": []
+          }
+        ],
         "auxiliary": {},
         "language": "Clojure",
         "units": [
@@ -788,6 +1120,38 @@
     ],
     "security-scanning": [
       {
+        "apart": [
+          {
+            "advisory": {},
+            "answer": "yes",
+            "defined": {},
+            "known": {
+              "semgrep": {
+                "can": {
+                  "scans": "semgrep ci"
+                },
+                "needs_definition": false,
+                "required": false
+              }
+            },
+            "language": "Clojure",
+            "level": "scans",
+            "named": [
+              "only in test code"
+            ],
+            "runs": {
+              "semgrep": {
+                "levels": [
+                  "scans"
+                ],
+                "read": []
+              }
+            },
+            "unit": ".",
+            "unknown_definitions": [],
+            "unknowns": []
+          }
+        ],
         "auxiliary": {},
         "language": "Clojure",
         "units": [
@@ -823,6 +1187,42 @@
     ],
     "static-analysis": [
       {
+        "apart": [
+          {
+            "advisory": {},
+            "answer": "yes",
+            "defined": {
+              "clj-kondo": [
+                ".clj-kondo/config.edn"
+              ]
+            },
+            "known": {
+              "clj-kondo": {
+                "can": {
+                  "checks": "clj-kondo --lint src test"
+                },
+                "needs_definition": false,
+                "required": false
+              }
+            },
+            "language": "Clojure",
+            "level": "checks",
+            "named": [
+              "only in test code"
+            ],
+            "runs": {
+              "clj-kondo": {
+                "levels": [
+                  "checks"
+                ],
+                "read": []
+              }
+            },
+            "unit": ".",
+            "unknown_definitions": [],
+            "unknowns": []
+          }
+        ],
         "auxiliary": {},
         "language": "Clojure",
         "units": [
@@ -862,6 +1262,42 @@
     ],
     "tests": [
       {
+        "apart": [
+          {
+            "advisory": {},
+            "answer": "yes",
+            "defined": {
+              "clojure.test": [
+                "test/shop/core_test.clj"
+              ]
+            },
+            "known": {
+              "clojure.test": {
+                "can": {
+                  "runs": "clojure -M:test (or -X:test, lein test, kaocha, bb test)"
+                },
+                "needs_definition": true,
+                "required": false
+              }
+            },
+            "language": "Clojure",
+            "level": "runs",
+            "named": [
+              "only in test code"
+            ],
+            "runs": {
+              "clojure.test": {
+                "levels": [
+                  "runs"
+                ],
+                "read": []
+              }
+            },
+            "unit": ".",
+            "unknown_definitions": [],
+            "unknowns": []
+          }
+        ],
         "auxiliary": {},
         "language": "Clojure",
         "units": [
@@ -908,6 +1344,23 @@
     ],
     "type-checking": [
       {
+        "apart": [
+          {
+            "advisory": {},
+            "answer": "impossible",
+            "defined": {},
+            "known": {},
+            "language": "Clojure",
+            "level": "checks",
+            "named": [
+              "only in test code"
+            ],
+            "runs": {},
+            "unit": ".",
+            "unknown_definitions": [],
+            "unknowns": []
+          }
+        ],
         "auxiliary": {},
         "language": "Clojure",
         "units": [
@@ -952,6 +1405,29 @@
     ],
     "warnings-as-errors": [
       {
+        "apart": [
+          {
+            "answer": "yes",
+            "compilers": [
+              {
+                "compiler": null,
+                "found": {
+                  "clj-kondo failing on warnings": [
+                    "CI (.github/workflows/ci.yml)"
+                  ]
+                },
+                "missing": []
+              }
+            ],
+            "language": "Clojure",
+            "named": [
+              "only in test code"
+            ],
+            "practice": "warnings-as-errors",
+            "unit": ".",
+            "unknowns": []
+          }
+        ],
         "auxiliary": {},
         "language": "Clojure",
         "units": [

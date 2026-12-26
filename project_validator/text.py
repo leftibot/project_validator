@@ -107,3 +107,22 @@ def check_json(text: str) -> None:
     if not done or position < len(text):
         line = text.count("\n", 0, position) + 1
         raise JsonSyntaxError("malformed JSON", line, position - text.rfind("\n", 0, position))
+
+
+_RANGE = re.compile(r"^(\d+)-(\d+)$")
+_BRACES = re.compile(r"\{([^{}]*)\}")
+
+
+def braces(text: str, *, ranges: bool = False) -> list[str]:
+    """`text` with brace groups expanded: `{a,b}` into alternatives and, with `ranges` (tox's), `{0-3}` into a number
+    range. A group with neither stays as written."""
+    for match in _BRACES.finditer(text):
+        if "," not in match[1] and not (ranges and _RANGE.match(match[1].strip())):
+            continue
+        alternatives: list[str] = []
+        for part in match[1].split(","):
+            found = _RANGE.match(part.strip()) if ranges else None
+            alternatives += [str(n) for n in range(int(found[1]), int(found[2]) + 1)] if found else [part.strip()]
+        head, tail = text[: match.start()], text[match.end() :]
+        return [head + one + rest for one in alternatives for rest in braces(tail, ranges=ranges)]
+    return [text]

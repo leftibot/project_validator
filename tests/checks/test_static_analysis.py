@@ -234,7 +234,8 @@ class CAndCxxTests(unittest.TestCase):
             "cmake_minimum_required(VERSION 3.20)\nproject(e C CXX)\nadd_library(one one.cpp)\n"
             "add_library(c c.c)\nset_target_properties(c PROPERTIES CXX_CLANG_TIDY clang-tidy)\n"
         )
-        sources = {"src/core.c": "int f(void) { return 1; }\n", "examples/one.cpp": "", "examples/c.c": ""}
+        core = "".join(f"int f{n}(void) {{ return {n}; }}\n" for n in range(12))
+        sources = {"src/core.c": core, "examples/one.cpp": "", "examples/c.c": ""}
         configures = github_job("ubuntu-latest", "cd examples && cmake -S . -B build")
         with temp_project({"examples/CMakeLists.txt": cmake, **sources, **CLANG_TIDY_CONFIG, **configures}) as root:
             facts = make_context(root, auxiliary=("example",)).facts

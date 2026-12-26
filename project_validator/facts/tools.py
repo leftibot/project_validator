@@ -48,6 +48,7 @@ from project_validator.facts.exit_status import AFTER_MERGE, ON_LABEL
 from project_validator.facts.file_lists import Listed, listed, substituted
 from project_validator.facts.paths import directory_of, joined
 from project_validator.facts.shell import ShellSyntaxError, file_operands, written_paths
+from project_validator.text import braces
 
 if TYPE_CHECKING:
     from project_validator.facts.scopes import Reached  # scopes reads `owner` and `within` from here
@@ -473,7 +474,12 @@ GLOB, ANCHORED, REGEX, FOLDER_REGEX = "glob", "anchored", "regex", "folder regex
 
 
 def globbed(path: str, pattern: str) -> bool:
-    """Whether a glob matches `path` like a shell's globstar: `**/` also matches zero folders, unlike `fnmatch`."""
+    """Whether a glob matches `path` like a shell's globstar: `**/` also matches zero folders, unlike `fnmatch`; a brace
+    group is its alternatives (`*.{js,mjs}`)."""
+    return any(_globbed(path, alternative) for alternative in braces(pattern))
+
+
+def _globbed(path: str, pattern: str) -> bool:
     return fnmatchcase(path, pattern) or ("**/" in pattern and fnmatchcase(path, pattern.replace("**/", "")))
 
 

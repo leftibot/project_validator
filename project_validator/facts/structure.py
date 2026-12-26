@@ -19,7 +19,14 @@ from project_validator.core import Project
 from project_validator.ecosystems import Ecosystem, Kind, build_systems, families, formats, registered
 from project_validator.ecosystems.model import C_FAMILY
 from project_validator.facts import Fact, Facts, Origin
-from project_validator.facts.auxiliary import AuxiliaryCode, NamedCode, Selectors
+from project_validator.facts.auxiliary import (
+    TOOL_WRITTEN,
+    AuxiliaryCode,
+    NamedCode,
+    Selectors,
+    UnreadOwnCode,
+    measured_as,
+)
 from project_validator.facts.licenses import SPDX_IDENTIFIER
 from project_validator.facts.paths import directory_of
 from project_validator.facts.roles import AUXILIARY_UNITS, fixture_data, role
@@ -350,6 +357,25 @@ def _settings(project: Project) -> frozenset[str]:
     return frozenset(posixpath.normpath(style.removeprefix("./")) for style in styles)
 
 
+def _own_code(project: Project) -> tuple[tuple[str, str], ...]:
+    """Each ecosystem's own code (see `Ecosystem.own_code`), as (path, the ecosystem's label)."""
+    return tuple(
+        sorted(
+            (path, ecosystem.label)
+            for ecosystem in registered()
+            if ecosystem.own_code is not None
+            for path in ecosystem.own_code(project)
+        )
+    )
+
+
+def _unread_own_code(project: Project) -> Iterator[UnreadOwnCode]:
+    """Each ecosystem's configurations of its own code that do not parse (see `Ecosystem.own_code_unread`)."""
+    for ecosystem in registered():
+        for path, reason in ecosystem.own_code_unread(project) if ecosystem.own_code_unread is not None else ():
+            yield UnreadOwnCode(origin=Origin(path=path), ecosystem=ecosystem.label, reason=reason)
+
+
 def _generated(project: Project) -> frozenset[str]:
     """The directories an ecosystem's own build generates and builds (see `Ecosystem.generated_directories`)."""
     return frozenset(
@@ -575,7 +601,9 @@ def _workspace_members(project: Project, builds: list[BuildFile], workspaces: se
 def _unit_roots(project: Project, builds: tuple[BuildFile, ...]) -> tuple[dict[str, list[str]], set[str]]:
     """Unit directory -> build systems, and the directories of workspace-declaring build files.
 
-    Units are each build system's outermost directories, workspace members and standalone projects (upstream #188)."""
+    Units are each build system's outermost directories, workspace members and standalone projects (upstream #188).
+    Test data makes none: it is not judged (#714)."""
+    builds = tuple(build for build in builds if not fixture_data(build.origin.path))
     roots: dict[str, list[str]] = {}
     workspaces: set[str] = set()
     deferring = {system.name for system in build_systems() if system.deferring}
@@ -588,11 +616,16 @@ def _unit_roots(project: Project, builds: tuple[BuildFile, ...]) -> tuple[dict[s
         members = _workspace_members(project, own, workspaces)
         standalone = _standalone(project, own)
         for directory in sorted(directories):
-            declared_member = any(fnmatchcase(directory, pattern) for pattern in members)
-            outer = not any(other != directory and within(directory, other) for other in above)
-            if declared_member or outer or directory in standalone:
+            if directory in standalone or _root(directory, members, above):
                 roots.setdefault(directory, []).append(system)
     return roots, workspaces
+
+
+def _root(directory: str, members: Iterable[str], above: set[str]) -> bool:
+    """Whether a build file's `directory` is a unit's: a workspace member, or below no other build file `above`."""
+    if any(fnmatchcase(directory, pattern) for pattern in members):
+        return True
+    return not any(other != directory and within(directory, other) for other in above)
 
 
 def _languages_by_purpose(facts: Facts) -> tuple[set[str], set[str]]:
@@ -648,6 +681,28 @@ def _sources_by_unit(facts: Facts, roots: Iterable[str], named: Selectors) -> tu
             found = formats_ if source.language in known else languages
             found.setdefault(owner(source.path, roots), set()).update(_own([source.language], source.path, named))
     return languages, formats_
+
+
+def _failsafe(project: Project, facts: Facts, named: Selectors) -> Selectors:
+    """`named`, with the failsafe applied to the units (docs/rules.md section 3). Tests, vendored code and what an
+    outside generator or a package manager wrote are not counted."""
+    roots, _ = _unit_roots(project, facts.of(BuildFile))
+    sources = (
+        (source.path, source.language, _size(project, source))
+        for source in facts.of(SourceFile)
+        if source.role not in ("test", "vendored")
+        and not source.generator
+        and posixpath.basename(source.path) not in TOOL_WRITTEN
+    )
+    return named.failsafe(sources, tuple(roots))  # none: `owner` gives the root
+
+
+def _size(project: Project, source: SourceFile) -> int:
+    """What the failsafe counts of a file: a data file is one; code is its lines, or those that are code."""
+    if measured_as(source.language) == "data":
+        return 1  # pragma: no mutate (data is measured against data alone: any count per file gives the same shares)
+    counting = [found.code_lines for found in registered() if source.language in found.languages and found.code_lines]
+    return counting[0](project.read_bytes(source.path)) if counting else source.lines
 
 
 def _units(project: Project, facts: Facts, named: Selectors) -> Iterator[Unit]:
@@ -760,24 +815,33 @@ def structure_facts(project: Project) -> Iterator[Fact]:
     recognised |= {suffix for name in names for suffix in BUILT_LANGUAGE_SUFFIXES.get(name, ())}
     accounted = {*(path for _, path in found), *(source.path for source in sources), *located}
     yield from _unrecognised(files, accounted, recognised)
-    every = Facts((*plain, *ambiguous))
-    # docs/rules.md section 3: a language only in tests is auxiliary; none for being in a few files (#182).
+    yield from _role_facts(project, Facts((*plain, *ambiguous)))
+
+
+def _role_facts(project: Project, every: Facts) -> Iterator[Fact]:
+    """The project's own and auxiliary code, what of it was not read, and its units (docs/rules.md section 3)."""
+    # A language only in tests is auxiliary; none for being in a few files (#182).
     implied = _auxiliary_languages(every)
     listed = tuple(project.named.auxiliary)
-    named = Selectors.parse(project.auxiliary, implied, project.primary, listed)
-    yield _auxiliary_code(project, implied)
+    own = _own_code(project)
+    named = Selectors.parse(project.auxiliary, implied, project.primary, listed, own)
+    yield _auxiliary_code(project, implied, own)
+    yield from _unread_own_code(project)
     if (code := _named_code(project)).scope():
         yield code
+    named = _failsafe(project, every, named)
+    yield from named.product_units.values()
     yield from _with_code_elsewhere(project, every, tuple(_units(project, every, named)))
 
 
-def _auxiliary_code(project: Project, implied: Iterable[str]) -> AuxiliaryCode:
-    """What makes code auxiliary: the names given, the languages implied and `--primary`."""
+def _auxiliary_code(project: Project, implied: Iterable[str], own: tuple[tuple[str, str], ...]) -> AuxiliaryCode:
+    """What makes code auxiliary: the names given, the languages implied, `--primary` and ecosystems' own code."""
     return AuxiliaryCode(
         origin=Origin(path="."),
         named=tuple(project.auxiliary),
         implied=tuple(sorted(implied)),
         primary=tuple(project.primary),
+        own=own,
     )
 
 

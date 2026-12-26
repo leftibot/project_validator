@@ -142,9 +142,24 @@ def _yaml_1_2() -> type:
 _NOT_PLAIN_SAFE = "\0 \t\r\n\x85\u2028\u2029,[]{}"
 
 
+def _tagged(prefix: str) -> Callable[[Any, str, Any], Tagged]:
+    """A constructor keeping a value whose tag is `prefix` and a suffix as `Tagged`."""
+
+    def construct(loader: Any, suffix: str, node: Any) -> Tagged:
+        yaml: Any = _yaml
+        if isinstance(node, yaml.SequenceNode):
+            return Tagged(tag=f"{prefix}{suffix}", value=loader.construct_sequence(node))
+        if isinstance(node, yaml.MappingNode):
+            return Tagged(tag=f"{prefix}{suffix}", value=loader.construct_mapping(node))
+        return Tagged(tag=f"{prefix}{suffix}", value=loader.construct_scalar(node))
+
+    return construct
+
+
 @cache
 def _loader() -> type:
-    """A safe loader that keeps values with local tags as `Tagged` instead of rejecting them."""
+    """A safe loader that keeps values with local tags, or Python ones (`!!python/name:x`, MkDocs Material's emoji
+    setting), as `Tagged` instead of rejecting them; nothing is constructed."""
     yaml: Any = _yaml
 
     # PyYAML ships no type hints: its loaders are Any.
@@ -162,14 +177,8 @@ def _loader() -> type:
                     "while constructing a mapping", node.start_mark, "found unhashable key", node.start_mark
                 ) from error
 
-    def tagged(loader: Any, suffix: str, node: Any) -> Tagged:
-        if isinstance(node, yaml.SequenceNode):
-            return Tagged(tag=f"!{suffix}", value=loader.construct_sequence(node))
-        if isinstance(node, yaml.MappingNode):
-            return Tagged(tag=f"!{suffix}", value=loader.construct_mapping(node))
-        return Tagged(tag=f"!{suffix}", value=loader.construct_scalar(node))
-
-    Loader.add_multi_constructor("!", tagged)
+    Loader.add_multi_constructor("!", _tagged("!"))
+    Loader.add_multi_constructor("tag:yaml.org,2002:python/", _tagged("!!python/"))
     return Loader
 
 

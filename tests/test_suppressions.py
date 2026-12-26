@@ -532,6 +532,12 @@ class InStringsTests(unittest.TestCase):
         self.assertEqual(starts("x*", "ab", ()), [0, 1, 2])
         self.assertEqual(starts("x*", "ab", ((0, 1),)), [1, 2])
 
+    def test_a_template_with_a_substitution_is_no_plain_string(self) -> None:
+        from project_validator.facts.suppressions import string_values
+
+        text = "a = `./${x}.js`; b = './plugin.js'\n"
+        self.assertEqual(list(string_values(text, "JavaScript")), ["./plugin.js"])
+
     def test_a_string_never_closed_keeps_the_marker(self) -> None:
         """A file the table cannot split is read as before: a parse problem is no reason to lose a suppression."""
         self.assertEqual(_suppressions({"app.py": 'a = "x  # noqa\n'})[("app.py", "ruff check")], (1, 0, False))

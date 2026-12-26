@@ -1,6 +1,7 @@
 """Roles: what the code at a path is for (product, test, example, docs, tooling, benchmark, ci, template, vendored),
 from its directories (policy/roles.toml). A role only names code: vendored code is never judged, and test units are
-auxiliary (`AUXILIARY_UNITS`); every other role is the product's until `--auxiliary` names it."""
+auxiliary (`AUXILIARY_UNITS`); every other role is the product's until the repository file names it (or
+`--auxiliary`, to try it out)."""
 
 from __future__ import annotations
 
@@ -43,13 +44,12 @@ def fixture_data(path: str) -> bool:
 
 
 def fixture_directory(path: str, *, directory: bool = False) -> str | None:
-    """The outermost examples or test data directory holding `path`, if any: tests there are not the project's."""
+    """The outermost test data directory holding `path`, if any: tests there are data, not the project's. An example's
+    tests are tests (docs/rules.md section 3, #714)."""
     parts = PurePosixPath(path).parts if directory else PurePosixPath(path).parts[:-1]
-    example = role(path, directory=directory) == "example"
     for end in range(1, len(parts) + 1):
-        found = "/".join(parts[:end])
-        if parts[end - 1].lower() in _FIXTURE_DIRECTORIES or (example and role(found, directory=True) == "example"):
-            return found
+        if parts[end - 1].lower() in _FIXTURE_DIRECTORIES:
+            return "/".join(parts[:end])
     return None
 
 

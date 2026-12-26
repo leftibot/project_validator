@@ -184,13 +184,14 @@ Bars that are not flags:
   - **Tests,** automatically: identified by test directories, test file names, test frameworks; a unit of tests is
     auxiliary as a whole (a unit of templates is product, below). Fuzz harnesses
     (by their entry point or framework) are tests; whether they run is `fuzz-testing`'s question, not `tests-run`'s.
-  - **The documentation site,** automatically: identified by its configuration (Sphinx, MkDocs, Jekyll, VitePress,
-    ...; plain Markdown by a root `docs/` folder) and judged by its own page, which lists each generator met. Code the
-    site's configuration is or names (its config file, `.vitepress/`, Sphinx extensions on its path, `html_js_files`,
-    `html_static_path`, and what those load at build time: theme imports, data loaders) is the site's: auxiliary, asked
-    by its language what the table below gives it. Code its pages only display (`<<<` snippets) is
-    product, like `examples/`. Other code inside `docs/` is product; an app that serves the documentation (Next.js)
-    is product.
+  - **The documentation site,** automatically: identified by its configuration (Sphinx, MkDocs, Jekyll, VitePress, ...;
+    plain Markdown by a root `docs/` folder) and judged by its own page, which lists each generator met. Code the site's
+    configuration is or names (its config file, `.vitepress/`, Sphinx extensions on its path, `html_js_files`,
+    `html_static_path`, the sidebars and local plugins a Docusaurus configuration names, and what those load at build
+    time: theme imports, data loaders) is the site's: auxiliary, asked by its language what the table below gives it.
+    Code its pages only display (`<<<` snippets) is product, like `examples/`. A Sphinx conf.py or mkdocs.yml that does
+    not parse names none: the code it would load stays product, and "About the project" says why. Other code inside
+    `docs/` is product; an app that serves the documentation (Next.js) is product.
   - **Named auxiliary code:** anything else, only when the project names it in the repository file.
 
   Both automatic roles are identified by their tools, never guessed from folder names.
@@ -209,8 +210,13 @@ Bars that are not flags:
   The site's code shows these two as SKIP, so its page says what it saw there (2026-12-08); test code has no such
   page. Examples are product unless named auxiliary, so they are asked tests. A unit of tests alone is not asked the
   dependency checks.
-- **Failsafe:** auxiliary code at 33% or more of a unit's code lines (tests and vendored code not counted) is all
-  product, named auxiliary code included.
+- **Failsafe:** auxiliary code (the site's, the repository file's, `--auxiliary`, outside `--primary`) together at
+  33% or more of its unit's code lines is product; auxiliary data at 33% or more of its unit's data files likewise. A
+  unit with no product code (data) is measured against the repository's. Code is every language, build files,
+  Dockerfiles and notebooks (their code cells); data, the other files `data-wellformed` parses, each one file.
+  Not counted: tests, vendored code, and what an outside generator or a package manager wrote (lock files). Build
+  files are never auxiliary by `--primary`. The report says what the failsafe made product (`policy/score.toml`
+  `[tiers.auxiliary]`).
 - **Test data** (deliberately bad code: fixtures, test inputs, rule examples) is not judged. Known layouts are
   recognised: `fixtures/`, `testdata/`, `corpus/`, ..., and known spellings of an established convention (Jest's
   `__fixtures__`; `__mocks__` is test code, judged as tests). Anything else fails until the project names it in the
@@ -764,3 +770,6 @@ None.
   examples are product; an `add_test` registers a test, `examples/` included. No decision is reversed: the site
   bullet, which asked the site's code every check, now matches "the documentation site stays an automatic reduced
   tier" (2026-12-08). #714 brings the code to it.
+- 2026-12-25: The failsafe measures code in lines and data in files, each against its own kind, named code together;
+  a unit with none of the product's is measured against the repository's. Build files and notebooks' code cells are
+  code; lock files, like generated code, are not counted. The report names each unit it makes product (#714).

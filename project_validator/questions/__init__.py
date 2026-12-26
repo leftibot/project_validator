@@ -15,7 +15,7 @@ from project_validator.components import known
 from project_validator.core import Detail
 from project_validator.ecosystems import Kind
 from project_validator.facts import Facts, Unknown
-from project_validator.facts.auxiliary import Selectors, selectors
+from project_validator.facts.auxiliary import Selectors, code_label, selectors
 from project_validator.facts.scopes import applied, missed, unset_by
 from project_validator.facts.structure import SourceFile, Unit, tests_unit
 from project_validator.facts.testing import TEST
@@ -78,18 +78,25 @@ class LanguageAnswers[A: UnitAnswer]:
     """A question's answers for one language, one per unit that has it.
 
     When only `--auxiliary` code has the language, there is one answer per unit with such code, and `auxiliary` maps
-    each unit to what named it, so the judging layer makes the answers advisory.
+    each unit to what named it, so the judging layer makes the answers advisory. `apart`: answers about named code
+    beside a unit's product code of the language, each with what named it (#714).
     """
 
     language: str
     units: tuple[A, ...]
     auxiliary: Mapping[str, tuple[str, ...]] = field(default_factory=dict)
+    apart: tuple[tuple[A, tuple[str, ...]], ...] = ()
 
     def as_dict(self) -> dict[str, object]:
         return {
             "language": self.language,
             "units": [unit.as_dict() for unit in self.units],
             "auxiliary": {unit: list(roles) for unit, roles in self.auxiliary.items()},
+            **(
+                {"apart": [{**answer.as_dict(), "named": list(named)} for answer, named in self.apart]}
+                if self.apart
+                else {}
+            ),
         }
 
 
@@ -105,29 +112,40 @@ def units_of(language: str, facts: Facts) -> tuple[str, ...]:
     return tuple(unit.directory for unit in units if language in unit.languages or language in unit.formats)
 
 
-def auxiliary_units_of(language: str, facts: Facts) -> dict[str, tuple[str, ...]]:
-    """The units whose `--auxiliary` code (never vendored code) is in `language`, each with what named that code."""
-    units = [found.directory for found in facts.of(Unit)] or ["."]
+def auxiliary_units_of(language: str, facts: Facts, *, tests: bool = True) -> dict[str, tuple[str, ...]]:
+    """The units whose auxiliary code (never vendored code) is in `language`, each with what named that code: names,
+    and test code unless not `tests` (`code_label`)."""
+    units = [found.directory for found in facts.of(Unit)]
     named = selectors(facts)
     found: dict[str, set[str]] = {}
     for source in facts.of(SourceFile):
-        if source.language == language and not source.vendored and (by := named.matching(source.path, language)):
+        by = code_label(named, source.path, language, source.role) if tests else named.matching(source.path, language)
+        if source.language == language and not source.vendored and by:
             found.setdefault(owner(source.path, units), set()).add(by)
     return {unit: tuple(sorted(by)) for unit, by in sorted(found.items())}
 
 
 def per_unit[A: UnitAnswer](
-    language: str, facts: Facts, answer: Callable[[str, tuple[str, ...]], A]
+    language: str,
+    facts: Facts,
+    answer: Callable[[str, tuple[str, ...]], A],
+    *,
+    apart: bool = False,
+    tests: bool = True,
 ) -> LanguageAnswers[A]:
-    """The answer for `language` in each unit that has it, else in each unit whose auxiliary code is in it.
+    """The answer for `language` in each unit that has it, and in each unit whose code in it is all auxiliary.
 
-    `answer` gets the unit and what named the auxiliary code (empty for the product's code).
+    `answer` gets the unit and what named the auxiliary code (empty for the product's code). With `apart`, named code
+    beside a unit's product code of the language gets an answer of its own (see `LanguageAnswers.apart`); test code
+    too, unless not `tests` (an answer that holds its tests' own: data-wellformed).
     """
-    if units := units_of(language, facts):
-        return LanguageAnswers(language=language, units=tuple(answer(unit, ()) for unit in units))
-    auxiliary = auxiliary_units_of(language, facts)
-    units_ = tuple(answer(unit, named) for unit, named in auxiliary.items())
-    return LanguageAnswers(language=language, units=units_, auxiliary=auxiliary)
+    auxiliary = auxiliary_units_of(language, facts, tests=tests)
+    units = units_of(language, facts)
+    beside = tuple((answer(unit, named), named) for unit, named in auxiliary.items() if apart and unit in units)
+    # A unit of named code alone is an auxiliary unit of its own (docs/rules.md section 3, #714).
+    alone = {unit: named for unit, named in auxiliary.items() if unit not in units}
+    answers = (*(answer(unit, ()) for unit in units), *(answer(unit, named) for unit, named in alone.items()))
+    return LanguageAnswers(language=language, units=answers, auxiliary=alone, apart=beside)
 
 
 def language_wide[A: UnitAnswer](language: str, facts: Facts, answer: Callable[[], A | None]) -> LanguageAnswers[A]:

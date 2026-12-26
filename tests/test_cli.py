@@ -371,7 +371,7 @@ class ListTests(unittest.TestCase):
         self.assertIn(f"| {linked('code-formatting')} | — | ✅ ruff format |", output)
         self.assertIn(f"| {linked('fuzz-testing')} | — | ✅ atheris |", output)
         self.assertIn(f"| {linked('data-wellformed')} | ✅ | — |", output)
-        self.assertIn("\n## Results by ecosystem\n\n| Check | Data | Python |\n", output)
+        self.assertIn("\n## Results by ecosystem\n\n| Check | Data | Python | Python (tests only) |\n", output)
         self.assertIn("\n## Whole project\n", output)
 
     def test_list_as_json_is_the_check_list(self) -> None:

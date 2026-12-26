@@ -61,6 +61,25 @@ def _unread(files: Mapping[str, str]) -> tuple[str, ...] | None:
     return None if found is None else found.unread
 
 
+class UncompiledPlacesTests(unittest.TestCase):
+    """The uncompiled files of a unit's product code, or of the named code a place is about (#714)."""
+
+    def _files(self, unit: str, auxiliary: tuple[str, ...], extra: Mapping[str, str] | None = None) -> tuple[str, ...]:
+        with temp_project({**_demo(), **(extra or {})}) as root:
+            facts = make_context(root, auxiliary=("examples/orphan.cpp",)).facts
+        found = uncompiled("C++", unit, facts, lost=frozenset(), auxiliary=auxiliary)
+        return () if found is None else found.files
+
+    def test_named_code_is_left_to_its_own_place(self) -> None:
+        self.assertEqual(self._files(".", ()), (BEHIND,))
+        self.assertEqual(self._files(".", ("examples/orphan.cpp",)), (ORPHAN,))
+
+    def test_another_unit_s_files_are_its_own(self) -> None:
+        """A Python package's C++ extension is its unit's, not the root's."""
+        python = {"py/pyproject.toml": "[project]\nname = 'py'\n", "py/ext.cpp": "int e() { return 0; }\n"}
+        self.assertEqual(self._files(".", (), python), (BEHIND,))
+
+
 class UncompiledTests(unittest.TestCase):
     def test_a_file_in_no_target_and_one_whose_target_is_behind_an_option_ci_leaves_off(self) -> None:
         self.assertEqual(_found(_demo()), (ORPHAN, BEHIND))
@@ -428,6 +447,68 @@ class JudgedTests(unittest.TestCase):
         # Every requirement at once (#932): of the four C++ lines, src/demo.cpp's 2 breach and the orphan's 1 is not
         # compiled.
         self.assertAlmostEqual(result.fill, 1 / 4)
+
+    def test_named_code_s_breached_lines_are_lost_once(self) -> None:
+        """In named code, a suppressed file's lines are lost to the breach, not kept as compiled (#714)."""
+        quiet = '#pragma GCC diagnostic ignored "-Wconversion"\nint demo() { return 0; }\n'
+        files = {**_demo("ON"), "src/demo.cpp": quiet, "src/extra.cpp": "int extra() { return 0; }\n"}
+        with temp_project(files) as root:
+            result = compiler_warnings.run(make_context(root, auxiliary=("src/",)))
+        named = result.places[-1]
+        self.assertEqual(named.auxiliary, ("src/",))
+        self.assertEqual(
+            named.result.details,
+            (
+                "src/demo.cpp:1: a compiler suppression gives no reason",
+                "src/extra.cpp: no target lists it",
+                "compile each in a CI build, or remove it",
+            ),
+        )
+        self.assertEqual(named.result.fill, 0.0)
+
+    def test_named_code_is_judged_for_its_own_files_a_target_compiles_without_the_setting(self) -> None:
+        """Each place names only its own files a target compiles without the setting (#714, #938)."""
+        flags = "-Wall -Wextra -Wpedantic -Wshadow -Wconversion"
+        cmake = (
+            "cmake_minimum_required(VERSION 3.21)\nproject(app CXX)\nadd_executable(app src/main.cpp)\n"
+            f"target_compile_options(app PRIVATE {flags})\nadd_library(more src/more.cpp tools/gen.cpp)\n"
+        )
+        line = "int f() { return 0; }\n"
+        files = {
+            "CMakeLists.txt": cmake,
+            "src/main.cpp": line,
+            "src/more.cpp": line,
+            "tools/gen.cpp": line,
+            **CONFIGURES,
+        }
+        with temp_project(files) as root:
+            result = compiler_warnings.run(make_context(root, auxiliary=("tools/",)))
+        hint = "apply the setting to every target compiling them (docs/reading.md)"
+        self.assertEqual(
+            [place.result.details for place in result.places], [("src/more.cpp", hint), ("tools/gen.cpp", hint)]
+        )
+
+    def test_each_unit_counts_only_its_own_files(self) -> None:
+        """Two units: a's file compiled without the setting weighs against a's lines alone; each names its own file no
+        build compiles (#714)."""
+        flags = "-Wall -Wextra -Wpedantic -Wshadow -Wconversion"
+        line = "int f() { return 0; }\n"
+        files = {
+            "a/CMakeLists.txt": "project(a CXX)\nadd_executable(app main.cpp)\n"
+            f"target_compile_options(app PRIVATE {flags})\nadd_library(more more.cpp)\n",
+            "a/main.cpp": line,
+            "a/more.cpp": line,
+            "b/CMakeLists.txt": f"project(b CXX)\nadd_compile_options({flags})\nadd_executable(b main.cpp)\n",
+            "b/main.cpp": line * 10,
+            **ci("cmake -S a -B build-a", "cmake -S b -B build-b"),
+        }
+        with temp_project(files) as root:
+            placed = {place.unit: place.result for place in compiler_warnings.run(make_context(root)).places}
+        self.assertAlmostEqual(placed["a"].fill, 0.5)
+        orphans = {**files, "a/orphan.cpp": line, "b/orphan.cpp": line}
+        with temp_project(orphans) as root:
+            placed = {place.unit: place.result for place in compiler_warnings.run(make_context(root)).places}
+        self.assertEqual([placed[unit].message.endswith("no CI build compiles 1 file") for unit in "ab"], [True, True])
 
     def test_a_source_list_not_read_leaves_the_check_unknown(self) -> None:
         result = run_check(compiler_warnings, _demo("OFF", GLOB))

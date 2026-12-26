@@ -2,6 +2,20 @@
   "about": [
     {
       "data": {
+        "kind": "data",
+        "names": [
+          "Documentation site"
+        ],
+        "of_repository": true,
+        "percent": 100,
+        "unit": "."
+      },
+      "group": "Named code",
+      "subject": "failsafe",
+      "text": "Documentation site in .: 100% of the repository's data files, so it is product"
+    },
+    {
+      "data": {
         "generators": [
           "MkDocs"
         ]

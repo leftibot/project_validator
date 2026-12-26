@@ -16,6 +16,7 @@ from project_validator.ecosystems.javascript.analysis import TSC
 from project_validator.facts import Command
 from project_validator.facts.analysis import TYPE_CHECK, Strictness
 from project_validator.facts.tools import Run, claimed_by
+from project_validator.questions.reach import selected
 from tests.support import GITHUB_WORKFLOW, checked_with_steps, github_job, make_context, temp_project
 
 _TS = {"package.json": json.dumps({"name": "app"}), "tsconfig.json": "{}", "src/a.ts": "export const a = 1;\n"}
@@ -201,3 +202,12 @@ class MavenProjectsTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class SelectedTests(unittest.TestCase):
+    """Which code an answer is about by what named it (#714)."""
+
+    def test_none_is_every_file_names_pick_their_own_and_none_named_is_the_products(self) -> None:
+        self.assertEqual([selected(name, None) for name in ("", "tools/")], [True, True])
+        self.assertEqual([selected(name, ("tools/",)) for name in ("", "tools/", "docs/")], [False, True, False])
+        self.assertEqual([selected(name, ()) for name in ("", "tools/")], [True, False])
