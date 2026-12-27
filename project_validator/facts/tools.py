@@ -819,6 +819,8 @@ CODE_SCANNING = (
 ABOVE_THRESHOLD = "it fails only on findings at or above its failure threshold"
 # A test of an image that only builds it: the core of testing it, not the rest (docs/rules.md, Dockerfiles).
 BUILT_ONLY = "it only builds the image, and runs nothing in it"
+# A test run whose CI passes with some tests failing (decent_ci's `test_warn_limit`).
+TOLERATES_FAILURES = "it passes with some tests failing"
 # Each weaker way to run, with the row of `policy/causes.toml` it lands on (#931).
 WEAKER_CAUSES = {
     UNMAINTAINED: "weaker-tool",
@@ -828,6 +830,7 @@ WEAKER_CAUSES = {
     CODE_SCANNING: "alert-threshold",
     ABOVE_THRESHOLD: "alert-threshold",
     BUILT_ONLY: "core-only",
+    TOLERATES_FAILURES: "alert-threshold",
 }
 WEAKER = tuple(WEAKER_CAUSES)
 
@@ -1656,6 +1659,7 @@ __all__ = [
     "ON_LABEL",
     "REGEX",
     "RUNS",
+    "TOLERATES_FAILURES",
     "UNMAINTAINED",
     "WEAKER",
     "WEAKER_CAUSES",

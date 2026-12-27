@@ -319,8 +319,8 @@ class HandMadePracticeTests(unittest.TestCase):
         self.assertEqual((for_c.answer, len(for_c.unknowns)) if for_c else None, (Answer.UNKNOWN, 1))
 
     def test_ci_that_is_not_read_hides_only_what_ci_could_meet(self) -> None:
-        """decent_ci is recognised and not read (upstream #778): what only the build files meet stays known."""
-        unread = {**PYTHON, ".decent_ci.yaml": "compilers:\n  - name: gcc\n"}
+        """A Jenkinsfile is recognised and not read (upstream #778): what only the build files meet stays known."""
+        unread = {**PYTHON, "Jenkinsfile": "pipeline { agent any }\n"}
         by_files = Requirement(name="guard", found=_saying(()))
         cases = {
             "the build files alone": (by_files, 0),

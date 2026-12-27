@@ -84,8 +84,8 @@ books its lines by them. A run lands on the causes that describe it.
 
 CI configuration is parsed: GitHub Actions (with matrices), GitLab CI (local includes, `extends:`, `!reference`), Travis
 CI, CircleCI (with the orbs in `policy/circleci_orbs.toml`), Azure Pipelines, AppVeyor, Google Cloud Build, sourcehut
-builds and Read the Docs. Jenkins, Buildkite, decent_ci, Drone, Cirrus CI, Bitbucket Pipelines and Woodpecker are
-scanned heuristically.
+builds, Read the Docs and decent_ci (each `compilers` entry a job running what decent_ci runs for it). Jenkins,
+Buildkite, Drone, Cirrus CI, Bitbucket Pipelines and Woodpecker are scanned heuristically.
 
 A job is judged by what it runs: its commands, the commands those run in turn (scripts, make targets, package scripts,
 tox environments, launchers such as `npx` and `uv run`), its image, environment and actions. A step whose `if:` is false

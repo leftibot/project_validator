@@ -780,3 +780,10 @@ None.
 - 2026-12-25: The failsafe measures code in lines and data in files, each against its own kind, named code together;
   a unit with none of the product's is measured against the repository's. Build files and notebooks' code cells are
   code; lock files, like generated code, are not counted. The report names each unit it makes product (#714).
+- 2026-12-27: decent_ci's files are read (#779; the user's decision of this date, replacing 2026-12-19's): each
+  `compilers` entry is a job on the OS its file's name gives (the shared file's on each OS whose file adds none, on an
+  OS not known when no OS file is there, with that OS file's settings over its own), running what decent_ci's code
+  runs for it, each line in its own `sh -c` (CMake configure, build and CTest; lcov with `coverage_warn_limit`;
+  cppcheck; a `custom_check`'s commands). Its tests pass with failures down to `test_warn_limit` (default 90%; a
+  value not a number is not read, so they are unknown), so they count but warn; cppcheck and custom checks fail only
+  on findings of type error.
