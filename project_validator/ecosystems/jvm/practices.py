@@ -93,7 +93,9 @@ def _kotlin_defaults(facts: Facts, _compiler: str | None) -> Iterator[Evidence]:
         yield Evidence("CI")
 
 
-_KOTLIN_DEFAULTS = Requirement(name="Kotlin's default warnings", found=_kotlin_defaults, lacking=_kotlin_lowering)
+_KOTLIN_DEFAULTS = Requirement(
+    name="Kotlin's default warnings", found=_kotlin_defaults, lacking=_kotlin_lowering, lowers=True
+)
 
 
 JAVA_WARNINGS = Practice(

@@ -5,10 +5,10 @@ from __future__ import annotations
 import unittest
 from dataclasses import replace
 
-from project_validator.core import Status
+from project_validator.core import Detail, Status
 from project_validator.facts.practices import Practice, Wording
 from project_validator.policy import unknown
-from project_validator.policy.practices import judge_settings, judge_warnings
+from project_validator.policy.practices import _lacked, judge_settings, judge_warnings
 from project_validator.questions import Answer
 from project_validator.questions.practices import Compiled, PracticeAnswer
 
@@ -26,6 +26,13 @@ def _answer(practice: Practice = FLAGS, **fields: object) -> PracticeAnswer:
 
 
 class WarningsTests(unittest.TestCase):
+    def test_a_setting_lacked_in_one_file_links_it_and_in_several_none(self) -> None:
+        """#965: the detail is about its file when there is only one."""
+        place = Detail("a.pm", file="a.pm", line=None)
+        one, both = _lacked("-Wall", (place,), lowered=False), _lacked("-Wall", (place, "b.pm"), lowered=True)
+        self.assertEqual((one, getattr(one, "file", None)), ("-Wall: missing in a.pm", "a.pm"))
+        self.assertEqual((both, getattr(both, "file", None)), ("-Wall: lowered in a.pm, b.pm", None))
+
     def test_an_unknown_hints_at_the_flags_to_enable(self) -> None:
         found = judge_warnings(_answer(answer=Answer.UNKNOWN, unknowns=UNREAD), allow_unknown=False)
         self.assertEqual(found, unknown("whether the strict flags are enabled", UNREAD, "enable -Wall, -Wextra"))

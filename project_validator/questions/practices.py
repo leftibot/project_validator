@@ -77,6 +77,8 @@ class PracticeAnswer:
     # When not met: requirement -> paths where it is missing, and tool -> its configuration files for tools that would
     # meet one but never run (upstream #248).
     lacking: tuple[tuple[str, tuple[str, ...]], ...] = ()
+    # The requirements in `lacking` whose paths lower them rather than lack them (`Requirement.lowers`, #965).
+    lowered: tuple[str, ...] = ()
     idle: tuple[tuple[str, tuple[str, ...]], ...] = ()
     # When not met: missing requirements met only where CI can't fail, each with why.
     advisory: tuple[tuple[str, str], ...] = ()
@@ -197,21 +199,26 @@ def _configured(tool: str, facts: Facts) -> tuple[str, ...]:
     )
 
 
+Placed = tuple[tuple[str, tuple[str, ...]], ...]
+
+
 def _lacking(
     practice: Practice, facts: Facts, compiled: tuple[Compiled, ...]
-) -> tuple[tuple[tuple[str, tuple[str, ...]], ...], tuple[tuple[str, tuple[str, ...]], ...]]:
-    """Where each missing requirement is missing, and each tool that would meet one, configured but never run, with
-    its configuration files."""
+) -> tuple[Placed, tuple[str, ...], Placed]:
+    """Where each missing requirement is missing (or lowered: those named second), and each tool that would meet one,
+    configured but never run, with its configuration files."""
     missing = {name for compiled_for in compiled for name in compiled_for.missing}
     lacking: dict[str, tuple[str, ...]] = {}
     idle: dict[str, tuple[str, ...]] = {}
+    lowered = []
     for requirement in practice.requirements(facts, None):
         if requirement.name not in missing:
             continue
         if requirement.lacking is not None and (where := tuple(requirement.lacking(facts))):
             lacking[requirement.name] = where
+            lowered += [requirement.name] if requirement.lowers else []
         idle |= {tool: files for tool in requirement.tools if (files := _configured(tool, facts))}
-    return tuple(lacking.items()), tuple(idle.items())
+    return tuple(lacking.items()), tuple(lowered), tuple(idle.items())
 
 
 def _short_of(answer: PracticeAnswer, facts: Facts, at: Place | None) -> PracticeAnswer:
@@ -220,7 +227,7 @@ def _short_of(answer: PracticeAnswer, facts: Facts, at: Place | None) -> Practic
     practice = answer.practice
     found = tuple(part.name for part in practice.parts if met(practice, part, facts, None))
     missing = tuple(part.name for part in practice.parts if found and part.name not in found)
-    lacking, idle = ((), ()) if practice.forbids else _lacking(practice, facts, answer.compiled)
+    lacking, lowered, idle = ((), (), ()) if practice.forbids else _lacking(practice, facts, answer.compiled)
     absent = {name for compiled in answer.compiled for name in compiled.missing}
     advisory = () if practice.forbids else _advisory(answer, facts, absent, at)
     inert = _inert(practice, facts, absent, answer.language)
@@ -232,6 +239,7 @@ def _short_of(answer: PracticeAnswer, facts: Facts, at: Place | None) -> Practic
         parts_missing=missing,
         core_found=_core_found(answer.compiled),
         lacking=lacking,
+        lowered=lowered,
         idle=idle,
         advisory=advisory,
         inert=inert,

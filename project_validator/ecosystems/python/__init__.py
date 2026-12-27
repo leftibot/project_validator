@@ -538,7 +538,9 @@ def _lowers(run: ToolRun, facts: Facts) -> bool:
     return any(within(scope, place) for place in places for scope in run.scope)
 
 
-_DEFAULTS = Requirement(name="the test run's default warnings", tools=_TEST_RUNS, undone=_lowers, lacking=_lowering)
+_DEFAULTS = Requirement(
+    name="the test run's default warnings", tools=_TEST_RUNS, undone=_lowers, lacking=_lowering, lowers=True
+)
 WARNINGS = Practice(
     name=PracticeName.WARNINGS,
     languages=PYTHON_ONLY,

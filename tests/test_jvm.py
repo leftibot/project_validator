@@ -1007,7 +1007,7 @@ class KotlinDefaultWarningsTests(unittest.TestCase):
         failed = Result.failed(
             "no JVM compiler warnings found; enable at least Kotlin's default warnings",
             self.HINT,
-            "Kotlin's default warnings: missing in build.gradle.kts",
+            "Kotlin's default warnings: lowered in build.gradle.kts",
         )
         found = [self._run(self.PLUGIN + more, "./gradlew build") for more in lowered]
         self.assertEqual(found, [failed] * 3)
@@ -1028,7 +1028,7 @@ class KotlinDefaultWarningsTests(unittest.TestCase):
         for each in files:
             with temp_project(each) as root:
                 found.append(COMPILER_WARNINGS.run(make_context(root)).details[-1])
-        self.assertEqual(found, ["Kotlin's default warnings: missing in pom.xml"] * 2)
+        self.assertEqual(found, ["Kotlin's default warnings: lowered in pom.xml"] * 2)
 
 
 class JavaLintTests(unittest.TestCase):
