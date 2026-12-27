@@ -441,8 +441,11 @@ def advised(facts: Iterable[Fact], advisory: str) -> Iterator[Fact]:
     for fact in facts:
         if advisory and isinstance(fact, Unknown) and fact.hides in ("jobs", "commands"):
             continue
-        if not advisory or not isinstance(fact, Command) or (late and fact.advisory and fact.advisory not in TESTED):
+        if not advisory or not isinstance(fact, Command):
             yield fact
+        elif late and fact.advisory and fact.advisory not in TESTED:
+            # Its own reason first, then when it runs, which ci-present reads (#917).
+            yield replace(fact, advisory=f"{fact.advisory}; {advisory}")
         else:
             yield replace(fact, advisory=advisory)
 

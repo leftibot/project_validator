@@ -213,3 +213,103 @@ class UnprovenCiPresentTests(unittest.TestCase):
             self._run(files).message,
             "whether AppVeyor and Travis CI run is unknown: nothing in the repository shows it",
         )
+
+
+def _workflow(on: object, run: str = "make test", name: str = "ci") -> dict[str, str]:
+    steps = [{"uses": "actions/checkout@v4"}, {"run": run}]
+    workflow = {"on": on, "jobs": {"test": {"runs-on": "ubuntu-latest", "steps": steps}}}
+    return {f".github/workflows/{name}.yml": json.dumps(workflow)}
+
+
+class WhenCiRunsTests(unittest.TestCase):
+    """CI that runs only by hand fails; only after merge warns, as for gates (docs/rules.md section 5, #917)."""
+
+    def _run(self, on: object) -> Result:
+        return run_in_every_layout(self, ci_present, _workflow(on), PROJECT_LAYOUTS)
+
+    def test_ci_run_only_by_hand_fails(self) -> None:
+        result = self._run("workflow_dispatch")
+        self.assertEqual((result.status, result.causes), (Status.FAIL, ("by-hand",)))
+        self.assertEqual(
+            result.message,
+            "CI configuration found for GitHub Actions, but it runs only by hand (on: workflow_dispatch)",
+        )
+        self.assertIn("run CI on every pull request or push", result.details)
+
+    def test_ci_run_only_after_merge_warns(self) -> None:
+        for on in ({"schedule": [{"cron": "0 0 * * *"}]}, {"push": {"branches": ["main"]}}):
+            with self.subTest(on=on):
+                result = self._run(on)
+                self.assertEqual((result.status, result.causes), (Status.WARN, ("after-merge",)))
+                self.assertTrue(
+                    result.message.startswith("CI configuration found for GitHub Actions, but it runs only after merge")
+                )
+
+    def test_a_step_that_cannot_fail_still_runs_only_after_merge(self) -> None:
+        """#917: `make test || true` on a push to main runs after merge, whatever else it says."""
+        files = _workflow({"push": {"branches": ["main"]}}, "make test || true")
+        result = run_in_every_layout(self, ci_present, files, PROJECT_LAYOUTS)
+        self.assertEqual((result.status, result.causes), (Status.WARN, ("after-merge",)))
+
+    def test_ci_run_only_on_comments_runs_by_hand(self) -> None:
+        """#917: a comment is posted by hand, and runs no change before merge."""
+        result = self._run("issue_comment")
+        self.assertEqual((result.status, result.causes), (Status.FAIL, ("by-hand",)))
+        self.assertEqual(
+            result.message, "CI configuration found for GitHub Actions, but it runs only by hand (on: issue_comment)"
+        )
+
+    def test_one_workflow_before_merge_is_enough(self) -> None:
+        files = {**_workflow({"push": {"branches": ["main"]}}), **_workflow("pull_request", name="pr")}
+        self.assertEqual(run_in_every_layout(self, ci_present, files, PROJECT_LAYOUTS).status, Status.PASS)
+
+    def test_a_command_not_read_runs_when_its_job_does(self) -> None:
+        """#917: a pull request's `$CMD`, not read, runs before merge, beside a schedule's `make test`."""
+        files = {**_workflow({"schedule": [{"cron": "0 0 * * *"}]}), **_workflow("pull_request", "$CMD", name="pr")}
+        self.assertEqual(run_in_every_layout(self, ci_present, files, PROJECT_LAYOUTS).status, Status.PASS)
+        # After merge, it runs after merge too.
+        late = {
+            **_workflow({"schedule": [{"cron": "0 0 * * *"}]}),
+            **_workflow({"push": {"branches": ["main"]}}, "$CMD", name="push"),
+        }
+        self.assertEqual(run_in_every_layout(self, ci_present, late, PROJECT_LAYOUTS).status, Status.WARN)
+
+    def test_a_job_not_read_may_run_before_merge(self) -> None:
+        """#917: CI read only after merge, beside a pull request's job another repository's workflow runs, is
+        UNKNOWN; WARN when unknowns are allowed."""
+        called = {"on": "pull_request", "jobs": {"ci": {"uses": "o/r/.github/workflows/ci.yml@v1"}}}
+        files = {**_workflow({"push": {"branches": ["main"]}}), ".github/workflows/pr.yml": json.dumps(called)}
+        result = run_in_every_layout(self, ci_present, files, PROJECT_LAYOUTS)
+        self.assertEqual(result.status, Status.UNKNOWN)
+        self.assertIn("whether the CI (GitHub Actions) runs before merge", result.message)
+        allowed = run_in_every_layout(self, ci_present, files, PROJECT_LAYOUTS, options=Options(allow_unknown=True))
+        self.assertEqual(allowed.status, Status.WARN)
+
+    def test_a_late_result_keeps_what_was_found_and_says_how_to_run_earlier(self) -> None:
+        passed = self._run("pull_request")
+        for on in ("workflow_dispatch", {"push": {"branches": ["main"]}}):
+            with self.subTest(on=on):
+                self.assertEqual(self._run(on).details, (*passed.details, "run CI on every pull request or push"))
+
+    def test_a_local_action_s_steps_run_when_the_workflow_does(self) -> None:
+        """#917: the steps of `./.github/actions/build` are the calling workflow's job's."""
+        action = {"runs": {"using": "composite", "steps": [{"run": "make test", "shell": "bash"}]}}
+        steps = [{"uses": "actions/checkout@v4"}, {"uses": "./.github/actions/build"}]
+        workflow = {"on": "workflow_dispatch", "jobs": {"test": {"runs-on": "ubuntu-latest", "steps": steps}}}
+        files = {
+            ".github/workflows/ci.yml": json.dumps(workflow),
+            ".github/actions/build/action.yml": json.dumps(action),
+        }
+        result = run_in_every_layout(self, ci_present, files, PROJECT_LAYOUTS)
+        self.assertEqual((result.status, result.causes), (Status.FAIL, ("by-hand",)))
+
+    def test_defunct_ci_s_steps_do_not_run_before_merge(self) -> None:
+        files = {**_workflow("workflow_dispatch"), ".travis.yml": "language: cpp\nscript: make test\n"}
+        files["README.md"] = "[![b](https://travis-ci.org/o/r.svg)](https://travis-ci.org/o/r)\n"
+        result = run_in_every_layout(self, ci_present, files, PROJECT_LAYOUTS)
+        self.assertEqual((result.status, result.causes), (Status.FAIL, ("by-hand",)))
+
+    def test_ci_run_before_merge_anywhere_passes(self) -> None:
+        for on in ("pull_request", ["push", "workflow_dispatch"]):
+            with self.subTest(on=on):
+                self.assertEqual(self._run(on).status, Status.PASS)

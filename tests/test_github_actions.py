@@ -305,20 +305,22 @@ class AdvisoryStepTests(unittest.TestCase):
             return [command.advisory for command in make_context(root).facts.of(Command)]
 
     def test_a_workflow_that_runs_only_when_someone_comments_gates_nothing(self) -> None:
-        """A workflow run only by a maintainer's comment is advisory (upstream #256)."""
+        """A workflow run only by a maintainer's comment is advisory (upstream #256): it runs by hand (#917)."""
         for on in ("issue_comment", ["issue_comment"], {"issue_comment": {"types": ["created"]}}):
             with self.subTest(on=on):
-                self.assertEqual(self._triggered(on), ["on: issue_comment"])
+                self.assertEqual(self._triggered(on), ["it runs only by hand (on: issue_comment)"])
         self.assertEqual(
             self._triggered(["issue_comment", "pull_request_review_comment"]),
-            ["on: issue_comment, pull_request_review_comment"],
+            ["it runs only by hand (on: issue_comment, pull_request_review_comment)"],
         )
 
     def test_pull_request_activity_that_changes_no_code_gates_nothing(self) -> None:
         every = sorted(policy_tables.load("ci_triggers")["codeless_activity"])
         labelled = "it runs only when a pull request is labelled"
         self.assertEqual(self._triggered({"pull_request": {"types": every}}), [labelled])
-        self.assertEqual(self._triggered({"pull_request": {"types": ["assigned"]}}), ["on: pull_request"])
+        self.assertEqual(
+            self._triggered({"pull_request": {"types": ["assigned"]}}), ["it runs only by hand (on: pull_request)"]
+        )
 
     def test_a_workflow_run_on_a_label_names_each_label_its_jobs_test(self) -> None:
         tested = "contains(github.event.pull_request.labels.*.name, 'ci') || github.event.label.name == 'full'"

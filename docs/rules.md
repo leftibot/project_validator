@@ -361,7 +361,8 @@ behaviour can't be known, given commands as inputs):
   or path narrow that to the languages they show.
 - The ground truth is labelled from the same cache.
 - Private ones stay UNKNOWN, saying why: no override, no tokens, no project-written claims.
-- `ci-present` passes if CI runs on push or pull request. `dependency-updates` is still judged.
+- `ci-present` passes if CI runs before merge (on push or pull request), as for gates: only after merge warns, only
+  by hand fails (#917). `dependency-updates` is still judged.
 
 **Outside configuration** (a parent POM, a Renovate preset from another repository, an ESLint shareable config,
 `tsconfig` `extends` from a package, a Gradle convention plugin): treated as outside workflows, fetched by `--fetch`
@@ -787,3 +788,6 @@ None.
   cppcheck; a `custom_check`'s commands). Its tests pass with failures down to `test_warn_limit` (default 90%; a
   value not a number is not read, so they are unknown), so they count but warn; cppcheck and custom checks fail only
   on findings of type error.
+- 2026-12-27: `ci-present` reads when CI runs, as section 5 does for gates: CI whose every step runs only after merge
+  warns, only by hand fails (#917). A workflow run only on comments, issues or pull request activity that changes no
+  code runs by hand; a step that cannot fail keeps its reason and still runs when its workflow does.

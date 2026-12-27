@@ -120,7 +120,8 @@ class EngineTests(unittest.TestCase):
         self.assertEqual(list(advised([*hidden, command], "")), [*hidden, command])
 
     def test_a_masked_command_run_late_keeps_its_reason(self) -> None:
-        """It fails nothing, late or not; a command whose status the script tests runs late instead."""
+        """It fails nothing, late or not, and says when it runs after its reason (#917); a command whose status the
+        script tests runs late instead."""
         origin = Origin(path="ci.yml")
         masked = Command(origin=origin, job="ci.yml:build", argv=("make",), line="make", advisory="masked by || true")
         tested = replace(masked, advisory="an if condition")
@@ -131,7 +132,8 @@ class EngineTests(unittest.TestCase):
             (BY_HAND, masked, False),
         ):
             with self.subTest(advisory=advisory, command=command.advisory):
-                expected = command if kept else replace(command, advisory=advisory)
+                kept_reason = replace(command, advisory=f"{command.advisory}; {advisory}")
+                expected = kept_reason if kept else replace(command, advisory=advisory)
                 self.assertEqual(list(advised([command], advisory)), [expected])
 
     def test_a_command_or_step_of_no_known_job_is_expanded_as_on_any_runner(self) -> None:

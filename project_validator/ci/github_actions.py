@@ -979,10 +979,10 @@ def _at_root(fact: Command, moved: tuple[str, ...]) -> Command:
 
 def _conversational(document: Mapping[object, object]) -> str:
     """Why no step can fail a push or pull request when the workflow runs only on comments, issues, or pull request
-    activity that changes no code, else ""."""
+    activity that changes no code, else "": someone acts, so it runs by hand (#917)."""
     names, triggers = _triggers(document), _on(document)
     quiet = names and all(name in _CONVERSATION_EVENTS or _codeless(name, triggers) for name in names)
-    return f"on: {', '.join(names)}" if quiet else ""
+    return f"{BY_HAND} (on: {', '.join(names)})" if quiet else ""
 
 
 def _computed_directory(origin: Origin, directory: str | None) -> Iterator[Unknown]:
