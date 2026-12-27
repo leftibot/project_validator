@@ -24,6 +24,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).parent
 MANIFEST = ROOT / "projects.toml"
+# The reference projects (#552): the ones reported on, the maintainer's choice, so no licence rule holds them back.
+REFERENCE = ROOT.parent / "corpus" / "reference.toml"
 SEED = "seed"
 # What a project is, as its entry declares: the index filters by it.
 KINDS = ("library", "application", "tool")
@@ -104,6 +106,12 @@ def parse(text: str, *, lenient: bool = False) -> list[Entry]:
 def entries(manifest: Path = MANIFEST) -> list[Entry]:
     """The projects reported on, as `projects.toml` lists them."""
     return parse(manifest.read_text(encoding="utf-8"))
+
+
+def reference_names(manifest: Path = REFERENCE) -> frozenset[str]:
+    """The reference projects' names, as `corpus/reference.toml` lists them (#971)."""
+    listed = tomllib.loads(manifest.read_text(encoding="utf-8")).get("project", [])
+    return frozenset(str(project["name"]) for project in listed)
 
 
 def by_name(names: Iterable[str], listed: Iterable[Entry]) -> list[Entry]:

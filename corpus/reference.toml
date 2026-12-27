@@ -34,7 +34,7 @@ commit = "f6a32bd6569b0edb7df9e240d15ed88cd5d181ec"
 ecosystems = ["Python", "JavaScript"]
 
 [[project]]
-name = "cpp-best-practices/mutant_strain"
+name = "found-empty/mutant_strain"
 commit = "19c705fe70da4e33b348c9d5b3e14102917112ed"
 ecosystems = ["C++", "CMake"]
 

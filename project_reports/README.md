@@ -1,6 +1,6 @@
 # Project reports
 
-Reports on an opt-in list of open-source projects, scored nightly by the latest validator ([the
+Reports on the reference projects, scored nightly by the latest validator ([the
 score](../docs/score.md)) and published on the [project
 site](https://found-empty.github.io/emptyproof/project-reports/)
 ([#295](https://github.com/found-empty/emptyproof/issues/295),
@@ -24,6 +24,10 @@ https://found-empty.github.io/emptyproof/project-reports/badges/OWNER--REPO.json
 ```
 
 ## Adding your project's report
+
+For the first release the reports are the reference projects alone
+([`corpus/reference.toml`](../corpus/reference.toml), [#552](https://github.com/found-empty/emptyproof/issues/552)),
+and a test keeps the two lists the same: an entry joins both. A reference project needs no OSI-approved licence.
 
 Open a pull request that adds an entry to [`projects.toml`](projects.toml):
 

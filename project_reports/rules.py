@@ -42,9 +42,9 @@ class Repository:
     size_kb: int = 0
 
 
-def problems(entry: Entry, repository: Repository) -> list[str]:
+def problems(entry: Entry, repository: Repository, *, reference: bool = False) -> list[str]:
     """What keeps `entry` out of the project reports, given what GitHub says about its repository; none when it may
-    join."""
+    join. A `reference` project (#971) needs no OSI-approved licence: the maintainer chose it."""
     found: list[str] = []
     if not _NAME.match(entry.name):
         found.append(f"`{entry.name}` is not a GitHub owner/repo")
@@ -60,7 +60,7 @@ def problems(entry: Entry, repository: Repository) -> list[str]:
     if repository.archived:
         found.append(f"{entry.url} is archived")
     licence = entry.license or repository.license
-    if licence not in OSI_APPROVED:
+    if licence not in OSI_APPROVED and not reference:
         found.append(
             f"its licence ({licence or 'none'}) is not one GitHub recognises as OSI-approved; when GitHub can not "
             "tell, name it with `license` and link to it"
