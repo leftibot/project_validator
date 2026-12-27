@@ -13,7 +13,7 @@ from collections.abc import Callable, Iterable, Iterator, Mapping
 from dataclasses import dataclass, replace
 from fnmatch import fnmatchcase
 
-from project_validator import yaml_support
+from project_validator import policy_tables, yaml_support
 from project_validator.components import known
 from project_validator.core import Context, Project
 from project_validator.facts import Command, ConfigurationFile, Fact, Facts, Origin, Setting, Unknown
@@ -98,14 +98,20 @@ class _Index:
         return [reader for reader in self.readers if id(reader) in found] if len(found) > 1 else list(found.values())
 
 
+# Hidden directories read at any depth (policy/hidden_directories.toml `read_at_any_depth`, #968).
+_ANY_DEPTH = frozenset(policy_tables.load("hidden_directories")["read_at_any_depth"])
+
+
 def _hidden_directories(readers: Iterable[SettingsReader]) -> frozenset[str]:
-    """Hidden directories readers name files in (`.cargo/config.toml`), so they are read too."""
-    return frozenset(
-        pattern.split("/", 1)[0]
+    """Hidden directories readers name files in (`.cargo/config.toml`), so they are read too: at the root, or at any
+    depth for those their tool reads there (`**/.cargo`)."""
+    named = {
+        pattern.partition("/")[0]
         for reader in readers
         for pattern in reader.files
         if pattern.startswith(".") and "/" in pattern
-    )
+    }
+    return frozenset(f"**/{name}" if name in _ANY_DEPTH else name for name in named)
 
 
 def _read_by_default(project: Project, readers: tuple[SettingsReader, ...]) -> Iterator[tuple[SettingsReader, str]]:

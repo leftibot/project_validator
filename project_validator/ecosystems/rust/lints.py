@@ -8,13 +8,14 @@ from collections.abc import Iterator, Mapping
 from dataclasses import replace
 
 from project_validator.core import Context
-from project_validator.facts import Fact, Facts, Origin
+from project_validator.ecosystems.rust import cargo_argv
+from project_validator.facts import Command, Fact, Facts, Origin, resolved
 from project_validator.facts.build import BuildTarget
 from project_validator.facts.manifests import Unreadable, read_toml
-from project_validator.facts.paths import directory_of
+from project_validator.facts.paths import directory_of, joined
 from project_validator.facts.scopes import Reached, reached_below
 from project_validator.facts.settings import toml_settings
-from project_validator.facts.tools import owner
+from project_validator.facts.tools import owner, within
 
 MANIFEST = "Cargo.toml"
 # The files that hold a crate's own lint and build settings: its manifest and its crate roots' attributes (#913).
@@ -71,13 +72,37 @@ def inherited_settings(context: Context, tool: str, table: str) -> Iterator[Fact
 
 
 def package_reach(path: str, facts: Facts, *, below: bool = False) -> Reached:
-    """The packages a setting in `path` reaches: Cargo configuration's, every package below it; a manifest's (its
+    """The packages a setting in `path` reaches: Cargo configuration's, every package below its folder when CI
+    compiles with cargo there or below (Cargo reads it from where it runs and above, #968); a manifest's (its
     `[lints]`, inherited `[workspace.lints]` counted in the inheriting manifest) or crate root's, its own package, or
-    with `below` (a workspace's profiles) also those under it (#589)."""
+    with `below` (a workspace's profiles) also those under it (#589).
+
+    A known limit (docs/rules.md, 2026-12-27): reach is per package, not per run, so with `cd one && cargo check` and
+    a root `cargo build`, the root build counts `one/.cargo/` though it never reads it."""
     folder = directory_of(path)
     if posixpath.basename(folder) == ".cargo":
-        return reached_below("Cargo", facts, directory_of(folder), below=True)
+        configured = directory_of(folder)
+        if not _cargo_runs_in(configured, facts):
+            return Reached("Cargo", frozenset())
+        return reached_below("Cargo", facts, configured, below=True)
     return reached_below("Cargo", facts, crate_of(path, facts), below=below)
+
+
+# The cargo subcommands that compile, and so read the rustflags Cargo configuration sets.
+CARGO_COMPILES = frozenset({"build", "check", "test", "clippy", "run", "rustc", "nextest", "llvm-cov", "tarpaulin"})
+
+
+_COMPILING = frozenset(("cargo", name) for name in CARGO_COMPILES)
+
+
+def _cargo_runs_in(folder: str, facts: Facts) -> bool:
+    """Whether CI compiles with cargo in `folder` or below it, so it reads the `.cargo/` there (`cargo fmt` reads no
+    rustflags); any run reads the root's."""
+    if folder == ".":
+        return True
+    runs = (command for command in facts.of(Command) if cargo_argv(resolved(command))[:2] in _COMPILING)
+    # `joined` normalises the folder (None is the root).
+    return any(within(joined(command.directory, "."), folder) for command in runs)  # pragma: no mutate (any path in it)
 
 
 def crate_of(path: str, facts: Facts) -> str:
