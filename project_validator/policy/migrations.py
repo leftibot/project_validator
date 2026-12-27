@@ -1,6 +1,6 @@
 """Migration-safety policy: CI checks database migrations for changes unsafe on a live database (a dropped column).
 
-None only warns: migrations may be tried on a copy first, which the validator cannot see.
+None fails, as nothing in effect does for every check (docs/rules.md section 1, #931).
 """
 
 from __future__ import annotations
