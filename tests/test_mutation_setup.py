@@ -234,6 +234,12 @@ class FullRunTests(unittest.TestCase):
         self.assertEqual(saved["with"]["key"], restored["key"])
         self.assertIn("always()", saved["if"])
 
+    def test_the_verdicts_are_kept_with_the_commit_they_were_made_at(self) -> None:
+        """`mutation_cache.py save` needs that commit (upstream #970): without it every shard failed after its run."""
+        [saving] = [step for step in self.job["steps"] if "mutation_cache.py save" in step.get("run", "")]
+        self.assertEqual(saving["env"]["COMMIT"], "${{ github.sha }}")
+        self.assertIn('"$COMMIT"', saving["run"])
+
     def test_the_cached_verdicts_are_merged_after_the_copy_is_made(self) -> None:
         lines = [line.strip() for line in self.script.splitlines()]
         restoring = next(index for index, line in enumerate(lines) if "mutation_cache.py restore" in line)
