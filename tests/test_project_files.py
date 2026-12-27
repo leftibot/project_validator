@@ -104,6 +104,28 @@ class NearestProjectTests(unittest.TestCase):
                 self.assertEqual(result.reached, 0.75, result)
 
 
+class NearestStrictnessTests(unittest.TestCase):
+    """A run's strictness is the project file it reads, as its reach is: the nearest tsconfig.json (#903)."""
+
+    SOURCES: typing.ClassVar = {
+        "package.json": '{"name": "app", "main": "lib/index.ts"}',
+        "lib/index.ts": "export const a = 1;\n" * 30,
+    }
+
+    def test_a_run_below_a_strict_tsconfig_json_is_strict(self) -> None:
+        files = {**self.SOURCES, "tsconfig.json": f"{{{STRICT}}}"}
+        for step in ("cd lib && npx tsc --noEmit", "cd lib && npx vitest --typecheck"):
+            with self.subTest(step=step):
+                result = _checked(files, step, parts={})
+                self.assertIn("strict mode bonus: tsc (tsconfig.json)", result.message)
+
+    def test_a_nearer_tsconfig_json_decides_the_strictness(self) -> None:
+        files = {**self.SOURCES, "tsconfig.json": f"{{{STRICT}}}", "lib/tsconfig.json": '{"include": ["."]}'}
+        for step in ("cd lib && npx tsc --noEmit", "cd lib && npx vitest --typecheck"):
+            with self.subTest(step=step):
+                self.assertNotIn("strict mode bonus", _checked(files, step, parts={}).message)
+
+
 class ExtendedTests(unittest.TestCase):
     def test_a_project_file_inherits_the_keys_it_does_not_set(self) -> None:
         inherits = {"tsconfig.json": '{"extends": "./tsconfig.backend.json"}'}
