@@ -61,6 +61,18 @@ tool_written = [
 [tiers.project]
 weight = 1.0
 
+# Native-build checks, skipped for C/C++ compiled by another ecosystem's build, which is judged as that ecosystem's
+# (upstream #186).
+[native_build]
+checks = [
+    "ci-build-types", "compiler-extensions", "out-of-source-build", "compile-commands", "top-level-guard",
+    "vcs-ignore", "platform-matrix",
+]
+
+# Checks a run only after merge (a schedule) passes: what they find is not a change's (docs/rules.md section 5).
+[after_merge]
+checks = ["fuzz-testing", "mutation-testing", "dependency-audit", "link-check"]
+
 [weights]
 # The least a language's core slots weigh, whatever its share of its unit's product lines, and the least a unit's
 # slots weigh, whatever its share of the project's product lines (upstream #483): a gap in a small language, or in a

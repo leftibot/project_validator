@@ -8,6 +8,7 @@ from __future__ import annotations
 from collections.abc import Iterable, Iterator, Mapping
 from dataclasses import replace
 
+from project_validator import policy_tables
 from project_validator.core import Detail, Histogram, Result, itemized, reworded
 from project_validator.policy import files, unknown
 from project_validator.questions.wellformed import WellformedAnswer
@@ -116,14 +117,8 @@ def _by_file(answer: WellformedAnswer, absent: Iterable[str]) -> Histogram:
 _LISTED = 5
 
 
-# What checks each format's files in CI; a format not here has no checker asked.
-_HINTS = {
-    "JSON": "the check-json pre-commit hook, check-jsonschema or prettier --check",
-    "YAML": "the check-yaml pre-commit hook, yamllint or check-jsonschema",
-    "TOML": "the check-toml pre-commit hook or taplo check",
-    "XML": "the check-xml pre-commit hook or xmllint --noout",
-    "Dockerfile": "hadolint, docker build --check, or build the image",
-}
+# What checks each format's files in CI (`policy/wellformed.toml`); a format not here has no checker asked.
+_HINTS = policy_tables.load("wellformed")["hints"]
 
 
 __all__ = ["judge_wellformed"]

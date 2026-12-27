@@ -5,8 +5,11 @@ from __future__ import annotations
 
 import unittest
 
+from project_validator import policy_tables
 from project_validator.core import Result, Status
+from project_validator.ecosystems import BUILT_IN
 from project_validator.ecosystems.docker import DOCKERFILE
+from project_validator.ecosystems.model import languages_of
 from project_validator.ecosystems.shell import POWERSHELL, SHELL
 from project_validator.policy.strict_mode import judge_strict_mode
 from project_validator.questions.strict_mode import StrictModeAnswer, strict_mode_answers
@@ -21,9 +24,22 @@ def _judged(language: str, *scripts: tuple[str, str], rest_only: frozenset[str] 
 
 
 class JudgeStrictModeTests(unittest.TestCase):
+    def test_the_wording_table_names_only_languages_there_are(self) -> None:
+        """A misspelt language in policy/strict_mode.toml would leave that language with the shells' wording."""
+        known = languages_of(BUILT_IN)
+        for table in ("hints", "files"):
+            with self.subTest(table=table):
+                self.assertLessEqual(set(policy_tables.load("strict_mode")[table]) - {"default"}, known)
+
     def test_every_script_strict_passes(self) -> None:
         self.assertEqual(
             _judged(SHELL, ("a.sh", ""), ("b.sh", "")), Result.passed("strict mode is on in all 2 scripts")
+        )
+
+    def test_dockerfiles_are_named_as_such(self) -> None:
+        self.assertEqual(
+            _judged(DOCKERFILE, ("Dockerfile", ""), ("web/Dockerfile", "")),
+            Result.passed("strict mode is on in all 2 Dockerfiles"),
         )
 
     def test_the_share_without_it_fails_and_is_kept(self) -> None:

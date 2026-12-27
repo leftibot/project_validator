@@ -255,19 +255,8 @@ class _NotForAuxiliary:
 
 NOT_FOR_AUXILIARY = _NotForAuxiliary()
 
-# Native-build checks, skipped for C/C++ compiled by another ecosystem's build, which is judged as that ecosystem's
-# (upstream #186).
-OF_A_NATIVE_BUILD = frozenset(
-    {
-        "ci-build-types",
-        "compiler-extensions",
-        "out-of-source-build",
-        "compile-commands",
-        "top-level-guard",
-        "vcs-ignore",
-        "platform-matrix",
-    }
-)
+# Native-build checks, skipped for C/C++ compiled by another ecosystem's build (`policy/score.toml`).
+OF_A_NATIVE_BUILD = frozenset(policy_tables.load("score")["native_build"]["checks"])
 
 # (language, unit, the --auxiliary names of its code: empty for product code). A unit's language may have two: its
 # product code and the named code beside it (#714).
@@ -425,7 +414,7 @@ def _automate(why: str) -> tuple[str, ...]:
 
 
 # Checks a scheduled run fully meets (docs/rules.md section 5).
-SCHEDULE_ACCEPTED = frozenset({"fuzz-testing", "mutation-testing", "dependency-audit", "link-check"})
+SCHEDULE_ACCEPTED = frozenset(policy_tables.load("score")["after_merge"]["checks"])
 
 
 _ADVISED = "{tool} runs in CI but cannot fail it ({why})"

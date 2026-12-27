@@ -1,0 +1,28 @@
+# data-wellformed: what parses each data format's files in CI (#899).
+
+# Programs and pre-commit hook ids that parse each format's files.
+[parsers]
+JSON = [
+    "check-json", "pretty-format-json", "jsonlint", "check-jsonschema", "jq", "ajv-cli", "frictionless", "@redocly/cli",
+]
+YAML = ["check-yaml", "yamllint", "check-jsonschema", "yq", "ansible-lint", "@redocly/cli", "container-structure-test"]
+TOML = ["check-toml", "taplo", "tombi"]
+XML = ["check-xml", "xmllint"]
+Dockerfile = ["hadolint"]
+
+# Formatters that parse data files when given one of these words (`prettier --check`).
+[formatters]
+prettier = ["--check", "-c", "--list-different"]
+biome = ["check", "ci", "format", "lint"]
+
+# Formats a formatter parses with a plugin it is given (`prettier --plugin=@prettier/plugin-xml`).
+[plugins]
+"@prettier/plugin-xml" = "XML"
+
+# What checks each format's files in CI; a format not here has no checker asked.
+[hints]
+JSON = "the check-json pre-commit hook, check-jsonschema or prettier --check"
+YAML = "the check-yaml pre-commit hook, yamllint or check-jsonschema"
+TOML = "the check-toml pre-commit hook or taplo check"
+XML = "the check-xml pre-commit hook or xmllint --noout"
+Dockerfile = "hadolint, docker build --check, or build the image"

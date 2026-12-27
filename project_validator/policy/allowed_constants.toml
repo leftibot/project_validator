@@ -12,6 +12,9 @@
 "project_validator.views.text.NEXT_STEPS" = "next steps the text report lists"
 "project_validator.views.console.NEXT_STEPS" = "next steps the console lists without --verbose"
 "project_reports.site.NEXT_STEPS" = "next steps a project's page lists"
+"project_validator.policy.strict_mode.LISTED" = "lax files named in a strict-mode result"
+"project_validator.judging._FILES_SHOWN" = "uncompiled files named in a result"
+"project_validator.judging._TARGETS_SHOWN" = "targets a setting misses named in a result"
 
 # Names the code itself defines, or fixed facts about a tool: changing one changes what the code means, not a judgement.
 [vocabulary]
@@ -20,3 +23,6 @@
 "project_validator.questions.wellformed._PRETTIER_FORMATS" = "the data formats prettier checks"
 "project_validator.questions.wellformed._READ_INPUT" = "the parsers that read standard input when given no file"
 "project_validator.questions.docker_ignore._FLAGS" = "the docker build options that take no value"
+"project_validator.core._SKIPPED_DIRECTORIES" = "directories package managers and Python fill, never the project's files"
+"project_validator.judging._LOCAL_ONLY" = "how the code says a run is local only (`facts.tools`)"
+"project_validator.questions.updates._JOB_IMAGES" = "each CI provider's image facts, by its name"
