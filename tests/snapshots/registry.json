@@ -3609,6 +3609,19 @@
     {
       "can": {
         "analysis": {
+          "checks": "cython-lint ."
+        }
+      },
+      "languages": [
+        "Cython"
+      ],
+      "name": "cython-lint",
+      "reads": [],
+      "required": []
+    },
+    {
+      "can": {
+        "analysis": {
           "checks": "dart analyze (or flutter analyze)"
         }
       },
