@@ -120,6 +120,8 @@ class Launched:
     env: Mapping[str, str] = NOTHING
     # The command whose output the launcher appends as arguments (xargs, `find -exec`), if any (see `Command.fed`).
     fed: tuple[str, ...] | None = None
+    # The folder it runs in, from the launcher's (`cargo -C sub`, #967); None: the launcher's own.
+    directory: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -706,7 +708,7 @@ def _children(
             argv=expansion.argv,
             line=found.line,
             env={**command.env, **expansion.env} if isinstance(expansion, Launched) else command.env,
-            directory=command.directory,
+            directory=_moved(command, expansion),
             condition=command.condition,
             requires=requires,
             advisory=command.advisory,
@@ -717,6 +719,12 @@ def _children(
         )
     else:
         yield from _script_children(command, expansion, via, requires, runner)
+
+
+def _moved(command: Command, expansion: Invocation | Launched) -> str | None:
+    """The folder a command another runs runs in: the launcher's, or the one a launcher moves to (#967)."""
+    moved = expansion.directory if isinstance(expansion, Launched) else None
+    return joined(command.directory, moved) if moved else command.directory
 
 
 def _script_children(

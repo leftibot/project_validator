@@ -110,7 +110,12 @@ class CargoArgvTests(unittest.TestCase):
         cases = {
             "cargo +nightly clippy -D warnings": ("cargo", "clippy", "-D", "warnings"),
             "cargo --config ci.toml --locked clippy -q": ("cargo", "clippy", "-q"),
-            "cargo -C sub -Z unstable-options --frozen -Z x test": ("cargo", "test"),
+            "cargo -Z unstable-options --frozen -Z x test": ("cargo", "test"),
+            # Moved to another folder, it runs as CARGO_DIRECTORY's command there (#967).
+            "cargo -C sub -Z unstable-options test": ("cargo", "-C", "sub", "-Z", "unstable-options", "test"),
+            "cargo -Csub test": ("cargo", "-Csub", "test"),
+            # Values attached to the option: `-Zx`, `--config=x`.
+            "cargo -Zunstable-options --config=ci.toml test": ("cargo", "test"),
             "cargo --config ci.toml": ("cargo",),
             # An option that needs a value, at the end without one, is kept.
             "cargo --locked --color": ("cargo", "--color"),
@@ -464,3 +469,35 @@ class SimpleCovTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class CargoDirectoryTests(unittest.TestCase):
+    def test_cargo_moved_with_c_runs_there(self) -> None:
+        """`cargo -C b clippy` reaches `b/`, as `cd b && cargo clippy` does (#967)."""
+        from project_validator.checks.static_analysis import static_analysis
+        from project_validator.core import Status
+        from tests.support import checked_with_steps, run_check, workflow_steps
+
+        workspace = {
+            "Cargo.toml": '[workspace]\nmembers = ["a", "b"]\n',
+            "a/Cargo.toml": '[package]\nname = "a"\n',
+            "a/src/lib.rs": "pub fn a() {}\n",
+            "b/Cargo.toml": '[package]\nname = "b"\n',
+            "b/src/lib.rs": "pub fn b() {}\n",
+        }
+        for line in (
+            "cargo -C b -Z unstable-options clippy -- -D warnings",
+            "cargo -Cb -Zunstable-options clippy -- -D warnings",
+            "cd b && cargo clippy -- -D warnings",
+        ):
+            with self.subTest(line=line):
+                result = checked_with_steps(static_analysis, workspace, line)
+                self.assertEqual(result.status, Status.FAIL, result)
+                self.assertIn("a: consider running cargo clippy in CI", result.details)
+        # From a step's own folder, -C moves on from there.
+        nested = {f"ws/{path}": text for path, text in workspace.items()}
+        step = workflow_steps({"run": "cargo -C b clippy -- -D warnings", "working-directory": "ws"})
+        moved = run_check(static_analysis, {**nested, **step})
+        self.assertEqual(moved.details, ("ws/a: consider running cargo clippy in CI",))
+        everything = checked_with_steps(static_analysis, workspace, "cargo clippy --workspace -- -D warnings")
+        self.assertEqual(everything.status, Status.PASS, everything)
