@@ -277,6 +277,32 @@ class DockerTests(LayoutTestCase, layout=LAYOUT):
             with self.subTest(files=files):
                 self.assertEqual(self._run(warnings_as_errors, files).status, Status.FAIL)
 
+    def test_a_misconfiguration_scanner_failing_on_any_finding_is_the_linter_too(self) -> None:
+        """docs/rules.md section 8 names checkov, `trivy config` and KICS beside hadolint: each fails on any finding
+        unless told not to (#906)."""
+        for files in (
+            ci("checkov -d ."),
+            ci("trivy config --exit-code 1 ."),
+            ci("kics scan -p ."),
+            ci("kics scan -p . --ignore-on-exit errors"),
+            github_action("bridgecrewio/checkov-action@v12"),
+            github_action("checkmarx/kics-github-action@v2"),
+            github_action("aquasecurity/trivy-action@0.30.0", **{"scan-type": "config", "exit-code": "1"}),
+        ):
+            with self.subTest(files=files):
+                self.assertEqual(self._run(warnings_as_errors, files).status, Status.PASS)
+        for files in (
+            ci("checkov -d . --soft-fail"),
+            ci("trivy config ."),
+            ci("kics scan -p . --ignore-on-exit results"),
+            ci("kics scan -p . --ignore-on-exit=all"),
+            github_action("bridgecrewio/checkov-action@v12", soft_fail="true"),
+            github_action("checkmarx/kics-github-action@v2", ignore_on_exit="results"),
+            github_action("aquasecurity/trivy-action@0.30.0", **{"scan-type": "config"}),
+        ):
+            with self.subTest(files=files):
+                self.assertEqual(self._run(warnings_as_errors, files).status, Status.FAIL)
+
     def test_the_misconfiguration_scanners_analyse_and_scan(self) -> None:
         for files in (
             ci("checkov -d ."),

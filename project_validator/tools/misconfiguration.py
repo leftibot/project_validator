@@ -74,9 +74,25 @@ def misconfiguration_scanners(
 
 
 CHECKOV_ACTION = Action(
-    name="bridgecrewio/checkov-action", runs=lambda inputs: (("checkov", "-d", inputs.get("directory", ".")),)
+    name="bridgecrewio/checkov-action",
+    runs=lambda inputs: (
+        (
+            "checkov",
+            "-d",
+            inputs.get("directory", "."),
+            *(("--soft-fail",) if inputs.get("soft_fail") == "true" else ()),
+        ),
+    ),
 )
 KICS_ACTION = Action(
     name="checkmarx/kics-github-action",
-    runs=lambda inputs: (("kics", "scan", "-p", *split_words(inputs.get("path", "."))),),
+    runs=lambda inputs: (
+        (
+            "kics",
+            "scan",
+            "-p",
+            *split_words(inputs.get("path", ".")),
+            *((f"--ignore-on-exit={inputs['ignore_on_exit']}",) if inputs.get("ignore_on_exit") else ()),
+        ),
+    ),
 )
