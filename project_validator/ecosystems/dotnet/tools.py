@@ -22,6 +22,7 @@ from project_validator.ecosystems.dotnet import (
     category_off,
     code_style_off,
     msbuild_property,
+    only_warns,
     projects_reached,
     unresolved_level,
 )
@@ -67,6 +68,7 @@ CSHARPIER = format_tool(
 )
 
 
+CODE_STYLE_IN_BUILD_NAME = "EnforceCodeStyleInBuild"
 _CODE_STYLE_OPTION = re.compile(rf"{MSBUILD_PROPERTY_OPTION}EnforceCodeStyleInBuild=true\b", re.IGNORECASE)
 
 
@@ -76,20 +78,22 @@ def _checks_code_style(command: Command, facts: Facts) -> Run | None:
     if not builds_project(command):
         return None
     if any(_CODE_STYLE_OPTION.search(word) for word in resolved(command)):
-        return provided(FORMAT, Enforcement.CHECK)
-    read = [
-        found
-        for found in facts.settings("MSBuild")
-        if found.key == "EnforceCodeStyleInBuild" and str(found.value).strip().lower() == "true"
-    ]
-    if not read:
-        return None
-    reached = joined_reach(projects_reached(found.path, facts) for found in read)
-    return replace(provided(FORMAT, Enforcement.CHECK, read=read), reached=reached)
+        read, reached = [], None
+    else:
+        read = [
+            found
+            for found in facts.settings("MSBuild")
+            if found.key == "EnforceCodeStyleInBuild" and str(found.value).strip().lower() == "true"
+        ]
+        if not read:
+            return None
+        reached = joined_reach(projects_reached(found.path, facts) for found in read)
+    warns = only_warns(CODE_STYLE_IN_BUILD_NAME, command, facts, reached)
+    return replace(provided(FORMAT, Enforcement.CHECK, read=read), reached=reached, advisory=warns)
 
 
 CODE_STYLE_IN_BUILD = format_tool(
-    name="EnforceCodeStyleInBuild",
+    name=CODE_STYLE_IN_BUILD_NAME,
     languages=frozenset({CSHARP}),
     can={Enforcement.CHECK: "dotnet build with <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>"},
     formats=unless_off(_checks_code_style, code_style_off),
@@ -398,9 +402,10 @@ ANALYZER_CONFIGURATION = (".editorconfig", ".globalconfig")
 _SECURITY_SEVERITY = re.compile(r"\bdotnet_analyzer_diagnostic\.category-Security\.severity\s*=\s*(warning|error)\b")
 
 
-# The severity of all analyzer diagnostics, or of one category.
+# The severity of all analyzer diagnostics, of one category, or of one rule (`dotnet_diagnostic.RCS1001.severity`).
 _ANALYZER_SEVERITY = re.compile(
-    r"^\s*(dotnet_analyzer_diagnostic\.(?:category-[\w-]+\.)?severity)\s*=\s*([\w-]+)", re.IGNORECASE
+    r"^\s*(dotnet_(?:analyzer_diagnostic\.(?:category-[\w-]+\.)?|diagnostic\.\w+\.)severity)\s*=\s*([\w-]+)",
+    re.IGNORECASE,
 )
 _SECTION = re.compile(r"^\s*\[(.*)\]\s*$")
 

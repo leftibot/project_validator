@@ -124,6 +124,12 @@ agreed so far:
   Python `-X dev`; Kotlin none. Python code is reached by a CI run of it (a test runner or the script itself), as
   compiling reaches compiled code; code nothing runs is missed. Each tool counts under its own check: clippy is
   `static-analysis`, `EnforceCodeStyleInBuild` is `code-formatting`, warnings made errors are `warnings-as-errors`.
+  .NET analyzer packages and `EnforceCodeStyleInBuild` report at the severity `.editorconfig` gives their rules: a
+  build fails on them only with warnings as errors (or their own rules as errors, `-warnaserror:RCS1001`,
+  `<WarningsAsErrors>`) for every project they reach, or with their rules (IDE0055, the Style category), or every
+  diagnostic, at `error` in an `.editorconfig` above every such project; otherwise their run cannot fail (#964).
+  A known limit: a severity an `.editorconfig` sets in a section (`[tests/**.cs]`) counts for its whole folder, as
+  what is read keeps no section.
 - **`sanitizers`:** any one run before merge (ASan, Valgrind, UBSan, TSan, MSan, Go `-race`, Miri). Rest: the rest of
   the language's standard set. C and C++: a memory checker (ASan or Valgrind) plus UBSan; any one alone, TSan or MSan
   included, is WARN. C, C++ and Objective-C units whose build files show threads (`Threads::Threads`, `-pthread`,

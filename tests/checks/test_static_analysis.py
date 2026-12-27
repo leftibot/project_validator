@@ -251,13 +251,14 @@ class CAndCxxTests(unittest.TestCase):
 class DotnetTests(unittest.TestCase):
     def test_an_analyzer_package_reaches_only_the_projects_referencing_it(self) -> None:
         roslynator = '<PackageReference Include="Roslynator.Analyzers" Version="4.12.0" />'
+        errors = "<TreatWarningsAsErrors>true</TreatWarningsAsErrors>"
         cases = (
             (
-                dotnet_projects(project=roslynator, other=""),
+                dotnet_projects(errors, project=roslynator, other=""),
                 Status.FAIL,
                 "Roslynator (src/Logging/Logging.csproj) runs, but",
             ),
-            (dotnet_projects(project=roslynator, other=roslynator), Status.PASS, "Roslynator ("),
+            (dotnet_projects(errors, project=roslynator, other=roslynator), Status.PASS, "Roslynator ("),
         )
         for files, status, message in cases:
             with self.subTest(status):
