@@ -18,7 +18,7 @@ from collections.abc import Callable, Mapping, Sequence
 from datetime import UTC, datetime
 from pathlib import Path
 
-from project_reports import MANIFEST, Entry, ManifestError, by_name, entries, parse
+from project_reports import MANIFEST, Entry, ManifestError, by_name, entries, parse, reference_names
 from project_reports.evaluation import evaluate, failed, fetch, remote_head, write
 from project_reports.history import changed_since, record
 from project_reports.rules import Repository, changed, duplicates, github_repository, problems, token
@@ -119,9 +119,9 @@ def check(
     new = changed(base, head)
     if not new:
         lines += ["No entry is added or changed.", ""]
-    seeds = {entry.name for entry in base if entry.seed}
+    seeds, reference = {entry.name for entry in base if entry.seed}, reference_names()
     for entry in new:
-        found = problems(entry, repository(entry.name))
+        found = problems(entry, repository(entry.name), reference=entry.name in reference)
         if entry.seed and entry.name not in seeds:  # entries others add need the maintainers' consent
             found.insert(0, 'only the seed list may say `consent = "seed"`: link to the maintainers\' approval')
         ok = ok and not found

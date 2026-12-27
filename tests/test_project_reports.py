@@ -23,7 +23,7 @@ from unittest import mock
 
 import yaml
 
-from project_reports import SEED, Entry, ManifestError, by_name, entries, parse
+from project_reports import SEED, Entry, ManifestError, by_name, entries, parse, reference_names
 from project_reports.__main__ import PREVIEW_MARKER, check, main
 from project_reports.evaluation import REPORT, evaluate, failed, fetch, remote_head, write
 from project_reports.history import changed_since, movement, points_since, read_history, record
@@ -47,12 +47,10 @@ class ManifestTests(unittest.TestCase):
     def setUp(self) -> None:
         self.entries = entries()
 
-    def test_the_seed_list_has_one_project_per_language(self) -> None:
-        seeds = [entry for entry in self.entries if entry.seed]
-        self.assertEqual(len(seeds), 28)
-        languages = [entry.language for entry in seeds]
-        self.assertEqual(sorted(set(languages)), sorted(languages))
-        self.assertLessEqual(set(languages), LANGUAGES)
+    def test_the_reports_are_the_reference_projects(self) -> None:
+        """The site reports on the projects the release is judged by, and only those (#971)."""
+        self.assertEqual({entry.name for entry in self.entries}, reference_names())
+        self.assertLessEqual({entry.language for entry in self.entries}, LANGUAGES)
 
     def test_compiler_explorer_is_the_typescript_seed(self) -> None:
         (entry,) = by_name(["compiler-explorer/compiler-explorer"], self.entries)
@@ -162,6 +160,16 @@ class EntryRuleTests(unittest.TestCase):
     def test_a_missing_repository_is_not_checked_further(self) -> None:
         unlisted = Entry(name="o/r", language="?", kind="?", consent="x")
         self.assertEqual(len(problems(unlisted, Repository(found=False))), 4)
+
+    def test_a_reference_project_needs_no_osi_licence(self) -> None:
+        """The maintainer chose the reference projects: travels has no licence, EnergyPlus its own (#971)."""
+        for licence in (None, "NOASSERTION"):
+            unlicensed = Repository(found=True, license=licence)
+            with self.subTest(licence=licence):
+                self.assertEqual(problems(ENTRY, unlicensed, reference=True), [])
+                self.assertEqual(len(problems(ENTRY, unlicensed)), 1)
+        archived = Repository(found=True, archived=True)
+        self.assertEqual(len(problems(ENTRY, archived, reference=True)), 1)
 
     def test_an_entry_names_its_licence_when_github_can_not_tell(self) -> None:
         named = Entry(name="o/r", language="Rust", consent=SEED, license="MPL-2.0")
@@ -823,6 +831,14 @@ class PreviewTests(unittest.TestCase):
                 self.assertIn(message, preview)
         ok, _ = check([seeded], [dataclasses.replace(seeded, branch="dev")], lambda _: PUBLIC, self._scored)
         self.assertTrue(ok)
+
+    def test_a_reference_project_joins_without_an_osi_licence(self) -> None:
+        """The preview passes `reference` for corpus/reference.toml's names only (#971)."""
+        unlicensed = Repository(found=True, license="NOASSERTION")
+        for name, ok in (("NatLabRockies/EnergyPlus", True), ("new/one", False)):
+            entry = Entry(name=name, language="C++", consent="https://github.com/o/r/issues/1")
+            with self.subTest(name=name):
+                self.assertEqual(check([], [entry], lambda _: unlicensed, self._scored)[0], ok)
 
     def test_nothing_changed(self) -> None:
         self.assertIn("No entry is added or changed.", check([ENTRY], [ENTRY], lambda _: PUBLIC, self._scored)[1])

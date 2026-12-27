@@ -1,88 +1,15 @@
-# The project reports: open-source projects scored every night with `--score`, each with its own report published to
-# GitHub Pages (see project_reports/README.md). Each entry names its GitHub `owner/repo`, its `language` (an ecosystem
-# label of the support matrix), its `kind` (library, application or tool: the index filters by kind and by size) and
-# its maintainers' `consent`: a link to their approval,
-# or "seed" for the seed list until a maintainer confirms. Optional: `branch` (else the default branch),
-# `auxiliary` and `exclude` (as the CLI takes them), and `license` when GitHub can not tell which it is.
-#
-# The seeds are one project per language, taken from the corpus (Compiler Explorer excepted): each stands for its
-# ecosystem alone and has the fewest open validator issues against it. Sorted by language.
-#
-# Beside the seeds, at their maintainer's request: this project and the most-starred repositories of Jason Turner
-# (lefticus) and of cpp-best-practices with code, an OSI-approved licence and a known language (30 stars or more;
-# cppbestpractices, presentations and travels have no such licence, game_jam no code), each after its language's
-# seed, by stars.
-
-[[project]]
-name = "serilog/serilog"
-language = ".NET"
-kind = "library"
-consent = "seed"
-
-[[project]]
-name = "gleam-lang/stdlib"
-language = "BEAM"
-kind = "library"
-consent = "seed"
-
-[[project]]
-name = "uber/h3"
-language = "C"
-kind = "library"
-consent = "seed"
-
-[[project]]
-name = "catchorg/Catch2"
-language = "C++"
-kind = "library"
-consent = "seed"
+# The project reports: the reference projects (corpus/reference.toml, #552), scored every night with `--score`, each
+# with its own report published to GitHub Pages (see project_reports/README.md). Each entry names its GitHub
+# `owner/repo`, its `language` (an ecosystem label of the support matrix), its `kind` (library, application or tool:
+# the index filters by kind and by size) and its maintainers' `consent`: a link to their approval, or "seed" for an
+# entry of the first seed list. Optional: `branch` (else the default branch), `auxiliary` and `exclude` (as the CLI
+# takes them), and `license` when GitHub can not tell which it is. A test keeps the names those of reference.toml
+# (#971). Sorted by language.
 
 [[project]]
 name = "cpp-best-practices/cmake_template"
 language = "C++"
 kind = "tool"
-consent = "https://github.com/found-empty/emptyproof/pull/321"
-
-[[project]]
-name = "lefticus/cpp_weekly"
-language = "C++"
-kind = "application"
-consent = "https://github.com/found-empty/emptyproof/pull/321"
-
-[[project]]
-name = "lefticus/cpp_box"
-language = "C++"
-kind = "application"
-consent = "https://github.com/found-empty/emptyproof/pull/321"
-
-[[project]]
-name = "lefticus/json2cpp"
-language = "C++"
-kind = "tool"
-consent = "https://github.com/found-empty/emptyproof/pull/321"
-
-[[project]]
-name = "lefticus/6502-cpp"
-language = "C++"
-kind = "tool"
-consent = "https://github.com/found-empty/emptyproof/pull/321"
-
-[[project]]
-name = "lefticus/constexpr_all_the_things"
-language = "C++"
-kind = "library"
-consent = "https://github.com/found-empty/emptyproof/pull/321"
-
-[[project]]
-name = "lefticus/tools"
-language = "C++"
-kind = "library"
-consent = "https://github.com/found-empty/emptyproof/pull/321"
-
-[[project]]
-name = "lefticus/cpp_weekly_game_project"
-language = "C++"
-kind = "application"
 consent = "https://github.com/found-empty/emptyproof/pull/321"
 
 [[project]]
@@ -92,108 +19,53 @@ kind = "library"
 consent = "https://github.com/found-empty/emptyproof/pull/321"
 
 [[project]]
-name = "lefticus/lambda_coroutines"
+name = "ChaiScript/ChaiScript"
+language = "C++"
+kind = "library"
+consent = "https://github.com/found-empty/emptyproof/issues/552"
+license = "BSD-3-Clause"
+
+[[project]]
+name = "cpp-best-practices/travels"
+language = "C++"
+kind = "application"
+consent = "https://github.com/found-empty/emptyproof/issues/552"
+
+[[project]]
+name = "lefticus/tools"
 language = "C++"
 kind = "library"
 consent = "https://github.com/found-empty/emptyproof/pull/321"
 
 [[project]]
-name = "metosin/malli"
-language = "Clojure"
-kind = "library"
-consent = "seed"
+name = "found-empty/mutant_strain"
+language = "C++"
+kind = "tool"
+consent = "https://github.com/found-empty/emptyproof/issues/552"
 
 [[project]]
-name = "edicl/cl-ppcre"
-language = "Common Lisp"
+name = "mattgodbolt/seasocks"
+language = "C++"
 kind = "library"
-consent = "seed"
+consent = "https://github.com/found-empty/emptyproof/issues/552"
 
 [[project]]
-name = "felangel/bloc"
-language = "Dart"
-kind = "library"
-consent = "seed"
+name = "NatLabRockies/OpenStudio"
+language = "C++"
+kind = "tool"
+consent = "https://github.com/found-empty/emptyproof/issues/552"
 
 [[project]]
-name = "magit/magit"
-language = "Emacs Lisp"
+name = "NatLabRockies/EnergyPlus"
+language = "C++"
 kind = "application"
-consent = "seed"
+consent = "https://github.com/found-empty/emptyproof/issues/552"
 
 [[project]]
-name = "fortran-lang/stdlib"
-language = "Fortran"
-kind = "library"
-consent = "seed"
-
-[[project]]
-name = "spf13/cobra"
-language = "Go"
-kind = "library"
-consent = "seed"
-
-[[project]]
-name = "haskell/cabal"
-language = "Haskell"
-kind = "tool"
-consent = "seed"
-license = "BSD-3-Clause"
-
-[[project]]
-name = "expressjs/express"
+name = "mattgodbolt/jsbeeb"
 language = "JavaScript"
-kind = "library"
-consent = "seed"
-
-[[project]]
-name = "jump-dev/JuMP.jl"
-language = "Julia"
-kind = "library"
-consent = "seed"
-license = "MPL-2.0"
-
-[[project]]
-name = "apache/commons-lang"
-language = "JVM"
-kind = "library"
-consent = "seed"
-
-[[project]]
-name = "lunarmodules/Penlight"
-language = "Lua"
-kind = "library"
-consent = "seed"
-
-[[project]]
-name = "lefticus/cppstdmd"
-language = "Lua"
-kind = "tool"
-consent = "https://github.com/found-empty/emptyproof/pull/321"
-
-[[project]]
-name = "ocaml-community/yojson"
-language = "OCaml"
-kind = "library"
-consent = "seed"
-
-[[project]]
-name = "mojolicious/mojo"
-language = "Perl"
-kind = "library"
-consent = "seed"
-
-[[project]]
-name = "Seldaek/monolog"
-language = "PHP"
-kind = "library"
-consent = "seed"
-
-[[project]]
-name = "psf/requests"
-language = "Python"
-kind = "library"
-consent = "seed"
+kind = "application"
+consent = "https://github.com/found-empty/emptyproof/issues/552"
 
 [[project]]
 name = "found-empty/emptyproof"
@@ -204,56 +76,6 @@ consent = "https://github.com/found-empty/emptyproof/pull/321"
 exclude = ["tests/fixtures", "project_validator/views/assets"]
 
 [[project]]
-name = "tidyverse/ggplot2"
-language = "R"
-kind = "library"
-consent = "seed"
-license = "MIT"
-
-[[project]]
-name = "jackfirth/rebellion"
-language = "Racket"
-kind = "library"
-consent = "seed"
-
-[[project]]
-name = "sinatra/sinatra"
-language = "Ruby"
-kind = "library"
-consent = "seed"
-
-[[project]]
-name = "starship/starship"
-language = "Rust"
-kind = "application"
-consent = "seed"
-
-[[project]]
-name = "com-lihaoyi/os-lib"
-language = "Scala"
-kind = "library"
-consent = "seed"
-license = "MIT"
-
-[[project]]
-name = "acmesh-official/acme.sh"
-language = "Shell"
-kind = "tool"
-consent = "seed"
-
-[[project]]
-name = "cpp-best-practices/setup-cpp"
-language = "Shell"
-kind = "tool"
-consent = "https://github.com/found-empty/emptyproof/pull/321"
-
-[[project]]
-name = "Alamofire/Alamofire"
-language = "Swift"
-kind = "library"
-consent = "seed"
-
-[[project]]
 name = "compiler-explorer/compiler-explorer"
 language = "TypeScript"
 kind = "application"
@@ -261,9 +83,3 @@ consent = "seed"
 # Its examples/ and test inputs hold programs in about 100 languages, which would otherwise count as its own code
 # (upstream #182).
 auxiliary = ["example", "test"]
-
-[[project]]
-name = "zigtools/zls"
-language = "Zig"
-kind = "tool"
-consent = "seed"
