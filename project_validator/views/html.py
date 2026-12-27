@@ -37,6 +37,7 @@ from project_validator.score import AUXILIARY, UNREAD_GATE, NextStep, Score, flo
 from project_validator.views.common import (
     ABOUT_NOTE,
     ABOUT_TITLE,
+    NOTES_TITLE,
     OUTCOMES,
     STATUS_ORDER,
     SYMBOLS,
@@ -81,6 +82,7 @@ SECTIONS = (
     ("next", "Next steps"),
     ("facts", "Facts"),
     ("run", "Run"),
+    ("notes", "Notes"),
 )
 
 
@@ -836,10 +838,21 @@ TOPBAR = (
 )
 
 
+def _notes(analysis: Analysis) -> str:
+    """Every note (#686), each with its check and place and linked to its file; "" when there is none."""
+    if not (notes := analysis.notes):
+        return ""
+    rows = [(e(note.label), detail(note.text, analysis.git)) for note in notes]
+    return (
+        f'<section class="wrap" id="notes"><h2>{e(NOTES_TITLE)}</h2>'
+        f'<div class="card">{table(("Check", "Note"), rows, NOTES_TITLE)}</div></section>'
+    )
+
+
 def render(analysis: Analysis) -> str:
     """The HTML report of `analysis`, as one self-contained document: no clock or timings, so two runs of one commit
     give the same bytes (#613)."""
-    sections = (_hero, _overview, _detected, _results, _matrix, _facts, _run)
+    sections = (_hero, _overview, _detected, _results, _matrix, _facts, _run, _notes)
     body = (
         "".join(section(analysis) for section in sections[:5]) + _losses(analysis.score) + _next_steps(analysis.score)
     )

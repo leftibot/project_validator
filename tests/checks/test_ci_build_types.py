@@ -84,11 +84,13 @@ class CiBuildTypesTests(unittest.TestCase):
         result = self._run({".github/workflows/ci.yml": "jobs: {}\n", **_HEURISTIC})
         self.assertEqual(result.message, "no OS/compiler combination found in what CI runs")
         self.assertEqual(
-            result.details,
+            (result.details, result.notes),
             (
-                "name the OS and the compiler of each CI job, and build Debug and Release on each OS and compiler CI "
-                "runs on",
-                _HEURISTIC_NOTE,
+                (
+                    "name the OS and the compiler of each CI job, and build Debug and Release on each OS and compiler "
+                    "CI runs on",
+                ),
+                (_HEURISTIC_NOTE,),
             ),
         )
 
@@ -98,7 +100,7 @@ class CiBuildTypesTests(unittest.TestCase):
             with self.subTest(status=status):
                 result = self._run({**_workflow(matrix, _CONFIGURE), **_HEURISTIC})
                 self.assertEqual(result.status, status)
-                self.assertEqual(result.details[0], _HEURISTIC_NOTE)
+                self.assertEqual(result.notes, (_HEURISTIC_NOTE,))
 
     def test_names_each_combination_that_could_run_a_sanitizer_ci_runs_elsewhere(self) -> None:
         matrix = {
@@ -114,8 +116,7 @@ class CiBuildTypesTests(unittest.TestCase):
             Result.passed(
                 "all 2 OS/compiler combinations build Debug and Release; ASan and UBSan each run in Debug and "
                 "Release builds",
-                "windows / clang could also build with ASan, UBSan, as CI does elsewhere",
-            ),
+            ).noted("windows / clang could also build with ASan, UBSan, as CI does elsewhere"),
         )
 
     def test_passes_with_debug_and_release_everywhere_and_sanitizers_in_both(self) -> None:
@@ -225,7 +226,7 @@ class CiBuildTypesTests(unittest.TestCase):
             "1 OS/compiler combination builds Debug and Release, but ASan runs only in Debug builds; UBSan runs "
             "only in Debug builds",
         )
-        self.assertEqual(result.details[0], _HEURISTIC_NOTE)
+        self.assertEqual(result.notes, (_HEURISTIC_NOTE,))
 
     def test_every_combination_needs_both_build_types(self) -> None:
         matrix = {
@@ -255,8 +256,7 @@ class CiBuildTypesTests(unittest.TestCase):
             result,
             Result.passed(
                 "all 2 OS/compiler combinations build Debug and Release; ASan runs in Debug and Release builds",
-                "windows / clang could also build with ASan, as CI does elsewhere",
-            ),
+            ).noted("windows / clang could also build with ASan, as CI does elsewhere"),
         )
 
     def test_the_project_map_shows_each_job_s_sanitizers_as_judged(self) -> None:
@@ -281,7 +281,7 @@ class CiBuildTypesTests(unittest.TestCase):
         }
         files = {**_workflow(matrix, _MAINTAINER, _EXPORT), "CMakeLists.txt": _OPTIONS, "main.cpp": "int main() {}\n"}
         result = run_as(self, ci_build_types, files, CXX)
-        self.assertEqual(result.details, ("windows / clang could also build with ASan, as CI does elsewhere",))
+        self.assertEqual(result.notes, ("windows / clang could also build with ASan, as CI does elsewhere",))
 
     def test_each_job_is_configured_by_its_own_definitions(self) -> None:
         jobs = {
@@ -302,7 +302,7 @@ class CiBuildTypesTests(unittest.TestCase):
         }
         result = run_as(self, ci_build_types, files, CXX)
         self.assertEqual(result.status, Status.PASS)
-        self.assertIn("linux / gcc could also build with ASan, as CI does elsewhere", result.details)
+        self.assertIn("linux / gcc could also build with ASan, as CI does elsewhere", result.notes)
 
     def test_an_option_on_in_debug_builds_only_warns(self) -> None:
         options = (

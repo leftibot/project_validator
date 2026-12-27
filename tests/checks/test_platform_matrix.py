@@ -55,7 +55,7 @@ class PlatformMatrixTests(unittest.TestCase):
             with self.subTest(ci=provider):
                 result = run_in_every_layout(self, platform_matrix, {path: "os: linux\ncompiler: gcc\n"})
                 self.assertEqual(result.status, Status.FAIL)
-                self.assertIn(f"{path}: {provider} is scanned heuristically", result.details)
+                self.assertIn(f"{path}: {provider} is scanned heuristically", result.notes)
                 self.assertIn(f"{path}: linux / gcc", result.details)
 
 

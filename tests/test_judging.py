@@ -196,6 +196,9 @@ class UnknownRuleTests(unittest.TestCase):
         expected = unknown("whether it holds", ("ci.yml: not read",), "d")
         self.assertEqual((found.message, found.details), (expected.message, expected.details))
         self.assertEqual((found.floor, found.share), (self.FOUND.fill, 0.5))
+        # Its notes are kept (#686).
+        noted = lifted(self.FOUND.noted("n"), ("ci.yml: not read",), "whether it holds", allow_unknown=False)
+        self.assertEqual(noted.notes, ("n",))
 
     def _unsettled(self, given: Result) -> Result:
         """`given`, judged where a setting of clang-format's is in a file not read."""
@@ -658,6 +661,20 @@ class PlacesTests(unittest.TestCase):
             by_ecosystem(results, asked={CXX: frozenset({"C", "C++"})}).message, "C and C++: bad; Python: ok"
         )
         self.assertEqual(by_ecosystem(results, asked={CXX: frozenset()}).message, "C++: bad; Python: ok")
+
+
+class LabelledNotesTests(unittest.TestCase):
+    def test_a_note_is_an_item_named_once_where_it_was_written(self) -> None:
+        """#786: a note of Elixir and of its tests is Elixir's, and keeps its file and line."""
+        from project_validator.judging import labelled
+
+        note = Detail("cannot read mix.exs", file="mix.exs", line=3)
+        results = {"Elixir": Result.passed("ok").noted(note), "Elixir (tests only)": Result.passed("ok").noted(note)}
+        [found] = labelled(results).notes
+        self.assertEqual(
+            (found, getattr(found, "file", None), getattr(found, "line", None)),
+            ("Elixir: cannot read mix.exs", "mix.exs", 3),
+        )
 
 
 class CompilingTests(unittest.TestCase):

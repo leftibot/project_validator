@@ -39,7 +39,7 @@ class WarningsTests(unittest.TestCase):
     def test_a_warning_keeps_the_answer_s_notes(self) -> None:
         some = (Compiled(compiler=None, found=(("-Wall", ("CMakeLists.txt",)),), missing=("-Wextra",)),)
         found = judge_warnings(_answer(compiled=some, notes=("a note",)), allow_unknown=False)
-        self.assertEqual((found.status, found.details[1]), (Status.WARN, "a note"))
+        self.assertEqual((found.status, found.notes), (Status.WARN, ("a note",)))
 
 
 class SettingsTests(unittest.TestCase):

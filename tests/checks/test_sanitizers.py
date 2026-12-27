@@ -12,7 +12,7 @@ from typing import ClassVar
 
 from project_validator.build_configurations import UNNAMED
 from project_validator.c_family.sanitizers import ASAN, TSAN_HINT, _configured, _settings, threaded
-from project_validator.checks.sanitizers import sanitizers
+from project_validator.checks.sanitizers import _beside, sanitizers
 from project_validator.core import Options, Result, Status
 from project_validator.ecosystems import C_FAMILY
 from project_validator.ecosystems.go import GO, cgo
@@ -263,6 +263,26 @@ class PlatformOnlyCodeTests(unittest.TestCase):
         ci = github_job("${{ matrix.os }}", self.BUILD, matrix={"os": runners})
         return _cmake(self, build, {"src/win32.cpp": "", **(files or {}), **ci})
 
+    def test_what_is_found_of_platform_code_is_said_after_the_rest_with_both_s_details_and_notes(self) -> None:
+        rest = replace(Result.warned("rest", "rest detail", cause="core-only"), notes=("rest note",))
+        for found, status, message, details in (
+            # No worse: a detail of the rest.
+            (
+                Result.warned("found", "found detail", cause="core-only"),
+                Status.WARN,
+                "rest",
+                ("rest detail", "found", "found detail"),
+            ),
+            # Worse: said after it.
+            (Result.failed("found", "found detail"), Status.FAIL, "rest; found", ("rest detail", "found detail")),
+        ):
+            with self.subTest(status=found.status):
+                beside = _beside(rest, replace(found, notes=("found note",)), 0.5)
+                self.assertEqual(
+                    (beside.status, beside.message, beside.details, beside.notes),
+                    (status, message, details, ("rest note", "found note")),
+                )
+
     def test_code_no_sanitizer_run_reaches_fails(self) -> None:
         self.assertEqual(self._run(self.SANITIZED + self.WINDOWS, ["ubuntu-latest"]), self.UNREACHED)
 
@@ -283,11 +303,14 @@ class PlatformOnlyCodeTests(unittest.TestCase):
         result = self._run(build, ["ubuntu-latest"], {"src/bsd.cpp": ""})
         self.assertEqual(result.status, Status.UNKNOWN, result)
         self.assertIn("no CI job runs on other platforms", " ".join(result.details))
+        self.assertIn(
+            "whether a sanitizer run reaches the code only other platforms build (src/bsd.cpp)", result.message
+        )
         ci = github_job("${{ matrix.os }}", self.BUILD, matrix={"os": ["ubuntu-latest"]})
         files = {"src/win32.cpp": "", "src/bsd.cpp": "", **ci}
         allowed = _cmake(self, build, files, Options(allow_unknown=True))
         skipped = "code only other platforms build (src/bsd.cpp): no CI job runs on them, so it is skipped"
-        self.assertEqual(allowed, BOTH.with_details(skipped))
+        self.assertEqual(allowed, BOTH.noted(skipped))
 
     def test_a_job_on_its_platform_without_sanitizers_reaches_nothing(self) -> None:
         build = "if(NOT WIN32)\n  add_compile_options(-fsanitize=address,undefined)\nendif()\n" + self.WINDOWS
@@ -321,7 +344,7 @@ class PlatformOnlyCodeTests(unittest.TestCase):
         files = {"src/win32.cpp": "", "src/avr.cpp": "", **ci}
         result = _cmake(self, build, files, Options(allow_unknown=True))
         skipped = "code only other platforms build (src/avr.cpp): no CI job runs on them, so it is skipped"
-        self.assertEqual(result, BOTH.with_details(skipped))
+        self.assertEqual(result, BOTH.noted(skipped))
 
     def test_a_job_on_an_os_the_build_names_other_reaches_its_code(self) -> None:
         """#694: code only FreeBSD builds is the build's "other" platform: a FreeBSD job's sanitizers reach it."""
@@ -332,7 +355,7 @@ class PlatformOnlyCodeTests(unittest.TestCase):
         cirrus = f"task:\n  freebsd_instance:\n    image_family: freebsd-14-0\n  script: {self.BUILD}\n"
         files = {"src/bsd.cpp": "", ".cirrus.yml": cirrus, **github_job("ubuntu-latest", self.BUILD)}
         result = _cmake(self, build, {"src/win32.cpp": "", **files})
-        self.assertEqual((result.status, result.details), (Status.PASS, ()), result)
+        self.assertEqual((result.status, result.notes), (Status.PASS, ()), result)
         # The FreeBSD job's clang runs AddressSanitizer alone: UndefinedBehaviorSanitizer is missing there.
         alone = cirrus.replace(self.BUILD, "cmake -B build -DCMAKE_CXX_FLAGS=-fsanitize=address && cmake --build build")
         unsanitized = build.replace(self.SANITIZED, "")
@@ -340,10 +363,40 @@ class PlatformOnlyCodeTests(unittest.TestCase):
         alone = "code only other platforms build (src/bsd.cpp) runs AddressSanitizer alone"
         self.assertIn(f"{alone}: UndefinedBehaviorSanitizer missing", result.details)
 
+    def test_a_note_is_kept_beside_worse_code(self) -> None:
+        """#686: skipped code keeps its note when other code warns after it."""
+        build = (
+            "if(APPLE)\n  add_compile_options(-fsanitize=address)\nelse()\n"
+            "  add_compile_options(-fsanitize=address,undefined)\nendif()\n"
+            'add_executable(app src/main.cpp)\nif(CMAKE_SYSTEM_NAME STREQUAL "Generic")\n'
+            "  target_sources(app PRIVATE src/avr.cpp)\nendif()\n"
+            "if(APPLE)\n  target_sources(app PRIVATE src/mac.cpp)\nendif()\n"
+        )
+        ci = github_job("${{ matrix.os }}", self.BUILD, matrix={"os": ["ubuntu-latest", "macos-latest"]})
+        files = {"src/win32.cpp": "", "src/avr.cpp": "", "src/mac.cpp": "", **ci}
+        result = _cmake(self, build, files, Options(allow_unknown=True))
+        self.assertEqual(result.status, Status.WARN, result)
+        skipped = "code only other platforms build (src/avr.cpp): no CI job runs on them, so it is skipped"
+        self.assertEqual(result.notes, (skipped,))
+
+    def test_code_built_by_a_compiler_with_no_sanitizer_is_skipped_saying_so(self) -> None:
+        """MinGW's GCC on Windows runs none."""
+        ci = github_job("windows-latest", "cmake -B build -DCMAKE_CXX_COMPILER=g++ && cmake --build build")
+        result = _cmake(self, self.SANITIZED + self.WINDOWS, {"src/win32.cpp": "", **ci})
+        skipped = "code only windows builds (src/win32.cpp): no sanitizer runs on its toolchain, so it is skipped"
+        self.assertIn(skipped, result.notes)
+
+    def test_with_unknowns_allowed_a_sanitizer_run_on_an_unknown_os_leaves_the_code_unreached(self) -> None:
+        ci = github_job("${{ matrix.os }}", self.BUILD, matrix={"os": ["ubuntu-latest", "self-hosted"]})
+        files = {"src/win32.cpp": "", **ci}
+        result = _cmake(self, self.SANITIZED + self.WINDOWS, files, Options(allow_unknown=True))
+        self.assertEqual((result.status, result.message), (Status.FAIL, self.UNREACHED.message))
+
     def test_a_sanitizer_run_on_an_unknown_os_leaves_it_unknown(self) -> None:
         result = self._run(self.SANITIZED + self.WINDOWS, ["ubuntu-latest", "self-hosted"])
         self.assertEqual(result.status, Status.UNKNOWN)
         self.assertIn("whether a sanitizer run reaches the code only windows builds", result.message)
+        self.assertIn("not read: a CI job on an OS not known runs sanitizers", result.details)
 
 
 class PlatformCodeAnswerTests(unittest.TestCase):

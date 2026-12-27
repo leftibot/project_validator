@@ -11,6 +11,7 @@ from pathlib import Path
 from typing import ClassVar
 
 from project_validator.about import Detail, about
+from project_validator.about.discovery import discovery
 from project_validator.analysis import analyse
 from project_validator.views import html, text
 from tests.support import github_job, json_output, make_context, temp_project
@@ -39,7 +40,9 @@ PYPROJECT = '[project]\nname = "app"\nrequires-python = "{}"\n'
 
 class CouldAlsoUseTests(unittest.TestCase):
     def _suggested(self, files: Mapping[str, str]) -> set[str]:
-        return {detail.subject for detail in _about(files) if detail.group == "You could also use"}
+        """What the project could also use: among the notes, not about it (#686)."""
+        with temp_project(files) as root:
+            return {detail.subject for detail in discovery(make_context(root).facts)}
 
     def test_a_practice_ci_runs_a_tool_for_is_not_suggested(self) -> None:
         suggested = self._suggested({"a.py": "", **github_job("ubuntu-latest", "X=1", "typos")})

@@ -1,5 +1,5 @@
 """Context shown about a project without judging it (upstream #412): the "About the project" section and `about` in
-the JSON. Nothing here affects a result or the score.
+the JSON. Nothing here affects a result or the score. What the project could also use is among the notes (#686).
 
 Each group is a function of the facts yielding `Detail`s.
 """
@@ -12,7 +12,6 @@ from project_validator.about.badges import badges
 from project_validator.about.ci import ci_shape, tools
 from project_validator.about.dependencies import dependencies
 from project_validator.about.detail import Detail
-from project_validator.about.discovery import discovery
 from project_validator.about.documents import documents
 from project_validator.about.history import history
 from project_validator.about.inline import inline_comments, suppression_reasons
@@ -38,7 +37,6 @@ GROUPS: tuple[Callable[[Facts], Iterable[Detail]], ...] = (
     ci_shape,
     publishing,
     documents,
-    discovery,
 )
 
 

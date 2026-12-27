@@ -136,7 +136,9 @@ fact.origin)`), never parsed from its text.
 ## Views
 
 The views (`views/`) share their wording through `views/common.py`; "About the project" (`about/`) shows facts that are
-never judged. No view tells anything by colour alone. See [Usage](usage.md#what-you-see) and [the score](score.md).
+never judged. A check puts what changes no status and no score in `Result.notes`, not its details; `notes.py` lists
+them, with skipped checks and what the project could also use, at the end of every report (#686). No view tells
+anything by colour alone. See [Usage](usage.md#what-you-see) and [the score](score.md).
 
 ## Adding a check
 

@@ -51,13 +51,15 @@ def labelled(results: Mapping[str, Result], weights: Mapping[str, float] | None 
     status = max((result.status for result in results.values()), key=lambda status: status.severity)
     shares = _shares(tuple(results), weights or {})
     # A message holds for each label (`Elixir and Elixir (tests only): 1 build output is committed`); an item, a
-    # detail, is one, named once (#786).
+    # detail or a note, is one, named once (#786).
     messages = _joined((label, result.message) for label, result in results.items())
     details = _joined(((label, detail) for label, result in results.items() for detail in result.details), item=True)
+    notes = _joined(((label, note) for label, result in results.items() for note in result.notes), item=True)
     return Result(
         status=status,
         message="; ".join(_prefixed(label, message) for label, message in messages),
         details=tuple(reworded(_prefixed(label, detail), detail) for label, detail in details),
+        notes=tuple(reworded(_prefixed(label, note), note) for label, note in notes),
         **_folded(status, tuple((shares[label], result) for label, result in results.items())),
     )
 
@@ -75,9 +77,8 @@ def _joined[T: str](items: Iterable[tuple[str, T]], *, item: bool = False) -> li
 def _together(labels: list[str], *, item: bool) -> str:
     """The labels in one, by language (#738), one language's places in their order (the root first); an `item` of
     `Elixir` and `Elixir (tests only)` is Elixir's (#786)."""
-    plain = {label for label in labels if " (" not in label}
-    kept = [label for label in labels if not (item and label.partition(" (")[0] in plain - {label})]
-    return together(sorted(kept, key=lambda label: re.split(r" in | \(", label, maxsplit=1)[0]))
+    kept = [label for label in labels if not (item and re.sub(r" \(.*", "", label) in set(labels) - {label})]
+    return together(sorted(kept, key=lambda label: re.split(r" in | \(", label)[0]))
 
 
 def _prefixed(label: str, text: str) -> str:

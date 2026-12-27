@@ -219,6 +219,8 @@ class Result:
     causes: tuple[str, ...] = ()
     # Its lines by cause, when the check knows them file by file (#937): they replace `share` and `floor`.
     lines: Histogram = field(default=(), compare=False)
+    # What it observes that changes no status and no score: shown in the report's Notes, not among the details (#686).
+    notes: tuple[str, ...] = ()
 
     def __post_init__(self) -> None:
         if self.lines:
@@ -277,16 +279,11 @@ class Result:
         return cls(status=Status.SKIP, message=message, details=details)
 
     def with_details(self, *details: str) -> Result:
-        return Result(
-            status=self.status,
-            message=self.message,
-            details=self.details + details,
-            places=self.places,
-            share=self.share,
-            floor=self.floor,
-            causes=self.causes,
-            lines=self.lines,
-        )
+        return replace(self, details=self.details + details)
+
+    def noted(self, *notes: str) -> Result:
+        """The result with `notes` among its notes, once each."""
+        return replace(self, notes=tuple(dict.fromkeys((*self.notes, *notes))))
 
 
 def relined(result: Result, lines: Histogram, *, status: Status, message: str, causes: tuple[str, ...]) -> Result:

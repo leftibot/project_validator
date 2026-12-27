@@ -784,16 +784,6 @@
         {
           "file": null,
           "line": null,
-          "text": "linux / emscripten could also build with ASan, UBSan, as CI does elsewhere"
-        },
-        {
-          "file": null,
-          "line": null,
-          "text": "windows / clang could also build with ASan, UBSan, as CI does elsewhere"
-        },
-        {
-          "file": null,
-          "line": null,
           "text": "linux / emscripten: missing Debug"
         },
         {

@@ -20,6 +20,7 @@ from project_validator.views.common import (
     ABOUT_NOTE,
     ABOUT_TITLE,
     HOW_TO_READ_ON,
+    NOTES_TITLE,
     SYMBOLS,
     Group,
     about_rows,
@@ -30,7 +31,6 @@ from project_validator.views.common import (
     ecosystems,
     files_by_language,
     grouped,
-    is_skipped,
     judged_places,
     place_label,
     reach_lines,
@@ -42,7 +42,7 @@ from project_validator.views.common import (
     units,
     unrecognised,
 )
-from project_validator.words import counted, plain, thousands
+from project_validator.words import plain, thousands
 
 
 class ConsoleError(Exception):
@@ -246,20 +246,18 @@ class _Renderer:
             text.append(f"\n… {hidden} more (--verbose shows them)", style="dim italic")
         return text if lines else None
 
-    def skipped(self, reports: tuple[Report, ...]) -> None:
-        found = [report for report in reports if is_skipped(report)]
-        if not found:
+    def notes(self, analysis: Analysis) -> None:
+        """Every note (#686): what changes no status and no score, each with its check and place."""
+        if not (notes := analysis.notes):
             return
-        if self.verbose:
-            self.print(self.rich["rule"].Rule("[bold]Not applicable", align="left", style=STYLES[Status.SKIP]))
-            for report in found:
-                said = f"  {SYMBOLS[Status.SKIP]} {Status.SKIP} {report.check.name}: {report.result.message}"
-                self.print(self.text(said, DIM))
-        else:
-            names = ", ".join(report.check.name for report in found)
-            do = "does" if len(found) == 1 else "do"
-            said = f"{counted(len(found), 'check')} {do} not apply here: {names} (--verbose says why)"
-            self.print(self.text(said, DIM))
+        self.print()
+        self.print(self.rich["rule"].Rule(f"[bold]{NOTES_TITLE}", align="left", style=STYLES[Status.SKIP]))
+        for note in notes:
+            said = self.text("  ")
+            if note.label:
+                said.append(f"{note.label}: ", style=BOLD)
+            said.append(plain(note.text), style=DIM)
+            self.print(said)
         self.print()
 
     def score(self, scored: Score) -> None:
@@ -325,20 +323,25 @@ class _Renderer:
             self.print(self.text(f"… {len(scored.next_steps) - NEXT_STEPS} more (--verbose)", more))
 
 
+# Colour even when not a terminal (`--color always`); no highlighting of numbers or paths in plain text, which would
+# recolour our own marks.
+_CONSOLE = {"force_terminal": True, "highlight": False}
+
+
 def render(analysis: Analysis, stream: TextIO, *, verbose: bool = False, width: int | None = None) -> None:
     """Print the console report of `analysis` to `stream`."""
     if _rich is None:
         raise ConsoleError("rich is not available")
-    console = _rich["console"].Console(file=stream, force_terminal=True, soft_wrap=False, highlight=False, width=width)
+    console = _rich["console"].Console(file=stream, width=width, **_CONSOLE)
     renderer = _Renderer(_rich, console, verbose=verbose)
     renderer.header(analysis)
     renderer.detected(analysis)
     renderer.about(analysis)
     for found in grouped(analysis.reports):
         renderer.group(found)
-    renderer.skipped(analysis.reports)
     if analysis.score is not None:
         renderer.score(analysis.score)
+    renderer.notes(analysis)
 
 
 __all__ = ["ConsoleError", "available", "render"]

@@ -14,10 +14,14 @@ findings](fixing.md).
 
 | View | How | Shows |
 | --- | --- | --- |
-| Console report | on a terminal, with rich | the score, what was detected, "About the project" (shown, never judged: the README's badges, ...), the results by category, where points are lost, the next steps |
-| Plain text | CI logs, or without rich | the detection, then one `[STATUS] check: message` line per check |
+| Console report | on a terminal, with rich | the score, what was detected, "About the project" (shown, never judged: the README's badges, ...), the results by category, where points are lost, the next steps, then the notes |
+| Plain text | CI logs, or without rich | the detection, then one `[STATUS] check: message` line per check, then the notes |
 | HTML report | `--html FILE` | one self-contained file: all of the above, a matrix of checks by language, a view per language, and a searchable browser of every fact read |
 | TUI | `--tui`, with textual | the same as a tree |
+
+Every report, JSON and Markdown included, ends with **Notes**: each observation that changes no status and no score,
+with its check, place and file (#686). They are why a check does not apply, what CI read only heuristically, what a
+combination could also run, and what the project could also use.
 
 ## Options
 

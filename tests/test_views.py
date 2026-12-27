@@ -12,7 +12,7 @@ import json
 import re
 import tempfile
 import unittest
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Iterator
 from html.parser import HTMLParser
 from pathlib import Path
 from typing import Any, ClassVar
@@ -29,7 +29,7 @@ from project_validator.runner import Report
 from project_validator.score import Score, score
 from project_validator.views import common, html, text, tui
 from project_validator.views import console as console_view
-from project_validator.views.common import LanguageView, language_views
+from project_validator.views.common import NOTES_TITLE, LanguageView, language_views
 from project_validator.views.progress import ProgressView
 from tests.support import FIXTURES, checks_named, json_output, make_context, requires_rich, temp_project
 from tests.test_cli import run_cli
@@ -640,7 +640,8 @@ class ConsoleTests(unittest.TestCase):
         with mock.patch.dict("os.environ", {"TERM": "xterm", "NO_COLOR": ""}):
             console_view.render(analysis, stream, verbose=verbose, width=width)
         output = stream.getvalue()
-        return output[output.index("\n\x1b[1mNext steps") :]
+        notes = output.find(f"\n\x1b[1m{NOTES_TITLE}")
+        return output[output.index("\n\x1b[1mNext steps") : notes if notes >= 0 else None]
 
     def test_each_next_step_says_its_points_gate_where_and_what_to_do(self) -> None:
         lines = tuple(line.rstrip() for line in self._steps(each_kind_of_step()).split("\n"))
@@ -708,8 +709,10 @@ class ConsoleTests(unittest.TestCase):
         return [line.rstrip() for line in stream.getvalue().split("\n")]
 
     def _section(self, lines: list[str], title: str) -> list[str]:
-        """The lines from the rule titled `title` to the report's end."""
-        return lines[next(index for index, line in enumerate(lines) if line.startswith(f"\x1b[1m{title}\x1b[0m")) :]
+        """The lines from the rule titled `title` to the report's end, or to its notes, which end it (#686)."""
+        start = next(index for index, line in enumerate(lines) if line.startswith(f"\x1b[1m{title}\x1b[0m"))
+        notes = [index for index, line in enumerate(lines) if line.startswith(f"\x1b[1m{NOTES_TITLE}\x1b[0m")]
+        return lines[start : notes[0] if notes and notes[0] > start else None]
 
     def test_what_was_detected_is_shown_in_tables(self) -> None:
         detected = self._section(self._lines(_detected_analysis(), width=100), "What was detected")
@@ -730,27 +733,22 @@ class ConsoleTests(unittest.TestCase):
         )
         return dataclasses.replace(self.bare, reports=reports, score=None)
 
-    def test_the_skipped_checks_are_counted_unless_verbose(self) -> None:
-        for checks, said in (
-            (("fuzz-testing",), "1 check does not apply here: fuzz-testing"),
-            (("fuzz-testing", "type-checking"), "2 checks do not apply here: fuzz-testing, type-checking"),
-        ):
-            with self.subTest(said=said):
-                counted = [f"\x1b[2m{said} (--verbose says why)\x1b[0m", "", ""]
-                self.assertEqual(self._lines(self._skipping(*checks))[-4:], ["", *counted])
-
-    def test_verbose_says_why_each_skipped_check_does_not_apply(self) -> None:
-        lines = self._lines(self._skipping("fuzz-testing", "type-checking"), verbose=True)
-        self.assertEqual(
-            self._section(lines, "Not applicable"),
-            [
-                _rule("Not applicable", 80, "90"),
-                "\x1b[2m  - SKIP fuzz-testing: no fuzz-testing\x1b[0m",
-                "\x1b[2m  - SKIP type-checking: no type-checking\x1b[0m",
-                "",
-                "",
-            ],
-        )
+    def test_the_report_ends_with_the_notes_why_each_skipped_check_does_not_apply(self) -> None:
+        """Every note, verbose or not (#686)."""
+        for verbose in (False, True):
+            with self.subTest(verbose=verbose):
+                lines = self._lines(self._skipping("fuzz-testing", "type-checking"), verbose=verbose)
+                notes = self._section(lines, NOTES_TITLE)
+                self.assertEqual(
+                    [lines[lines.index(notes[0]) - 1], *notes[:3]],
+                    [
+                        "",
+                        _rule(NOTES_TITLE, 80, "90"),
+                        "  \x1b[1mfuzz-testing: \x1b[0m\x1b[2mno fuzz-testing\x1b[0m",
+                        "  \x1b[1mtype-checking: \x1b[0m\x1b[2mno type-checking\x1b[0m",
+                    ],
+                )
+                self.assertEqual(notes[-2:], ["", ""])
         self.assertEqual([line for line in self._lines(self.bare, verbose=True) if "Not applicable" in line], [])
 
     def _score(self, found: Score, *, colour: bool = True) -> list[str]:
@@ -1196,6 +1194,14 @@ class TuiPageTests(unittest.TestCase):
         self.assertRegex(overview, r"lib +.* 100%")
         self.assertNotIn("By unit", tui.overview(_analysis()))
 
+    def test_the_notes_have_a_page(self) -> None:
+        """#686: the TUI lists the notes the other views end with."""
+        analysis = _analysis()
+        self.assertTrue(analysis.notes)
+        page = tui.notes_page(analysis)
+        self.assertIn(NOTES_TITLE, page)
+        self.assertIn(tui.markup(analysis.notes[0].describe()), page)
+
     def test_the_facts_are_listed_by_kind_and_searched(self) -> None:
         analysis = _analysis()
         self.assertIn("SourceFile", tui.facts_page(analysis, "SourceFile"))
@@ -1277,30 +1283,74 @@ async def _drive_tui() -> list[str]:
         seen.append(str(app.query_one("#pane").render()))
         analysis = app.analysis
         report = next(report for report in analysis.reports if report.check.name == "static-analysis")
+        notes = next(node for node in app.query_one("#nav").root.children if node.data == ("notes", None))
+        seen.append(str(notes.label))
         pages = (("facts", "SourceFile"), ("next", None), ("report", report), ("language", "Python"), ("unit", "."))
-        for page, value in pages:
+        for page, value in (*pages, notes.data):
             app._page(page, value)
             seen.append(str(app.query_one("#pane").render()))
         await pilot.press("q")
         return seen
 
 
-async def _loading_log() -> list[str]:
-    """Run the TUI on an analysis that reports stages starting and done (of one fact and of more), then checks starting
-    and done (the only one of a run, and the first and the last of 40): the loading log's lines after its first."""
-    events = (
-        Progress(kind="stage", name="one", done=False),
-        Progress(kind="stage", name="one", done=True, seconds=0.25, found=1),
-        Progress(kind="stage", name="the CI jobs", done=True, seconds=0.25, found=1500),
-        Progress(kind="check", name="only", done=True, index=1, total=1),
-        Progress(kind="check", name="first", done=True, index=1, total=40),
-        Progress(kind="check", name="last", done=False, index=40, total=40),
-        Progress(kind="check", name="last", done=True, index=40, total=40),
-    )
+async def _searched_tui() -> tuple[list[object], str, str]:
+    """On MIXED: whether the search shows (and its placeholder) before /, after it and after escape; then, with `main`
+    searched, a facts page opened from the tree and the page / shows from the overview."""
+    async with _analysed_tui() as (app, pilot):
+        search: Any = app.query_one("#search")
+        tree: Any = app.query_one("#nav")
+        nodes = {node.data: node for node in _nodes(tree.root)}
+
+        async def select(data: tuple[str, object]) -> str:
+            tree.select_node(nodes[data])
+            await pilot.pause(0.1)
+            return str(app.query_one("#pane").render())
+
+        states: list[object] = [search.display, search.placeholder]
+        await select(("facts", "SourceFile"))
+        await pilot.press("slash")
+        states.append(search.display)
+        await pilot.press(*"main", "escape")
+        await pilot.pause(0.1)
+        states.append(search.display)
+        opened = await select(("facts", "SourceFile"))
+        await select(("overview", None))
+        await pilot.press("slash")
+        await pilot.pause(0.1)
+        searched = str(app.query_one("#pane").render())
+        await pilot.press("q")
+    return states, opened, searched
+
+
+def _nodes(node: Any) -> Iterator[Any]:
+    yield node
+    for child in node.children:
+        yield from _nodes(child)
+
+
+# Stages starting and done (of one fact and of more), then checks starting and done (the only one of a run, and the
+# first and the last of 40).
+_LOADING_EVENTS = (
+    Progress(kind="stage", name="one", done=False),
+    Progress(kind="stage", name="one", done=True, seconds=0.25, found=1),
+    Progress(kind="stage", name="the CI jobs", done=True, seconds=0.25, found=1500),
+    Progress(kind="check", name="only", done=True, index=1, total=1),
+    Progress(kind="check", name="first", done=True, index=1, total=40),
+    Progress(kind="check", name="last", done=False, index=40, total=40),
+    Progress(kind="check", name="last", done=True, index=40, total=40),
+)
+
+
+async def _loading_log() -> tuple[list[str], list[bool], bool, str]:
+    """Run the TUI on an analysis that reports `_LOADING_EVENTS`: the loading log's lines, whether the main view showed
+    while it loaded, whether the log wraps, and the project's root."""
     found = _analysis(MIXED)
 
+    shown: list[bool] = []
+
     def reported(*_: object, progress: Any) -> Analysis:
-        for event in events:
+        shown.append(app.query_one("#main").display)
+        for event in _LOADING_EVENTS:
             progress(event)
         return found
 
@@ -1312,9 +1362,10 @@ async def _loading_log() -> list[str]:
                 if app.analysis is not None:  # type: ignore[attr-defined]  # the app under test is the validator's
                     break
             # #loading is the log widget.
-            logged = [line.text.rstrip() for line in app.query_one("#loading").lines]  # type: ignore[attr-defined]
+            log: Any = app.query_one("#loading")
+            logged = [line.text.rstrip() for line in log.lines]
             await pilot.press("q")
-    return logged[1:]
+    return logged, shown, log.wrap, str(root)
 
 
 async def _help_screen() -> tuple[str, str, str]:
@@ -1422,9 +1473,12 @@ class TuiAppTests(unittest.TestCase):
         for found in ("up", "down", "enter"):
             self.assertIn(tui.KEY_NAMES[found], text)
 
-    def test_the_loading_log_counts_the_facts_and_the_checks(self) -> None:
+    def test_the_loading_log_names_the_project_then_counts_the_facts_and_the_checks(self) -> None:
+        logged, shown, wraps, root = asyncio.run(_loading_log())
+        # Long lines wrap, and the main view shows only once the analysis is read.
+        self.assertEqual((logged[0], shown, wraps), (f"Reading {root}", [False], True))
         self.assertEqual(
-            asyncio.run(_loading_log()),
+            logged[1:],
             [
                 "✔ one 1 fact, 0.25 s",
                 "✔ Working out what each CI job builds, and on what 1,500 facts, 0.25 s",
@@ -1433,8 +1487,14 @@ class TuiAppTests(unittest.TestCase):
             ],
         )
 
+    def test_slash_shows_the_search_over_the_facts_of_the_kind_last_opened_and_escape_hides_it(self) -> None:
+        states, opened, searched = asyncio.run(_searched_tui())
+        self.assertEqual(states, [False, "Search the facts…", True, False])
+        for page in (opened, searched):
+            self.assertRegex(page, r"^SourceFile: \d+ of \d+ matching main\n")
+
     def test_it_reads_the_project_then_browses_it(self) -> None:
-        title, facts, detected, kind, steps, report, language, unit = asyncio.run(_drive_tui())
+        title, facts, detected, notes, kind, steps, report, language, unit, noted = asyncio.run(_drive_tui())
         self.assertRegex(title, r"\d+% · \d+ of \d+ gates in place")
         self.assertIn("release", facts)
         self.assertIn("Languages and formats", detected)
@@ -1443,6 +1503,8 @@ class TuiAppTests(unittest.TestCase):
         self.assertIn("Static analysers find", report)
         self.assertIn("scripts/", language)
         self.assertIn("Each check, by language", unit)
+        self.assertRegex(notes, rf"^{NOTES_TITLE} \d+$")
+        self.assertIn(NOTES_TITLE, noted)
 
     def test_its_exit_code_is_the_app_s_or_0(self) -> None:
         app = mock.Mock()
@@ -1472,7 +1534,7 @@ class CliTests(unittest.TestCase):
     @requires_rich
     def test_verbose_shows_every_detail_in_the_console(self) -> None:
         _, output, _ = run_cli("--color", "always", "--verbose", str(FIXTURES / "well_configured_cpp"))
-        self.assertIn("Not applicable", output)
+        self.assertIn(NOTES_TITLE, output)
 
     @requires_rich
     def test_progress_is_shown_on_a_terminal_s_stderr_only(self) -> None:
@@ -1607,3 +1669,134 @@ class CodeMarkTests(unittest.TestCase):
 
     def test_the_tui_drops_the_marks(self) -> None:
         self.assertIn("add a step uses: ./", tui.report_page(self.REPORT))
+
+
+async def _shown(files: dict[str, str]) -> Any:
+    """The app after it shows a project of `files`: its tree, title, panes and the analysis shown."""
+    from textual.widgets import Static, Tree
+
+    from project_validator.views.tui_app import Validator
+
+    with temp_project(files) as root:
+        app = Validator(make_context(root), discover().checks)
+        async with app.run_test() as pilot:
+            await app.workers.wait_for_complete()
+            await pilot.pause()
+            tree = app.query_one("#nav", Tree)
+            nodes = [(str(node.label), node.data, node.is_expanded) for node in (tree.root, *tree.root.children)]
+            leaves = {
+                str(branch.label): [(str(leaf.label), leaf.data) for leaf in branch.children]
+                for branch in tree.root.children
+                if branch.data and branch.data[0] in ("detected", "facts") and branch.children
+            }
+            shown = (app.query_one("#loading").display, app.query_one("#main").display, tree.has_focus)
+            pane = str(app.query_one("#pane", Static).render())
+            return app.analysis, app.sub_title, nodes, leaves, shown, pane
+
+
+def _mixed_tree(name: str, notes: int, facts: int) -> list[tuple[str, tuple[str, None], bool]]:
+    """MIXED's tree: the project, then each page, Results open."""
+    return [
+        (name, ("overview", None), True),
+        ("Overview", ("overview", None), False),
+        ("What was detected", ("detected", None), False),
+        ("Results", ("overview", None), True),
+        ("By language", ("detected", None), False),
+        ("By unit 1", ("detected", None), False),
+        ("Where points are lost", ("lost", None), False),
+        ("Next steps", ("next", None), False),
+        (f"{NOTES_TITLE} {notes}", ("notes", None), False),
+        (f"Facts {facts:,}", ("facts", None), False),
+    ]
+
+
+@requires_textual
+class TuiShownTests(unittest.TestCase):
+    def test_the_tree_lists_each_page_and_the_title_the_score(self) -> None:
+        silent = LanguageView(language="Typst", files="1 file (10%)", places=(), results=())
+        found = language_views
+        with (
+            mock.patch("project_validator.views.tui_app.language_views", lambda analysis: [*found(analysis), silent]),
+            mock.patch("project_validator.views.tui_app.fact_kinds", return_value=[("SourceFile", 12345)]),
+        ):
+            analysis, title, nodes, leaves, shown, pane = asyncio.run(_shown(MIXED))
+        self.assertIsNotNone(analysis)
+        name = analysis.display_name if analysis else ""
+        self.assertEqual(title, analysis.score.summary() if analysis and analysis.score else None)
+        self.assertEqual(shown, (False, True, True))
+        self.assertTrue(pane.startswith(f"{name}  "), pane)
+        facts = len(analysis.facts.all) if analysis else 0
+        notes = len(analysis.notes) if analysis else 0
+        self.assertGreater(notes, 0)
+        self.assertEqual(nodes, _mixed_tree(name, notes, facts))
+        self.assertEqual(
+            leaves,
+            {
+                "By language": [
+                    ("✘ C++ 2 files (50%)", ("language", "C++")),
+                    ("✘ CMake 1 file (25%)", ("language", "CMake")),
+                    ("✘ Python 1 file (25%)", ("language", "Python")),
+                    ("Typst 1 file (10%)", ("language", "Typst")),
+                ],
+                "By unit 1": [("✘ the root", ("unit", "."))],
+                f"Facts {facts:,}": [("SourceFile 12,345", ("facts", "SourceFile"))],
+            },
+        )
+
+    def test_without_a_score_the_title_is_the_project_and_unjudged_units_are_unmarked(self) -> None:
+        from project_validator.views import tui_app
+
+        def unscored(*args: Any, **kwargs: Any) -> Any:
+            return dataclasses.replace(analyse(*args, **kwargs), score=None)
+
+        def unjudged(analysis: Any) -> list[Any]:
+            return [dataclasses.replace(view, results=()) for view in common.unit_views(analysis)]
+
+        with mock.patch.object(tui_app, "analyse", unscored), mock.patch.object(tui_app, "unit_views", unjudged):
+            analysis, title, _, leaves, _, _ = asyncio.run(_shown(MIXED))
+        self.assertEqual(title, analysis.display_name if analysis else None)
+        self.assertEqual(leaves["By unit 1"], [("the root", ("unit", "."))])
+
+
+async def _paged(files: dict[str, str]) -> list[str]:
+    """The pane as the user opens "Where points are lost", searches, opens a kind of fact, then clears the search."""
+    from textual.widgets import Input
+
+    from project_validator.views.tui_app import NavTree, Pane, Validator
+
+    with temp_project(files) as root:
+        app = Validator(make_context(root), discover().checks)
+        async with app.run_test() as pilot:
+            await app.workers.wait_for_complete()
+            await pilot.pause()
+            tree, pane, search, shown = app.query_one(NavTree), app.query_one(Pane), app.query_one(Input), []
+            nodes = [node for branch in tree.root.children for node in (branch, *branch.children)]
+            tree.select_node(next(node for node in nodes if node.data == ("lost", None)))
+            await pilot.pause()
+            shown.append(str(pane.render()))
+            search.value = "src"
+            tree.select_node(next(node for node in nodes if node.data == ("facts", "SourceFile")))
+            await pilot.pause()
+            shown.append(str(pane.render()))
+            search.value = ""
+            await pilot.pause()
+            shown.append(str(pane.render()))
+            return shown
+
+
+@requires_textual
+class TuiNavigationTests(unittest.TestCase):
+    def test_each_page_is_the_one_selected_and_a_kind_of_fact_stays_while_searching(self) -> None:
+        from project_validator.views import tui_app
+
+        def facts(analysis: Any, kind: str | None, search: str = "") -> str:
+            return f"facts of {kind} matching {search!r}"
+
+        with (
+            mock.patch.object(tui_app, "facts_page", facts),
+            mock.patch.object(tui_app, "losses_page", lambda analysis: "points lost"),
+        ):
+            shown = asyncio.run(_paged(MIXED))
+        self.assertEqual(
+            shown, ["points lost", "facts of SourceFile matching 'src'", "facts of SourceFile matching ''"]
+        )

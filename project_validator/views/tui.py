@@ -23,6 +23,7 @@ from project_validator.score import floor_percent
 from project_validator.views.common import (
     ABOUT_NOTE,
     ABOUT_TITLE,
+    NOTES_TITLE,
     STATUS_ORDER,
     SYMBOLS,
     LanguageResult,
@@ -176,6 +177,13 @@ def losses_page(analysis: Analysis) -> str:
         lines += ["", f"[bold]{markup(NAMED_TITLE)}[/] [dim]({markup(NAMED_NOTE)})[/]"]
         lines += [f"        {markup(entry)}" for entry in named]
     return "\n".join(lines)
+
+
+def notes_page(analysis: Analysis) -> str:
+    """What changes no status and no score, as the other views end with it (#686)."""
+    if not analysis.notes:
+        return f"No {NOTES_TITLE.lower()}."
+    return "\n".join([f"[bold]{NOTES_TITLE}[/]", "", *(f"- {markup(note.describe())}" for note in analysis.notes)])
 
 
 def next_steps(analysis: Analysis) -> str:
@@ -409,6 +417,7 @@ __all__ = [
     "lost_entries",
     "markup",
     "next_steps",
+    "notes_page",
     "overview",
     "report_page",
     "run",

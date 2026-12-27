@@ -15,6 +15,7 @@ from pathlib import Path, PurePosixPath
 
 from project_validator import __version__
 from project_validator.about import Detail, about
+from project_validator.about.discovery import discovery
 from project_validator.core import Check, Context, ExtractionError, Observer, Progress
 from project_validator.ecosystems import formats
 from project_validator.facts import Facts
@@ -22,6 +23,7 @@ from project_validator.facts.auxiliary import NamedCode, Selectors, selectors
 from project_validator.facts.roles import AUXILIARY, AUXILIARY_UNITS
 from project_validator.facts.structure import SourceFile
 from project_validator.named import FILE_NAME
+from project_validator.notes import Note, notes_of
 from project_validator.project_map import ProjectStructure
 from project_validator.runner import Report, run_checks
 from project_validator.score import Score, score, sizes, turned_down, unit_sizes
@@ -123,6 +125,11 @@ class Analysis:
     @property
     def name(self) -> str:
         return self.project.name
+
+    @property
+    def notes(self) -> tuple[Note, ...]:
+        """What changes no status and no score (#686): the checks' notes, then what the project could also use."""
+        return notes_of(self.reports, discovery(self.facts) if self.error is None else ())
 
     @property
     def display_name(self) -> str:

@@ -2,14 +2,14 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://raw.githubusercontent.com/found-empty/emptyproof/main/project_validator/schemas/results.schema.json",
   "title": "project_validator --format json",
-  "description": "Each check's result with its places, what is shown without being judged (about), the score with --score, and what changed since an earlier score with --compare. A place is an ecosystem (\"\" for the whole project's own gates) in a unit (\".\" for the project's root, \"\" for the whole project). Each check, place and next step has a stable id (docs/architecture.md, \"Ids and locations\"), which the HTML report and the Markdown use as their anchors.",
+  "description": "Each check's result with its places, what is shown without being judged (about), every observation that changes no status and no score (notes), the score with --score, and what changed since an earlier score with --compare. A place is an ecosystem (\"\" for the whole project's own gates) in a unit (\".\" for the project's root, \"\" for the whole project). Each check, place and next step has a stable id (docs/architecture.md, \"Ids and locations\"), which the HTML report and the Markdown use as their anchors.",
   "type": "object",
   "properties": {
     "format": {
       "const": "results"
     },
     "version": {
-      "const": "11"
+      "const": "12"
     },
     "results": {
       "type": "array",
@@ -23,6 +23,12 @@
         "$ref": "#/$defs/about"
       }
     },
+    "notes": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/note"
+      }
+    },
     "score": {
       "$ref": "#/$defs/score"
     },
@@ -30,7 +36,7 @@
       "$ref": "#/$defs/comparison"
     }
   },
-  "required": ["format", "version", "results", "about"],
+  "required": ["format", "version", "results", "about", "notes"],
   "additionalProperties": false,
   "$defs": {
     "status": {
@@ -162,6 +168,20 @@
         }
       },
       "required": ["status", "message", "details"],
+      "additionalProperties": false
+    },
+    "note": {
+      "description": "What changes no status and no score (#686): the check it is from (empty for the project's), the ecosystem (empty for none) and the unit (null for none) it is about, its text, and the file and line it is about, as a detail's.",
+      "type": "object",
+      "properties": {
+        "check": { "type": "string" },
+        "ecosystem": { "type": "string" },
+        "unit": { "type": ["string", "null"] },
+        "text": { "type": "string" },
+        "file": { "type": ["string", "null"] },
+        "line": { "type": ["integer", "null"], "minimum": 1 }
+      },
+      "required": ["check", "ecosystem", "unit", "text", "file", "line"],
       "additionalProperties": false
     },
     "about": {

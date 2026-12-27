@@ -17,21 +17,20 @@ from project_validator.words import together
 
 
 def _beside(result: Result, found: Result, share: float) -> Result:
-    """`result` with what is `found` of code only some platforms build said after it, at the worse status. Worse,
-    `found` judges only that code's `share` of the lines; the rest keep `result`'s (#694)."""
+    """`result` with what is `found` of code only some platforms build said after it, at the worse status, with the
+    notes of both. Worse, `found` judges only that code's `share` of the lines; the rest keep `result`'s (#694)."""
+    notes = (*result.notes, *found.notes)
     if found.status.severity <= result.status.severity:
-        return result.with_details(found.message, *found.details)
+        return replace(result.with_details(found.message, *found.details), notes=notes)
     message = f"{result.message}; {found.message}"
     lines = merged(scaled(result.histogram, 1.0 - share), scaled(found.histogram, share))
-    judged = replace(found, details=(*result.details, *found.details))
+    judged = replace(found, details=(*result.details, *found.details), notes=notes)
     return relined(judged, lines, status=found.status, message=message, causes=found.causes)
 
 
 def _platform_code(code: PlatformCode, *, allow_unknown: bool) -> Result:
-    """Code only some platforms build: skipped where its toolchains run no sanitizer, missed where no CI job on its
-    platforms runs one, warned of a sanitizer its toolchains support that none runs (#694)."""
-    if not code.supported:
-        return Result.passed(f"{code.shown}: no sanitizer runs on its toolchain, so it is skipped")
+    """Code only some platforms build whose toolchains run a sanitizer: missed where no CI job on its platforms runs
+    one, warned of a sanitizer its toolchains support that none runs (#694)."""
     if not code.reached:
         missed = Result.failed(
             f"{code.shown}: no sanitizer run reaches it", f"run a sanitizer in a CI job on {code.where}"
@@ -61,7 +60,9 @@ def _judge(answer: SanitizerAnswer, *, allow_unknown: bool) -> Result:
             asked = unknown(f"whether a sanitizer run reaches the {code.shown}", unrun)
             result = _beside(result, asked, code.share)
         elif code.unrun:
-            result = result.with_details(f"{code.shown}: no CI job runs on them, so it is skipped")
+            result = result.noted(f"{code.shown}: no CI job runs on them, so it is skipped")
+        elif not code.supported:
+            result = result.noted(f"{code.shown}: no sanitizer runs on its toolchain, so it is skipped")
         elif (found := _platform_code(code, allow_unknown=allow_unknown)).message != code.shown:
             result = _beside(result, found, code.share)
     return result

@@ -308,7 +308,7 @@ def _detail_dicts(details: Sequence[str]) -> list[dict[str, object]]:
 # Each JSON output's format version (upstream #337). A format change bumps its version and is noted in the changelog;
 # schemas are in `project_validator/schemas` (upstream #467).
 JSON_FORMATS = {
-    "results": "11",
+    "results": "12",
     "facts": "2",
     "answers": "2",
     "map": "1",
@@ -368,8 +368,11 @@ def _usage_error(parser: argparse.ArgumentParser, message: str) -> int:
 
 
 def _results_json(analysis: Analysis, *, scored: bool, compared: Comparison | None = None) -> dict[str, object]:
-    """`--format json`: results, unjudged `about` details, and the score and comparison when asked for."""
-    beside: dict[str, object] = {"about": [detail.as_dict() for detail in analysis.about]}
+    """`--format json`: results, unjudged `about` details, the notes, and the score and comparison when asked for."""
+    beside: dict[str, object] = {
+        "about": [detail.as_dict() for detail in analysis.about],
+        "notes": [note.as_dict() for note in analysis.notes],
+    }
     if scored and analysis.score is not None:
         beside["score"] = analysis.score.as_dict()
     if compared is not None:
@@ -378,13 +381,13 @@ def _results_json(analysis: Analysis, *, scored: bool, compared: Comparison | No
 
 
 def _markdown(analysis: Analysis, *, scored: bool) -> str:
-    """`--format markdown`: the optional score, the results grid, and unjudged details."""
+    """`--format markdown`: the optional score, the results grid, unjudged details, then the notes."""
     where = where_from(os.environ, analysis.git)
     shown = render_grid(list(analysis.reports), scored=analysis.score if scored else None, where=where)
-    if lines := text_view.about_lines(analysis):
-        shown += (
-            "\n" + "\n".join([f"**{lines[0].rstrip(':')}**", "", *(f"- {line.strip()}" for line in lines[1:])]) + "\n"
-        )
+    for lines in (text_view.about_lines(analysis), text_view.notes_lines(analysis)):
+        if lines:
+            listed = (f"- {line.strip().removeprefix('- ')}" for line in lines[1:])
+            shown += "\n" + "\n".join([f"**{lines[0].removesuffix(':')}**", "", *listed]) + "\n"
     return shown
 
 

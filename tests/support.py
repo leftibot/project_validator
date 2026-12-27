@@ -270,7 +270,8 @@ def _without_language_labels(result: Result, languages: frozenset[str]) -> Resul
         return "; ".join(parts)
 
     details = tuple(reworded(unlabelled(str(detail)), detail) for detail in result.details)
-    return replace(result, message=unlabelled(result.message), details=details)
+    notes = tuple(reworded(unlabelled(str(note)), note) for note in result.notes)
+    return replace(result, message=unlabelled(result.message), details=details, notes=notes)
 
 
 def _without_formats(result: Result, labels: frozenset[str]) -> Result | None:
@@ -501,8 +502,9 @@ def checked_with_steps(selected: Check, files: Mapping[str, str], *steps: str) -
 
 
 def said(result: Result) -> str:
-    """Everything a result says: its message, its details and its places' messages, one per line."""
-    return "\n".join((result.message, *result.details, *(place.result.message for place in result.places)))
+    """Everything a result says: its message, its details, its notes and its places' messages, one per line."""
+    places = (place.result.message for place in result.places)
+    return "\n".join((result.message, *result.details, *result.notes, *places))
 
 
 def facts_with_steps(files: Mapping[str, str], *steps: str) -> Facts:
