@@ -48,13 +48,11 @@
         "ci": [
           "GitHub Actions"
         ],
-        "quality": [
-          "Codecov"
-        ]
+        "quality": []
       },
       "group": "Badges",
       "subject": "README.md",
-      "text": "CI: GitHub Actions; quality: Codecov"
+      "text": "CI: GitHub Actions"
     }
   ],
   "answers": {

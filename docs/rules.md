@@ -803,3 +803,6 @@ None.
   counts for every run. The practices are judged by what reaches each package, not run by run, so this is a known
   limit: with `cd one && cargo check` and a root `cargo build`, the root build counts `one/.cargo/` though it never
   reads it.
+- 2026-12-27: A Codecov or Coveralls badge with no upload to its service in CI shows nothing of the project, and
+  "About the project" says so, as for a CI badge with no configuration (#723). Services that read the repository
+  (SonarCloud, Codacy, Scorecard, ...) need no upload. Badges stay unscored (#933).

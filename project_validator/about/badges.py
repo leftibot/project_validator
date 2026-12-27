@@ -3,13 +3,14 @@
 from __future__ import annotations
 
 import re
-from collections.abc import Iterator
+from collections.abc import Iterator, Mapping
 
 from project_validator.about.detail import Detail
 from project_validator.ci import CiProvider
 from project_validator.core import Context
 from project_validator.evidence import README, documents
 from project_validator.text import matching_names, pattern
+from project_validator.tools.coverage_services import UPLOADED_SERVICES, uploads
 
 QUALITY_BADGES = (
     pattern("Codecov", r"codecov\.io/\S+(?:badge|graph|coverage\.svg)|img\.shields\.io/codecov/|badgen\.net/codecov/"),
@@ -45,8 +46,8 @@ _REPOSITORY = re.compile(r"(?:github\.com[/:]|/(?:github|gh|travis)/)[\w.-]+/([\
 
 
 def badges(context: Context) -> Iterator[Detail]:
-    """The first README's CI and quality badges, and those of a CI the project does not configure; nothing without
-    one."""
+    """The first README's CI and quality badges, and those that show nothing of the project (`_stale`); nothing
+    without one."""
     readmes = documents(context, README)
     if not readmes:
         return
@@ -58,19 +59,32 @@ def badges(context: Context) -> Iterator[Detail]:
     }
     ci = [name for provider in context.providers for name in shown.get(provider.name, ()) if _shows(provider, used)]
     quality = matching_names((text,), QUALITY_BADGES)
-    stale = [
-        f"the {name} badge is of a CI the project does not configure"
-        for provider in context.providers
-        if not _shows(provider, used)
-        for name in shown.get(provider.name, ())
-    ]
     words = [
         *([f"CI: {', '.join(ci)}"] if ci else []),
         *([f"quality: {', '.join(quality)}"] if quality else []),
-        *stale,
+        *_stale(context, shown, used, quality),
     ]
     if words:
         yield Detail(group="Badges", subject=readme, text="; ".join(words), data={"ci": ci, "quality": quality})
+
+
+def _stale(context: Context, shown: Mapping[str, list[str]], used: set[str], quality: list[str]) -> list[str]:
+    """Why badges show nothing of the project: a CI it does not configure, or a coverage service no CI step uploads
+    to (#723)."""
+    uploaded = uploads(context.facts)
+    return [
+        *(
+            f"the {name} badge is of a CI the project does not configure"
+            for provider in context.providers
+            if not _shows(provider, used)
+            for name in shown.get(provider.name, ())
+        ),
+        *(
+            f"the {name} badge is of a service no CI step uploads to"
+            for name in quality
+            if name in UPLOADED_SERVICES and name not in uploaded
+        ),
+    ]
 
 
 def _others_removed(text: str, context: Context) -> str:
