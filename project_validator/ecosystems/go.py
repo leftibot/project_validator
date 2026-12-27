@@ -32,6 +32,7 @@ from project_validator.facts.practices import (
     always,
     required,
     requirement_reader,
+    without_program,
 )
 from project_validator.facts.security import scanned, scanner
 from project_validator.facts.settings import SettingsReader, json_settings, toml_settings, yaml_settings
@@ -426,12 +427,6 @@ def _read_programs(context: Context) -> Iterator[Fact]:
 GO_PROGRAMS = SettingsReader(name="Go programs", files=("go.mod",), read_project=_read_programs)
 
 
-def _no_program(facts: Facts) -> str | None:
-    if facts.where(Setting, tool="Go programs"):
-        return None
-    return "no Go program (package main) is built; a library has no binary"
-
-
 _PIE = required(PIE)
 GO_BUILD_SETTINGS = requirement_reader("Go build settings", BUILD_SETTINGS_FILES, (_PIE,))
 # Go is memory safe; hardening adds a position-independent executable for ASLR, default on Windows and macOS only.
@@ -440,7 +435,7 @@ HARDENING = Practice(
     languages=GO_LANGUAGE,
     requirements=always(_PIE),
     reads=(GO_BUILD_SETTINGS.name,),
-    skipped=_no_program,
+    skipped=without_program("Go programs", "no Go program (package main) is built"),
     words=Wording(
         kind="hardening options",
         hint="build them with -buildmode=pie (GOFLAGS=-buildmode=pie, or buildmode: pie in .goreleaser.yaml); "

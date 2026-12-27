@@ -40,6 +40,7 @@ class TypeCheckingTests(unittest.TestCase):
     def test_any_type_checker_passes_and_suggests_strict_mode(self) -> None:
         cases = {
             "mypy src": "mypy",
+            "dmypy run -- src": "mypy",
             "basedpyright": "pyright",
             "npx pyright": "pyright",
             "pyrefly check": "pyrefly",
@@ -115,3 +116,42 @@ class TypeCheckingTests(unittest.TestCase):
         }
         result = self._run({**files, **ci("mypy src")})
         self.assertEqual(result.details, (STRICT_HINT,))
+
+
+class PyrightReadTests(unittest.TestCase):
+    def test_a_run_without_settings_reads_none(self) -> None:
+        """pyright with no typeCheckingMode read names no setting it read (#913)."""
+        from project_validator.ecosystems.python.analysis import PYRIGHT
+        from tests.support import command as a_command
+        from tests.support import project_facts
+
+        run = PYRIGHT.claims(a_command("pyright"), project_facts({"app.py": ""}))
+        self.assertEqual((run is not None, run.read if run else None), (True, ()))
+
+
+class PythonSettingsTests(unittest.TestCase):
+    """python_settings called at test time, as mutation testing needs: its readers are made at import (#913)."""
+
+    def _read(
+        self, path: str, text: str, tables: tuple[str, ...], section: str | None
+    ) -> list[tuple[str, str, str, object]]:
+        from project_validator.ecosystems.python.analysis import python_settings
+        from project_validator.facts import Setting
+
+        read = python_settings("t", tables=tables, section=section)
+        found = (fact for fact in read(path, text) if isinstance(fact, Setting))
+        return sorted((setting.origin.path, setting.tool, setting.key, setting.value) for setting in found)
+
+    def test_each_kind_of_file_is_read_as_its_tool_reads_it(self) -> None:
+        tables = "[tool.a]\nx = 1\n[tool.b]\ny = 2\n[tool.c]\nz = 3\n"
+        cases: tuple[tuple[str, str, tuple[str, ...], str | None, list[tuple[str, object]]], ...] = (
+            ("pyproject.toml", tables, ("a", "b"), None, [("x", 1), ("y", 2)]),
+            ("t.toml", "x = 1\n", (), None, [("x", 1)]),
+            ("t.json", '{"x": 1 // a comment\n}', (), None, [("x", 1)]),
+            ("setup.cfg", "[t]\nx = 1\n[other]\ny = 2\n", (), "t", [("x", "1")]),
+            (".trc", "[a]\nx = 1\n[b]\ny = 2\n", (), None, [("a.x", "1"), ("b.y", "2")]),
+        )
+        for path, text, tables_read, section, expected in cases:
+            with self.subTest(path=path):
+                found = self._read(path, text, tables_read, section)
+                self.assertEqual(found, [(path, "t", key, value) for key, value in expected])

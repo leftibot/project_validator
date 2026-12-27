@@ -20,7 +20,7 @@ from project_validator.facts.dependencies import Application, Lock, PackageManag
 from project_validator.facts.expansion import Action
 from project_validator.facts.formatting import Enforcement, flagged, format_tool, formatted
 from project_validator.facts.licenses import declared_license_reader
-from project_validator.facts.outputs import BuildOutput, directories, ignored_at_top_level
+from project_validator.facts.outputs import BuildOutput, directories, directory_output, ignored_at_top_level
 from project_validator.facts.practices import Practice, PracticeName, Wording, always, required
 from project_validator.facts.settings import SettingsReader, file_reader
 from project_validator.facts.testing import TestFiles, of_the_compiled_code, test_runner, tested, tests_of
@@ -215,14 +215,7 @@ def _session_file(name: str) -> BuildOutput:
 
 R_HISTORY = _session_file(".Rhistory")
 R_DATA = _session_file(".RData")
-RSTUDIO_STATE = BuildOutput(
-    languages=R,
-    name="RStudio's project state",
-    globs=ignored_at_top_level(r"\.Rproj\.user"),
-    paths=directories(".Rproj.user"),
-    hint="consider ignoring .Rproj.user/",
-    artifacts=(".Rproj.user/",),
-)
+RSTUDIO_STATE = directory_output(".Rproj.user", languages=R, name="RStudio's project state")
 CHECK_DIRECTORY = BuildOutput(
     languages=R,
     name="R CMD check's directory",

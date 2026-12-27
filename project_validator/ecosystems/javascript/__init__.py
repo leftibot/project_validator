@@ -60,7 +60,7 @@ from project_validator.facts.formatting import Enforcement, flagged, format_tool
 from project_validator.facts.history import package_version_reader
 from project_validator.facts.licenses import declared_license_reader
 from project_validator.facts.manifests import Unreadable, load_json, nested, read_json
-from project_validator.facts.outputs import BuildOutput, directories, ignored_at_top_level
+from project_validator.facts.outputs import directory_output
 from project_validator.facts.paths import directory_of
 from project_validator.facts.practices import (
     Practice,
@@ -1247,16 +1247,16 @@ NODE_VERSION_FILE = declared_version_reader(
     name=".nvmrc", files=(".nvmrc", ".node-version"), language=JAVASCRIPT, declares=pinned_file
 )
 
-NODE_MODULES = BuildOutput(
+NODE_MODULES = directory_output(
+    "node_modules",
     languages=JS_LANGUAGES,
-    name="node_modules",
-    globs=ignored_at_top_level("node_modules"),
-    paths=directories("node_modules"),
-    hint="consider ignoring node_modules/ (and coverage/ and dist/)",
-    # A package manager installs it: with no package.json or Deno configuration there is none (#722).
     build_systems=frozenset({NPM.name, DENO.name}),
-    # Not dist/: a JavaScript GitHub Action must commit its bundle.
-    artifacts=("node_modules/", "/coverage/", "*.tsbuildinfo"),
+    artifacts=(
+        "/coverage/",
+        "*.tsbuildinfo",
+    ),
+    name="node_modules",
+    hint="consider ignoring node_modules/ (and coverage/ and dist/)",
 )
 
 _VERSION = r"(\d+(?:\.(?:\d+|x))*"
@@ -1313,9 +1313,6 @@ TOOL_CONFIGURATION = (
 )
 
 
-_DEPENDENCY_FIELDS = ("dependencies", "devDependencies", "peerDependencies", "optionalDependencies")
-
-
 def _test_script(name: str) -> bool:
     return name == "test" or name.startswith(("test:", "test-"))
 
@@ -1332,7 +1329,7 @@ def _scripts_ci_runs(facts: Facts) -> dict[str, set[str]]:
 
 def _dependencies(document: Mapping[str, object]) -> set[str]:
     """The names of all packages a package.json depends on."""
-    return {name for field in _DEPENDENCY_FIELDS if isinstance(found := document.get(field), Mapping) for name in found}
+    return {name for field in DEPENDENCY_FIELDS if isinstance(found := document.get(field), Mapping) for name in found}
 
 
 def _ci_test_packages(project: Project, facts: Facts) -> dict[str, tuple[str, ...]]:

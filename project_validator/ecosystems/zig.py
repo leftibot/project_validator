@@ -15,8 +15,16 @@ from project_validator.facts.arguments import option_values, starts_with
 from project_validator.facts.axes import versions_axis
 from project_validator.facts.formatting import Enforcement, flagged, format_tool
 from project_validator.facts.fuzzing import FuzzTargets, fuzzed, fuzzer
-from project_validator.facts.outputs import BuildOutput, directories, ignored_at_top_level
-from project_validator.facts.practices import Practice, PracticeName, Wording, always, required, requirement_reader
+from project_validator.facts.outputs import BuildOutput, directories, directory_output, ignored_at_top_level
+from project_validator.facts.practices import (
+    Practice,
+    PracticeName,
+    Wording,
+    always,
+    required,
+    requirement_reader,
+    without_program,
+)
 from project_validator.facts.roles import role
 from project_validator.facts.settings import SettingsReader, settings
 from project_validator.facts.testing import TestFiles, test_runner, tested, tests_of
@@ -173,12 +181,6 @@ def _read_programs(path: str, text: str) -> Iterator[Setting]:
 ZIG_PROGRAMS = SettingsReader(name=PROGRAMS, files=(BUILD_FILE,), read=_read_programs)
 
 
-def _no_program(facts: Facts) -> str | None:
-    if facts.where(Setting, tool=PROGRAMS):
-        return None
-    return "no Zig executable is built (no addExecutable in build.zig); a library has no binary"
-
-
 # Zig's safety checks (bounds, overflow, null, undefined behaviour) are on in Debug and ReleaseSafe only; a
 # ReleaseSafe build is hardened.
 HARDENING = Practice(
@@ -186,7 +188,7 @@ HARDENING = Practice(
     languages=ZIG,
     requirements=always(required(RELEASE_SAFE)),
     reads=(ZIG_BUILD_SETTINGS.name,),
-    skipped=_no_program,
+    skipped=without_program(PROGRAMS, "no Zig executable is built (no addExecutable in build.zig)"),
     words=Wording(
         kind="hardening options",
         searched="CI configuration and build.zig",
@@ -209,14 +211,7 @@ CACHE_DIRECTORY = BuildOutput(
     hint="consider ignoring .zig-cache/ (and zig-cache/, its name before Zig 0.13)",
     artifacts=("/.zig-cache/", "/zig-cache/"),
 )
-OUT_DIRECTORY = BuildOutput(
-    languages=ZIG,
-    name="the zig-out directory",
-    globs=ignored_at_top_level(r"zig-out"),
-    paths=directories("zig-out"),
-    hint="consider ignoring zig-out/",
-    artifacts=("/zig-out/",),
-)
+OUT_DIRECTORY = directory_output("zig-out", languages=ZIG, rooted=True)
 
 
 # --- Recognition and toolchains -------------------------------------------------------------------------------------

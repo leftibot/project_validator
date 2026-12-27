@@ -43,7 +43,7 @@ from project_validator.facts.practices import (
     requirement_reader,
 )
 from project_validator.facts.security import scanned, scanner
-from project_validator.facts.settings import SettingsReader, ini_settings, toml_settings
+from project_validator.facts.settings import SettingsReader, ini_settings, switched_on, toml_settings
 from project_validator.facts.shebangs import by_shebang
 from project_validator.facts.shell import split_words
 from project_validator.facts.testing import TestFile, TestFiles, test_runner, tested, tests_of
@@ -61,7 +61,7 @@ from project_validator.facts.tools import (
     within,
 )
 from project_validator.facts.versions import declared_version_reader, pinned_file, toml_version
-from project_validator.text import Pattern
+from project_validator.text import line_pattern
 from project_validator.tools.audits import multi_ecosystem_audits
 from project_validator.tools.scanners import multi_language_scanners
 
@@ -144,7 +144,6 @@ RUFF_ACTION = Action(
 )
 
 
-_TRUE = frozenset({"true", "1", "yes", "on"})
 COVERAGE_FILES = (".coveragerc", "setup.cfg", "tox.ini", "pyproject.toml")
 
 
@@ -221,10 +220,6 @@ def _coverage_settings(command: Command, facts: Facts, named: str | None, key: s
     return facts.setting("coverage.py", key, paths=[configuration]) if configuration else None
 
 
-def _branches(setting: Setting | None) -> bool:
-    return setting is not None and (setting.value is True or str(setting.value).strip().lower() in _TRUE)
-
-
 _COVDEFAULTS = re.compile(r"\bcovdefaults\b")
 _COVDEFAULTS_FAIL_UNDER = ("covdefaults' fail_under: 100", 100)
 
@@ -266,7 +261,7 @@ def _coverage_py(command: Command, facts: Facts) -> Run | None:
     argv = resolved(command)
     named = next(iter(_named_rcfile(command)), None)
     setting, covdefaults = _coverage_settings(command, facts, named), _covdefaults(command, facts, named)
-    configured = _branches(setting) or covdefaults is not None
+    configured = switched_on(setting) or covdefaults is not None
     if starts_with(argv, ("coverage", "run")):
         return _lines_and(has_option(argv, "--branch") or configured, setting, covdefaults)
     if not starts_with(argv, *(("coverage", report) for report in ("report", "xml", "json", "html", "lcov"))):
@@ -295,7 +290,7 @@ def _pytest_cov(command: Command, facts: Facts) -> Run | None:
     setting, covdefaults = _coverage_settings(command, facts, named), _covdefaults(command, facts, named)
     threshold = _coverage_settings(command, facts, named, "report.fail_under")
     gate = _gate(tuple(words), "--cov-fail-under", threshold, covdefaults)
-    branch = has_option(words, "--cov-branch") or _branches(setting) or covdefaults is not None
+    branch = has_option(words, "--cov-branch") or switched_on(setting) or covdefaults is not None
     return _lines_and(branch, setting, addopts, threshold, covdefaults, gate=gate)
 
 
@@ -322,7 +317,7 @@ _PYTHON = re.compile(r"python(?:\d+(?:\.\d+)?)?|pypy\d*|py")
 _INTERPRETER_VALUES = frozenset({"-W", "-X", "--check-hash-based-pycs"})
 
 
-def _after_options(argv: tuple[str, ...]) -> tuple[str, ...]:
+def python_runs(argv: tuple[str, ...]) -> tuple[str, ...]:
     """What a Python interpreter runs after its options (`-m module …`, a script, `-c` code); () if not Python."""
     if not _PYTHON.fullmatch(program(argv)):
         return ()
@@ -337,7 +332,7 @@ def _after_options(argv: tuple[str, ...]) -> tuple[str, ...]:
 
 def _python_module(command: Command, _: Context) -> list[Expansion] | None:
     """`python -m module` runs as the module's command (`python -m pytest` as `pytest`)."""
-    run = _after_options(resolved(command))
+    run = python_runs(resolved(command))
     if not run[:1] or not run[0].startswith("-m"):
         return None
     module, words = (run[0][2:], run[1:]) if len(run[0]) > 2 else (run[1] if len(run) > 1 else "", run[2:])
@@ -347,25 +342,29 @@ def _python_module(command: Command, _: Context) -> list[Expansion] | None:
 PYTHON_MODULES = CommandExpander(name="python -m", expand=_python_module)
 # coverage.py's options that take a value, before the module or script it runs.
 _COVERAGE_RUN_VALUES = frozenset(
-    {"--rcfile", "--source", "--include", "--omit", "--context", "--data-file", "--concurrency"}
+    {"--rcfile", "--source", "--include", "--omit", "--context", "--data-file", "--concurrency", "--debug"}
 )
+
+
+def coverage_runs(argv: tuple[str, ...]) -> tuple[str, ...]:
+    """What `coverage run` runs after its options (`-m module …`, a script); () if not `coverage run` (#913)."""
+    if argv[:2] != ("coverage", "run"):
+        return ()
+    index = 2
+    while index < len(argv):
+        word = argv[index]
+        if word == "-m" or not word.startswith("-"):
+            return argv[index:]
+        index += 2 if word in _COVERAGE_RUN_VALUES else 1
+    return ()
 
 
 def _coverage_run(command: Command, _: Context) -> list[Expansion] | None:
     """`coverage run -m module` runs the module as `python -m` does."""
-    argv = resolved(command)
-    if argv[:2] != ("coverage", "run"):
+    run = coverage_runs(resolved(command))
+    if run[:1] != ("-m",):
         return None
-    words = iter(argv[2:])
-    for word in words:
-        if word == "-m":
-            module = next(words, "")
-            return [Launched(argv=(module, *words))] if module else []
-        if word in _COVERAGE_RUN_VALUES:
-            next(words, None)
-        elif not word.startswith("-"):
-            return None
-    return None
+    return [Launched(argv=run[1:])] if run[1:] else []
 
 
 COVERAGE_RUN = CommandExpander(name="coverage run -m", expand=_coverage_run)
@@ -418,8 +417,8 @@ def _runs_tests(*programs: str, heuristic: bool = False) -> Claim:
 
 def _runs_test_file(command: Command, facts: Facts) -> Run | None:
     """The interpreter running a test file as a script (`python tests.py`)."""
-    script = _after_options(resolved(command))[:1]
-    path = joined(command.directory, script[0]) if script and not script[0].startswith("-") else None
+    run = python_runs(resolved(command))
+    path = joined(command.directory, run[0]) if run else None  # `-m`, `-c` and `-` name no test file
     found = any(test.origin.path == path for test in facts.of(TestFile) if test.kind in _TEST_KINDS)
     return tested() if found else None
 
@@ -457,10 +456,6 @@ STUBTEST = test_runner(
 NOX = test_runner(
     name="nox", languages=PYTHON_ONLY, how="nox", runs=_runs_tests("nox", heuristic=True), tests=_PYTHON_TESTS
 )
-
-
-def _setting(name: str, regex: str) -> Pattern:
-    return Pattern(name, re.compile(regex, re.MULTILINE))
 
 
 WARNING_SETTINGS_FILES = ("pyproject.toml", "setup.cfg", "tox.ini", "pytest.ini")
@@ -503,10 +498,10 @@ def _for_some(action: str) -> str:
 # or some (its core); lowered, Python's defaults in the test run (the core of compiler-warnings) are gone; dev mode
 # shows them all (its rest, docs/rules.md section 2, #872).
 PYTHON_WARNINGS = (
-    _setting("all warnings as errors", _for_all("error")),
-    _setting("one category of warnings as errors", _for_some("error")),
-    _setting("-X dev", r"(?<![\w-])-X[^\S\n]*dev\b|\bPYTHONDEVMODE[\"']?[^\S\n]*[=:][^\S\n]*[\"']?1\b"),
-    _setting(
+    line_pattern("all warnings as errors", _for_all("error")),
+    line_pattern("one category of warnings as errors", _for_some("error")),
+    line_pattern("-X dev", r"(?<![\w-])-X[^\S\n]*dev\b|\bPYTHONDEVMODE[\"']?[^\S\n]*[=:][^\S\n]*[\"']?1\b"),
+    line_pattern(
         "Python warnings lowered",
         rf"{_for_all('ignore')}|(?:{_BEFORE}|\baddopts\b[^\n]*?)(?<![\w-])(?:-p[^\S\n]*no:warnings|--disable-(?:pytest-)?warnings)\b",
     ),

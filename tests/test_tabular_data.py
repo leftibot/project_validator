@@ -97,3 +97,22 @@ class TabularDataTests(LayoutTestCase, layout=LAYOUT):
             with self.subTest(path=path), temp_project({path: text, "data/codes.csv": "code\nAD\n"}) as root:
                 result = license_check.run(make_context(root))
                 self.assertEqual(result.message, "no license file; the manifest declares ODC-PDDL-1.0")
+
+    def test_a_descriptor_s_licenses_that_are_no_list_declare_none(self) -> None:
+        """`licenses: 5` once raised while reading the descriptor (#913)."""
+        named = {"datapackage.yml": "name: codes\nlicenses:\n- name: 5\n- name: MIT\n", "data/codes.csv": "code\nAD\n"}
+        with temp_project(named) as root:
+            self.assertIn("declares MIT", license_check.run(make_context(root)).message)
+        for licenses in ("5", "MIT", "{name: MIT}"):
+            files = {"datapackage.yml": f"name: codes\nlicenses: {licenses}\n", "data/codes.csv": "code\nAD\n"}
+            with self.subTest(licenses=licenses), temp_project(files) as root:
+                self.assertNotIn("declares", license_check.run(make_context(root)).message)
+
+
+class LicenseTests(unittest.TestCase):
+    def test_several_licenses_are_an_or_expression(self) -> None:
+        from project_validator.ecosystems.tabular_data import _data_package_licenses
+
+        text = '{"licenses": [{"name": "MIT"}, {"name": "Apache-2.0"}, {"path": "x"}, 5]}'
+        self.assertEqual(_data_package_licenses(text), "MIT OR Apache-2.0")
+        self.assertIsNone(_data_package_licenses('{"licenses": 5}'))

@@ -170,17 +170,21 @@ def directory_output(
     build_systems: frozenset[str] = frozenset(),
     also: tuple[str, ...] = (),
     artifacts: tuple[str, ...] = (),
+    rooted: bool = False,
+    name: str = "",
+    hint: str = "",
 ) -> BuildOutput:
     """The commonest build output: a top-level `directory` (`target`, `build`); `also` extends the hint and
-    `artifacts` the tracked-file patterns."""
+    `artifacts` the tracked-file patterns, after the directory itself (`/target/` when `rooted`). `name` and `hint`
+    replace the usual wording (#913)."""
     return BuildOutput(
-        name=f"the {directory} directory",
+        name=name or f"the {directory} directory",
         languages=languages,
         build_systems=build_systems,
         globs=ignored_at_top_level(re.escape(directory)),
         paths=directories(directory),
-        hint=f"consider ignoring {' and '.join((f'{directory}/', *also))}",
-        artifacts=(f"{directory}/", *artifacts),
+        hint=hint or f"consider ignoring {' and '.join((f'{directory}/', *also))}",
+        artifacts=(f"/{directory}/" if rooted else f"{directory}/", *artifacts),
     )
 
 

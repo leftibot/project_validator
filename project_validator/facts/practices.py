@@ -618,6 +618,16 @@ def handled(name: str) -> Callable[[], frozenset[str]]:
     return lambda: frozenset().union(*(practice.languages for practice in known_practices() if practice.name == name))
 
 
+def without_program(tool: str, none_built: str) -> Callable[[Facts], str | None]:
+    """A practice's `skipped`: why it is not asked when no `tool` setting finds a program built, since a library has no
+    binary (#913); None when one is."""
+
+    def skipped(facts: Facts) -> str | None:
+        return None if facts.where(Setting, tool=tool) else f"{none_built}; a library has no binary"
+
+    return skipped
+
+
 __all__ = [
     "Evidence",
     "Practice",
@@ -641,4 +651,5 @@ __all__ = [
     "requirement_reader",
     "switched_off",
     "unsettled",
+    "without_program",
 ]

@@ -10,7 +10,13 @@ from pathlib import PurePosixPath
 from project_validator import policy_tables
 from project_validator.core import Context
 from project_validator.ecosystems.rust import CARGO_OPTIONS, RUST_LANGUAGE
-from project_validator.ecosystems.rust.lints import MANIFEST, lint_inheritors, package_reach, workspace_lint_tables
+from project_validator.ecosystems.rust.lints import (
+    CRATE_FILES,
+    MANIFEST,
+    lint_inheritors,
+    package_reach,
+    workspace_lint_tables,
+)
 from project_validator.facts import Command, Fact, Facts, resolved
 from project_validator.facts.build import BuildTarget
 from project_validator.facts.practices import (
@@ -26,13 +32,9 @@ from project_validator.facts.practices import (
     requirement_reader,
 )
 from project_validator.facts.scopes import Reached, package_reader
-from project_validator.text import Pattern
+from project_validator.text import line_pattern
 
 CARGO_CONFIG_FILES = (".cargo/config.toml", ".cargo/config")
-
-
-def _setting(name: str, regex: str) -> Pattern:
-    return Pattern(name, re.compile(regex, re.MULTILINE))
 
 
 # rustc's allow-by-default lint groups (`policy/warning_cores.toml`): one turned on goes beyond the defaults.
@@ -46,21 +48,21 @@ _LOWERING = r"""-A[\s"',]*warnings\b|--allow[=\s]+warnings\b|--cap-lints[=\s"',]
 
 RUST_LINTS = (
     # Not on a line that sets RUSTDOCFLAGS, which denies rustdoc's lints only.
-    _setting(
+    line_pattern(
         "-D warnings",
         r"""^(?:(?!RUSTDOCFLAGS)[^\n])*?(?:-D[\s"',]*warnings\b|--deny[=\s]+warnings\b)"""
         r"""|\bdeny\s*\(\s*warnings\s*\)|^\s*warnings\s*=\s*["']deny["']""",
     ),
     # A category made errors (docs/rules.md section 2): `-D clippy::all`, `#![deny(clippy::all)]`, `[lints.clippy]`
     # `all = "deny"`.
-    _setting(
+    line_pattern(
         "-D clippy::all",
         r"""(?:-D|--deny[=\s])[\s"',]*clippy::all\b|\bdeny\s*\([^)]*\bclippy::all\b"""
         r"""|^\s*all\s*=\s*(?:["']deny["']|\{[^}\n]*\blevel\s*=\s*["']deny["'])""",
     ),
     # The rest of `compiler-warnings`: an allow-by-default group turned on, in `#![warn(...)]`, `[lints.rust]` or on
     # the command line.
-    _setting(
+    line_pattern(
         "an allow-by-default lint group",
         rf"""#!\[\s*{_ON}\s*\([^)]*\b(?:{_GROUPS})\b"""
         rf"""|^\s*(?:{_GROUPS})\s*=\s*(?:["']{_ON}["']|\{{[^}}\n]*\blevel\s*=\s*["']{_ON}["'])"""
@@ -68,7 +70,7 @@ RUST_LINTS = (
     ),
     # What lowers rustc's defaults: `#![allow(warnings)]`, `[lints.rust] warnings = "allow"`, `-A warnings` or
     # `--cap-lints allow` in rustflags (#869); `--cap-lints warn` keeps them. Not on a line setting rustdoc's flags.
-    _setting(
+    line_pattern(
         "warnings lowered",
         r"""#!\[\s*allow\s*\([^)]*\bwarnings\b|^\s*warnings\s*=\s*(?:["']allow["']|\{[^}\n]*\blevel\s*=\s*["']allow["'])"""
         rf"""|^(?:(?!RUSTDOCFLAGS|rustdocflags)[^\n])*?(?:{_LOWERING})""",
@@ -88,7 +90,7 @@ def _lowered_on(command: Command) -> bool:
     return bool(_LOWERS.search(" ".join((*resolved(command), *env))))
 
 
-RUST_LINT_SETTINGS_FILES = (*CARGO_CONFIG_FILES, "Cargo.toml", "lib.rs", "main.rs")
+RUST_LINT_SETTINGS_FILES = (*CARGO_CONFIG_FILES, *CRATE_FILES)
 
 
 _RUST_LINTS = (_DENY_WARNINGS, _DENY_CLIPPY, _GROUP, _LOWERED)
@@ -183,7 +185,7 @@ WARNINGS_AS_ERRORS = Practice(
 
 # Release builds omit overflow checks unless the profile enables them.
 _OVERFLOW_CHECKS = required(
-    _setting(
+    line_pattern(
         "release overflow-checks",
         r"^\[profile\.release\][^\[]*^\s*overflow-checks\s*=\s*true\b"
         r"""|-C[\s"',]*overflow-checks(?:=(?:on|yes|y|true))?(?![\w=-])""",
@@ -212,11 +214,11 @@ HARDENING = Practice(
 # Cargo configuration's rustflags set it: everything below the configuration (docs/rules.md section 4). The sanitizer
 # alone is the core, Miri the rest (section 2, #902).
 _MIRI = required(
-    _setting("cargo miri test", rf"\bcargo\s+(?:{CARGO_OPTIONS}\s+)*miri\s+(?:test|run|nextest)\b"),
+    line_pattern("cargo miri test", rf"\bcargo\s+(?:{CARGO_OPTIONS}\s+)*miri\s+(?:test|run|nextest)\b"),
     in_files=False,
     reached_by=("cargo test",),
 )
-_SANITIZER = required(_setting("-Zsanitizer", r"-Z\s*sanitizer=\w+"), reached_by=("cargo test",), core_only=True)
+_SANITIZER = required(line_pattern("-Zsanitizer", r"-Z\s*sanitizer=\w+"), reached_by=("cargo test",), core_only=True)
 RUST_SANITIZER_SETTINGS = requirement_reader("Rust sanitizer settings", CARGO_CONFIG_FILES, (_SANITIZER,))
 
 SANITIZERS = Practice(

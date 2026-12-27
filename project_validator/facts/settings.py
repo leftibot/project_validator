@@ -278,6 +278,20 @@ def parsed_reader[T](
     return SettingsReader(name=name, files=files, read=read)
 
 
+# How INI and TOML files spell a boolean that is on (configparser's `getboolean`, which mypy and coverage.py use).
+_ON = frozenset({"true", "1", "yes", "on"})
+
+
+def switched_on(setting: Setting | None, *values: str) -> bool:
+    """Whether `setting` is on: a TOML boolean, or a word INI files take for true, or one of `values` when given
+    (`strict`, `all`); False when it is absent (#913)."""
+    if setting is None:
+        return False
+    if isinstance(setting.value, bool):
+        return setting.value
+    return str(setting.value).strip().lower() in (values or _ON)
+
+
 __all__ = [
     "SettingsReader",
     "file_reader",
@@ -291,6 +305,7 @@ __all__ = [
     "plain",
     "settings",
     "settings_facts",
+    "switched_on",
     "toml_settings",
     "unreadable",
     "xml_element",

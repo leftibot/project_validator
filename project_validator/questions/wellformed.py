@@ -13,6 +13,7 @@ from project_validator.ci import CI_LINT
 from project_validator.ci.github_actions import GITHUB_ACTIONS, action_files, local_action
 from project_validator.core import Detail
 from project_validator.ecosystems.docker import dockerfiles_read
+from project_validator.ecosystems.docker.ignore import BuildContext
 from project_validator.ecosystems.javascript.analysis import tsconfig_read
 from project_validator.facts import (
     NOTHING,
@@ -274,6 +275,7 @@ def _read_by(paths: Iterable[str], facts: Facts) -> dict[str, str]:
     run_tools = _settings_readers(facts)
     settings = {found.path: found.reader for found in facts.of(ConfigurationFile) if found.reader in run_tools}
     projects = _projects_read(facts, known)
+    composed = facts.of(BuildContext)
     for path in paths:
         if (entry := entry_for(path, known)) is not None and (by := validated(path, entry, ran)):
             found[path] = by
@@ -281,7 +283,7 @@ def _read_by(paths: Iterable[str], facts: Facts) -> dict[str, str]:
             found[path] = projects[path]
         elif path in settings:
             found[path] = settings[path]
-        elif by := _build_tool(path, ran):
+        elif by := _build_tool(path, ran, composed):
             found[path] = by
     return found
 
@@ -321,23 +323,26 @@ def _local_actions(facts: Facts) -> dict[str, str]:
 _BUILD_READERS = policy_tables.load("build_file_readers")["file"]
 
 
-def _build_tool(path: str, ran: Iterable[Command]) -> str:
-    """The build tool CI runs that reads build file `path` (policy/build_file_readers.toml), or ""."""
+def _build_tool(path: str, ran: Iterable[Command], composed: Iterable[BuildContext]) -> str:
+    """The build tool CI runs that reads build file `path` (policy/build_file_readers.toml), or ""; a Compose build
+    reads the Dockerfiles `composed` names."""
     for entry in _BUILD_READERS:
         for command in ran:
             argv, directory = resolved(command), run_in(command)
             runs = any(program(argv) == found[0] and set(found[1:]) <= set(argv[1:]) for found in entry["programs"])
-            if runs and _reads(entry, argv, directory, path):
+            if runs and _reads(entry, argv, directory, path, composed):
                 return program(argv)
     return ""
 
 
-def _reads(entry: Mapping[str, Any], argv: tuple[str, ...], directory: str, path: str) -> bool:
+def _reads(
+    entry: Mapping[str, Any], argv: tuple[str, ...], directory: str, path: str, composed: Iterable[BuildContext]
+) -> bool:
     """Whether a build tool of `entry` run in `directory` reads build file `path` (see `reads_file`); with `reads =
     "dockerfile"`, the Dockerfile an image build reads (see `dockerfiles_read`)."""
     reads = entry["reads"]
     if reads == "dockerfile":
-        return path in dockerfiles_read(argv, directory)
+        return path in dockerfiles_read(argv, directory, composed)
     return PurePosixPath(path).name in entry["names"] and reads_file(argv, directory, path, reads)
 
 

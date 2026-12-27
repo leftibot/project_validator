@@ -16,7 +16,7 @@ from project_validator.facts.arguments import program
 from project_validator.facts.axes import versions_axis
 from project_validator.facts.coverage import Granularity, coverage_tool, reported
 from project_validator.facts.expansion import Action, launcher
-from project_validator.facts.outputs import BuildOutput, directories, ignored_at_top_level
+from project_validator.facts.outputs import BuildOutput, directory_output, ignored_at_top_level
 from project_validator.facts.practices import Practice, PracticeName, Wording, always, required, requirement_reader
 from project_validator.facts.settings import SettingsReader, matched_settings
 from project_validator.facts.testing import TestFiles, test_runner, tested, tests_of
@@ -166,13 +166,12 @@ FASL_FILES = BuildOutput(
     hint="consider ignoring *.fasl (and *.fas, *.lx64fsl, *.dx64fsl)",
     artifacts=("*.fasl", "*.fas", "*.lx64fsl", "*.dx64fsl", "*.wx64fsl"),
 )
-QLOT_DIRECTORY = BuildOutput(
+QLOT_DIRECTORY = directory_output(
+    ".qlot",
     languages=LISP,
+    rooted=True,
     name="Qlot's directory",
-    globs=ignored_at_top_level(r"\.qlot"),
-    paths=directories(".qlot"),
     hint="consider ignoring .qlot/ (qlot install writes it)",
-    artifacts=("/.qlot/",),
 )
 
 

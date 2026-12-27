@@ -455,10 +455,17 @@ class PythonCoverageTests(unittest.TestCase):
         for files in (
             {"pyproject.toml": '[tool.pytest.ini_options]\naddopts = ["--cov=app", "--cov-branch"]\n'},
             {"pytest.ini": "[pytest]\naddopts = --cov=app\n", ".coveragerc": "[run]\nbranch = true\n"},
+            {"tox.ini": "[pytest]\naddopts = --cov=app --cov-branch\n"},
         ):
             with self.subTest(files=files):
                 result = self._run({**files, **github_job("ubuntu-latest", "uv run --with pytest-cov pytest")})
                 self.assertEqual(result.message.split(",")[0], "branch coverage is reported with pytest-cov")
+        # pytest reads the configuration where it runs (#913).
+        sub = {"sub/pytest.ini": "[pytest]\naddopts = --cov=app --cov-branch\n"}
+        for line, found in (("cd sub && pytest", True), ("pytest", False)):
+            with self.subTest(line=line):
+                message = self._run({**sub, **github_job("ubuntu-latest", line)}).message
+                self.assertEqual(message.startswith("branch coverage is reported with pytest-cov"), found, message)
 
     def test_python_runs_a_module_as_its_command(self) -> None:
         for line in (

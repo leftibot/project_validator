@@ -19,6 +19,11 @@ def pattern(name: str, regex: str) -> Pattern:
     return Pattern(name, re.compile(regex, re.IGNORECASE))
 
 
+def line_pattern(name: str, regex: str) -> Pattern:
+    """A setting found in a file's text, `^` and `$` at each line (#913)."""
+    return Pattern(name, re.compile(regex, re.MULTILINE))
+
+
 def matching_names(texts: Iterable[str], patterns: Iterable[Pattern]) -> list[str]:
     """Names of the patterns found in any text, in pattern order and without duplicates."""
     texts = tuple(texts)

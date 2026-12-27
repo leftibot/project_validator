@@ -17,6 +17,8 @@ from project_validator.facts.settings import toml_settings
 from project_validator.facts.tools import owner
 
 MANIFEST = "Cargo.toml"
+# The files that hold a crate's own lint and build settings: its manifest and its crate roots' attributes (#913).
+CRATE_FILES = (MANIFEST, "lib.rs", "main.rs")
 
 
 def _manifest(context: Context, path: str) -> Mapping[str, object]:
@@ -75,8 +77,13 @@ def package_reach(path: str, facts: Facts, *, below: bool = False) -> Reached:
     folder = directory_of(path)
     if posixpath.basename(folder) == ".cargo":
         return reached_below("Cargo", facts, directory_of(folder), below=True)
+    return reached_below("Cargo", facts, crate_of(path, facts), below=below)
+
+
+def crate_of(path: str, facts: Facts) -> str:
+    """The folder of the Cargo package a file belongs to: the deepest package holding it, "." when none does (#913)."""
     packages = tuple(target.directory for target in facts.where(BuildTarget, build_system="Cargo"))
-    return reached_below("Cargo", facts, owner(folder, packages), below=below)
+    return owner(directory_of(path), packages)
 
 
 # A TOML table header (`[workspace.lints.rust]`), and whether it is one of the workspace lint tables.

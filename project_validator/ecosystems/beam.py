@@ -24,13 +24,13 @@ from project_validator.facts.expansion import Action, CommandExpander, Expansion
 from project_validator.facts.formatting import Enforcement, flagged, format_tool, formatted
 from project_validator.facts.jobs import Job
 from project_validator.facts.licenses import declared_license_reader
-from project_validator.facts.outputs import BuildOutput, directories, ignored_at_top_level
+from project_validator.facts.outputs import BuildOutput, directory_output, ignored_at_top_level
 from project_validator.facts.practices import Practice, PracticeName, Wording, always, required, requirement_reader
 from project_validator.facts.security import scanned, scanner
 from project_validator.facts.settings import SettingsReader, file_reader, matched_settings
 from project_validator.facts.testing import TestFiles, test_runner, tested, tests_of
 from project_validator.facts.tools import Claim, Condition, Run, any_of, defined_by, either, starts, when
-from project_validator.text import Pattern
+from project_validator.text import line_pattern
 from project_validator.tools.audits import multi_ecosystem_audits
 from project_validator.tools.limits import function_length_limiters
 from project_validator.tools.scanners import multi_language_scanners
@@ -323,20 +323,16 @@ REBAR3_COVER = coverage_tool(
 # --- Warnings -----------------------------------------------------------------------------------------------------
 
 
-def _setting(name: str, regex: str) -> Pattern:
-    return Pattern(name, re.compile(regex, re.MULTILINE))
-
-
 # Elixir's compiler has no optional warnings; Credo `--strict` is the strict set.
-CREDO_STRICT = _setting("mix credo --strict", r"\bcredo\b[^\n,+]*--strict\b|\bstrict:\s*true\b")
+CREDO_STRICT = line_pattern("mix credo --strict", r"\bcredo\b[^\n,+]*--strict\b|\bstrict:\s*true\b")
 # `erl_opts` turns on Erlang's optional warnings; elvis adds coding-convention lints.
-ERL_WARNINGS = _setting("warn_* erl_opts", r"\bwarn_\w+")
-ELVIS = _setting("elvis", r"\belvis\b|\brebar3\b[^\n]*\blint\b")
+ERL_WARNINGS = line_pattern("warn_* erl_opts", r"\bwarn_\w+")
+ELVIS = line_pattern("elvis", r"\belvis\b|\brebar3\b[^\n]*\blint\b")
 
-ELIXIR_WARNINGS_AS_ERRORS = _setting(
+ELIXIR_WARNINGS_AS_ERRORS = line_pattern(
     "--warnings-as-errors", r"--warnings-as-errors\b|\bwarnings_as_errors:\s*true\b|:warnings_as_errors\b"
 )
-ERLANG_WARNINGS_AS_ERRORS = _setting("warnings_as_errors", r"\bwarnings_as_errors\b|\berlc\b[^\n]*\s-Werror\b")
+ERLANG_WARNINGS_AS_ERRORS = line_pattern("warnings_as_errors", r"\bwarnings_as_errors\b|\berlc\b[^\n]*\s-Werror\b")
 
 CREDO_SETTINGS = requirement_reader("Credo settings", (".credo.exs",), (required(CREDO_STRICT),))
 BEAM_COMPILER_OPTIONS = requirement_reader(
@@ -528,23 +524,13 @@ REBAR_PACKAGES = PackageManager(
     name="rebar3", languages=ERLANG_ONLY, lock_hint="commit rebar.lock, which rebar3 writes with each package's hash"
 )
 
-BUILD_DIRECTORY = BuildOutput(
-    languages=BEAM_LANGUAGES,
-    name="the _build directory",
-    globs=ignored_at_top_level("_build"),
-    paths=directories("_build"),
-    hint="consider ignoring _build/",
-    artifacts=("_build/", "*.beam"),
-)
+BUILD_DIRECTORY = directory_output("_build", languages=BEAM_LANGUAGES, artifacts=("*.beam",))
 # Only Mix fetches into deps/ (rebar3 fetches into _build/).
-DEPS_DIRECTORY = BuildOutput(
+DEPS_DIRECTORY = directory_output(
+    "deps",
     languages=ELIXIR_ONLY,
-    name="the deps directory",
     build_systems=frozenset({"Mix"}),
-    globs=ignored_at_top_level("deps"),
-    paths=directories("deps"),
     hint="consider ignoring deps/ (mix deps.get fetches it)",
-    artifacts=("deps/",),
 )
 CRASH_DUMPS = BuildOutput(
     languages=BEAM_LANGUAGES,

@@ -9,7 +9,8 @@ from fnmatch import fnmatchcase
 from pathlib import PurePosixPath
 
 from project_validator.ecosystems.rust import RUST_LANGUAGE, cargo_argv, cargo_subcommand
-from project_validator.ecosystems.rust.lints import inherited_settings, package_reach
+from project_validator.ecosystems.rust.lints import CRATE_FILES, crate_of, inherited_settings, package_reach
+from project_validator.ecosystems.rust.practices import RUST_LINT_SETTINGS_FILES
 from project_validator.facts import Command, Fact, Facts, Setting, resolved
 from project_validator.facts.analysis import analysed, analyzer
 from project_validator.facts.arguments import has_option, option_values, starts_with
@@ -279,7 +280,7 @@ def _unsafe_code_lints(found: Iterable[Fact]) -> Iterator[Fact]:
 
 RUST_LINT_SETTINGS = SettingsReader(
     name="Rust lints",
-    files=("Cargo.toml", "lib.rs", "main.rs", ".cargo/config.toml", ".cargo/config"),
+    files=RUST_LINT_SETTINGS_FILES,
     read=_read_unsafe_code,
     read_project=lambda context: _unsafe_code_lints(inherited_settings(context, "Rust lints", "rust")),
 )
@@ -307,21 +308,13 @@ def _covers_every_crate(forbidding: list[Setting], facts: Facts) -> bool:
     if any(PurePosixPath(setting.path).parent.name == ".cargo" for setting in forbidding):
         return True
     crate_roots = {
-        _crate_of(source.path) for source in facts.of(SourceFile) if PurePosixPath(source.path).name in _ROOTS
+        crate_of(source.path, facts) for source in facts.of(SourceFile) if PurePosixPath(source.path).name in _ROOTS
     }
-    covered = {_crate_of(setting.path) for setting in forbidding}
+    covered = {crate_of(setting.path, facts) for setting in forbidding}
     return crate_roots <= covered if crate_roots else "." in covered
 
 
 _ROOTS = frozenset({"lib.rs", "main.rs"})
-
-
-def _crate_of(path: str) -> str:
-    """A file's crate: the directory above its src/ (or its manifest's directory)."""
-    parts = PurePosixPath(path).parts
-    if "src" in parts:
-        return "/".join(parts[: parts.index("src")]) or "."
-    return directory_of(path)
 
 
 SECURITY_SCANNERS = (
@@ -408,7 +401,7 @@ def _clippy_reach(path: str, facts: Facts) -> Reached | None:
 
 CLIPPY_SETTINGS = SettingsReader(
     name="clippy",
-    files=(*_CLIPPY_FILES, "Cargo.toml", "lib.rs", "main.rs"),
+    files=(*_CLIPPY_FILES, *CRATE_FILES),
     read=_read_lints,
     read_project=lambda context: inherited_settings(context, "clippy", "clippy"),
 )

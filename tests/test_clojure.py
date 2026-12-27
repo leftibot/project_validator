@@ -17,7 +17,7 @@ from project_validator.checks.vcs_ignore import vcs_ignore
 from project_validator.checks.warnings_as_errors import warnings_as_errors
 from project_validator.core import Check, Result, Status
 from project_validator.ecosystems import is_build_tree
-from project_validator.ecosystems.clojure import CLOJURE_ECOSYSTEM, cli_aliases
+from project_validator.ecosystems.clojure import CLOJURE_ECOSYSTEM, TARGET_DIRECTORY, cli_aliases
 from tests.support import (
     GITHUB_WORKFLOW,
     ci,
@@ -83,6 +83,11 @@ class RecognitionTests(unittest.TestCase):
             for name in (".cpcache", "target", ".shadow-cljs"):
                 self.assertTrue(is_build_tree(Path(root, name)), name)
             self.assertFalse(is_build_tree(Path(root, "src", "target")))
+
+    def test_a_build_directory_s_committed_files_count_at_the_root_only(self) -> None:
+        """`src/target/` holds sources; only the root's `target/` is a build's (#913)."""
+        self.assertEqual(TARGET_DIRECTORY.artifacts, ("/target/",))
+        self.assertEqual(TARGET_DIRECTORY.hint, "consider ignoring target/")
 
     def test_the_aliases_a_cli_command_runs(self) -> None:
         self.assertEqual(cli_aliases(command("clojure -M:test:dev -m kaocha.runner").argv), frozenset({"test", "dev"}))
