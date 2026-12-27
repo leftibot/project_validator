@@ -100,6 +100,10 @@ class ToolAnswer:
     # whether the unit has code of its own (see `project_validator.facts.structure.CodeElsewhere`).
     fixtures: tuple[str, ...] = ()
     holds_code: bool = True
+    # Tests question only: test files no run selects, when every run names paths (`pytest tests/a`; #889).
+    unselected: tuple[str, ...] = ()
+    # Tests question only: why those may run after all, a run naming paths not read (`pytest "$SUITE"`; #889).
+    unread_selection: tuple[str, ...] = ()
     # What looks like a definition but defines nothing, each with where it is.
     placeholders: tuple[str, ...] = ()
     # Tests question only: native modules tested from their host language, when the unit has no tests of its own

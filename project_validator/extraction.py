@@ -17,6 +17,7 @@ from __future__ import annotations
 
 import time
 from collections.abc import Callable, Sized
+from itertools import chain
 from typing import TYPE_CHECKING
 
 from project_validator import ci
@@ -106,7 +107,12 @@ def extract_facts(context: Context) -> Facts:
     # grow the facts.
     names = structure.project_languages(found) | structure.project_formats(found)
     used = tuple(tool for tool in tools.known_tools() if tool.languages & names)
-    found = _stage(context, "the tests CI selects", lambda: found + testing.unselected(project, found), before=found)
+    found = _stage(
+        context,
+        "the tests CI selects",
+        lambda: found + chain(testing.unselected(project, found), testing.loading_packages(project, found)),
+        before=found,
+    )
     found = _stage(
         context, "what configuration turns off", lambda: found + configured_off(project, found), before=found
     )

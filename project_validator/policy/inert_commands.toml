@@ -184,6 +184,12 @@ program = ["pytest"]
 option = "-k"
 pattern = '^(\w+)$'
 
+# A substring of a test's name, or a shell pattern (`*buy*`), which is not read.
+[[test_filters]]
+program = ["unittest"]
+option = "-k"
+pattern = '^(\w+)$'
+
 # `-run` is a regex; a plain word, anchored or not, is read.
 [[test_filters]]
 program = ["go", "test"]
