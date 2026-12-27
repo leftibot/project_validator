@@ -18,7 +18,7 @@ from typing import Any
 from project_validator import policy_tables
 from project_validator.components import known
 from project_validator.core import Project
-from project_validator.facts import Command, Fact, Facts, Setting
+from project_validator.facts import Command, Fact, Facts, Origin, Setting
 from project_validator.facts.arguments import before_separator, given_options, option_values, positional, starts_with
 from project_validator.facts.coverage import COVERAGE
 from project_validator.facts.tools import RUNS, Claim, Definition, Run, Tool, aspect_tool, provided
@@ -222,22 +222,47 @@ def of_the_compiled_code(runner: Tool, languages: frozenset[str]) -> Tool:
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class NoTestSelected(Fact):
-    """A CI command that selects no test, by a skip flag or a filter no test matches (upstream #477).
+    """A CI command that selects no test, by a skip flag or a filter no test matches (upstream #477); or, `unread`, a
+    filter not read (`-k 'not slow'`), which may select none (docs/rules.md section 8, #889).
 
-    Its run of the tool's `aspects` (tests and their coverage) is inert, for `reason`."""
+    Its run of the tool's `aspects` (tests and their coverage) is inert, or unknown when `unread`, for `reason`."""
 
     job: str
     words: tuple[str, ...]
     reason: str
     aspects: frozenset[str] = frozenset({TEST, COVERAGE})
+    unread: bool = False
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class LoadsTests(Fact):
+    """A Python package whose `__init__.py` (the origin) defines `load_tests`, unittest's hook, or imports: a run
+    naming the package runs the TestCases its namespace holds (`from .a.test_a import Shop`), so what it loads is up
+    to its code, not read (#889). A package doing neither runs the tests of its `__init__.py` alone."""
+
+
+# unittest's load_tests protocol (a module-level `def load_tests(`), or an import that may bring TestCases in.
+_LOAD_TESTS = re.compile(r"^(?:def load_tests\(|from\s+\S+\s+import\b|import\s)", re.MULTILINE)
+
+
+def loading_packages(project: Project, facts: Facts) -> Iterator[LoadsTests]:
+    """The Python packages whose `__init__.py` defines `load_tests` or imports."""
+    from project_validator.facts.structure import SourceFile
+
+    for source in facts.of(SourceFile):
+        if source.path.rpartition("/")[2] == "__init__.py" and _LOAD_TESTS.search(project.read_text(source.path)):
+            yield LoadsTests(origin=Origin(path=source.path))
 
 
 def unselected(project: Project, facts: Facts) -> Iterator[NoTestSelected]:
     """The commands that select no test (policy/inert_commands.toml)."""
     text = cache(lambda: _source_text(project, facts))
     for command in facts.of(Command):
-        if why := _skipped(command.words) or _filtered_out(command.words, text):
+        if why := _skipped(command.words):
             yield NoTestSelected(origin=command.origin, job=command.job, words=command.words, reason=why)
+        elif filtered := _filtered_out(command.words, text):
+            why, unread = filtered
+            yield NoTestSelected(origin=command.origin, job=command.job, words=command.words, reason=why, unread=unread)
 
 
 def _from(words: tuple[str, ...], prefix: Iterable[str]) -> tuple[str, ...] | None:
@@ -256,8 +281,9 @@ def _skipped(words: tuple[str, ...]) -> str:
     return ""
 
 
-def _filtered_out(words: tuple[str, ...], text: Callable[[], tuple[str, ...]]) -> str:
-    """Why a command's test filter selects no test: one word no source file holds; else ""."""
+def _filtered_out(words: tuple[str, ...], text: Callable[[], tuple[str, ...]]) -> tuple[str, bool] | None:
+    """Why a command's test filter selects no test (one word no source file holds), or may select none (one not
+    read: True); else None."""
     for found in policy_tables.load("inert_commands")["test_filters"]:
         if (argv := _from(words, found["program"])) is None:
             continue
@@ -265,10 +291,11 @@ def _filtered_out(words: tuple[str, ...], text: Callable[[], tuple[str, ...]]) -
             # A command is one runner's: no later entry matches it.
             continue  # pragma: no mutate
         given, value = filtered
-        word = re.fullmatch(found["pattern"], value)
-        if word is not None and not any(word[1].lower() in part for part in text()):
-            return f"no test's name matches {given}"
-    return ""
+        if (word := re.fullmatch(found["pattern"], value)) is None:
+            return f"which tests {given} selects is not read", True
+        if not any(word[1].lower() in part for part in text()):
+            return f"no test's name matches {given}", False
+    return None
 
 
 def _filter(argv: tuple[str, ...], found: Mapping[str, Any]) -> tuple[str, str] | None:
@@ -378,6 +405,7 @@ __all__ = [
     "RUNS",
     "TEST",
     "Binder",
+    "LoadsTests",
     "NativeModule",
     "NoTestSelected",
     "TestFile",
@@ -385,6 +413,7 @@ __all__ = [
     "TestedThrough",
     "known_binders",
     "known_test_files",
+    "loading_packages",
     "native_module_tests",
     "of_the_compiled_code",
     "test_file_facts",

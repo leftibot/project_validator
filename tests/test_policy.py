@@ -531,7 +531,7 @@ class TestsTableTests(unittest.TestCase):
         table = policy_tables.load("tests")
         self.assertEqual(
             (sorted(table), sorted(table["test_executables"])),
-            (["test_declarations", "test_executables"], ["option_words"]),
+            (["discover_below", "test_declarations", "test_executables"], ["option_words"]),
         )
         words = table["test_executables"]["option_words"]
         self.assertEqual(words, sorted({word.lower() for word in words}))

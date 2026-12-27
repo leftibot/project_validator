@@ -76,8 +76,9 @@ if TYPE_CHECKING:
 # only in its own package and run (#900); 43 cargo's global options hide no test, coverage, fuzz or Miri run (#901);
 # 45 a Rust sanitizer alone is the core, Miri the rest, each counting where its test run or Cargo configuration
 # reaches (#902); 49 an outside CI service nothing shows running, as the only CI, makes ci-present UNKNOWN (#887);
-# 50 pre-commit.ci and the Scala Steward action, which cannot wait, warn as updaters without a cooldown (#888).
-SCORE_VERSION = "50"
+# 50 pre-commit.ci and the Scala Steward action, which cannot wait, warn as updaters without a cooldown (#888); 51 a
+# test filter not read is unknown, and a test file no run naming paths selects fails tests-run (#889).
+SCORE_VERSION = "51"
 # Digest of the scored policy files (`policy_tables.SCORED`): a test fails if they change without a new SCORE_VERSION
 # and prints the new digest.
 POLICY_DIGEST = "e2fa97d863d1a85f"
