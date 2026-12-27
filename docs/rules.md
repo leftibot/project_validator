@@ -103,7 +103,7 @@ Each check names its core in a policy table. Without the core: FAIL. Core but no
 check is the worst across files. Stronger means a better rung (before merge, after merge, UNKNOWN or unproven, by hand
 or absent), then core and rest over core alone. A weaker tool never lowers a file's verdict; an unknown one follows the
 unknown rule (section 1). A suppression counts only when it
-silences a file's strongest tool (`# noqa` silences ruff too).
+silences a file's strongest tool (`# noqa` silences ruff too; any case, and `# flake8: noqa` the whole file).
 
 The core is the setting that makes the gate act on the language's standard set (its recommended warnings fail the
 build; one sanitizer runs). The rest goes beyond it (extra warning groups, a second sanitizer). A setting covering

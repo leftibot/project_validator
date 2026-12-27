@@ -113,11 +113,16 @@ def _mypy_disabled(setting: Setting) -> Iterator[tuple[str, str]]:
 
 
 MYPY_DISABLED = Disabler(tool="mypy", settings="mypy", disabled=_mypy_disabled)
-_NOQA = re.compile(r"#\s*noqa(?::\s*(?P<codes>[A-Z]+\d*(?:\s*,\s*[A-Z]+\d*)*))?(?P<reason>[^\n]*)")
-NOQA_RUFF = Marker(tool="ruff check", languages=PYTHON, pattern=_NOQA)
+# flake8 and ruff read `noqa` in any case (#904).
+_NOQA = re.compile(r"#\s*(?i:noqa)(?::\s*(?P<codes>[A-Z]+\d*(?:\s*,\s*[A-Z]+\d*)*))?(?P<reason>[^\n]*)")
+# A whole file's `# flake8: noqa`, which ruff reads too, as it does its own; one naming codes is no blanket.
+_FLAKE8_FILE = r"(?im)^#\s*flake8[:=]\s*noqa\s*$"
+NOQA_RUFF = Marker(
+    tool="ruff check", languages=PYTHON, pattern=_NOQA, blanket=re.compile(r"(?im)^#\s*(?:ruff|flake8):\s*noqa\s*$")
+)
 # black's markers, which ruff format obeys too (`policy/suppression_checks.toml`): comments on lines of their own.
 FMT_OFF = formatter_marker("black", PYTHON, "Python", switches=(r"^\s*#\s*fmt:\s*off\b", r"^\s*#\s*fmt:\s*on\b"))
-NOQA_FLAKE8 = Marker(tool="flake8", languages=PYTHON, pattern=_NOQA)
+NOQA_FLAKE8 = Marker(tool="flake8", languages=PYTHON, pattern=_NOQA, blanket=re.compile(_FLAKE8_FILE))
 TYPE_IGNORE = Marker(
     tool="mypy",
     languages=PYTHON,
@@ -127,7 +132,8 @@ TYPE_IGNORE = Marker(
 PYLINT_DISABLE = Marker(
     tool="pylint",
     languages=PYTHON,
-    pattern=re.compile(r"#\s*pylint:\s*disable=(?P<codes>[\w,-]+)(?P<reason>[^\n]*)"),
+    # `disable` or `disable-next`, spaces allowed around `=` and after commas (#904).
+    pattern=re.compile(r"#\s*pylint:\s*disable(?:-next)?\s*=\s*(?P<codes>[\w-]+(?:\s*,\s*[\w-]+)*)(?P<reason>[^\n]*)"),
     blanket=re.compile(r"(?m)^#\s*pylint:\s*skip-file"),
 )
 PYRIGHT_SETTINGS = SettingsReader(

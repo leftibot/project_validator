@@ -48,11 +48,12 @@ MUTMUT = mutation_tool(
     defined=defined_by(settings=("mutmut",)),
     incremental_how="mutmut run <module>.* for the changed modules",
 )
-# mutmut skips a line marked `# pragma: no mutate`; the reason follows it or sits on the line above.
+# mutmut skips a line marked `# pragma: no mutate`, also after other pragmas (`# pragma: no cover, no mutate`, #904);
+# the reason follows it or sits on the line above.
 MUTMUT_NO_MUTATE = Marker(
     tool="mutmut",
     languages=PYTHON_ONLY,
-    pattern=re.compile(r"#\s*pragma:\s*no\s+mutate\b(?P<codes>)(?P<reason>[^\n]*)"),
+    pattern=re.compile(r"#\s*pragma:(?:[^\n#]*?,)?\s*no\s+mutate\b(?P<codes>)(?P<reason>[^\n]*)"),
 )
 COSMIC_RAY = mutation_tool(
     name="cosmic-ray",
