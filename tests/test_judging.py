@@ -9,12 +9,12 @@ from types import MappingProxyType
 
 from project_validator.checks.coverage import coverage
 from project_validator.checks.static_analysis import static_analysis
-from project_validator.core import Check, Detail, Options, Placed, Result, Status
+from project_validator.core import Check, Detail, Options, Placed, Result, Status, worst
 from project_validator.ecosystems.cpp import CXX
 from project_validator.ecosystems.python import PYTHON
 from project_validator.facts import Facts, Origin, Unknown
 from project_validator.facts.analysis import ANALYSIS, CHECKS
-from project_validator.facts.auxiliary import auxiliary_label
+from project_validator.facts.auxiliary import auxiliary_label, place_name
 from project_validator.facts.coverage import Granularity
 from project_validator.facts.exit_status import AFTER_MERGE, ON_LABEL
 from project_validator.facts.structure import Unit
@@ -29,6 +29,7 @@ from project_validator.judging import (
     labelled,
     not_enforced,
 )
+from project_validator.judging import _label as judging_label
 from project_validator.policy import lifted, skipped_or_unknown, unknown
 from project_validator.questions import Answer, LanguageAnswers
 from project_validator.questions.coverage import CoverageAnswer, GranularityAnswer
@@ -103,6 +104,40 @@ class ResultTests(unittest.TestCase):
         same = labelled({"C": c, "C++": c}).details
         self.assertEqual(same, ("C and C++: no -Werror",))
         self.assertEqual([d.file for d in same if isinstance(d, Detail)], ["a/CMakeLists.txt"])
+
+    def test_the_worst_status_is_the_most_severe_skip_for_none(self) -> None:
+        self.assertEqual(worst((Status.PASS, Status.UNKNOWN, Status.WARN)), Status.UNKNOWN)
+        self.assertEqual(worst((Status.UNKNOWN, Status.FAIL, Status.PASS)), Status.FAIL)
+        self.assertEqual(worst(()), Status.SKIP)
+
+    def test_a_place_is_named_as_its_caller_shows_the_unit(self) -> None:
+        """#914: one builder for the score's, the views', the grid's and judging's labels."""
+        for name, unit, auxiliary, said in (
+            ("C++", "", (), "C++"),
+            ("C++", "lib", (), "C++ in lib"),
+            ("C++", ".", (), "C++ in the root"),
+            ("", "tools", (), "tools"),
+            ("", ".", (), "the root"),
+            ("Python", "", ("only in tests code",), "Python (tests only)"),
+            ("Python", "py", ("tooling",), "Python in py (auxiliary: tooling)"),
+            ("", "", (), ""),
+        ):
+            with self.subTest(name=name, unit=unit, auxiliary=auxiliary):
+                self.assertEqual(place_name(name, unit, auxiliary), said)
+        self.assertEqual(place_name("C++"), "C++")
+
+    def test_a_result_s_label_names_what_tells_its_places_apart(self) -> None:
+        """One unit: the language; one language: the unit; else both (#914)."""
+        for place, places, said in (
+            (("C++", ".", ()), (("C++", ".", ()),), "C++"),
+            (("C++", ".", ()), (("C++", ".", ()), ("Python", ".", ())), "C++"),
+            (("C++", "lib", ()), (("C++", ".", ()), ("C++", "lib", ())), "lib"),
+            (("C++", "lib", ()), (("C++", ".", ()), ("Python", "lib", ())), "C++ in lib"),
+        ):
+            with self.subTest(place=place, places=places):
+                self.assertEqual(judging_label(place, places), said)
+        tests = ("Python", ".", ("only in tests code",))
+        self.assertEqual(judging_label(tests, (tests,)), "Python (tests only)")
 
     def test_folding_keeps_each_language_s_lines(self) -> None:
         """Upstream #877: a FAIL that reaches part of its code keeps that part when folded beside another language."""
@@ -506,7 +541,10 @@ class PlacesTests(unittest.TestCase):
         """30 lines of C pass and 10 of C++ fail: the place fills 0.75 (#930)."""
         both = {("C", "."): _answer("C", ".", "clang-format"), ("C++", "."): _answer("C++", ".", "clang-format")}
         statuses = {("C", "."): Result.passed("fine"), ("C++", "."): Result.failed("bad")}
-        result = self._judged(both, statuses, files={"a.c": "int x;\n" * 30, "b.cpp": "int y;\n" * 10})
+        # Another unit's lines (lib/'s C++) weigh nothing here.
+        lib = {"CMakeLists.txt": "project(app C CXX)\n", "lib/meson.build": "project('lib', 'cpp')\n"}
+        files = {"a.c": "int x;\n" * 30, "b.cpp": "int y;\n" * 10, **lib, "lib/c.cpp": "int z;\n" * 200}
+        result = self._judged(both, statuses, files=files)
         [placed] = result.places
         self.assertAlmostEqual(placed.result.fill, 0.75)
 
@@ -588,7 +626,14 @@ class PlacesTests(unittest.TestCase):
             {("C", "."): _answer("C", ".", "astyle"), ("C++", "."): _answer("C++", ".", "clang-format")},
             {("C", "."): Result.failed("bad"), ("C++", "."): Result.passed("fine")},
             auxiliary={"C": {".": ("scripts/",)}},
-            files={"scripts/a.c": "int x;\n" * 10, "b.cpp": "int y;\n" * 30},
+            files={
+                "scripts/a.c": "int x;\n" * 10,
+                "b.cpp": "int y;\n" * 30,
+                # Another unit's lines weigh nothing here.
+                "CMakeLists.txt": "project(app C CXX)\n",
+                "lib/meson.build": "project('lib', 'c')\n",
+                "lib/c.c": "int z;\n" * 200,
+            },
             named=("scripts/",),
         )
         self.assertEqual([place.part for place in lines.places], [0.75, 0.25])
@@ -860,3 +905,17 @@ class MergedPlaceTests(unittest.TestCase):
         # By language only: one language's places keep their order, the root first.
         places = _joined([("TOML in the root", "1 file parses"), ("TOML in fuzz (tests only)", "1 file parses")])
         self.assertEqual(places, [("TOML in the root and TOML in fuzz (tests only)", "1 file parses")])
+
+
+class EcosystemLabelTests(unittest.TestCase):
+    def test_an_ecosystem_judged_only_in_auxiliary_code_says_so(self) -> None:
+        """Its label names the auxiliary code (`Python (tests only)`); a result with product places does not (#914)."""
+        from project_validator.judging import _ecosystem_label
+
+        failed = Result.failed("x")
+        tests = Placed(ecosystem="Python", unit=".", result=failed, auxiliary=("tests",))
+        product = Placed(ecosystem="Python", unit="lib", result=failed)
+        self.assertEqual(
+            [_ecosystem_label(PYTHON, replace(failed, places=places)) for places in ((tests,), (tests, product))],
+            [place_name("Python", auxiliary=("tests",)), "Python"],
+        )

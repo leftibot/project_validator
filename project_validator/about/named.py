@@ -8,7 +8,7 @@ from collections.abc import Iterator
 from project_validator.about.detail import Detail
 from project_validator.facts import Facts
 from project_validator.facts.auxiliary import Failsafe, NamedCode, UnreadOwnCode
-from project_validator.named import COMMAND_LINE, FILE_NAME
+from project_validator.named import FILE_NAME, named_entry, named_option
 
 _GROUP = "Named code"
 
@@ -20,11 +20,11 @@ def named_code(facts: Facts) -> Iterator[Detail]:
         named = (("auxiliary", code.auxiliary), ("test data", code.test_data), ("vendored", code.vendored))
         for subject, entries in named:
             for path, reason in entries:
-                text = f"{path}: {reason} ({FILE_NAME})"
+                text = f"{named_entry(path, reason)}: {FILE_NAME}"
                 yield Detail(group=_GROUP, subject=subject, text=text, data={"path": path, "reason": reason})
         for option, names in code.given:
             if names:
-                text = f"{option} {' '.join(names)}: {COMMAND_LINE}"
+                text = named_option(option, names)
                 yield Detail(group=_GROUP, subject=option, text=text, data={"names": list(names)})
     for unread in facts.of(UnreadOwnCode):
         text = f"{unread.origin.path} does not parse ({unread.reason}): the code it loads is product"

@@ -29,7 +29,7 @@ from project_validator.runner import Report
 from project_validator.score import Score, score
 from project_validator.views import common, html, text, tui
 from project_validator.views import console as console_view
-from project_validator.views.common import NOTES_TITLE, LanguageView, language_views
+from project_validator.views.common import NOTES_TITLE, LanguageResult, LanguageView, UnitView, language_views
 from project_validator.views.progress import ProgressView
 from tests.support import FIXTURES, checks_named, json_output, make_context, requires_rich, temp_project
 from tests.test_cli import run_cli
@@ -191,6 +191,18 @@ class _Tags(HTMLParser):
 
 
 class CommonTests(unittest.TestCase):
+    def test_a_unit_is_named_as_the_views_show_it(self) -> None:
+        """`the root`, `tools`, `tests (tests only)`; "" for the whole project (#914)."""
+        for unit, auxiliary, said in (
+            ("", (), ""),
+            (".", (), "the root"),
+            ("tools", (), "tools"),
+            ("tests", ("only in tests code",), "tests (tests only)"),
+        ):
+            with self.subTest(unit=unit, auxiliary=auxiliary):
+                placed = Placed(ecosystem="Python", unit=unit, result=Result.passed("ok"), auxiliary=auxiliary)
+                self.assertEqual(common.unit_name(placed), said)
+
     def test_the_score_is_broken_down_by_language_and_by_unit_when_there_are_several(self) -> None:
         units = _units_score(lib=Status.PASS, app=Status.FAIL)
         rounded = {
@@ -392,6 +404,83 @@ class UnitViewTests(unittest.TestCase):
         self.assertNotIn("What needs work", tui.unit_page(judged, "."))
         with mock.patch.object(tui, "GRID_WIDTH", 10):
             self.assertIn(f"  tests-run  {tui.status_markup(Status.PASS)} C++", tui.unit_page(judged, "."))
+
+
+class TerminalPageTextTests(unittest.TestCase):
+    """The terminal pages word for word, from fixed views: the header, the grid and what needs work."""
+
+    FAILED = LanguageResult(check="tests-run", status=Status.FAIL, message="no tests", place="Python", unit="the root")
+    WHOLE = LanguageResult(check="coverage", status=Status.WARN, message="lines only", place="Python", unit="")
+    ALL = LanguageResult(check="licensing", status=Status.FAIL, message="no licence", place="", unit="tools")
+
+    def test_a_language_page(self) -> None:
+        from project_validator.project_map import Place
+
+        view = LanguageView(
+            language="Python",
+            files="2 files (50%)",
+            places=(Place(directory="scripts", role="tooling", files=1),),
+            results=(self.FAILED, self.WHOLE),
+        )
+        with mock.patch.object(tui, "language_views", return_value=[view]):
+            page = tui.language_page(_analysis(), "Python")
+        self.assertEqual(
+            page.split("\n"),
+            [
+                "[bold]Python[/] [bold red]✘[/]  [dim]2 files (50%)[/]",
+                "",
+                "  scripts/ [dim](1, tooling)[/]",
+                "",
+                "[bold]Each check, by unit[/] [dim](the language's verdict is the worst unit's)[/]",
+                "             [bold]the root[/]  [bold]whole project[/]",
+                "  coverage             [bold yellow]▲[/]            ",
+                "  tests-run  [bold red]✘[/]                      ",
+                "",
+                "[bold]What needs work[/]",
+                "[bold red]✘[/] tests-run [cyan]the root[/]: no tests",
+                "[bold yellow]▲[/] coverage [cyan]the whole project[/]: lines only",
+            ],
+        )
+
+    def test_a_unit_page(self) -> None:
+        view = UnitView(unit="tools", role="tooling", systems="CMake", results=(self.FAILED, self.ALL))
+        with mock.patch.object(tui, "unit_views", return_value=[view]):
+            page = tui.unit_page(_analysis(), "tools")
+        self.assertEqual(
+            page.split("\n"),
+            [
+                "[bold]tools/[/] [bold red]✘[/]  [dim]tooling, built with CMake[/]",
+                "",
+                "[bold]Each check, by language[/] [dim](the unit's verdict is the worst language's)[/]",
+                "             [bold]Python[/]  [bold]all[/]",
+                "  licensing          [bold red]✘[/]  ",
+                "  tests-run  [bold red]✘[/]          ",
+                "",
+                "[bold]What needs work[/]",
+                "[bold red]✘[/] licensing [cyan]all languages[/]: no licence",
+                "[bold red]✘[/] tests-run [cyan]Python[/]: no tests",
+            ],
+        )
+
+    def test_pages_nothing_judges(self) -> None:
+        """No verdict mark, and no grid; the whole project is built with nothing."""
+        lonely = LanguageView(language="Typst", files="1 file (10%)", places=(), results=())
+        with mock.patch.object(tui, "language_views", return_value=[lonely]):
+            page = tui.language_page(_analysis(), "Typst")
+        self.assertEqual(page, "[bold]Typst[/]   [dim]1 file (10%)[/]\n\n\n[dim]no check judges it[/]")
+        units = [
+            UnitView(unit="tools", role="tooling", systems="CMake", results=()),
+            UnitView(unit="", role="", systems="", results=()),
+        ]
+        with mock.patch.object(tui, "unit_views", return_value=units):
+            pages = [tui.unit_page(_analysis(), unit) for unit in ("tools", "")]
+        self.assertEqual(
+            pages,
+            [
+                "[bold]tools/[/]   [dim]tooling, built with CMake[/]\n\n[dim]no check judges it[/]",
+                "[bold]the whole project[/] \n\n[dim]no check judges it[/]",
+            ],
+        )
 
 
 class TextTests(unittest.TestCase):

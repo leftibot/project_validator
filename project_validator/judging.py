@@ -33,7 +33,7 @@ from project_validator.core import (
 )
 from project_validator.ecosystems import Ecosystem, ecosystems_for, registered
 from project_validator.facts import Facts
-from project_validator.facts.auxiliary import auxiliary_label, by_role, implied
+from project_validator.facts.auxiliary import by_role, implied, place_name
 from project_validator.facts.exit_status import BY_HAND
 from project_validator.facts.roles import AUXILIARY_UNITS
 from project_validator.facts.structure import SourceFile, Unit, host_built
@@ -42,7 +42,7 @@ from project_validator.policy import UNREAD, Judge, both, files, lifted, unknown
 from project_validator.questions import AdvisedTools, InertTools, LanguageAnswers, RanTools, UnitAnswer, UnreadSettings
 from project_validator.questions.compiled import uncompiled
 from project_validator.questions.reach import Reach, product_files, skipped_files, skipped_kind, skipped_why
-from project_validator.words import counted, folder, together
+from project_validator.words import counted, together
 
 
 def labelled(results: Mapping[str, Result], weights: Mapping[str, float] | None = None) -> Result:
@@ -161,7 +161,7 @@ def _auxiliary_only(result: Result) -> tuple[str, ...]:
 
 
 def _ecosystem_label(ecosystem: Ecosystem, result: Result) -> str:
-    return _named(ecosystem.label, _auxiliary_only(result))
+    return place_name(ecosystem.label, auxiliary=_auxiliary_only(result))
 
 
 # What a companion ecosystem's places are named as auxiliary code (`documentation only`).
@@ -208,7 +208,7 @@ def by_ecosystem(
         if asked is None:
             return _ecosystem_label(ecosystem, results[ecosystem])
         named = together(sorted(asked.get(ecosystem, frozenset()))) or ecosystem.label
-        return _named(named, _auxiliary_only(results[ecosystem]))
+        return place_name(named, auxiliary=_auxiliary_only(results[ecosystem]))
 
     folded = combined(results, label=label, none="no recognised ecosystem in the project", always=always)
     judged_ = [ecosystem for ecosystem, result in results.items() if result.status is not Status.SKIP]
@@ -270,19 +270,13 @@ def _label(place: _Place, places: tuple[_Place, ...]) -> str:
     """A result's label: language, unit or both, as far as they differ, plus any auxiliary names."""
     language, unit, named = place
     languages, units = {found[0] for found in places}, {found[1] for found in places}
-    where = folder(unit, slash=False)  # pragma: no mutate (slash=None reads as False)
-    name = language if len(units) == 1 else where if len(languages) == 1 else f"{language} in {where}"
-    return _named(name, named)
+    shown = language if len(units) == 1 or len(languages) > 1 else ""
+    return place_name(shown, unit if len(units) > 1 else "", named)
 
 
 def _with_names(auxiliary: tuple[str, ...]) -> Callable[[str, tuple[str, ...]], str]:
     """A label for each language of a place, with the place's auxiliary names (see `combined`)."""
-    return lambda language, _: _named(language, auxiliary)
-
-
-def _named(name: str, auxiliary: tuple[str, ...] | None) -> str:
-    """`Python (tests only)`: a name with its auxiliary label, if any."""
-    return f"{name} ({auxiliary_label(auxiliary)})" if auxiliary else name
+    return lambda language, _: place_name(language, auxiliary=auxiliary)
 
 
 def auxiliary_unit_roles(facts: Facts) -> dict[str, str]:

@@ -10,7 +10,7 @@ from dataclasses import dataclass
 
 from project_validator.core import CAUSES as CAUSE_ROWS
 from project_validator.facts.auxiliary import COMMAND_LINE_KEY
-from project_validator.named import COMMAND_LINE
+from project_validator.named import named_entry, named_option
 from project_validator.score import Cell, Score, slot_dict, where
 from project_validator.words import counted
 
@@ -122,9 +122,9 @@ def named_entries(scope: Mapping[str, object]) -> list[str]:
     found: list[str] = []
     for key, label in _NAMED.items():
         entries = scope.get(key)
-        found += [f"{label}: {path} ({reason})" for path, reason in _items(entries)]
+        found += [f"{label}: {named_entry(path, reason)}" for path, reason in _items(entries)]
     for option, names in _items(scope.get(COMMAND_LINE_KEY)):
-        found.append(f"{option} {' '.join(map(str, names if isinstance(names, list) else ()))}: {COMMAND_LINE}")
+        found.append(named_option(option, names if isinstance(names, list) else ()))
     return found
 
 

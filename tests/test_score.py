@@ -29,6 +29,7 @@ from project_validator.score import (
     SCORE_VERSION,
     Score,
     _rank,
+    credit,
     family,
     priority_of,
     score,
@@ -198,6 +199,12 @@ class PercentTests(unittest.TestCase):
 
 class ExtraCreditTests(unittest.TestCase):
     """Complementary tools earn extra credit, held until every gate is in place."""
+
+    def test_credit_shows_tenths_below_one_point_and_whole_points_from_one(self) -> None:
+        """The score and the views show it alike (#914)."""
+        for value, said in ((0.25, "0.2"), (0.96, "1.0"), (1, "1"), (1.5, "1"), (2.0, "2"), (99.9999999, "100")):
+            with self.subTest(value=value):
+                self.assertEqual(credit(value), said)
 
     def test_a_second_distinct_tool_earns_a_quarter_slot(self) -> None:
         reports = [report("static-analysis", PASS, place(PASS, "clang-tidy", "cppcheck"))]

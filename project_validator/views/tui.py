@@ -305,7 +305,7 @@ def language_page(analysis: Analysis, language: str) -> str:
     view = next((found for found in language_views(analysis) if found.language == language), None)
     if view is None:
         return f"No {markup(language)} files were found."
-    verdict = status_markup(worst(result.status for result in view.results)) if view.results else ""
+    verdict = status_markup(view.verdict) if view.verdict else ""
     lines = [f"[bold]{markup(view.language)}[/] {verdict}  [dim]{markup(view.files)}[/]", ""]
     lines += [f"  {markup(folder(place.directory))} [dim]{markup(place_count(place))}[/]" for place in view.places]
     if not view.results:
@@ -326,7 +326,7 @@ def unit_page(analysis: Analysis, unit: str) -> str:
     view = next((found for found in unit_views(analysis) if found.unit == unit), None)
     if view is None:
         return f"There is no unit {markup(unit)}."
-    verdict = status_markup(worst(result.status for result in view.results)) if view.results else ""
+    verdict = status_markup(view.verdict) if view.verdict else ""
     built = f"  [dim]{markup(view.role)}, built with {markup(view.systems)}[/]" if view.unit else ""
     lines = [f"[bold]{markup(unit_label(view))}[/] {verdict}{built}", ""]
     if not view.results:

@@ -41,6 +41,11 @@ class Status(enum.StrEnum):
 _SEVERITY = (Status.SKIP, Status.PASS, Status.WARN, Status.UNKNOWN, Status.FAIL)
 
 
+def worst(statuses: Iterable[Status]) -> Status:
+    """The worst of `statuses` by `Status.severity`, SKIP when there are none (#914)."""
+    return max(statuses, key=lambda status: status.severity, default=Status.SKIP)
+
+
 @dataclass(frozen=True, slots=True, kw_only=True)
 class Cause:
     """A row of the cause table (`policy/causes.toml`, #931): what a line lands on, with its status and value, and the

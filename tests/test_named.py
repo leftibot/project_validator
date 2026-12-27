@@ -204,7 +204,7 @@ class JudgingTests(unittest.TestCase):
         self.assertEqual([detail["subject"] for detail in details], ["auxiliary", "test data", "vendored"])
         self.assertEqual(
             [(detail["text"], detail["data"]) for detail in details],
-            [(f"{path}: {reason} ({FILE_NAME})", {"path": path, "reason": reason}) for path, reason in entries],
+            [(f"{path} ({reason}): {FILE_NAME}", {"path": path, "reason": reason}) for path, reason in entries],
         )
 
     def test_vendored_code_counts_as_committed_third_party_code(self) -> None:
