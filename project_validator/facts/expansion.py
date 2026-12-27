@@ -35,6 +35,7 @@ from project_validator.facts import (
     PartlyRead,
     Selection,
     Unknown,
+    no_gate,
     resolved,
 )
 from project_validator.facts.arguments import option_reason, starts_with
@@ -441,9 +442,9 @@ def advised(facts: Iterable[Fact], advisory: str) -> Iterator[Fact]:
     status the script masks (`|| true`) keeps that reason when the job only runs late: it fails nothing, late or not."""
     late = advisory.startswith((AFTER_MERGE, ON_LABEL))
     for fact in facts:
-        if advisory and isinstance(fact, Unknown) and fact.hides in ("jobs", "commands"):
-            continue
-        if not advisory or not isinstance(fact, Command):
+        if advisory and isinstance(fact, Unknown):
+            yield no_gate(fact)
+        elif not advisory or not isinstance(fact, Command):
             yield fact
         elif late and fact.advisory and fact.advisory not in TESTED:
             # Its own reason first, then when it runs, which ci-present reads (#917).

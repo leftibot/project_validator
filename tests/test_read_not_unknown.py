@@ -150,11 +150,15 @@ class BaseBranchWorkflowsTests(unittest.TestCase):
     """cli's triage: another repository's workflow run before merge only on pull_request_target runs the base
     branch's code, so what it runs hides nothing; on pull_request it is a black box."""
 
-    def _unknowns(self, on: object) -> list[str]:
-        workflow = {"on": on, "jobs": {"triage": {"uses": "org/shared/.github/workflows/triage.yml@v1"}}}
+    def _unknowns(self, on: object, uses: str = "org/shared/.github/workflows/triage.yml@v1") -> list[str]:
+        workflow = {"on": on, "jobs": {"triage": {"uses": uses}}}
         with temp_project({".github/workflows/triage.yml": json.dumps(workflow)}) as root:
             return [unknown.subject for unknown in make_context(root).facts.of(Unknown) if unknown.hides == "jobs"]
 
     def test_pull_request_target_only_hides_nothing(self) -> None:
         self.assertEqual(self._unknowns({"pull_request_target": {}, "schedule": [{"cron": "0 4 * * *"}]}), [])
         self.assertNotEqual(self._unknowns({"pull_request": {}}), [])
+
+    def test_a_workflow_of_this_repository_not_read_still_hides_its_jobs(self) -> None:
+        """Only another repository's workflow runs the base branch's code there (#973)."""
+        self.assertEqual(self._unknowns({"pull_request_target": {}}, "./.github/workflows/gone.yml"), ["job triage"])

@@ -798,6 +798,7 @@ None.
 - 2026-12-27: `ci-present` reads when CI runs, as section 5 does for gates: CI whose every step runs only after merge
   warns, only by hand fails (#917). A workflow run only on comments, issues or pull request activity that changes no
   code runs by hand; a step that cannot fail keeps its reason and still runs when its workflow does.
+  What is not read there hides no gate, but may hide a step: a placeholder with one is unknown (#973).
 - 2026-12-27: Cargo configuration in a `.cargo` folder below the root counts for the packages below that folder
   when CI compiles with cargo there or below (#968), as Cargo reads it from where it runs and above; the root's
   counts for every run. The practices are judged by what reaches each package, not run by run, so this is a known

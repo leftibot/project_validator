@@ -26,6 +26,7 @@ from project_validator.facts import (
     Origin,
     PartlyRead,
     Unknown,
+    no_gate,
 )
 from project_validator.facts.exit_status import BY_HAND, ERREXIT, STRICT, Shell, only_fails, shell_of
 from project_validator.facts.expansion import (
@@ -1079,7 +1080,7 @@ def _jobs_facts(
     else:
         own = advisory
         found = _reusable_facts(path, job_id, job, load, caller, inputs, called.chain, advisory, base_only=base_only)
-    yield from _gate_hiding_dropped(found, own, job, document)
+    yield from _gate_hiding_lowered(found, own, job, document)
 
 
 # Why a job run on pull_request_target alone checks no change, and what checks it out: `actions/checkout` with `ref:`
@@ -1111,18 +1112,16 @@ def _cannot_gate(document: Mapping[object, object]) -> str:
     return labelled(document) or _conversational(document) or timing(document)
 
 
-def _gate_hiding_dropped(
+def _gate_hiding_lowered(
     found: Iterable[Fact], advisory: str, job: Mapping[object, object], document: Mapping[object, object]
 ) -> Iterator[Fact]:
-    """A job's facts, without unknowns said to hide a gate where its runs can hide none."""
+    """A job's facts, with no unknown said to hide a gate where its runs can hide none: it may still hide a step
+    (`no_gate`, #973)."""
     # What a workflow that cannot gate a change runs hides no gate (upstream #587); nor does another repository's
     # workflow run before merge only on pull_request_target, which runs the base branch's code, not the change's
     # (ground-truth rule, 2026-12-06).
     quiet = advisory or ("uses" in job and _local(job["uses"]) is None and _base_only(document))
-    return (fact for fact in found if not (quiet and isinstance(fact, Unknown) and fact.hides in _GATE_HIDING))
-
-
-_GATE_HIDING = ("jobs", "commands")
+    return (no_gate(fact) if quiet and isinstance(fact, Unknown) else fact for fact in found)
 
 
 def _reusable_facts(
