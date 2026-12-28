@@ -93,8 +93,9 @@ if TYPE_CHECKING:
 # merge makes ci-present WARN, only by hand FAIL (#917); 69 Cython is recognised, judged by cython-lint (#925); 70 a
 # ClusterFuzzLite or CIFuzz step counts only for its `language` and where it can fail CI (#890); 71 which checks skip
 # for C/C++ another ecosystem builds, and which a run after merge passes, move to policy/score.toml, no score changing
-# (#899).
-SCORE_VERSION = "71"
+# (#899); 72 a tsc or vitest type check is strict as the nearest tsconfig.json it reads is, not only the one where it
+# runs (#903).
+SCORE_VERSION = "72"
 # Digest of the scored policy files (`policy_tables.SCORED`): a test fails if they change without a new SCORE_VERSION
 # and prints the new digest.
 POLICY_DIGEST = "be03080a78d50804"

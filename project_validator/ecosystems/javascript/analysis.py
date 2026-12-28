@@ -202,13 +202,19 @@ def _placed(setting: Setting, project: str) -> list[tuple[str, Setting]]:
     return [(directory_of(project), replace(setting, value=rooted)), (base, replace(setting, value=rest))]
 
 
+def _project_file(path: str, facts: Facts) -> str:
+    """The project file tsc reads for `path`: a file named so, else the nearest `tsconfig.json` that sets anything, at
+    or above `path`'s folder (docs/rules.md section 9)."""
+    named = PurePosixPath(path)
+    above = (parent / named.name for parent in (named.parent, *named.parent.parents) if named.name == "tsconfig.json")
+    return next((str(found) for found in above if facts.settings("TypeScript", paths=[str(found)])), path)
+
+
 def _project_settings(command: Command, facts: Facts) -> list[tuple[str, Setting]]:
     """What the project file a tsc run reads sets, with what it inherits: each key as the first file sets it, of that
     file and then the ones it extends (`_extended`), with the folder its patterns are relative to. The file is the one
-    the run names, else the nearest `tsconfig.json` that sets anything, at or above the folder it names or runs in."""
-    path = PurePosixPath(tsconfig_read(command))
-    above = (parent / path.name for parent in (path.parent, *path.parent.parents) if path.name == "tsconfig.json")
-    project = next((str(found) for found in above if facts.settings("TypeScript", paths=[str(found)])), str(path))
+    the run names, else the nearest `tsconfig.json` (`_project_file`)."""
+    project = _project_file(tsconfig_read(command), facts)
     found: dict[str, list[tuple[str, Setting]]] = {}
     for file in _extended(project, facts):
         for setting in facts.settings("TypeScript", paths=[file]):
@@ -237,7 +243,7 @@ def _tsc(command: Command, facts: Facts) -> Run | None:
     """tsc, vue-tsc, or zshy, which builds with tsc's compiler API and fails on its errors unless told never to; or
     vitest type checking its test files (see `vitest_typechecks`)."""
     if (typechecked := vitest_typechecks(command, facts)) is not None:
-        strict = _strict_settings(joined(command.directory, "tsconfig.json"), facts)
+        strict = _strict_settings(_project_file(joined(command.directory, "tsconfig.json"), facts), facts)
         return replace(type_checked(strict=bool(strict), read=strict), paths=typechecked)
     if _lab_with(command, "-Y", "--types"):  # tsc's compiler, always strict, on the definitions and their type tests
         return type_checked(strict=True)
@@ -245,7 +251,8 @@ def _tsc(command: Command, facts: Facts) -> Run | None:
         return None
     if "never" in option_values(resolved(command), "--fail-threshold"):
         return None
-    strict = _strict_settings(tsconfig_read(command), facts)
+    # Strictness is the project file's the run reads, as its reach is (#903).
+    strict = _strict_settings(_project_file(tsconfig_read(command), facts), facts)
     return type_checked(strict=bool(strict), read=strict)
 
 
