@@ -367,7 +367,7 @@
               {
                 "compiler": null,
                 "found": {
-                  "hadolint or docker build --check, failing on any finding": [
+                  "hadolint, docker build --check, checkov, trivy or KICS, failing on any finding": [
                     "CI (.github/workflows/ci.yml)"
                   ]
                 },
@@ -856,7 +856,7 @@
     },
     "warnings-as-errors": {
       "details": [],
-      "message": "warnings are treated as errors with hadolint or docker build --check, failing on any finding",
+      "message": "warnings are treated as errors with hadolint, docker build --check, checkov, trivy or KICS, failing on any finding",
       "status": "PASS"
     }
   }

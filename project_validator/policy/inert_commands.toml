@@ -129,6 +129,11 @@ options = ["--soft-fail"]
 program = ["checkov"]
 options = ["--soft-fail"]
 
+# KICS exits 0 on its results when told to ignore them (`errors` ignores only its own failures).
+[[never_fails]]
+program = ["kics"]
+options = ["--ignore-on-exit=results", "--ignore-on-exit=all"]
+
 [[never_fails]]
 program = ["hadolint"]
 options = ["--no-fail"]

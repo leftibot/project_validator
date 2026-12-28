@@ -252,7 +252,7 @@
                 "compiler": null,
                 "found": {},
                 "missing": [
-                  "hadolint or docker build --check, failing on any finding"
+                  "hadolint, docker build --check, checkov, trivy or KICS, failing on any finding"
                 ]
               }
             ],

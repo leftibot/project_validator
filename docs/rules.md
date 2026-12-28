@@ -541,7 +541,8 @@ Judged like any other code (2026-12-14):
   nothing in CI is FAIL, as for JSON and YAML.
 - `static-analysis`: hadolint, `docker build --check`, checkov, `trivy config`, KICS, reaching every Dockerfile.
   `warnings-as-errors`: the linter fails on any finding (hadolint's default; `--failure-threshold error` or
-  `--no-fail` is weaker), as for shellcheck.
+  `--no-fail` is weaker), as for shellcheck. Any of the linters above counts: checkov and KICS fail on findings
+  unless told not to (`--soft-fail`, `--ignore-on-exit results`), `trivy config` only with `--exit-code 1` (#906).
 - Shell strict mode for `RUN`, which runs `/bin/sh -c`: the commands stop on the first failure (`set -e`, or one
   command or an `&&` chain), else FAIL. A pipe without `pipefail` is left to `static-analysis` (hadolint's DL4006),
   which must fail on any finding; a project linting with another tool is not asked it.

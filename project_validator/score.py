@@ -95,8 +95,9 @@ if TYPE_CHECKING:
 # for C/C++ another ecosystem builds, and which a run after merge passes, move to policy/score.toml, no score changing
 # (#899); 72 a tsc or vitest type check is strict as the nearest tsconfig.json it reads is, not only the one where it
 # runs (#903); 73 noqa in any case, a whole file's `# ruff: noqa` or `# flake8: noqa`, pylint's `disable-next` and
-# spaced `disable = a, b`, and `no mutate` after other pragmas are suppressions (#904).
-SCORE_VERSION = "73"
+# spaced `disable = a, b`, and `no mutate` after other pragmas are suppressions (#904); 74 checkov, KICS and `trivy
+# config` failing on findings make a Dockerfile's warnings errors, not only hadolint (#906).
+SCORE_VERSION = "74"
 # Digest of the scored policy files (`policy_tables.SCORED`): a test fails if they change without a new SCORE_VERSION
 # and prints the new digest.
 POLICY_DIGEST = "be03080a78d50804"

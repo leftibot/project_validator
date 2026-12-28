@@ -1,5 +1,6 @@
 """Docker's practices: a Dockerfile linter stands in for compiler warnings. hadolint fails on any finding unless told
-a higher `--failure-threshold`; `docker build --check` fails on any finding."""
+a higher `--failure-threshold`; `docker build --check` fails on any finding, as checkov, KICS and `trivy config
+--exit-code 1` do unless told not to (docs/rules.md section 8, #906)."""
 
 from __future__ import annotations
 
@@ -7,8 +8,8 @@ from project_validator.ecosystems.docker import DOCKERFILE_ONLY
 from project_validator.facts.practices import Practice, PracticeName, Requirement, Wording, always
 
 DOCKER_LINT_FAILS = Requirement(
-    name="hadolint or docker build --check, failing on any finding",
-    tools=("hadolint", "Docker build checks"),
+    name="hadolint, docker build --check, checkov, trivy or KICS, failing on any finding",
+    tools=("hadolint", "Docker build checks", "checkov", "trivy", "KICS"),
     every_finding=True,
 )
 
