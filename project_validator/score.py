@@ -33,6 +33,7 @@ from project_validator import policy_tables
 from project_validator.addresses import place_id, step_id, unread_step_id
 from project_validator.core import Detail, Histogram, Placed, Result, Status, filled, histogram_of, reworded, worth
 from project_validator.facts import Facts
+from project_validator.facts.auxiliary import place_name
 from project_validator.facts.paths import directory_of
 from project_validator.hints import hint
 from project_validator.judging import FLOOR, NOT_FOR_AUXILIARY
@@ -290,7 +291,7 @@ def slot_dict(check: str, ecosystem: str, unit: str, tier: str) -> dict[str, obj
 
 def where(ecosystem: str, unit: str) -> str:
     """`C++ in lib`; the root and whole-project units are left out."""
-    return " in ".join(part for part in (ecosystem, {"": "", ".": ""}.get(unit, unit)) if part)
+    return place_name(ecosystem, "" if unit == "." else unit)
 
 
 # How a step for an unread item is named where a step names its check.
@@ -414,8 +415,8 @@ class Score:
         """`87% · 41 of 47 gates in place`."""
         said = f"{floor_percent(self.percent)}% · {self.in_place()}"
         if self.complete:
-            return f"{said}, +{_credit(self.extra)} extra credit" if self.extra else said
-        return f"{said} (+{_credit(self.held)} extra credit held until every gate is in place)" if self.held else said
+            return f"{said}, +{credit(self.extra)} extra credit" if self.extra else said
+        return f"{said} (+{credit(self.held)} extra credit held until every gate is in place)" if self.held else said
 
     def _tally(self, key: Callable[[Cell], str]) -> dict[str, tuple[float, float]]:
         """`key` of each slot -> (filled, slots)."""
@@ -491,8 +492,8 @@ def floor_percent(value: float) -> int:
     return math.floor(round(value, 6))
 
 
-def _credit(value: float) -> str:
-    """Extra credit: tenths below one point, whole points above."""
+def credit(value: float) -> str:
+    """Extra credit, in percent, as the score and the views show it: tenths below one point, whole points above."""
     return f"{value:.1f}" if value < 1 else str(floor_percent(value))
 
 
@@ -800,6 +801,7 @@ __all__ = [
     "Cell",
     "NextStep",
     "Score",
+    "credit",
     "family",
     "floor_percent",
     "priority_of",

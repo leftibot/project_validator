@@ -16,7 +16,7 @@ from project_validator.addresses import CHECKS_PAGE, check_id, checks_url, place
 from project_validator.analysis import Git, file_url
 from project_validator.core import Detail, Placed, Status
 from project_validator.ecosystems import applies_to
-from project_validator.facts.auxiliary import auxiliary_label
+from project_validator.facts.auxiliary import place_name
 from project_validator.losses import Lost, in_points
 from project_validator.runner import Report
 from project_validator.score import Score, floor_percent
@@ -108,9 +108,7 @@ def _auxiliary(rows: Sequence[Report]) -> dict[_Column, tuple[str, ...]]:
 
 def _heading(column: _Column, single_unit: bool, auxiliary: tuple[str, ...] = ()) -> str:
     unit, ecosystem, _ = column
-    where = folder(unit, slash=False)  # pragma: no mutate (slash=None reads as False)
-    name = ecosystem if single_unit or not unit else f"{ecosystem} in {where}"
-    return _md(f"{name} ({auxiliary_label(auxiliary)})" if auxiliary else name)
+    return _md(place_name(ecosystem, "" if single_unit else unit, auxiliary))
 
 
 def _cell(row: Report, column: _Column) -> str:

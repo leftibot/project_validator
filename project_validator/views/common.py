@@ -5,17 +5,16 @@ Keeping it here makes every view say the same thing, and lets the tests read it.
 
 from __future__ import annotations
 
-import math
 from collections import Counter
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
 
 from project_validator.analysis import Analysis, Git, RoleSummary
-from project_validator.core import Placed, Status
+from project_validator.core import Placed, Status, worst
 from project_validator.ecosystems import registered
 from project_validator.explanations import CATEGORIES, category
 from project_validator.facts import Facts, PartlyRead
-from project_validator.facts.auxiliary import auxiliary_label
+from project_validator.facts.auxiliary import auxiliary_label, place_name
 from project_validator.facts.roles import ROLE_NAMES
 from project_validator.facts.structure import SourceFile, Unit
 from project_validator.facts.tools import ToolRun
@@ -23,7 +22,7 @@ from project_validator.project_map import LanguageFiles, Place
 from project_validator.questions import runs_of
 from project_validator.questions.reach import PATHED, FolderReach, folders
 from project_validator.runner import Report
-from project_validator.score import Score, where
+from project_validator.score import Score, credit, where
 from project_validator.words import counted, folder, thousands
 
 # How each status is shown, in words and as a symbol, worst first.
@@ -43,11 +42,6 @@ def branch_label(git: Git) -> str:
     return git.branch if git.branch not in (None, "HEAD") else "detached"
 
 
-def credit(value: float) -> str:
-    """Extra credit, in percent, as the views show it: a tenth below one point, whole points above."""
-    return f"{value:.1f}" if value < 1 else str(math.floor(round(value, 6)))
-
-
 def dedupe(lines: Iterable[str]) -> list[str]:
     """`lines` without repeats, in order."""
     return list(dict.fromkeys(lines))
@@ -55,9 +49,7 @@ def dedupe(lines: Iterable[str]) -> list[str]:
 
 def place_label(place: Placed) -> str:
     """`C++`, `C++ in lib`, `Python (tests only)`, `Python (auxiliary: tooling)`; "" for the whole project."""
-    unit = "" if place.unit in ("", ".") else f" in {place.unit}"
-    auxiliary = f" ({auxiliary_label(place.auxiliary)})" if place.auxiliary else ""
-    return f"{place.ecosystem}{unit}{auxiliary}"
+    return place_name(place.ecosystem, "" if place.unit == "." else place.unit, place.auxiliary)
 
 
 # A row of the score's breakdown: (name, percent, filled, slots).
@@ -279,18 +271,9 @@ class LanguageResult:
     unit: str = ""
 
 
-def worst(statuses: Iterable[Status]) -> Status:
-    """The worst of `statuses`, SKIP when there are none: a language's verdict across its units, or a unit's across
-    its languages."""
-    return min(statuses, key=STATUS_ORDER.index, default=Status.SKIP)
-
-
 def unit_name(place: Placed) -> str:
     """`the root`, `tools`, `tests (tests only)`; "" for the whole project."""
-    if place.unit == "":
-        return ""
-    auxiliary = f" ({auxiliary_label(place.auxiliary)})" if place.auxiliary else ""
-    return f"{folder(place.unit, slash=False)}{auxiliary}"
+    return place_name("", place.unit, place.auxiliary)  # pragma: no mutate (None for "" reads the same)
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -301,6 +284,11 @@ class UnitView:
     role: str
     systems: str
     results: tuple[LanguageResult, ...]  # `place` holds the language
+
+    @property
+    def verdict(self) -> Status | None:
+        """The worst its languages say; None when no check judges it."""
+        return worst(result.status for result in self.results) if self.results else None
 
 
 def _unit_results(placed: list[tuple[Report, Placed]], unit: str) -> tuple[LanguageResult, ...]:
@@ -345,6 +333,11 @@ class LanguageView:
     files: str
     places: tuple[Place, ...]
     results: tuple[LanguageResult, ...]
+
+    @property
+    def verdict(self) -> Status | None:
+        """The worst its units say; None when no check judges it."""
+        return worst(result.status for result in self.results) if self.results else None
 
 
 def language_views(analysis: Analysis) -> list[LanguageView]:

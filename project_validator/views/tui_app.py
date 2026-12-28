@@ -21,7 +21,6 @@ from project_validator.views.common import (
     is_skipped,
     language_views,
     unit_views,
-    worst,
 )
 from project_validator.views.progress import STAGE_NAMES
 from project_validator.views.tui import (
@@ -83,14 +82,14 @@ def _add_views(root: TreeNode[Any], analysis: Analysis) -> None:
     """The branches by language and by unit, each marked with its worst status."""
     languages = root.add("By language", data=("detected", None))
     for view in language_views(analysis):
-        mark = f"{status_markup(worst(result.status for result in view.results))} " if view.results else ""
+        mark = f"{status_markup(view.verdict)} " if view.verdict else ""
         languages.add_leaf(
             f"{mark}{markup(view.language)} [dim]{markup(view.files)}[/]", data=("language", view.language)
         )
     found = unit_views(analysis)
     units = root.add(f"By unit [dim]{len(found)}[/]", data=("detected", None))
     for unit in found:
-        mark = f"{status_markup(worst(result.status for result in unit.results))} " if unit.results else ""
+        mark = f"{status_markup(unit.verdict)} " if unit.verdict else ""
         units.add_leaf(f"{mark}{markup(unit_label(unit))}", data=("unit", unit.unit))
 
 

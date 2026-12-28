@@ -8,7 +8,7 @@ judged, and vendored code still counts as committed third-party code.
 
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, field
 from pathlib import Path, PurePosixPath
 
@@ -20,6 +20,16 @@ _LABELS = {"auxiliary": "auxiliary", "test_data": "test data", "vendored": "vend
 _WILDCARDS = frozenset("*?[]{}")
 # Shown beside a list given by option, which a scored result does not rest on.
 COMMAND_LINE = "given on the command line, not from the repository"
+
+
+def named_entry(path: object, reason: object) -> str:
+    """`tools (a generator run by hand)`: a repository file entry, as the ledger and the about section show it."""
+    return f"{path} ({reason})"
+
+
+def named_option(option: object, names: Iterable[object]) -> str:
+    """`--auxiliary tools/ docs/: given on the command line, not from the repository`."""
+    return f"{option} {' '.join(map(str, names))}: {COMMAND_LINE}"
 
 
 @dataclass(frozen=True, slots=True)
@@ -83,4 +93,4 @@ def _reason(table: str, name: str, reason: object) -> str:
     return reason.strip()
 
 
-__all__ = ["COMMAND_LINE", "FILE_NAME", "Named", "read_named"]
+__all__ = ["COMMAND_LINE", "FILE_NAME", "Named", "named_entry", "named_option", "read_named"]

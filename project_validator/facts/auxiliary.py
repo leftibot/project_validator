@@ -24,6 +24,7 @@ from project_validator.facts.roles import (
 )
 from project_validator.facts.tools import owner, within
 from project_validator.facts.wellformed import parsed_formats
+from project_validator.words import folder
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -136,6 +137,14 @@ def auxiliary_label(named: tuple[str, ...]) -> str:
     if given := [name for name in named if not name.startswith(("only in ", "outside "))]:
         said.append(f"auxiliary: {', '.join(given)}")
     return ", ".join(said)
+
+
+def place_name(name: str, unit: str = "", auxiliary: tuple[str, ...] | None = ()) -> str:
+    """`C++`, `C++ in lib`, `C++ in the root`, `lib`, `Python (tests only)`: a language (or "") in `unit` (none for
+    ""), with its auxiliary label; each caller passes the unit as it shows it (#914)."""
+    where = folder(unit, slash=False)  # pragma: no mutate (None for False reads the same)
+    shown = " in ".join(part for part in (name, where) if part)
+    return f"{shown} ({auxiliary_label(auxiliary)})" if auxiliary else shown
 
 
 def _languages_named(name: str) -> frozenset[str]:
@@ -364,5 +373,6 @@ __all__ = [
     "by_role",
     "code_label",
     "implied",
+    "place_name",
     "selectors",
 ]
