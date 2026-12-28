@@ -1,0 +1,11 @@
+# Shell strict mode's wording per language (`policy/strict_mode.py`, #899): the hint a lax script gets, and what its
+# files are called; `default` for the shells.
+
+[hints]
+default = "start each script with set -euo pipefail"
+PowerShell = "start each script with Set-StrictMode and $ErrorActionPreference = 'Stop'"
+Dockerfile = "start each RUN with set -e, or join its commands with &&"
+
+[files]
+default = "script"
+Dockerfile = "Dockerfile"

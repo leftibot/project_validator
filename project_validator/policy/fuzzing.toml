@@ -43,12 +43,14 @@ actions = ["actions/cache", "actions/download-artifact", "dawidd6/action-downloa
 # ClusterFuzzLite: modes that fuzz continuously and keep the corpus, and the input naming its corpus storage.
 [clusterfuzzlite]
 action = "google/clusterfuzzlite/actions/run_fuzzers"
+name = "ClusterFuzzLite"
 continuous = ["batch", "prune"]
 storage = "storage-repo"
 
 # OSS-Fuzz fuzzes outside the repository (section 6): only its README badge shows it does. CIFuzz reads its corpus.
 [oss-fuzz]
 action = "google/oss-fuzz/infra/cifuzz/actions/run_fuzzers"
+name = "CIFuzz"  # its run_fuzzers step
 badge = 'oss-fuzz-build-logs\.storage\.googleapis\.com/badges/'
 
 # How long a run fuzzes: options (`-name=value` or `-name value`) and action inputs, each with how its value reads.

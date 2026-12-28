@@ -132,36 +132,12 @@ def _problems(files: Iterable[DataFile]) -> tuple[str, ...]:
 
 
 # Programs and pre-commit hook ids that parse each format, and those that do with a given word (`prettier --check`).
-_PARSERS = {
-    "JSON": (
-        "check-json",
-        "pretty-format-json",
-        "jsonlint",
-        "check-jsonschema",
-        "jq",
-        "ajv-cli",
-        "frictionless",
-        "@redocly/cli",
-    ),
-    "YAML": (
-        "check-yaml",
-        "yamllint",
-        "check-jsonschema",
-        "yq",
-        "ansible-lint",
-        "@redocly/cli",
-        "container-structure-test",
-    ),
-    "TOML": ("check-toml", "taplo", "tombi"),
-    "XML": ("check-xml", "xmllint"),
-    "Dockerfile": ("hadolint",),
-}
+_PARSERS = policy_tables.load("wellformed")["parsers"]
 # Parsers that read their standard input when given no file (`curl … | jq .`).
 _READ_INPUT = frozenset({"jq", "jsonlint", "yq"})
-_WITH_WORD = {"prettier": ("--check", "-c", "--list-different"), "biome": ("check", "ci", "format", "lint")}
+_WITH_WORD = policy_tables.load("wellformed")["formatters"]
 _PRETTIER_FORMATS = frozenset({"JSON", "YAML"})
-# Formats a formatter parses with a plugin it is given (`prettier --plugin=@prettier/plugin-xml`).
-_PLUGINS = {"@prettier/plugin-xml": "XML"}
+_PLUGINS = policy_tables.load("wellformed")["plugins"]
 
 
 def _checking_formatter(command: Command) -> str:

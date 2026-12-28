@@ -23,10 +23,10 @@ from project_validator.questions.fuzz_corpus import Corpus, OtherRun, corpus, fu
 from project_validator.questions.tooling import ToolAnswer, tool_answer
 
 CMAKE_LANGUAGES = frozenset(LANGUAGE_NAMES.values())
-# Actions that run a project's fuzzers in CI, for any language: ClusterFuzzLite and OSS-Fuzz's CIFuzz.
+# Actions that run a project's fuzzers in CI: ClusterFuzzLite and OSS-Fuzz's CIFuzz (`policy/fuzzing.toml`).
 FUZZING_RUNNERS = {
-    "google/clusterfuzzlite/actions/run_fuzzers": "ClusterFuzzLite",
-    "google/oss-fuzz/infra/cifuzz/actions/run_fuzzers": "CIFuzz",
+    runner["action"]: runner["name"]
+    for runner in (policy_tables.load("fuzzing")[name] for name in ("clusterfuzzlite", "oss-fuzz"))
 }
 # Their actions are known (upstream #478) and run no command another check reads: they build or run fuzzers in their
 # own image. Each run_fuzzers step counts as a fuzzing run.

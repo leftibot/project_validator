@@ -19,6 +19,8 @@ TESTS = Path(__file__).parent
 CHECKS = PACKAGE / "checks"
 QUESTIONS = PACKAGE / "questions"
 POLICY = PACKAGE / "policy"
+# Outside those folders, the modules that judge or score (#899).
+JUDGING_MODULES = (PACKAGE / "core.py", PACKAGE / "judging.py")
 # Other modules of `checks/` and `questions/` that read text by regex, and what they read; may only shrink (#537).
 REGEX_READERS = {
     "checks/dependency_management": "vendored notice file names and .gitmodules",
@@ -62,6 +64,17 @@ def _is_strings(node: ast.expr) -> bool:
     return len(elts) >= 2 and all(isinstance(elt, ast.Constant) and isinstance(elt.value, str) for elt in elts)
 
 
+def _is_table(node: ast.expr) -> bool:
+    """A dict (or `MappingProxyType` of one) of two or more entries keyed by string literals or names of them
+    (`POWERSHELL`, #899)."""
+    if isinstance(node, ast.Call) and len(node.args) == 1:
+        node = node.args[0]
+    keys = node.keys if isinstance(node, ast.Dict) else []
+    return len(keys) >= 2 and all(
+        isinstance(key, ast.Name) or (isinstance(key, ast.Constant) and isinstance(key.value, str)) for key in keys
+    )
+
+
 def _is_number(node: ast.expr) -> bool:
     """A number literal (or its negation) other than 0 and 1; booleans are not numbers here."""
     value = node.operand if isinstance(node, ast.UnaryOp) else node
@@ -79,7 +92,7 @@ def _policy_constants(path: Path) -> set[str]:
             target, value = statement.target, statement.value
         else:
             continue
-        if isinstance(target, ast.Name) and (_is_number(value) or _is_strings(value)):
+        if isinstance(target, ast.Name) and (_is_number(value) or _is_strings(value) or _is_table(value)):
             found.add(f"{module}.{target.id}")
     return found - {f"{module}.__all__"}
 
@@ -226,7 +239,9 @@ class ArchitectureTests(unittest.TestCase):
     def test_policy_values_are_tables_or_allowed_constants(self) -> None:
         """Values that decide a result live in policy/*.toml (#538); policy/allowed_constants.toml names the rest."""
         allowed = {name for names in policy_tables.load("allowed_constants").values() for name in names}
-        paths = sorted(path for folder in (POLICY, QUESTIONS, CHECKS) for path in folder.glob("*.py"))
+        paths = sorted(
+            {*(path for folder in (POLICY, QUESTIONS, CHECKS) for path in folder.glob("*.py")), *JUDGING_MODULES}
+        )
         found = set().union(*map(_policy_constants, paths))
         self.assertEqual(found - allowed, set(), "move it to a policy table, or name it in allowed_constants.toml")
         for name in sorted(allowed):
