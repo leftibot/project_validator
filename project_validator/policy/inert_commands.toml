@@ -997,3 +997,26 @@ options = [
     "--sysroot", "-I", "-L", "-l", "-D", "-U", "-MF", "-MT", "-MQ", "-T", "-u", "-z", "-e", "-Xlinker",
     "-Xassembler", "-Xpreprocessor", "-Xclang", "-arch", "-target", "-aux-info", "--param", "-G",
 ]
+
+# The diagnostics of each analyzer a build fails on once .editorconfig sets them to error (#964): rule IDs (`RCS1001`)
+# by prefix, or one exactly (`IDE0055`), and categories (`dotnet_analyzer_diagnostic.category-Style.severity`). Every
+# diagnostic at error, or warnings as errors reaching the projects, makes any of them fail the build.
+[msbuild_rules.Roslynator]
+ids = ["RCS"]
+categories = []
+
+[msbuild_rules.SonarAnalyzer]
+ids = ["S"]
+categories = []
+
+[msbuild_rules."StyleCop.Analyzers"]
+ids = ["SA", "SX"]
+categories = []
+
+[msbuild_rules."Meziantou.Analyzer"]
+ids = ["MA"]
+categories = []
+
+[msbuild_rules.EnforceCodeStyleInBuild]
+ids = ["IDE0055"]
+categories = ["Style"]

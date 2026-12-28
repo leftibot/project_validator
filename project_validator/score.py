@@ -99,8 +99,9 @@ if TYPE_CHECKING:
 # spaced `disable = a, b`, and `no mutate` after other pragmas are suppressions (#904); 74 checkov, KICS and `trivy
 # config` failing on findings make a Dockerfile's warnings errors, not only hadolint (#906); 75 mypy's `ignore_errors =
 # 1` is a suppression, `coverage run --debug` takes a value, a crate is found by Cargo's packages, and `docker compose
-# build` reads its services' Dockerfiles (#913); 76 a bare `./gradlew` runs its defaultTasks (#966).
-SCORE_VERSION = "76"
+# build` reads its services' Dockerfiles (#913); 76 a bare `./gradlew` runs its defaultTasks (#966); 77 .NET analyzer
+# packages and EnforceCodeStyleInBuild count only where the build fails on their findings (#964).
+SCORE_VERSION = "77"
 # Digest of the scored policy files (`policy_tables.SCORED`): a test fails if they change without a new SCORE_VERSION
 # and prints the new digest.
 POLICY_DIGEST = "be03080a78d50804"

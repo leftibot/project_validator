@@ -20,10 +20,12 @@ from tests.support import (
     dotnet_projects,
     github_job,
     make_context,
+    project_facts,
     run_as,
     run_in_layout,
     temp_project,
 )
+from tests.support import command as ci_command
 
 (
     CODE_FORMATTING,
@@ -340,7 +342,10 @@ class SecurityAndAnalysisTests(unittest.TestCase):
                 self.assertEqual(run_in_layout(self, CSHARP, SECURITY_SCANNING, files).status, Status.FAIL)
 
     def test_an_analyzer_package_is_static_analysis(self) -> None:
-        package = _props(items='<ItemGroup><PackageReference Include="StyleCop.Analyzers" /></ItemGroup>')
+        package = _props(
+            "TreatWarningsAsErrors=true",
+            items='<ItemGroup><PackageReference Include="StyleCop.Analyzers" /></ItemGroup>',
+        )
         result = run_in_layout(self, CSHARP, STATIC_ANALYSIS, {**package, **ci(BUILD)})
         self.assertEqual(result, Result.passed("StyleCop.Analyzers (Directory.Build.props) runs"))
         # Analyzer packages analyse C#; FSharpLint analyses F#.
@@ -350,6 +355,37 @@ class SecurityAndAnalysisTests(unittest.TestCase):
         self.assertEqual(
             run_in_layout(self, CSHARP, STATIC_ANALYSIS, {**package, **ci("dotnet restore")}).status, Status.FAIL
         )
+
+    def test_an_analyzer_package_counts_only_where_the_build_fails_on_it(self) -> None:
+        """Its rules report at their .editorconfig severity: a build fails on them only with warnings as errors, or
+        with them, or every diagnostic, at error (#964)."""
+        package = '<ItemGroup><PackageReference Include="Roslynator.Analyzers" /></ItemGroup>'
+        editorconfig = "root = true\n[*.cs]\n{}\n"
+        for props, line, config, status in (
+            ((), BUILD, None, Status.FAIL),
+            ((), f"{BUILD} -warnaserror", None, Status.PASS),
+            ((), f"{BUILD} -p:TreatWarningsAsErrors=true", None, Status.PASS),
+            (("TreatWarningsAsErrors=true",), BUILD, None, Status.PASS),
+            # Its own rules as errors, by property or on the command line; others' leave it warning.
+            (("WarningsAsErrors=$(WarningsAsErrors);RCS1001",), BUILD, None, Status.PASS),
+            (("WarningsAsErrors=CA2000",), BUILD, None, Status.FAIL),
+            ((), f"{BUILD} -warnaserror:RCS1001", None, Status.PASS),
+            ((), f"{BUILD} '-p:WarningsAsErrors=CA2000;RCS1001'", None, Status.PASS),
+            ((), f"{BUILD} /warnaserror:CS0168", None, Status.FAIL),
+            ((), BUILD, "dotnet_diagnostic.RCS1001.severity = error", Status.PASS),
+            ((), BUILD, "dotnet_analyzer_diagnostic.severity = error", Status.PASS),
+            ((), BUILD, "dotnet_diagnostic.SA1000.severity = error", Status.FAIL),
+            ((), BUILD, "dotnet_diagnostic.RCS1001.severity = warning", Status.FAIL),
+            ((), BUILD, "dotnet_analyzer_diagnostic.category-Style.severity = error", Status.FAIL),
+        ):
+            files = {**_props(*props, items=package), **ci(line)}
+            if config:
+                files[".editorconfig"] = editorconfig.format(config)
+            with self.subTest(props=props, line=line, config=config):
+                result = run_in_layout(self, CSHARP, STATIC_ANALYSIS, files)
+                self.assertEqual(result.status, status, result)
+        warns = run_in_layout(self, CSHARP, STATIC_ANALYSIS, {**_props(items=package), **ci(BUILD)})
+        self.assertIn("its findings stay warnings", " ".join((warns.message, *warns.details)))
 
     def test_function_length_is_measured_by_lizard_except_for_fsharp(self) -> None:
         self.assertEqual(run_in_layout(self, CSHARP, FUNCTION_LIMITS, {}).status, Status.FAIL)
@@ -562,7 +598,10 @@ class CodeStyleInBuildTests(unittest.TestCase):
     """EnforceCodeStyleInBuild is code-formatting: each build of the projects it reaches checks the .editorconfig
     style (docs/rules.md section 2, #870)."""
 
-    STYLE: ClassVar = {".editorconfig": "root = true\n[*.cs]\nindent_style = space\n"}
+    # IDE0055, the formatting rule, at error: a build fails on it (#964).
+    STYLE: ClassVar = {
+        ".editorconfig": "root = true\n[*.cs]\nindent_style = space\ndotnet_diagnostic.IDE0055.severity = error\n"
+    }
     ON = "<EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>"
 
     def _run(self, files: dict[str, str], line: str = "dotnet build") -> Result:
@@ -599,6 +638,108 @@ class CodeStyleInBuildTests(unittest.TestCase):
             (result.status, result.details[0]), (Status.FAIL, "no run reaches src/Web/ (1 lines, 50% of the C# lines)")
         )
 
+    def test_it_counts_only_where_the_build_fails_on_the_style(self) -> None:
+        """The style rules report at their .editorconfig severity: IDE0055, the Style category or every diagnostic at
+        error, or warnings as errors for every project it reaches, make the build fail on them (#964)."""
+        for config, props, status in (
+            ("indent_style = space", self.ON, Status.FAIL),
+            ("dotnet_diagnostic.IDE0055.severity = error", self.ON, Status.PASS),
+            ("dotnet_analyzer_diagnostic.category-Style.severity = error", self.ON, Status.PASS),
+            ("dotnet_analyzer_diagnostic.severity = error", self.ON, Status.PASS),
+            ("dotnet_diagnostic.IDE0005.severity = error", self.ON, Status.FAIL),
+            ("indent_style = space", f"{self.ON}<TreatWarningsAsErrors>true</TreatWarningsAsErrors>", Status.PASS),
+        ):
+            files = {**dotnet_projects(props), ".editorconfig": f"root = true\n[*.cs]\n{config}\n"}
+            with self.subTest(config=config, props=props):
+                result = checked_with_steps(CODE_FORMATTING, files, "dotnet build")
+                self.assertEqual(result.status, status, result)
+        # Warnings as errors in one project only leave the other's build warning.
+        partial = dotnet_projects(
+            self.ON,
+            project="<PropertyGroup><TreatWarningsAsErrors>true</TreatWarningsAsErrors></PropertyGroup>",
+            other="",
+        )
+        files = {**partial, ".editorconfig": "root = true\n[*.cs]\nindent_style = space\n"}
+        self.assertNotEqual(checked_with_steps(CODE_FORMATTING, files, "dotnet build").status, Status.PASS)
+
     def test_the_hint_names_it_beside_the_formatters(self) -> None:
         hint = self._run(dotnet_projects()).details[-1]
         self.assertIn("dotnet build with <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>", hint)
+
+
+class OnlyWarnsTests(unittest.TestCase):
+    """Whether a build can fail on an analyzer's findings, by the projects its run reaches (#964)."""
+
+    ERRORS = "<PropertyGroup><TreatWarningsAsErrors>true</TreatWarningsAsErrors></PropertyGroup>"
+    PACKAGE = '<ItemGroup><PackageReference Include="Roslynator.Analyzers" /></ItemGroup>'
+    STYLE = "<PropertyGroup><EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild></PropertyGroup>"
+    WARNS = "its findings stay warnings: set its rules to error in .editorconfig, or treat warnings as errors"
+
+    def test_warnings_as_errors_must_reach_every_project_the_run_reaches(self) -> None:
+        from project_validator.ecosystems.dotnet import only_warns
+        from project_validator.ecosystems.dotnet.tools import CODE_STYLE_IN_BUILD_NAME
+
+        facts = project_facts(dotnet_projects(project=self.ERRORS, other=""))
+        logging = projects_reached("src/Logging/Logging.csproj", facts)
+        run = ci_command("dotnet build")
+        # Reaching only Logging, it fails there; reaching the whole build (None), Web's warnings stay.
+        for reached, said in ((logging, ""), (None, self.WARNS)):
+            with self.subTest(reached=reached):
+                self.assertEqual(only_warns(CODE_STYLE_IN_BUILD_NAME, run, facts, reached), said)
+        # Only warnings as errors set true counts, not another warning setting or the property set false.
+        for props in ("<Nullable>enable</Nullable>", "<TreatWarningsAsErrors>false</TreatWarningsAsErrors>"):
+            with self.subTest(props=props):
+                other = project_facts(dotnet_projects(props, other=""))
+                self.assertEqual(only_warns(CODE_STYLE_IN_BUILD_NAME, run, other, None), self.WARNS)
+
+    def test_an_analyzer_or_the_style_reaches_only_the_projects_that_turn_it_on(self) -> None:
+        from project_validator.ecosystems.dotnet import _analyzer_package
+        from project_validator.ecosystems.dotnet.tools import _checks_code_style
+
+        for more, claim in ((self.PACKAGE, _analyzer_package("Roslynator")), (self.STYLE, _checks_code_style)):
+            with self.subTest(more=more):
+                facts = project_facts(dotnet_projects(project=self.ERRORS + more, other=""))
+                run = claim(ci_command("dotnet build"), facts)
+                self.assertEqual(
+                    (run.advisory, tuple(run.read)) if run else None, ("", ("src/Logging/Logging.csproj",))
+                )
+
+    def test_an_analyzer_package_reaches_the_projects_that_reference_it_and_says_why_it_warns(self) -> None:
+        from project_validator.ecosystems.dotnet import _analyzer_package
+
+        files = {**dotnet_projects(other=""), "Directory.Build.props": f"<Project>{self.PACKAGE}</Project>"}
+        facts = project_facts(files)
+        run = _analyzer_package("Roslynator")(ci_command("dotnet build"), facts)
+        reached = projects_reached("Directory.Build.props", facts)
+        self.assertEqual(len(reached.targets), 2)
+        self.assertEqual((run.advisory, run.reached) if run else None, (self.WARNS, reached))
+
+    def test_an_editorconfig_severity_reaches_the_projects_below_its_folder(self) -> None:
+        """`tests/.editorconfig` sets nothing for the projects in src/; `src/Logging/`'s only for Logging (#964)."""
+        from project_validator.ecosystems.dotnet import only_warns
+
+        config = "root = true\n[*.cs]\ndotnet_analyzer_diagnostic.severity = error\n"
+        for where, said in (
+            (".editorconfig", ""),
+            ("src/.editorconfig", ""),
+            ("tests/.editorconfig", self.WARNS),
+            ("src/Logging/.editorconfig", self.WARNS),
+        ):
+            with self.subTest(where=where):
+                facts = project_facts({**dotnet_projects(other=""), where: config})
+                self.assertEqual(only_warns("Roslynator", ci_command("dotnet build"), facts, None), said)
+
+    def test_only_msbuild_s_warnings_as_errors_names_a_rule_an_error(self) -> None:
+        """`<NoWarn>RCS1001</NoWarn>` turns the rule off, not into an error; another tool's `WarningsAsErrors` key is
+        not MSBuild's (#964)."""
+        from project_validator.ecosystems.dotnet import only_warns
+        from project_validator.facts import Facts, Origin, Setting
+
+        files = dotnet_projects("<NoWarn>RCS1001</NoWarn>", references=self.PACKAGE)
+        found = project_facts(files)
+        other = Setting(
+            origin=Origin(path="Directory.Build.props"), tool="other", key="WarningsAsErrors", value="RCS1001"
+        )
+        for facts in (found, Facts([*found.all, other])):
+            with self.subTest(facts=len(facts.all)):
+                self.assertEqual(only_warns("Roslynator", ci_command("dotnet build"), facts, None), self.WARNS)

@@ -188,7 +188,8 @@ class EditorconfigTurningAnalyzersOffTests(unittest.TestCase):
         self.assertIn(".editorconfig dotnet_analyzer_diagnostic.category-Style.severity = none", found[1][1])
         self.assertIn("Directory.Build.props RunAnalyzers = false", found[2][1])
         other = "[*.cs]\ndotnet_analyzer_diagnostic.category-Performance.severity = none\n"
-        self.assertEqual(self._check("code-formatting", _editorconfig(".editorconfig", other))[0], Status.PASS)
+        errors = f"{_WARNINGS}<TreatWarningsAsErrors>true</TreatWarningsAsErrors>"
+        self.assertEqual(self._check("code-formatting", _editorconfig(".editorconfig", other, errors))[0], Status.PASS)
 
     def test_only_an_editorconfig_in_scope_for_the_c_sharp_files_cancels_it(self) -> None:
         for path, text in (

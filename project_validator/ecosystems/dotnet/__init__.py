@@ -90,6 +90,67 @@ def msbuild_property(name: str, values: str) -> str:
     return rf"<{name}>\s*(?:{values})\s*</{name}>|{MSBUILD_PROPERTY_OPTION}{name}=(?:{values})\b"
 
 
+# Warnings as errors, in a project file or on the command line.
+ERRORS_OPTION = rf"{msbuild_property('TreatWarningsAsErrors', 'true')}|(?<![\w-])[-/]{{1,2}}warnaserror(?![\w:-])"
+_WARNINGS_AS_ERRORS = re.compile(ERRORS_OPTION, re.IGNORECASE)
+# Each analyzer's rules and categories (policy/inert_commands.toml `msbuild_rules`).
+_RULES: dict[str, dict[str, list[str]]] = policy_tables.load("inert_commands")["msbuild_rules"]
+# The rules a command line makes errors: `-warnaserror:RCS1001;CA2000`, `-p:WarningsAsErrors=RCS1001`.
+_RULES_AS_ERRORS = re.compile(
+    r"""(?<![\w-])[-/]{1,2}(?:warnaserror\+?:|p(?:roperty)?:WarningsAsErrors=)["']?([^"'\s]+)""", re.IGNORECASE
+)
+_SEVERITY = re.compile(
+    r"dotnet_(?:analyzer_diagnostic\.(?:category-(?P<category>[\w-]+)\.)?|diagnostic\.(?P<id>\w+)\.)severity"
+)
+
+
+def only_warns(tool: str, command: Command, facts: Facts, reached: Reached | None) -> str:
+    """Why a build cannot fail on `tool`'s findings, which stay warnings: unless warnings, or one of its rules
+    (`-warnaserror:RCS1001`, `<WarningsAsErrors>`), are errors on the command line or for every project the run
+    reaches; or .editorconfig, for the projects below its folder, sets every diagnostic, `tool`'s category or one of its
+    rules to error (#964). Else ""."""
+    line, rules = " ".join(resolved(command)), _RULES[tool]
+    if _WARNINGS_AS_ERRORS.search(line) or any(_names_rule(ids, rules) for ids in _RULES_AS_ERRORS.findall(line)):
+        return ""
+    named = facts.where(Setting, tool="MSBuild", key="WarningsAsErrors")
+    found = [
+        *facts.where(Setting, tool="MSBuild warning settings", key="TreatWarningsAsErrors"),
+        *(setting for setting in named if _names_rule(str(setting.value), rules)),
+    ]
+    severities = [setting for setting in facts.settings("MSBuild") if _at_error(setting, rules)]
+    covered = joined(
+        [
+            *(projects_reached(setting.path, facts) for setting in found),
+            *(reached_below("MSBuild", facts, directory_of(setting.path), below=True) for setting in severities),
+        ]
+    )
+    wanted = reached or reached_below("MSBuild", facts, ".", below=True)
+    if covered is not None and wanted.targets <= covered.targets:
+        return ""
+    return "its findings stay warnings: set its rules to error in .editorconfig, or treat warnings as errors"
+
+
+def _at_error(setting: Setting, rules: Mapping[str, list[str]]) -> bool:
+    """Whether `setting` sets every diagnostic, or one of `rules`' categories or rules, to error."""
+    severity = _SEVERITY.fullmatch(setting.key)
+    if severity is None or str(setting.value).strip().lower() != "error":
+        return False
+    rule, category = severity["id"], severity["category"]
+    if rule is not None:
+        return _is_rule(rule, rules)
+    return category is None or category in rules["categories"]
+
+
+def _names_rule(ids: str, rules: Mapping[str, list[str]]) -> bool:
+    """Whether a list of rule IDs (`$(WarningsAsErrors);RCS1001,CA2000`) names one of `rules`'."""
+    return any(_is_rule(rule, rules) for rule in re.split(r"[\s;,]+", ids) if rule)
+
+
+def _is_rule(rule: str, rules: Mapping[str, list[str]]) -> bool:
+    """Whether `rule` (`RCS1001`) is one of `rules`': one of its IDs, or a prefix's followed by digits."""
+    return any(rule == each or re.fullmatch(rf"{each}\d+", rule) for each in rules["ids"])
+
+
 # The commands that build a project, and so run the analyzers its packages add.
 _BUILDS = frozenset({"build", "test", "pack", "publish", "run", "msbuild"})
 
@@ -226,13 +287,14 @@ def _references(facts: Facts, prefix: str) -> list[Setting]:
 
 
 def _analyzer_package(prefix: str) -> Claim:
-    """An analyzer NuGet package, which runs on every build of the projects referencing it."""
+    """An analyzer NuGet package, which runs on every build of the projects referencing it; a build fails on its
+    findings only as only_warns says (#964)."""
 
     def analyses(command: Command, facts: Facts) -> Run | None:
         if not builds_project(command) or not (read := _references(facts, prefix)):
             return None
         reached = joined(projects_reached(found.path, facts) for found in read)
-        return replace(analysed(read=read), reached=reached)
+        return replace(analysed(read=read, advisory=only_warns(prefix, command, facts, reached)), reached=reached)
 
     return analyses
 

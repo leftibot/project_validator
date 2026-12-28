@@ -10,6 +10,7 @@ from project_validator import policy_tables
 from project_validator.ecosystems.dotnet import (
     CSHARP,
     DOTNET_LANGUAGES,
+    ERRORS_OPTION,
     FSHARP,
     PROJECT_FILES,
     SETTINGS_FILES,
@@ -71,7 +72,7 @@ _DOTNET_WARNINGS_AS_ERRORS = (
     required(
         pattern(
             "TreatWarningsAsErrors",
-            rf"{msbuild_property('TreatWarningsAsErrors', 'true')}|(?<![\w-])[-/]{{1,2}}warnaserror(?![\w:-])",
+            ERRORS_OPTION,
         )
     ),
 )
