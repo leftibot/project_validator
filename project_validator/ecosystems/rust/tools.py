@@ -9,12 +9,19 @@ from fnmatch import fnmatchcase
 from pathlib import PurePosixPath
 
 from project_validator.ecosystems.rust import RUST_LANGUAGE, cargo_argv, cargo_subcommand
-from project_validator.ecosystems.rust.lints import CRATE_FILES, crate_of, inherited_settings, package_reach
-from project_validator.ecosystems.rust.practices import RUST_LINT_SETTINGS_FILES
+from project_validator.ecosystems.rust.lints import (
+    CARGO_COMPILES,
+    CRATE_FILES,
+    crate_of,
+    inherited_settings,
+    package_reach,
+)
+from project_validator.ecosystems.rust.practices import CARGO_CONFIG_FILES, RUST_LINT_SETTINGS_FILES
 from project_validator.facts import Command, Fact, Facts, Setting, resolved
 from project_validator.facts.analysis import analysed, analyzer
 from project_validator.facts.arguments import has_option, option_values, starts_with
 from project_validator.facts.audit import audited, auditor
+from project_validator.facts.build import BuildTarget
 from project_validator.facts.coverage import (
     Granularity,
     coverage_tool,
@@ -286,15 +293,13 @@ RUST_LINT_SETTINGS = SettingsReader(
 )
 
 
-_CARGO_COMPILES = frozenset({"build", "check", "test", "clippy", "run", "rustc", "nextest", "llvm-cov", "tarpaulin"})
-
-
 def _unsafe_forbidden(command: Command, facts: Facts) -> Run | None:
     """A cargo build with unsafe code forbidden by settings or flags."""
     argv = cargo_argv(resolved(command))
-    if not starts_with(argv, *(("cargo", compiles) for compiles in _CARGO_COMPILES)):
+    if not starts_with(argv, *(("cargo", compiles) for compiles in CARGO_COMPILES)):
         return None
-    if _UNSAFE_FLAG.search(" ".join((*argv, command.env.get("RUSTFLAGS", "")))):
+    rustflags = command.env.get("RUSTFLAGS", "")  # pragma: no mutate (a default without the flag reads the same)
+    if _UNSAFE_FLAG.search(" ".join((*argv, rustflags))):
         return scanned()
     read = [setting for setting in facts.settings("Rust lints") if str(setting.value) in _FORBIDDEN]
     return scanned(read=read) if read and _covers_every_crate(read, facts) else None
@@ -305,12 +310,17 @@ def _covers_every_crate(forbidding: list[Setting], facts: Facts) -> bool:
     `[lints]` (the root's too) cover that crate only; `[workspace.lints]` cover the members that inherit them."""
     from project_validator.facts.structure import SourceFile  # structure reads the profiles
 
-    if any(PurePosixPath(setting.path).parent.name == ".cargo" for setting in forbidding):
+    configured = [setting for setting in forbidding if PurePosixPath(setting.path).parent.name == ".cargo"]
+    if any(setting.path in CARGO_CONFIG_FILES for setting in configured):
         return True
     crate_roots = {
         crate_of(source.path, facts) for source in facts.of(SourceFile) if PurePosixPath(source.path).name in _ROOTS
     }
-    covered = {crate_of(setting.path, facts) for setting in forbidding}
+    # One below the root reaches the packages below it that cargo is run from there for (#968).
+    reached = {name for setting in configured for name in package_reach(setting.path, facts).targets}
+    covered = {crate_of(setting.path, facts) for setting in forbidding if setting not in configured}
+    cargo = facts.where(BuildTarget, build_system="Cargo")  # pragma: no mutate (a Cargo target's name is its manifest)
+    covered |= {target.directory for target in cargo if target.name in reached}
     return crate_roots <= covered if crate_roots else "." in covered
 
 

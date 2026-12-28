@@ -698,9 +698,12 @@ class PackageReachTests(unittest.TestCase):
         other = BuildTarget(
             origin=Origin(path="crates/a/x/CMakeLists.txt"), build_system="CMake", name="c", directory="crates/a/x"
         )
-        facts = Facts([*crates, other])
+        # Cargo reads crates/a/.cargo when it runs there (#968).
+        run = replace(ci_command("cargo build"), directory="crates/a")
+        facts = Facts([*crates, other, run])
         both, a = Reached("Cargo", frozenset({"a", "b"})), Reached("Cargo", frozenset({"a"}))
         self.assertEqual(package_reach(".cargo/config.toml", facts), both)
         self.assertEqual(package_reach("crates/a/.cargo/config.toml", facts), a)
+        self.assertEqual(package_reach("crates/a/.cargo/config.toml", Facts([*crates, other])).targets, frozenset())
         # A CMake target is no package: a manifest below it is still crate a's.
         self.assertEqual(package_reach("crates/a/x/Cargo.toml", facts), a)

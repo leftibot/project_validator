@@ -331,3 +331,61 @@ class PythonWarningFilterTests(unittest.TestCase):
         texts = ("pytest -W ignore", "pytest -W error", "pytest -W ignore::UserWarning", "pytest -W error::UserWarning")
         found = [[bool(re.search(build("ignore"), text)) for text in texts] for build in (_for_all, _for_some)]
         self.assertEqual(found, [[True, False, False, False], [False, False, True, False]])
+
+
+class NestedCargoConfigurationTests(unittest.TestCase):
+    def test_a_member_s_cargo_configuration_is_read(self) -> None:
+        """`one/.cargo/config.toml` counts for the packages below `one/` (#968)."""
+        from tests.support import checked_with_steps
+
+        workspace = {
+            "Cargo.toml": '[workspace]\nmembers = ["one"]\n',
+            "one/Cargo.toml": '[package]\nname = "one"\n',
+            "one/src/lib.rs": "pub fn a() {}\n",
+        }
+        config = {"one/.cargo/config.toml": '[build]\nrustflags = ["-D", "warnings"]\n'}
+        # Cargo reads it where it runs and above: from one/ or below, not from the root (`-p one` too).
+        # Only a compiling run reads its rustflags: `cargo fmt` there does not make the root's build read it.
+        for files, steps, status in (
+            ({**workspace, **config}, ("cd one && cargo build",), Status.PASS),
+            (workspace, ("cd one && cargo build",), Status.FAIL),
+            ({**workspace, **config}, ("cargo build",), Status.FAIL),
+            ({**workspace, **config}, ("cargo build -p one",), Status.FAIL),
+            ({**workspace, **config}, ("cd one && cargo fmt --check", "cargo build"), Status.FAIL),
+        ):
+            with self.subTest(configured=files is not workspace, steps=steps):
+                result = checked_with_steps(warnings_as_errors, files, *steps)
+                self.assertEqual(result.status, status, result)
+
+    def test_only_the_listed_hidden_folders_are_read_at_any_depth(self) -> None:
+        """`.cargo` is read in any folder, `.github` only at the root, as GitHub reads it (#968)."""
+        from project_validator.facts.settings import SettingsReader, _hidden_directories
+
+        readers = [
+            SettingsReader(
+                name="x",
+                files=(".cargo/config.toml", ".github/workflows/ci.yml", "pyproject.toml", ".flake8"),
+            )
+        ]
+        self.assertEqual(_hidden_directories(readers), frozenset({"**/.cargo", ".github"}))
+
+    def test_the_root_s_configuration_reaches_every_package_and_another_only_from_cargo_run_there(self) -> None:
+        """Any run reads the root's `.cargo/`, CI or not; another's needs cargo run in its folder (#968)."""
+        from project_validator.ecosystems.rust.lints import package_reach
+        from tests.support import github_job, project_facts
+
+        workspace = {
+            "Cargo.toml": '[workspace]\nmembers = ["one"]\n',
+            "one/Cargo.toml": '[package]\nname = "one"\n',
+            "one/src/lib.rs": "pub fn a() {}\n",
+        }
+        for path, line, reaches in (
+            (".cargo/config.toml", None, True),
+            ("one/.cargo/config.toml", "cd one && make", False),
+            ("one/.cargo/config.toml", "cd one && cargo fmt --check", False),
+            ("one/.cargo/config.toml", "cd one && cargo build --release", True),
+        ):
+            with self.subTest(path=path, line=line):
+                files = {**workspace, path: "[build]\n", **(github_job("x", line) if line else {})}
+                facts = project_facts(files)
+                self.assertEqual(bool(package_reach(path, facts).targets), reaches)

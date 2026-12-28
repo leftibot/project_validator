@@ -319,6 +319,18 @@ class SecurityLintTests(unittest.TestCase):
         }
         self.assertEqual(crate_of("native/src/x.rs", project_facts(files)), ".")
 
+    def test_a_member_s_cargo_configuration_forbids_unsafe_code_for_runs_from_there(self) -> None:
+        """`one/.cargo/config.toml` rustflags reach `one` only when cargo runs in one/ or below (#968)."""
+        files = {
+            "Cargo.toml": "[workspace]\nmembers = ['one']\n",
+            "one/Cargo.toml": "[package]\nname = 'one'\n",
+            "one/src/lib.rs": "",
+            "one/.cargo/config.toml": '[build]\nrustflags = ["-F", "unsafe_code"]\n',
+        }
+        for line, status in (("cd one && cargo build", Status.PASS), ("cargo build", Status.FAIL)):
+            with self.subTest(line=line):
+                self.assertEqual(checked_with_steps(security_scanning, files, line).status, status)
+
     def test_module_level_or_allowed_unsafe_code_does_not_count(self) -> None:
         build = github_job("x", "cargo build")
         for files in (

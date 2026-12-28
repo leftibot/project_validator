@@ -10,3 +10,7 @@ not_project = [
   ".dart_tool", ".pub-cache", ".terraform", ".serverless", ".nyc_output", ".sass-cache", ".ccache", ".cpcache",
   ".clj-kondo", ".lsp", ".metals", ".bloop", ".bsp", ".cxx", ".externalNativeBuild", ".build", ".swiftpm",
 ]
+
+# Hidden directories a tool reads at any depth, not only at the root (#968): Cargo reads `.cargo/config.toml` in the
+# folder it runs in and in each above it. GitHub reads `.github` at the root alone.
+read_at_any_depth = [".cargo"]
