@@ -545,9 +545,10 @@ class PullRequestTargetTests(unittest.TestCase):
 
 class UnreadWhereNothingGatesTests(unittest.TestCase):
     def test_what_is_not_read_of_a_workflow_that_cannot_gate_hides_no_gate(self) -> None:
-        """A reusable workflow that is not read hides jobs, unless its caller runs only after merge (upstream #587)."""
+        """A reusable workflow that is not read hides jobs, unless its caller runs only after merge (upstream #587):
+        then it hides only steps, which ci-present counts (#973)."""
         job = {"uses": "octo/shared/.github/workflows/build.yml@v1"}
-        for on, hidden in (("pull_request", ["jobs"]), ({"schedule": [{"cron": "0 3 * * 1"}]}, [])):
+        for on, hidden in (("pull_request", ["jobs"]), ({"schedule": [{"cron": "0 3 * * 1"}]}, ["steps"])):
             with (
                 self.subTest(on=on),
                 temp_project({GITHUB_WORKFLOW: json.dumps({"on": on, "jobs": {"b": job}})}) as root,

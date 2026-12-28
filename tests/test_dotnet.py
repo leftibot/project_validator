@@ -516,7 +516,7 @@ class WarningLevelTests(unittest.TestCase):
         )
         self.assertEqual(
             (lowered.status, lowered.causes, lowered.details[-1]),
-            (Status.FAIL, ("no-core",), "C#'s default warnings: missing in Directory.Build.props"),
+            (Status.FAIL, ("no-core",), "C#'s default warnings: lowered in Directory.Build.props"),
         )
         # Nothing found: the hint names the level and the rest.
         self.assertEqual(self._run(dotnet_projects(), "echo hi").details[-1], hint)
@@ -529,7 +529,7 @@ class WarningLevelTests(unittest.TestCase):
             self._run(dotnet_projects(f"{_FULL}<WarningLevel>{level}</WarningLevel>"), "echo hi").details[-1]
             for level in ("3", "4")
         ]
-        self.assertEqual(found[0], "C#'s default warnings: missing in Directory.Build.props")
+        self.assertEqual(found[0], "C#'s default warnings: lowered in Directory.Build.props")
         self.assertNotIn("missing in", found[1])
 
     def test_the_default_level_or_above_keeps_them(self) -> None:

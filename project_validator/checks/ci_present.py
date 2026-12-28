@@ -9,7 +9,7 @@ from project_validator.checks.ci_current import unproven
 from project_validator.ci import CiFile
 from project_validator.ci.local_checks import entry_command
 from project_validator.core import Context, Detail, Result, Status, repository_check
-from project_validator.facts import ActionStep, Command, Facts, Unknown
+from project_validator.facts import HIDES_NO_GATE, ActionStep, Command, Facts, Unknown
 from project_validator.facts.exit_status import AFTER_MERGE, BY_HAND
 from project_validator.policy import lifted
 from project_validator.questions import unread
@@ -77,7 +77,7 @@ def _hidden(facts: Facts, paths: set[str]) -> tuple[str, ...]:
     return tuple(
         unread(found)
         for found in facts.of(Unknown)
-        if _in_live(paths, found.origin.path, found.job) and found.hides in ("jobs", "commands")
+        if _in_live(paths, found.origin.path, found.job) and found.hides in ("jobs", "commands", HIDES_NO_GATE)
     )
 
 

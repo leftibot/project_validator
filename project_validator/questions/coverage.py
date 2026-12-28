@@ -5,8 +5,7 @@ from __future__ import annotations
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, replace
 
-from project_validator.facts import ActionStep, Command, Facts, resolved
-from project_validator.facts.arguments import program
+from project_validator.facts import Facts
 from project_validator.facts.coverage import COVERAGE, Granularity, Rung, level, rung_of
 from project_validator.facts.tools import AFTER_MERGE, Tool, ToolRun, known_tools
 from project_validator.questions import (
@@ -21,7 +20,7 @@ from project_validator.questions import (
     unsettled_by,
 )
 from project_validator.questions.reach import Reach, reach
-from project_validator.tools.coverage_services import CODECOV, CODECOV_TARGET, UPLOAD_ACTIONS, UPLOADERS
+from project_validator.tools.coverage_services import CODECOV, CODECOV_TARGET, uploads
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -145,9 +144,7 @@ def _answer(
 
 def _uploading_jobs(facts: Facts) -> frozenset[str]:
     """The jobs that upload a coverage report to a coverage service."""
-    actions = (step.job for step in facts.of(ActionStep) if step.uses.partition("@")[0] in UPLOAD_ACTIONS)
-    programs = (command.job for command in facts.of(Command) if program(resolved(command)) in UPLOADERS)
-    return frozenset((*actions, *programs))
+    return frozenset(job for jobs in uploads(facts).values() for job in jobs)
 
 
 def _uploaded(run: ToolRun, rung: Rung) -> ToolRun:

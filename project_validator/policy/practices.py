@@ -44,7 +44,7 @@ def _missing(compiled: Compiled) -> tuple[str, ...]:
 def _why(answer: PracticeAnswer) -> tuple[str, ...]:
     """What meets a requirement elsewhere but does not reach here, where each requirement is missing, each tool
     that would meet one that is configured but not run, and what is set behind build options no CI build sets."""
-    lacking = (_lacked(name, places) for name, places in answer.lacking)
+    lacking = (_lacked(name, places, lowered=name in answer.lowered) for name, places in answer.lacking)
     idle = (configured_idle(tool, paths) for tool, paths in answer.idle)
     return (*_unreached(answer), *lacking, *idle, *_switched_off(answer))
 
@@ -66,9 +66,9 @@ def _unreached(answer: PracticeAnswer) -> tuple[str, ...]:
     )
 
 
-def _lacked(name: str, places: tuple[str, ...]) -> str:
-    """`name: missing in a.pm`, about that file when there is only one."""
-    said = f"{name}: missing in {files(places)}"
+def _lacked(name: str, places: tuple[str, ...], *, lowered: bool) -> str:
+    """`name: missing in a.pm` (`lowered in build.gradle.kts`, #965), about that file when there is only one."""
+    said = f"{name}: {'lowered' if lowered else 'missing'} in {files(places)}"
     return reworded(said, places[0]) if len(places) == 1 else said
 
 

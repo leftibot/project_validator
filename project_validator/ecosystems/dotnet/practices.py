@@ -142,6 +142,7 @@ _CSHARP_DEFAULTS, _FSHARP_DEFAULTS = (
         name=f"{language}'s default warnings",
         found=partial(_defaults, language),
         lacking=partial(_lowering, language),
+        lowers=True,
     )
     for language in (CSHARP, FSHARP)
 )

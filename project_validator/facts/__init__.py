@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import dataclasses
 from collections.abc import Callable, Iterable, Iterator, Mapping
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from types import MappingProxyType
 from typing import TYPE_CHECKING, Any, Protocol, cast, runtime_checkable
 
@@ -189,8 +189,9 @@ class StepReference(Fact):
 class Unknown(Fact):
     """Something an extractor could not read, so that its absence is not taken for "no".
 
-    `hides` is what it may hide: `jobs`, a job's `commands`, its `matrix` values, or `settings` of `tools`. A
-    question counts the unknowns that may hide what it asks about.
+    `hides` is what it may hide: `jobs`, a job's `commands`, its `matrix` values, or `settings` of `tools`; `steps`
+    (`HIDES_NO_GATE`) where what is not read cannot gate a change (a scheduled run), so it may hide only a step CI
+    runs (#973). A question counts the unknowns that may hide what it asks about.
     """
 
     subject: str
@@ -202,6 +203,15 @@ class Unknown(Fact):
     # The CI job whose commands led to it, when it was found following them (a script the job runs): see
     # `containment`.
     job: str = ""
+
+
+# What an unknown hides where nothing it hides can gate a change (`Unknown.hides`).
+HIDES_NO_GATE = "steps"
+
+
+def no_gate(fact: Unknown) -> Unknown:
+    """`fact`, which can hide no gate: a job or command not read where CI runs only late may still be a step (#973)."""
+    return replace(fact, hides=HIDES_NO_GATE) if fact.hides in ("jobs", "commands") else fact
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -358,6 +368,7 @@ def collected(groups: Iterable[Iterable[Fact]]) -> Facts:
 __all__ = [
     "DERIVED",
     "GITHUB_WORKFLOWS",
+    "HIDES_NO_GATE",
     "NOTHING",
     "ActionStep",
     "CiConfiguration",
@@ -374,6 +385,7 @@ __all__ = [
     "Unknown",
     "as_dict",
     "collected",
+    "no_gate",
     "resolved",
     "whole_environment",
 ]

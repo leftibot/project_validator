@@ -16,9 +16,9 @@ from project_validator.facts.practices import Evidence, Practice, PracticeName, 
 from project_validator.policy.practices import judge_any_one
 from project_validator.questions import Answer
 from project_validator.questions import practices as asked
-from project_validator.questions.practices import Compiled, PracticeAnswer, practice_answer, practice_answers
+from project_validator.questions.practices import Compiled, PracticeAnswer, _lacking, practice_answer, practice_answers
 from project_validator.text import pattern
-from tests.support import make_context, temp_project
+from tests.support import make_context, project_facts, temp_project
 
 MAIN = "int main() { return 0; }\n"
 CMAKE = "cmake_minimum_required(VERSION 3.21)\nproject({name} CXX)\nadd_executable({name} main.cpp)\n"
@@ -39,6 +39,22 @@ def _facts(files: Mapping[str, str]) -> Facts:
 
 
 class PracticeAnswersTests(unittest.TestCase):
+    def test_each_lacking_requirement_adds_its_places_lowering_and_idle_tools(self) -> None:
+        """#965: a requirement after one that lowers keeps it lowered, and each one's idle tools are kept."""
+        lowered = Requirement(name="a", lacking=lambda _: ("x.toml",), lowers=True, tools=("ruff check",))
+        missing = Requirement(name="b", lacking=lambda _: ("y.toml",), tools=("mypy",))
+        practice = replace(PRACTICE, requirements=always(lowered, missing))
+        facts = project_facts({"app.py": "", "ruff.toml": "line-length = 100\n", **MYPY_SETTINGS})
+        compiled = Compiled(compiler=None, found=(), missing=("a", "b"))
+        self.assertEqual(
+            _lacking(practice, facts, (compiled,)),
+            (
+                (("a", ("x.toml",)), ("b", ("y.toml",))),
+                ("a",),
+                (("ruff check", ("ruff.toml",)), ("mypy", ("mypy.ini",))),
+            ),
+        )
+
     def test_each_unit_with_the_language_s_code_has_its_answer(self) -> None:
         facts = _facts(TWO_UNITS)
         for name in (PracticeName.WARNINGS, PracticeName.WARNINGS_AS_ERRORS):

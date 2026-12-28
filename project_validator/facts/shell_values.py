@@ -13,6 +13,7 @@ An array's elements (`X=(ctest -C Release)`, `X+=(-L unit)`) are its value as `X
 
 from __future__ import annotations
 
+import functools
 import re
 from collections.abc import Callable, Iterable, Iterator, Mapping
 from dataclasses import dataclass, field, fields, is_dataclass
@@ -582,16 +583,26 @@ _ASSIGNING = re.compile(r"\$\{([A-Za-z_]\w*):?=")
 _ARITHMETIC = re.compile(r"([A-Za-z_]\w*)\s*(?:(?:[-+*/%&|^]|<<|>>)?=(?!=)|\+\+|--)|(?:\+\+|--)\s*([A-Za-z_]\w*)")
 
 
+@functools.lru_cache(maxsize=1024)  # pragma: no mutate (any size caches; the answer is immutable)
 def assigned(script: str) -> frozenset[str]:
     """The variables a script may set, wherever it may (in a function or subshell too): assignments, declarations
     (`export NAME=`), readers (`read NAME`), loop variables, `${NAME:=…}` and arithmetic. Not assignments given to a
-    command (`CC=gcc make`) or as its arguments (`make CC=gcc`, `echo foo=bar`) (#831)."""
+    command (`CC=gcc make`) or as its arguments (`make CC=gcc`, `echo foo=bar`) (#831). Cached (#977)."""
+    return _assigned(script)
+
+
+def _assigned(script: str) -> frozenset[str]:
     return frozenset(name for node in _nodes(parse(script)) for name in _set_names(node, script))
 
 
+@functools.lru_cache(maxsize=1024)  # pragma: no mutate (any size caches; the answer is immutable)
 def opens_files(script: str) -> bool:
     """Whether a script may run code it does not hold, which may set any variable: `.`, `source` or `eval` anywhere
-    in it (in an `if` too), but an `eval` of one assignment (#825)."""
+    in it (in an `if` too), but an `eval` of one assignment (#825). Cached (#977)."""
+    return _opens_files(script)
+
+
+def _opens_files(script: str) -> bool:
     return any(_opens(node) for node in _nodes(parse(script)))
 
 

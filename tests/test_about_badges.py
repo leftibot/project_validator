@@ -14,10 +14,17 @@ from tests.test_project import git
 
 CI_BADGE = "![ci](https://github.com/o/r/actions/workflows/ci.yml/badge.svg)"
 QUALITY_BADGE = "![codecov](https://codecov.io/gh/o/r/graph/badge.svg)"
+# A quality badge of a service reading the repository, which needs no upload in CI (#723).
+SERVICE_BADGE = "![sonar](https://sonarcloud.io/api/project_badges/measure?project=r&metric=alert_status)"
 
 
-WORKFLOW = {
+# A job uploading to the coverage services, whose badges then show its code (#723).
+BARE = {
     ".github/workflows/ci.yml": "on: push\njobs:\n  test:\n    runs-on: ubuntu-latest\n    steps:\n      - run: make\n"
+}
+WORKFLOW = {
+    ".github/workflows/ci.yml": BARE[".github/workflows/ci.yml"]
+    + "      - run: codecov upload-process\n      - run: coveralls report\n"
 }
 # The configuration of each CI provider whose configuration lives in the repository.
 CONFIGURATIONS = {
@@ -43,10 +50,10 @@ def _run(files: Mapping[str, str], *, ci: Mapping[str, str] = WORKFLOW) -> tuple
 
 class BadgesTests(unittest.TestCase):
     def test_the_well_configured_fixture_shows_both_kinds(self) -> None:
-        found = _shown(FIXTURES / "well_configured_cpp")
+        found = _shown(FIXTURES / "well_configured_rust")
         self.assertEqual(found, ("README.md", "CI: GitHub Actions; quality: Codecov"))
         self.assertEqual(
-            [detail.group for detail in badges(make_context(FIXTURES / "well_configured_cpp"))], ["Badges"]
+            [detail.group for detail in badges(make_context(FIXTURES / "well_configured_rust"))], ["Badges"]
         )
 
     def test_without_a_readme_or_a_badge_in_it_nothing_is_shown(self) -> None:
@@ -79,8 +86,8 @@ class BadgesTests(unittest.TestCase):
         for provider, url in badges.items():
             with self.subTest(provider):
                 configuration = {CONFIGURATIONS[provider]: "{}\n"} if provider in CONFIGURATIONS else WORKFLOW
-                found = _run({"README.md": f"![build]({url}) {QUALITY_BADGE}"}, ci=configuration)
-                self.assertEqual(found, ("README.md", f"CI: {provider}; quality: Codecov"))
+                found = _run({"README.md": f"![build]({url}) {SERVICE_BADGE}"}, ci=configuration)
+                self.assertEqual(found, ("README.md", f"CI: {provider}; quality: SonarCloud"))
 
     def test_a_badge_of_a_ci_the_project_does_not_configure_is_stale(self) -> None:
         """A CircleCI badge with no .circleci/ shows no status of the CI that runs: it is no CI badge, and the row says
@@ -102,8 +109,28 @@ class BadgesTests(unittest.TestCase):
             ("Read the Docs", "https://img.shields.io/readthedocs/pip"),
         ):
             with self.subTest(provider):
-                found = _run({"README.md": f'<img src="{url}" alt="build"> {QUALITY_BADGE}'}, ci={})
-                self.assertEqual(found, ("README.md", f"CI: {provider}; quality: Codecov"))
+                found = _run({"README.md": f'<img src="{url}" alt="build"> {SERVICE_BADGE}'}, ci={})
+                self.assertEqual(found, ("README.md", f"CI: {provider}; quality: SonarCloud"))
+
+    def test_a_coverage_badge_no_ci_step_uploads_to_is_noted(self) -> None:
+        """A Codecov or Coveralls badge shows what CI uploads: with no upload it shows nothing of the code, and the row
+        says so, as for a CI badge with no configuration (#723). Other quality services read the repository."""
+        coveralls = "![c](https://coveralls.io/repos/github/o/r/badge.svg)"
+        found = _run({"README.md": f"{CI_BADGE} {QUALITY_BADGE} {coveralls} {SERVICE_BADGE}"}, ci=BARE)
+        expected = (
+            "CI: GitHub Actions; quality: Codecov, Coveralls, SonarCloud; the Codecov badge is of a service no CI step"
+            " uploads to; the Coveralls badge is of a service no CI step uploads to"
+        )
+        self.assertEqual(found, ("README.md", expected))
+        for step in (
+            "uses: codecov/codecov-action@v5",
+            "uses: codecov/codecov-action@v5@x",  # an action is named by what comes before the first `@`
+            "run: codecov upload-process",
+        ):
+            with self.subTest(step=step):
+                workflow = {".github/workflows/ci.yml": BARE[".github/workflows/ci.yml"] + f"      - {step}\n"}
+                found = _run({"README.md": f"{CI_BADGE} {QUALITY_BADGE}"}, ci=workflow)
+                self.assertEqual(found, ("README.md", "CI: GitHub Actions; quality: Codecov"))
 
     def test_recognises_quality_badges(self) -> None:
         badges = {

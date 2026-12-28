@@ -6,7 +6,7 @@ import unittest
 from typing import Any
 
 from project_validator.facts import NOTHING, Facts
-from project_validator.facts.arguments import after_separator, program_names, starts_with, takes_value
+from project_validator.facts.arguments import after_separator, program, program_names, starts_with, takes_value
 from project_validator.facts.audit import auditor
 from project_validator.facts.links import link_checker
 from project_validator.facts.migrations import MIGRATION_DEFINITION, migration_linter
@@ -30,6 +30,18 @@ from tests.support import command
 
 
 class StartsWithTests(unittest.TestCase):
+    def test_a_command_s_program_and_prefix_are_worked_out_once(self) -> None:
+        """#977: every tool asks of every command."""
+        starts_with.cache_clear()  # earlier tests fill it
+        self.assertIs(program(("./bin/tool.exe",)), program(("./bin/tool.exe",)))
+        # What a command runs: its last path part, without a Windows suffix; nothing for no words.
+        for argv, name in ((("a/b/c",), "c"), (("C:\\x\\run.cmd",), "run"), (("make.bat",), "make"), ((), "")):
+            with self.subTest(argv=argv):
+                self.assertEqual(program(argv), name)
+        for _ in range(2):
+            starts_with(("cargo", "test"), ("cargo", "test"))
+        self.assertEqual(starts_with.cache_info().hits, 1)
+
     def test_the_program_is_matched_by_name(self) -> None:
         self.assertEqual(starts_with(("./vendor/bin/phpunit", "--coverage"), ("phpunit",)), ("phpunit",))
         self.assertEqual(

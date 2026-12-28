@@ -124,8 +124,10 @@ class Requirement:
     aspect: str = ""
     # Commands holding none of these texts are not searched with `runs`.
     hints: tuple[str, ...] = ()
-    # Where it is missing (the modules that lack it), named when not met (upstream #248).
+    # Where it is missing (the modules that lack it), named when not met (upstream #248); with `lowers`, the files
+    # that lower it (a compiler's default warnings turned down), named so (#965).
     lacking: Callable[[Facts], Iterable[str]] | None = None
+    lowers: bool = False
     # Why another setting in scope cancels a settings-file match (`<RunAnalyzers>false</RunAnalyzers>`), else "":
     # in place but not enforced (upstream #477, #481).
     cancelled: Callable[[Setting, Facts], str] = _kept

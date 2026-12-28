@@ -18,13 +18,18 @@ COMPILERS = re.compile(
 )
 
 
+@functools.lru_cache(maxsize=4096)  # pragma: no mutate (any size caches; the answer is immutable)
 def program(argv: tuple[str, ...]) -> str:
     """The program `argv` runs, without directory or Windows suffix. A scoped npm package (`@redocly/cli`) stays
-    whole."""
+    whole. Cached: every tool asks it of every command (#977)."""
+    return _program(argv)
+
+
+def _program(argv: tuple[str, ...]) -> str:
     word = argv[0] if argv else ""
     if word.startswith("@") and word.count("/") == 1:
         return word
-    name = word.replace("\\", "/").rsplit("/", 1)[-1]
+    name = posixpath.basename(word.replace("\\", "/"))
     for suffix in (".exe", ".cmd", ".bat"):
         name = name.removesuffix(suffix)
     return name
@@ -36,11 +41,16 @@ def program_names(argv: tuple[str, ...]) -> tuple[str, ...]:
     return (name, posixpath.basename(name)) if name.startswith("@") else (name,)
 
 
+@functools.lru_cache(maxsize=8192)  # pragma: no mutate (any size caches; the answer is immutable)
 def starts_with(argv: tuple[str, ...], *prefixes: tuple[str, ...]) -> tuple[str, ...] | None:
     """The first of `prefixes` (program name, then subcommands: `("cargo", "test")`) that `argv` starts with, or None.
 
-    A scoped npm package matches by full or short name: `@biomejs/biome` is `biome` too.
+    A scoped npm package matches by full or short name: `@biomejs/biome` is `biome` too. Cached (#977).
     """
+    return _starts_with(argv, prefixes)
+
+
+def _starts_with(argv: tuple[str, ...], prefixes: tuple[tuple[str, ...], ...]) -> tuple[str, ...] | None:
     names = program_names(argv)
     return next(
         (prefix for prefix in prefixes if prefix and prefix[0] in names and argv[1 : len(prefix)] == prefix[1:]), None

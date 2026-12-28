@@ -274,6 +274,18 @@ class WhenCiRunsTests(unittest.TestCase):
         }
         self.assertEqual(run_in_every_layout(self, ci_present, late, PROJECT_LAYOUTS).status, Status.WARN)
 
+    def test_a_command_not_read_where_ci_runs_late_may_be_a_step(self) -> None:
+        """#973: a push-only workflow's one `$CMD`, not read, may build or test: UNKNOWN, as before merge. Allowed, it
+        is set aside, and what is left is a placeholder."""
+        for on in ({"push": {"branches": ["main"]}}, {"schedule": [{"cron": "0 0 * * *"}]}, "pull_request"):
+            with self.subTest(on=on):
+                files = _workflow(on, "$CMD")
+                self.assertEqual(run_in_every_layout(self, ci_present, files, PROJECT_LAYOUTS).status, Status.UNKNOWN)
+                options = Options(allow_unknown=True)
+                allowed = run_in_every_layout(self, ci_present, files, PROJECT_LAYOUTS, options=options)
+                self.assertEqual(allowed.status, Status.FAIL)
+                self.assertIn("a placeholder is no CI", allowed.message)
+
     def test_a_job_not_read_may_run_before_merge(self) -> None:
         """#917: CI read only after merge, beside a pull request's job another repository's workflow runs, is
         UNKNOWN; WARN when unknowns are allowed."""

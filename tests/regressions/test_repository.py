@@ -474,7 +474,9 @@ class BadgesTests(unittest.TestCase):
     def test_badges_are_read_by_what_they_show(self) -> None:
         """Status badges are read in their less common forms and hosts, and not inside HTML comments (mime-db, …)."""
         for name, (readme, expected) in BADGE_CASES.items():
-            with self.subTest(name), temp_project({"README.md": readme, **github_job("ubuntu-latest", "make")}) as root:
+            # The job uploads to the coverage services, so their badges show its code (#723).
+            job = github_job("ubuntu-latest", "make && codecov upload-process && coveralls report")
+            with self.subTest(name), temp_project({"README.md": readme, **job}) as root:
                 self.assertEqual([detail.text for detail in badges(make_context(root))], [expected] if expected else [])
 
 

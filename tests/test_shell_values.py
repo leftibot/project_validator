@@ -6,7 +6,7 @@ import unittest
 
 from project_validator import policy_tables
 from project_validator.facts import shell_values
-from project_validator.facts.shell_values import assigned, values_at
+from project_validator.facts.shell_values import assigned, opens_files, values_at
 
 # Argument sets a function body is followed with (policy/limits.toml).
 CALLS = policy_tables.load("limits")["shell"]["function_calls"]
@@ -252,11 +252,15 @@ class ShellValuesPathTests(unittest.TestCase):
         self.assertEqual(_at("X=outer\nf() {\n  local X=inner\n}\nf\nrun $X\n", "X"), frozenset({"outer"}))
 
 
-if __name__ == "__main__":
-    unittest.main()
-
-
 class OpenedTests(unittest.TestCase):
+    def test_a_script_is_looked_through_once(self) -> None:
+        """#977: what it sets and whether it opens files, worked out once for each script."""
+        opens_files.cache_clear()  # earlier tests fill it
+        self.assertIs(assigned("X=1"), assigned("X=1"))
+        opens_files(". ./env.sh")
+        opens_files(". ./env.sh")
+        self.assertEqual(opens_files.cache_info().hits, 1)
+
     def test_only_a_command_that_sources_a_file_opens_an_unfollowed_function(self) -> None:
         """`cp a .` copies; `. ./env.sh` may set anything (#825)."""
         self.assertEqual(_at("X=1\nf() { cp a . && f; }\nf\necho $X", "X"), frozenset({"1"}))
@@ -317,3 +321,7 @@ unset O
 """
         self.assertEqual(assigned(script), frozenset({"A", "B", "C", "E", "F", "G", "H", "I", "J", "K", "L", "M", "N"}))
         self.assertEqual(assigned("declare X=a=b"), frozenset({"X"}))
+
+
+if __name__ == "__main__":
+    unittest.main()

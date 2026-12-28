@@ -1,4 +1,4 @@
-"""The migration-safety check: CI checks database migrations for unsafe changes, or it warns.
+"""The migration-safety check: CI checks database migrations for unsafe changes, or it fails.
 
 A project without migrations is not judged."""
 
@@ -43,7 +43,7 @@ class MigrationSafetyTests(unittest.TestCase):
             with self.subTest(path=path):
                 self.assertFalse(is_migration(path))
 
-    def test_a_migration_linter_run_passes_and_none_warns(self) -> None:
+    def test_a_migration_linter_run_passes_and_none_fails(self) -> None:
         for line, tool in (
             ("squawk migrations/*.sql", "squawk"),
             ("npx --yes squawk-cli migrations/*.sql", "squawk"),

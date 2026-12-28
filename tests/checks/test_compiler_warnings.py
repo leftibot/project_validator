@@ -346,7 +346,7 @@ class PythonCompilerWarningsTests(unittest.TestCase):
             "tox.ini": "[pytest]\naddopts = -q -W ignore\n",
         }
         found = [self._job("python -X dev -m pytest", **{path: text}).details[-1] for path, text in lowering.items()]
-        self.assertEqual(found, [f"{self.CORE}: missing in {path}" for path in lowering])
+        self.assertEqual(found, [f"{self.CORE}: lowered in {path}" for path in lowering])
 
     def test_pytest_settings_lower_pytest_s_runs_only(self) -> None:
         settings = {"pytest.ini": "[pytest]\nfilterwarnings = ignore\n"}
@@ -445,7 +445,7 @@ class RustCompilerWarningsTests(unittest.TestCase):
         )
         self.assertEqual(
             [self._tested(**{path: text}) for path, text in each],
-            [Result.failed(failed, self.HINT, f"rustc's default warnings: missing in {path}") for path, _ in each],
+            [Result.failed(failed, self.HINT, f"rustc's default warnings: lowered in {path}") for path, _ in each],
         )
 
     def test_capped_at_warn_or_lowered_for_rustdoc_alone_the_defaults_stay(self) -> None:
@@ -500,7 +500,7 @@ class RustCompilerWarningsTests(unittest.TestCase):
         config = {".cargo/config.toml": '[build]\nrustflags = ["-W", "rust_2018_idioms"]\n'}
         self.assertEqual(self._run({**files, **config}).status, Status.PASS)
         lowered = self._run({**files, "tool/src/main.rs": "#![allow(warnings)]\n"})
-        self.assertIn("tool: rustc's default warnings: missing in tool/src/main.rs", lowered.details)
+        self.assertIn("tool: rustc's default warnings: lowered in tool/src/main.rs", lowered.details)
         # The other package keeps its defaults.
         self.assertTrue(lowered.message.startswith("the root: strict Rust warning settings are enabled"), lowered)
 
@@ -510,7 +510,7 @@ class RustCompilerWarningsTests(unittest.TestCase):
             [answer] = warning_answers("Rust", make_context(root).facts).units
         self.assertEqual(answer.compiled[0].found, (("rustc's default warnings", ("CI",)),))
         lowered = self._run({**files, "src/main.rs": "#![allow(warnings)]\n"})
-        self.assertIn("rustc's default warnings: missing in src/main.rs", lowered.details)
+        self.assertIn("rustc's default warnings: lowered in src/main.rs", lowered.details)
         # Another build's targets are no crates.
         cmake = {"CMakeLists.txt": "project(p C)\nadd_library(c c.c)\n", "c.c": "", **files}
         with temp_project(cmake) as root:

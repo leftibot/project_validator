@@ -147,7 +147,7 @@ def _lowering(facts: Facts) -> Iterator[str]:
     return (setting.path for setting in facts.settings(RUST_WARNING_SETTINGS.name) if setting.key == _LOWERED.name)
 
 
-_DEFAULTS = Requirement(name="rustc's default warnings", found=_defaults, lacking=_lowering)
+_DEFAULTS = Requirement(name="rustc's default warnings", found=_defaults, lacking=_lowering, lowers=True)
 
 
 WARNINGS = Practice(
