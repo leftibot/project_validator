@@ -18,7 +18,7 @@ from project_validator.facts.axes import versions_axis
 from project_validator.facts.coverage import Granularity, coverage_tool, reported
 from project_validator.facts.expansion import Action, launcher
 from project_validator.facts.formatting import Enforcement, flagged, format_tool, formatted
-from project_validator.facts.outputs import BuildOutput, directories, ignored_at_top_level
+from project_validator.facts.outputs import directory_output
 from project_validator.facts.practices import Evidence, Found, Practice, PracticeName, Requirement, Wording, always
 from project_validator.facts.settings import SettingsReader, key_value_settings, settings
 from project_validator.facts.testing import test_runner, tested
@@ -285,21 +285,28 @@ SECURITY_SCANNERS = multi_language_scanners(OCAML)
 
 # --- Outputs --------------------------------------------------------------------------------------------------------
 
-BUILD_DIRECTORY = BuildOutput(
+BUILD_DIRECTORY = directory_output(
+    "_build",
     languages=OCAML,
+    artifacts=(
+        "*.cmi",
+        "*.cmo",
+        "*.cmx",
+        "*.cma",
+        "*.cmxa",
+        "*.cmxs",
+        "*.cmt",
+        "*.cmti",
+    ),
+    rooted=True,
     name="dune's build directory",
-    globs=ignored_at_top_level(r"_build"),
-    paths=directories("_build"),
-    hint="consider ignoring _build/",
-    artifacts=("/_build/", "*.cmi", "*.cmo", "*.cmx", "*.cma", "*.cmxa", "*.cmxs", "*.cmt", "*.cmti"),
 )
-LOCAL_SWITCH = BuildOutput(
+LOCAL_SWITCH = directory_output(
+    "_opam",
     languages=OCAML,
+    rooted=True,
     name="the local opam switch",
-    globs=ignored_at_top_level(r"_opam"),
-    paths=directories("_opam"),
     hint="consider ignoring _opam/ (opam switch create . writes it)",
-    artifacts=("/_opam/",),
 )
 
 

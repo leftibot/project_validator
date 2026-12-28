@@ -16,7 +16,7 @@ from project_validator.facts.axes import versions_axis
 from project_validator.facts.dependencies import Dependencies, Lock, PackageManager, lockfile_reader, manifest_reader
 from project_validator.facts.licenses import declared_license_reader
 from project_validator.facts.manifests import load_json
-from project_validator.facts.outputs import BuildOutput, directories, ignored_at_top_level
+from project_validator.facts.outputs import directory_output
 from project_validator.facts.tools import Claim, Run, Tool, combined, defined_by
 
 PHP_LANGUAGE = "PHP"
@@ -163,15 +163,17 @@ COMPOSER_LICENSE = declared_license_reader(
 )
 
 
-VENDOR = BuildOutput(
+VENDOR = directory_output(
+    "vendor",
     languages=PHP_ONLY,
-    name="vendor",
-    globs=ignored_at_top_level("vendor"),
-    paths=directories("vendor"),
-    hint="consider ignoring /vendor/ (and .phpunit.cache/ or .phpunit.result.cache)",
-    # Composer installs it: with no composer.json there is none (#722).
     build_systems=frozenset({COMPOSER.name}),
-    artifacts=("/vendor/", ".phpunit.cache/", ".phpunit.result.cache"),
+    artifacts=(
+        ".phpunit.cache/",
+        ".phpunit.result.cache",
+    ),
+    rooted=True,
+    name="vendor",
+    hint="consider ignoring /vendor/ (and .phpunit.cache/ or .phpunit.result.cache)",
 )
 
 

@@ -175,3 +175,21 @@ class PackageReaderTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class PackageReachTests(unittest.TestCase):
+    def test_a_workspace_s_profile_reaches_the_packages_below_it(self) -> None:
+        """`below` (a workspace's `[profile]`) reaches the members too; a manifest's lints its own package (#913)."""
+        from project_validator.ecosystems.rust.lints import package_reach
+        from tests.support import project_facts
+
+        facts = project_facts(
+            {
+                "Cargo.toml": "[workspace]\nmembers = ['a']\n[package]\nname = 'root'\n",
+                "src/lib.rs": "",
+                "a/Cargo.toml": "[package]\nname = 'a'\n",
+                "a/src/lib.rs": "",
+            }
+        )
+        own, below = package_reach("Cargo.toml", facts), package_reach("Cargo.toml", facts, below=True)
+        self.assertLess(own.targets, below.targets)

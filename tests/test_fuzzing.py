@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import re
 import unittest
+from dataclasses import replace
 
 from project_validator.c_family.fuzzing import (
     AFL,
@@ -157,6 +158,11 @@ class PythonFuzzingTests(unittest.TestCase):
             with self.subTest(line=line):
                 self.assertIsNotNone(ATHERIS.claims(command(line), facts))
         self.assertIsNone(ATHERIS.claims(command("coverage run -m pytest"), facts))
+        # A script read from stdin is no fuzz target, whatever its arguments (#913).
+        self.assertIsNone(ATHERIS.claims(command("python - tests/fuzz/fuzz_x.py"), facts))
+        self.assertIsNotNone(ATHERIS.claims(command("python 'tests\\fuzz\\fuzz_x.py'"), facts))
+        moved = replace(command("python ../fuzz/fuzz_x.py"), directory="tests/fuzz")
+        self.assertIsNotNone(ATHERIS.claims(moved, facts))
         self.assertIsNone(ATHERIS.claims(command("coverage report"), facts))
 
     def test_a_path_with_an_unexpanded_shell_variable_is_a_heuristic_run_only_when_it_names_fuzzing(self) -> None:

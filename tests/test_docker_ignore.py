@@ -18,6 +18,47 @@ from tests.support import command, github_job, make_context, project_facts, temp
 FROM = "FROM alpine:3.20\n"
 
 
+def _composed(compose: str, path: str = "deploy/compose.yaml") -> set[tuple[str, str]]:
+    found = project_facts({path: compose}).of(BuildContext)
+    return {(fact.dockerfile, fact.context) for fact in found}
+
+
+class ComposeContextTests(unittest.TestCase):
+    """The Dockerfile each Compose service builds, in its context (#913)."""
+
+    def test_a_service_s_build_context_and_dockerfile(self) -> None:
+        for build, built in (
+            ("build: app", {("deploy/app/Dockerfile", "deploy/app")}),
+            ("build:\n      context: app\n      dockerfile: x.Dockerfile", {("deploy/app/x.Dockerfile", "deploy/app")}),
+            ("build:\n      dockerfile: x.Dockerfile", {("deploy/x.Dockerfile", "deploy")}),
+            ("build: {}", {("deploy/Dockerfile", "deploy")}),
+        ):
+            with self.subTest(build=build):
+                self.assertEqual(_composed(f"services:\n  web:\n    {build}\n"), built)
+
+    def test_a_compose_file_by_any_of_its_names(self) -> None:
+        compose = "services:\n  web:\n    build: .\n"
+        for path, built in (
+            ("ci/docker-compose.override.yml", True),
+            ("ci/compose.ci.yaml", True),
+            ("ci/composer.yaml", False),
+        ):
+            with self.subTest(path=path):
+                self.assertEqual(bool(_composed(compose, path)), built)
+
+    def test_remote_contexts_and_odd_files_build_nothing(self) -> None:
+        for compose in (
+            "services:\n  web:\n    build: https://github.com/a/b.git\n",
+            "services:\n  web:\n    build: git@github.com:a/b.git\n",
+            "services:\n  web:\n    image: alpine\n",
+            "services: [web]\n",
+            "services:\n  web:\n    build: 5\n",
+            "[",
+        ):
+            with self.subTest(compose=compose):
+                self.assertEqual(_composed(compose), set())
+
+
 def _answer(files: dict[str, str]) -> DockerIgnoreAnswer:
     [answer] = docker_ignore_answers("Dockerfile", project_facts(files)).units
     return answer

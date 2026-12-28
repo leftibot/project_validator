@@ -22,12 +22,12 @@ from project_validator.facts.coverage import Granularity, coverage_tool, measure
 from project_validator.facts.dependencies import Lock, PackageManager, lockfile_reader, manifest_reader
 from project_validator.facts.expansion import Action
 from project_validator.facts.formatting import Enforcement, format_tool, formatted
-from project_validator.facts.outputs import BuildOutput, directories, ignored_at_top_level
+from project_validator.facts.outputs import directory_output
 from project_validator.facts.practices import Practice, PracticeName, Wording, always, required, requirement_reader
 from project_validator.facts.shell import split_words
 from project_validator.facts.testing import TestFiles, test_runner, tested, tests_of
 from project_validator.facts.tools import Condition, Run, defined_by, starts, when
-from project_validator.text import Pattern
+from project_validator.text import line_pattern
 from project_validator.tools.audits import multi_ecosystem_audits
 from project_validator.tools.limits import function_length_limiters
 from project_validator.tools.scanners import multi_language_scanners
@@ -145,22 +145,18 @@ DART_FORMAT = format_tool(
 # --- Warnings and analysis ------------------------------------------------------------------------------------------
 
 
-def _setting(name: str, regex: str) -> Pattern:
-    return Pattern(name, re.compile(regex, re.MULTILINE))
-
-
 # The analyzer gives compiler-like warnings; a lint set adds real lints. Included as a value or list, or rules listed
 # under `linter: rules:`.
-LINT_SET = _setting(
+LINT_SET = line_pattern(
     "a lint set in analysis_options.yaml",
     r"^include:\s*(?:\n\s*-\s*)?package:(?:lints/recommended|flutter_lints/flutter|very_good_analysis/analysis_options"
     r"|lint/(?:strict|analysis_options|package)|pedantic/analysis_options|dart_flutter_team_lints/analysis_options)"
     r"|^linter:\s*\n\s+rules:\s*\n\s+-\s*\w",
 )
-ANALYZE = _setting("dart analyze", r"\b(?:dart|flutter)\s+analyze\b")
+ANALYZE = line_pattern("dart analyze", r"\b(?:dart|flutter)\s+analyze\b")
 # `dart analyze` fails on warnings; `--fatal-infos` also on lints. `flutter analyze` does both by default unless
 # `--no-fatal-…` (upstream #487).
-FATAL_INFOS = _setting(
+FATAL_INFOS = line_pattern(
     "--fatal-infos",
     r"\b(?:dart|flutter)\s+analyze\b[^\n]*\s--fatal-infos\b"
     r"|\bflutter\s+analyze\b(?![^\n]*\s--no-fatal-(?:infos|warnings)\b)",
@@ -240,13 +236,8 @@ PUB_PACKAGES = PackageManager(
     "out)",
 )
 
-DART_TOOL = BuildOutput(
-    languages=DART,
-    name="the .dart_tool directory",
-    globs=ignored_at_top_level(r"\.dart_tool"),
-    paths=directories(".dart_tool"),
-    hint="consider ignoring .dart_tool/ (and build/ and coverage/)",
-    artifacts=(".dart_tool/", "build/"),
+DART_TOOL = directory_output(
+    ".dart_tool", languages=DART, artifacts=("build/",), hint="consider ignoring .dart_tool/ (and build/ and coverage/)"
 )
 
 

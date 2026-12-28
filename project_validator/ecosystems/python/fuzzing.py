@@ -3,12 +3,11 @@
 from __future__ import annotations
 
 import re
-from pathlib import PurePosixPath
 
-from project_validator.ecosystems.python import _INTERPRETER_VALUES, _PYTHON, PYTHON_ONLY
+from project_validator.ecosystems.python import PYTHON_ONLY, coverage_runs, python_runs
 from project_validator.facts import Command, Facts, resolved
-from project_validator.facts.arguments import program
 from project_validator.facts.fuzzing import FuzzTargets, PropertyTests, fuzz_kinds, fuzzed, fuzzer
+from project_validator.facts.paths import joined
 from project_validator.facts.testing import TestFile
 from project_validator.facts.tools import Run
 
@@ -26,45 +25,11 @@ PYTHON_PROPERTY_TESTS = PropertyTests(
 )
 
 
-def _script(argv: tuple[str, ...]) -> str | None:
-    """The script `python` runs: its first non-option argument; None for `-m` or `-c`."""
-    words = iter(argv[1:])
-    for word in words:
-        if word in _INTERPRETER_VALUES:
-            next(words, None)
-        elif word.startswith(("-m", "-c")):
-            return None
-        elif not word.startswith("-"):
-            return word
-    return None
-
-
-def _normalised(command: Command, path: str) -> str:
-    joined = PurePosixPath(command.directory or ".") / path
-    return PurePosixPath(*[part for part in joined.parts if part != "."]).as_posix() or "."
-
-
-# `coverage run`'s options that take a value as their own word.
-_COVERAGE_VALUES = frozenset(
-    {"--rcfile", "--source", "--omit", "--include", "--context", "--data-file", "--concurrency", "--debug"}
-)
-
-
 def _script_run(argv: tuple[str, ...]) -> str | None:
-    """The script a command runs with Python: `python <script>` or `coverage run <script>`."""
-    if argv and _PYTHON.fullmatch(program(argv)):
-        return _script(argv)
-    if argv[:2] != ("coverage", "run"):
-        return None
-    words = iter(argv[2:])
-    for word in words:
-        if word in _COVERAGE_VALUES:
-            next(words, None)
-        elif word == "-m":
-            return None
-        elif not word.startswith("-"):
-            return word
-    return None
+    """The script a command runs with Python: `python <script>` or `coverage run <script>`; `-m`, `-c` or `-`, which
+    name no fuzz target, for a module, code or standard input."""
+    run = python_runs(argv) or coverage_runs(argv)
+    return run[0] if run else None
 
 
 def _runs_target(command: Command, facts: Facts) -> Run | None:
@@ -74,7 +39,7 @@ def _runs_target(command: Command, facts: Facts) -> Run | None:
         return None
     if "${" in script or "$(" in script:
         return fuzzed(heuristic=True) if "fuzz" in script.lower() else None
-    path = _normalised(command, script.replace("\\", "/"))
+    path = joined(command.directory, script.replace("\\", "/"))
     targets = {test.origin.path for test in facts.of(TestFile) if test.kind in fuzz_kinds()}
     return fuzzed() if path in targets else None
 

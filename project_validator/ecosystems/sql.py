@@ -26,7 +26,7 @@ from project_validator.facts.expansion import Action
 from project_validator.facts.formatting import Enforcement, flagged, format_tool
 from project_validator.facts.jobs import Job
 from project_validator.facts.migrations import is_migration, migration_linter, migrations_linted
-from project_validator.facts.outputs import BuildOutput, directories, ignored_at_top_level
+from project_validator.facts.outputs import BuildOutput, directory_output
 from project_validator.facts.settings import SettingsReader, ini_settings, toml_settings, unreadable
 from project_validator.facts.testing import TestFile, TestFiles, of_the_compiled_code, test_runner, tested, tests_of
 from project_validator.facts.tools import combined, defined_by, either, starts, when
@@ -41,14 +41,13 @@ DBT = BuildSystem(name="dbt", files=(DBT_PROJECT,), languages=SQL_LANGUAGE, stan
 
 
 def _dbt_output(name: str, what: str) -> BuildOutput:
-    return BuildOutput(
+    return directory_output(
+        name,
         languages=SQL_LANGUAGE,
-        name=f"dbt's {name} directory",
         build_systems=frozenset({DBT.name}),
-        globs=ignored_at_top_level(name),
-        paths=directories(name),
+        rooted=True,
+        name=f"dbt's {name} directory",
         hint=f"ignore {name}/, {what}",
-        artifacts=(f"/{name}/",),
     )
 
 

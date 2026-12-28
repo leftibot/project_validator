@@ -11,6 +11,7 @@ import tomllib
 from collections.abc import Mapping
 from dataclasses import dataclass
 
+from project_validator import yaml_support
 from project_validator.facts import Origin, Unknown
 from project_validator.text import strip_json_comments
 
@@ -49,6 +50,18 @@ def read_json(text: str, *, comments: bool = False) -> object:
         return Unreadable(error)
 
 
+def read_mapping(text: str) -> Mapping[str, object] | None:
+    """A JSON or YAML document that is a mapping (a descriptor, an API description); None if it does not parse or is
+    no mapping (#913)."""
+    document = read_json(text)
+    if isinstance(document, Unreadable):
+        try:
+            document = yaml_support.load(text)
+        except yaml_support.YamlError:
+            return None
+    return document if isinstance(document, dict) else None
+
+
 def nested(document: object, *keys: str) -> object:
     """The value at `keys` in nested tables; None when one is missing."""
     for key in keys:
@@ -62,4 +75,4 @@ def table_at(document: object, *keys: str) -> Mapping[str, object]:
     return found if isinstance(found, Mapping) else {}
 
 
-__all__ = ["Unreadable", "load_json", "load_toml", "nested", "read_json", "read_toml", "table_at"]
+__all__ = ["Unreadable", "load_json", "load_toml", "nested", "read_json", "read_mapping", "read_toml", "table_at"]

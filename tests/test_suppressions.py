@@ -183,6 +183,13 @@ class DisabledTests(unittest.TestCase):
             with self.subTest(expected=expected):
                 self.assertIn(expected, found)
 
+    def test_mypy_s_ignore_errors_in_any_boolean_spelling(self) -> None:
+        """mypy reads INI booleans as configparser does: `1`, `yes` and `on` are true too (#913)."""
+        for value, off in (("1", True), ("yes", True), ("on", True), ("False", False), ("0", False)):
+            with self.subTest(value=value):
+                found = _disabled({"app.py": "", "mypy.ini": f"[mypy]\nignore_errors = {value}\n"})
+                self.assertEqual(("mypy", "ignore_errors", BLANKET, GLOBAL, False) in found, off)
+
     def test_typescripts_strict_flags_turned_off(self) -> None:
         files = {
             "package.json": '{"name": "a", "main": "index.ts"}',

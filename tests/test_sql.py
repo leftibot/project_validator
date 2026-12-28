@@ -12,7 +12,7 @@ from project_validator.checks.static_analysis import static_analysis
 from project_validator.checks.tests_run import tests_run
 from project_validator.checks.vcs_ignore import vcs_ignore
 from project_validator.core import Check, Result, Status
-from project_validator.ecosystems.sql import SQL_ECOSYSTEM, engine_version
+from project_validator.ecosystems.sql import DBT_OUTPUTS, SQL_ECOSYSTEM, engine_version
 from project_validator.facts import Setting
 from tests.support import ci, make_context, run_as, run_in_layout, temp_project, uses
 
@@ -227,3 +227,10 @@ class PlatformTests(unittest.TestCase):
         self.assertEqual(result.status, Status.FAIL)
         self.assertIn("expected at least 2 database engine versions (found 1)", result.message)
         self.assertEqual(run_as(self, platform_matrix, ci("dbt build"), SQL_ECOSYSTEM).status, Status.FAIL)
+
+
+class DbtOutputTests(unittest.TestCase):
+    def test_dbt_s_folders_at_the_root(self) -> None:
+        """dbt writes target/ at the project's root, not models/target/ (#913)."""
+        target = DBT_OUTPUTS[0]
+        self.assertEqual((target.name, target.artifacts), ("dbt's target directory", ("/target/",)))

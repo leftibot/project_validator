@@ -4,23 +4,20 @@ marker, a suppression (docs/rules.md section 7)."""
 from __future__ import annotations
 
 import re
-from collections.abc import Iterable
 
 from project_validator.ecosystems.python import PYTHON_ONLY
-from project_validator.facts import Command, Fact, Facts, resolved
+from project_validator.ecosystems.python.analysis import python_settings
+from project_validator.facts import Command, Facts, resolved
 from project_validator.facts.mutation import mutated, mutation_tool
-from project_validator.facts.settings import SettingsReader, ini_settings, toml_settings
+from project_validator.facts.settings import SettingsReader, ini_settings
 from project_validator.facts.suppressions import Marker
 from project_validator.facts.tools import Run, defined_by, starts, when
 
-
-def _read_mutmut(path: str, text: str) -> Iterable[Fact]:
-    if path.endswith("pyproject.toml"):
-        return toml_settings("mutmut", path, text, "tool", "mutmut")
-    return ini_settings("mutmut", path, text, lambda section: "" if section == "mutmut" else None)
-
-
-MUTMUT_SETTINGS = SettingsReader(name="mutmut", files=("pyproject.toml", "setup.cfg"), read=_read_mutmut)
+MUTMUT_SETTINGS = SettingsReader(
+    name="mutmut",
+    files=("pyproject.toml", "setup.cfg"),
+    read=python_settings("mutmut", tables=("mutmut",), section="mutmut"),
+)
 
 
 def _names_mutants(argv: tuple[str, ...]) -> bool:

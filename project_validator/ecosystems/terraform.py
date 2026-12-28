@@ -22,7 +22,7 @@ from project_validator.facts.axes import versions_axis
 from project_validator.facts.dependencies import PackageManager, lockfile_reader, manifest_reader
 from project_validator.facts.expansion import Action, CommandExpander, Expansion, Launched
 from project_validator.facts.formatting import Enforcement, flagged, format_tool
-from project_validator.facts.outputs import BuildOutput, directories, ignored_at_top_level
+from project_validator.facts.outputs import BuildOutput, directory_output, ignored_at_top_level
 from project_validator.facts.settings import file_reader
 from project_validator.facts.testing import TestFiles, test_runner, tested, tests_of
 from project_validator.facts.tools import defined_by, either, starts, when
@@ -135,13 +135,10 @@ PROVIDERS_MANAGER = PackageManager(
 
 # --- outputs: what init downloads, the state and plans
 
-INIT_DIRECTORY = BuildOutput(
+INIT_DIRECTORY = directory_output(
+    ".terraform",
     languages=TERRAFORM_LANGUAGE,
-    name="the .terraform directory",
-    globs=ignored_at_top_level(r"\.terraform"),
-    paths=directories(".terraform"),
     hint="ignore .terraform/, the providers and modules terraform init downloads",
-    artifacts=(".terraform/",),
 )
 STATE_AND_PLANS = BuildOutput(
     languages=TERRAFORM_LANGUAGE,

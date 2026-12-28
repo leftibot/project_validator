@@ -77,3 +77,25 @@ class OpenApiTests(LayoutTestCase, layout=LAYOUT):
                 self.assertEqual(result.status, Status.PASS)
         with temp_project({"events.yaml": ASYNCAPI, **ci("redocly lint events.yaml")}) as root:
             self.assertEqual(schema_validation.run(make_context(root)).status, Status.FAIL)
+
+
+class DescriptionTests(unittest.TestCase):
+    """What a description declares, read at test time (its readers are made at import, #913)."""
+
+    def test_the_specification_and_info_version(self) -> None:
+        from project_validator.ecosystems.openapi import _read_description
+
+        read = _read_description("openapi", "swagger")
+        swagger = read('swagger: "2.0"\ninfo:\n  version: 1.2.3\n')
+        self.assertEqual(
+            (swagger.declared, swagger.missing, swagger.outdated) if swagger else None,
+            ({"swagger": "2.0", "info.version": "1.2.3"}, (), "Swagger 2.0 is superseded by OpenAPI 3.0"),
+        )
+        openapi = read("openapi: 3.1.0\ninfo: 5\n")
+        self.assertEqual(
+            (openapi.declared, openapi.missing, openapi.outdated) if openapi else None,
+            ({"openapi": "3.1.0"}, ("info.version",), None),
+        )
+        neither = read("info:\n  title: x\n")
+        self.assertEqual(neither.missing if neither else None, ("openapi", "info.version"))
+        self.assertEqual([read("[1, 2]\n"), read("{bad")], [None, None])

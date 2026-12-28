@@ -17,7 +17,7 @@ from project_validator.facts.analysis import analysed, analyzer
 from project_validator.facts.arguments import has_option, program, starts_with
 from project_validator.facts.formatting import Enforcement, flagged, format_tool
 from project_validator.facts.manifests import load_json
-from project_validator.facts.outputs import BuildOutput, directories, ignored_at_top_level
+from project_validator.facts.outputs import directory_output
 from project_validator.facts.testing import TestFiles, test_runner, tested, tests_of
 from project_validator.facts.tools import Run, defined_by, either
 from project_validator.facts.wellformed import ParseError, Parser, decoded
@@ -152,11 +152,6 @@ RUFF_CHECK = analyzer(
 
 # --- Outputs ---------------------------------------------------------------------------------------------------------
 
-CHECKPOINTS = BuildOutput(
-    languages=JUPYTER_ONLY,
-    name="Jupyter's checkpoints (.ipynb_checkpoints/)",
-    globs=ignored_at_top_level(r"\.ipynb_checkpoints"),
-    paths=directories(".ipynb_checkpoints"),
-    hint="consider ignoring .ipynb_checkpoints/",
-    artifacts=(".ipynb_checkpoints/",),
+CHECKPOINTS = directory_output(
+    ".ipynb_checkpoints", languages=JUPYTER_ONLY, name="Jupyter's checkpoints (.ipynb_checkpoints/)"
 )

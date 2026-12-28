@@ -282,6 +282,42 @@ class SecurityLintTests(unittest.TestCase):
         )
         self.assertEqual(result.status, Status.FAIL)
         self.assertEqual(checked_with_steps(security_scanning, root, "cargo build").status, Status.PASS)
+        # A member under the root's src/ is its own crate, as Cargo's packages say, not the root's (#913).
+        nested = {
+            **root,
+            "Cargo.toml": "[package]\nname = 'app'\n[workspace]\nmembers = ['src/tools/x']\n"
+            "[lints.rust]\nunsafe_code = 'forbid'\n",
+            "src/tools/x/Cargo.toml": "[package]\nname = 'x'\n",
+            "src/tools/x/src/lib.rs": "",
+        }
+        result = checked_with_steps(security_scanning, nested, "cargo build --workspace")
+        self.assertEqual(result.status, Status.FAIL, result)
+
+    def test_cargo_configuration_or_a_crate_less_manifest_covers_the_build(self) -> None:
+        """Root `.cargo/config.toml` rustflags forbid unsafe code build-wide; with no crate root found, the root's
+        `[lints]` count for it (#913)."""
+        forbid = {".cargo/config.toml": '[build]\nrustflags = ["-F", "unsafe_code"]\n'}
+        member = {"Cargo.toml": "[workspace]\nmembers = ['a']\n", **_crate("a", opts_in=False)}
+        rootless = {"Cargo.toml": "[package]\nname = 'app'\n[lints.rust]\nunsafe_code = 'forbid'\n"}
+        member_only = {"Cargo.toml": "[workspace]\nmembers = ['a']\n", "a/Cargo.toml": "[package]\nname = 'a'\n"}
+        lints = {"a/Cargo.toml": "[package]\nname = 'a'\n[lints.rust]\nunsafe_code = 'forbid'\n"}
+        for files, status in (
+            ({**member, **forbid}, Status.PASS),
+            (rootless, Status.PASS),
+            ({**member_only, **lints}, Status.FAIL),
+        ):
+            with self.subTest(files=sorted(files)):
+                self.assertEqual(checked_with_steps(security_scanning, files, "cargo build").status, status)
+
+    def test_a_crate_is_the_deepest_cargo_package_not_another_build_s_target(self) -> None:
+        from project_validator.ecosystems.rust.lints import crate_of
+        from tests.support import project_facts
+
+        files = {
+            "Cargo.toml": "[package]\nname = 'app'\n",
+            "native/CMakeLists.txt": "project(n C)\nadd_library(n a.c)\n",
+        }
+        self.assertEqual(crate_of("native/src/x.rs", project_facts(files)), ".")
 
     def test_module_level_or_allowed_unsafe_code_does_not_count(self) -> None:
         build = github_job("x", "cargo build")

@@ -8,7 +8,7 @@ from pathlib import Path
 
 from project_validator.ecosystems.model import BuildSystem, Ecosystem, subcommands, toolchain_patterns
 from project_validator.facts.formatting import Enforcement, flagged, format_tool
-from project_validator.facts.outputs import BuildOutput, directories, ignored_at_top_level
+from project_validator.facts.outputs import directory_output
 from project_validator.facts.testing import TestFiles, test_runner, tested, tests_of
 from project_validator.facts.tools import defined_by, starts, when
 
@@ -59,11 +59,6 @@ GLEAM_FORMAT = format_tool(
     formats=flagged(("gleam", "format"), checks=("--check",)),
     style=defined_by(),
 )
-GLEAM_BUILD_OUTPUT = BuildOutput(
-    languages=GLEAM_ONLY,
-    name="the build directory",
-    globs=ignored_at_top_level(r"build"),
-    paths=directories("build"),
-    hint="consider ignoring build/ (gleam writes the compiled packages there)",
-    artifacts=("build/",),
+GLEAM_BUILD_OUTPUT = directory_output(
+    "build", languages=GLEAM_ONLY, hint="consider ignoring build/ (gleam writes the compiled packages there)"
 )

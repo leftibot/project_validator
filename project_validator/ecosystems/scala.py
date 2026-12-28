@@ -36,7 +36,7 @@ from project_validator.facts.settings import SettingsReader, file_reader, matche
 from project_validator.facts.shell import command_line
 from project_validator.facts.testing import TestFiles, test_runner, tested, tests_of
 from project_validator.facts.tools import Condition, Run, any_of, defined_by, either, when
-from project_validator.text import Pattern
+from project_validator.text import line_pattern
 from project_validator.tools.audits import multi_ecosystem_audits
 from project_validator.tools.limits import function_length_limiters
 from project_validator.tools.scanners import multi_language_scanners
@@ -355,25 +355,21 @@ SCALAFMT = format_tool(
 # --- Warnings -----------------------------------------------------------------------------------------------------
 
 
-def _setting(name: str, regex: str) -> Pattern:
-    return Pattern(name, re.compile(regex, re.MULTILINE))
-
-
 # sbt-tpolecat sets the whole strict set (and fatal warnings in CI mode). sbt-typelevel bundles it, and
 # sbt-http4s-org bundles sbt-typelevel.
 _TPOLECAT = (
     r"\bsbt-tpolecat\b|\bsbt-typelevel\b|\bsbt-http4s-org\b"
     r"|\btpolecat(?:ScalacOptions|DefaultOptionsMode|OptionsMode)\b"
 )
-DEPRECATION = _setting("-deprecation", rf"-deprecation\b|{_TPOLECAT}")
-FEATURE = _setting("-feature", rf"-feature\b|{_TPOLECAT}")
-UNCHECKED = _setting("-unchecked", rf"-unchecked\b|{_TPOLECAT}")
-LINT = _setting("-Xlint or -Wunused", rf"-Xlint\b|-Wunused\b|-Ywarn-unused\b|-Wall\b|{_TPOLECAT}")
+DEPRECATION = line_pattern("-deprecation", rf"-deprecation\b|{_TPOLECAT}")
+FEATURE = line_pattern("-feature", rf"-feature\b|{_TPOLECAT}")
+UNCHECKED = line_pattern("-unchecked", rf"-unchecked\b|{_TPOLECAT}")
+LINT = line_pattern("-Xlint or -Wunused", rf"-Xlint\b|-Wunused\b|-Ywarn-unused\b|-Wall\b|{_TPOLECAT}")
 # The core (-deprecation, -feature, -unchecked; policy/warning_cores.toml), then the rest (#871).
 SCALA_LINTS = (DEPRECATION, FEATURE, UNCHECKED, LINT)
 
-FATAL_WARNINGS = _setting("-Werror", r"-Werror\b|-Xfatal-warnings\b")
-TPOLECAT_CI_MODE = _setting("sbt-tpolecat's CI mode", r"\bSBT_TPOLECAT_CI\b|\bCiMode\b|\btpolecatCiMode\b")
+FATAL_WARNINGS = line_pattern("-Werror", r"-Werror\b|-Xfatal-warnings\b")
+TPOLECAT_CI_MODE = line_pattern("sbt-tpolecat's CI mode", r"\bSBT_TPOLECAT_CI\b|\bCiMode\b|\btpolecatCiMode\b")
 _SCALA_WARNINGS_AS_ERRORS = (required(FATAL_WARNINGS), required(TPOLECAT_CI_MODE))
 
 # scalac options are set in the sbt build (plugins in `project/plugins.sbt`), the Mill build, or scala-cli's

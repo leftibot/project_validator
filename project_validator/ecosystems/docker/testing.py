@@ -6,7 +6,7 @@ from __future__ import annotations
 from collections.abc import Iterator, Mapping
 from dataclasses import replace
 
-from project_validator.ecosystems.docker import DOCKERFILE, DOCKERFILE_ONLY, IMAGE_BUILDS
+from project_validator.ecosystems.docker import DOCKERFILE, DOCKERFILE_ONLY, IMAGE_BUILDS, compose_build
 from project_validator.facts import Command, Facts, resolved
 from project_validator.facts.arguments import has_option, option_values, starts_with
 from project_validator.facts.expansion import Action
@@ -27,8 +27,8 @@ _IMAGES = Definition(found=_dockerfiles, default=False, describe="Dockerfiles")
 def _built(command: Command, _facts: Facts) -> Run | None:
     """A build of the image, but not `docker build --check`, which only lints it."""
     argv = resolved(command)
-    builds = starts_with(argv, *IMAGE_BUILDS, ("docker", "compose", "build"), ("devcontainer", "build"))
-    if builds is None or has_option(argv, "--check") or "check" in option_values(argv, "--call"):
+    builds = compose_build(argv) or starts_with(argv, *IMAGE_BUILDS, ("devcontainer", "build")) is not None
+    if not builds or has_option(argv, "--check") or "check" in option_values(argv, "--call"):
         return None
     return replace(tested(), advisory=BUILT_ONLY)
 

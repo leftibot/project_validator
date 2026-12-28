@@ -21,7 +21,7 @@ from project_validator.facts.coverage import Granularity, coverage_tool, reporte
 from project_validator.facts.expansion import CommandExpander, Expansion, Launched, Script, joined
 from project_validator.facts.formatting import Enforcement, flagged, format_tool, formatted
 from project_validator.facts.jobs import Job
-from project_validator.facts.outputs import BuildOutput, directories, ignored_at_top_level
+from project_validator.facts.outputs import BuildOutput, directory_output, ignored_at_top_level
 from project_validator.facts.practices import Practice, PracticeName, Wording, always, required, requirement_reader
 from project_validator.facts.settings import file_reader
 from project_validator.facts.shell import command_line
@@ -277,24 +277,14 @@ DEPENDENCY_AUDITORS = (
 # --- Outputs --------------------------------------------------------------------------------------------------------
 
 
-def _directory(name: str, hint: str, *, written_by: frozenset[str]) -> BuildOutput:
+def _directory(name: str, *, written_by: frozenset[str]) -> BuildOutput:
     """A top-level directory written by the build systems `written_by` (none: any)."""
-    return BuildOutput(
-        languages=CLOJURE,
-        build_systems=written_by,
-        name=f"the {name} directory",
-        globs=ignored_at_top_level(re.escape(name)),
-        paths=directories(name),
-        hint=hint,
-        artifacts=(f"/{name}/",),
-    )
+    return directory_output(name, languages=CLOJURE, build_systems=written_by, rooted=True)
 
 
-CLASSPATH_CACHE = _directory(".cpcache", "consider ignoring .cpcache/", written_by=frozenset({CLOJURE_CLI.name}))
-TARGET_DIRECTORY = _directory(
-    "target", "consider ignoring target/", written_by=frozenset({CLOJURE_CLI.name, LEININGEN.name})
-)
-SHADOW_CACHE = _directory(".shadow-cljs", "consider ignoring .shadow-cljs/", written_by=frozenset({SHADOW_CLJS.name}))
+CLASSPATH_CACHE = _directory(".cpcache", written_by=frozenset({CLOJURE_CLI.name}))
+TARGET_DIRECTORY = _directory("target", written_by=frozenset({CLOJURE_CLI.name, LEININGEN.name}))
+SHADOW_CACHE = _directory(".shadow-cljs", written_by=frozenset({SHADOW_CLJS.name}))
 # The REPL's port file, both tied to the build systems and for plain sources (a tied output hides language-wide ones).
 NREPL_PORT, NREPL_PORT_OF_SOURCES = (
     BuildOutput(

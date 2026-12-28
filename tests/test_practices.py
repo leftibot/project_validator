@@ -89,3 +89,17 @@ class TextsTests(unittest.TestCase):
         texts = Texts(found=((upper, upper.line), (lower, lower.line)))
         self.assertEqual(texts.matching(re.compile("WERROR")), (upper,))
         self.assertEqual(texts.matching(re.compile("WERROR", re.IGNORECASE)), (upper, lower))
+
+
+class WithoutProgramTests(unittest.TestCase):
+    def test_a_practice_is_skipped_when_no_setting_finds_a_program(self) -> None:
+        from project_validator.facts import Facts, Origin, Setting
+        from project_validator.facts.practices import without_program
+
+        skipped = without_program("programs", "none is built")
+        found = Setting(origin=Origin(path="build.zig"), tool="programs", key="app", value="")
+        other = Setting(origin=Origin(path="build.zig"), tool="other", key="app", value="")
+        self.assertEqual(
+            [skipped(Facts(facts)) for facts in ([], [other], [found])],
+            ["none is built; a library has no binary", "none is built; a library has no binary", None],
+        )

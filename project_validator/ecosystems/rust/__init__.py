@@ -15,7 +15,7 @@ from project_validator.facts.expansion import Action, joined
 from project_validator.facts.history import package_version_reader
 from project_validator.facts.licenses import declared_license_reader, toml_license
 from project_validator.facts.manifests import Unreadable, load_toml, nested, read_toml
-from project_validator.facts.outputs import BuildOutput, directories, ignored_at_top_level
+from project_validator.facts.outputs import directory_output
 from project_validator.facts.shell import split_words
 from project_validator.facts.testing import Binder
 from project_validator.facts.tools import global_valued_options
@@ -160,14 +160,7 @@ def _cargo_action(inputs: Mapping[str, str]) -> tuple[tuple[str, ...], ...]:
 CARGO_ACTION = Action(name="actions-rs/cargo", runs=_cargo_action)
 
 
-TARGET_DIRECTORY = BuildOutput(
-    languages=RUST_LANGUAGE,
-    name="the target directory",
-    globs=ignored_at_top_level("target"),
-    paths=directories("target"),
-    hint="consider ignoring /target",
-    artifacts=("/target/",),
-)
+TARGET_DIRECTORY = directory_output("target", languages=RUST_LANGUAGE, rooted=True, hint="consider ignoring /target")
 
 
 CARGO_LICENSE = declared_license_reader(

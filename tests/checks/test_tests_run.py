@@ -34,6 +34,7 @@ from tests.support import (
     run_in_every_layout,
     run_in_layout,
     temp_project,
+    workflow_steps,
 )
 
 NO_C_TESTS = (
@@ -315,11 +316,22 @@ class PythonTestsRunTests(unittest.TestCase):
         tests = {"tests/test_app.py": ""}
         for command, status in (
             ("coverage run --rcfile=.coveragerc --branch -m pytest", Status.PASS),
+            # `--debug` takes a value, as the fuzzing reader already knew (#913).
+            ("coverage run --debug trace -m pytest", Status.PASS),
             ("coverage run --source src -m", Status.FAIL),
             ("coverage run tests/run.py", Status.FAIL),
         ):
             with self.subTest(command=command):
                 self.assertEqual(self._run({**tests, **github_job("x", command)}).status, status)
+
+    def test_coverage_run_of_no_module_runs_nothing(self) -> None:
+        from project_validator.ecosystems.python import COVERAGE_RUN
+        from tests.support import command as a_command
+
+        with temp_project({}) as root:
+            context = make_context(root)
+            self.assertEqual(COVERAGE_RUN.expand(a_command("coverage run -m"), context), [])
+            self.assertIsNone(COVERAGE_RUN.expand(a_command("coverage run app.py"), context))
 
     def test_tox_runs_the_commands_of_its_environments(self) -> None:
         tox = {"tox.ini": "[testenv]\ncommands = pytest\n", "tests/test_app.py": ""}
@@ -341,6 +353,9 @@ class PythonTestsRunTests(unittest.TestCase):
                 f"{UNITTEST_CASES}: 1 file, but no CI configuration runs pytest, unittest or nox", RUN_PYTHON
             ),
         )
+        # Run from its folder: the script is found where the step runs (#913).
+        moved = {"ci/tests.py": case, **workflow_steps({"run": "python tests.py", "working-directory": "ci"})}
+        self.assertEqual(self._run(moved), Result.passed(f"{UNITTEST_CASES}: 1 file, run by unittest"))
         self.assertEqual(self._run({"app.py": "class App(Base):\n    pass\n"}).status, Status.FAIL)
         both = {"tests/test_app.py": case, "tests/base.py": case, **github_job("x", "pytest")}
         self.assertEqual(self._run(both), Result.passed(f"{PYTHON_TESTS} and {UNITTEST_CASES}: 2 files, run by pytest"))
@@ -790,3 +805,22 @@ class RunHintTests(unittest.TestCase):
             judge_tests(answer, allow_unknown=False),
             Result.failed("tests: 1 file, but no CI configuration runs ", "run them in CI"),
         )
+
+
+class PythonRunsTests(unittest.TestCase):
+    """The script or module a Python interpreter runs, and what follows it (#913)."""
+
+    def test_the_interpreter_s_own_options_are_skipped(self) -> None:
+        from project_validator.ecosystems.python import coverage_runs, python_runs
+
+        cases = {
+            ("python", "-c", "x", "t.py"): ("-c", "x", "t.py"),
+            ("python", "-W", "error", "t.py"): ("t.py",),
+            ("python", "-u", "t.py"): ("t.py",),
+            ("python", "-u"): (),
+            ("python", "-m", "pytest"): ("-m", "pytest"),
+            ("python", "-", "t.py"): ("-", "t.py"),
+        }
+        self.assertEqual({argv: python_runs(argv) for argv in cases}, cases)
+        self.assertEqual(coverage_runs(("coverage", "run", "--branch")), ())
+        self.assertEqual(coverage_runs(("coverage", "run", "--debug", "trace", "t.py")), ("t.py",))

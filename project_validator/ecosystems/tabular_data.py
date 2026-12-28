@@ -11,13 +11,12 @@ import re
 from collections.abc import Iterator, Mapping
 from pathlib import PurePosixPath
 
-from project_validator import yaml_support
 from project_validator.core import Project
 from project_validator.ecosystems.model import Ecosystem
 from project_validator.facts.declaration import Declaration, Declares, declaring
 from project_validator.facts.expansion import Action
 from project_validator.facts.licenses import declared_license_reader
-from project_validator.facts.manifests import Unreadable, read_json
+from project_validator.facts.manifests import nested, read_mapping
 from project_validator.facts.schema import validated, validator
 from project_validator.facts.tools import all_of, starts, when, with_option
 
@@ -55,11 +54,7 @@ def package_descriptors(project: Project) -> Iterator[str]:
 
 def _read_descriptor(text: str) -> Declaration | None:
     """A descriptor's profile (`$schema` or v1 `profile`) and `name`; nothing if it does not parse to an object."""
-    try:
-        descriptor = yaml_support.load(text)
-    except yaml_support.YamlError:
-        return None
-    if not isinstance(descriptor, dict):
+    if (descriptor := read_mapping(text)) is None:
         return None
     profile = descriptor.get("$schema", descriptor.get("profile"))
     return declaring({"profile": profile, "name": descriptor.get("name")})
@@ -129,14 +124,9 @@ FRICTIONLESS_REPOSITORY = Action(name="frictionlessdata/repository", runs=_frict
 
 def _data_package_licenses(text: str) -> str | None:
     """A Data Package descriptor's `licenses[].name`, as an SPDX OR expression."""
-    document = read_json(text)
-    if isinstance(document, Unreadable):
-        try:
-            document = yaml_support.load(text)
-        except yaml_support.YamlError:
-            return None
-    entries = document.get("licenses") if isinstance(document, dict) else None
-    names = [entry["name"] for entry in entries or [] if isinstance(entry, dict) and isinstance(entry.get("name"), str)]
+    entries = nested(read_mapping(text), "licenses")
+    listed = entries if isinstance(entries, list) else ()
+    names = [entry["name"] for entry in listed if isinstance(entry, dict) and isinstance(entry.get("name"), str)]
     return " OR ".join(names) or None
 
 

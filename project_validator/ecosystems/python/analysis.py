@@ -13,7 +13,14 @@ from project_validator.facts import Command, Fact, Facts, Setting, resolved
 from project_validator.facts.analysis import Strictness, analysed, analyzer, lints, type_checked, type_checker, unkept
 from project_validator.facts.arguments import has_option, program
 from project_validator.facts.expansion import Action, from_hook
-from project_validator.facts.settings import Read, SettingsReader, ini_settings, json_settings, toml_settings
+from project_validator.facts.settings import (
+    Read,
+    SettingsReader,
+    ini_settings,
+    json_settings,
+    switched_on,
+    toml_settings,
+)
 from project_validator.facts.suppressions import GLOBAL, Disabler, Marker, formatter_marker, keyed, listed
 from project_validator.facts.tools import (
     ANCHORED,
@@ -30,10 +37,9 @@ from project_validator.facts.tools import (
 from project_validator.tools.limits import function_length_limiters
 
 PYTHON = frozenset({"Python"})
-_TRUE = frozenset({"true", "1", "yes", "on"})
 
 
-def _reads(tool: str, *, tables: tuple[str, ...] = (), section: str | None = None) -> Read:
+def python_settings(tool: str, *, tables: tuple[str, ...] = (), section: str | None = None) -> Read:
     """`tool`'s settings: pyproject.toml `[tool.<table>]`, an INI `section` (None: every section), or its own file."""
 
     def read(path: str, text: str) -> Iterable[Fact]:
@@ -53,15 +59,15 @@ def _reads(tool: str, *, tables: tuple[str, ...] = (), section: str | None = Non
 
 
 PYLINT_SETTINGS = SettingsReader(
-    name="pylint", files=(".pylintrc", "pylintrc", "pyproject.toml"), read=_reads("pylint", tables=("pylint",))
+    name="pylint", files=(".pylintrc", "pylintrc", "pyproject.toml"), read=python_settings("pylint", tables=("pylint",))
 )
 FLAKE8_SETTINGS = SettingsReader(
-    name="flake8", files=(".flake8", "setup.cfg", "tox.ini"), read=_reads("flake8", section="flake8")
+    name="flake8", files=(".flake8", "setup.cfg", "tox.ini"), read=python_settings("flake8", section="flake8")
 )
 MYPY_SETTINGS = SettingsReader(
     name="mypy",
     files=("mypy.ini", ".mypy.ini", "setup.cfg", "pyproject.toml"),
-    read=_reads("mypy", tables=("mypy",), section="mypy"),
+    read=python_settings("mypy", tables=("mypy",), section="mypy"),
 )
 MYPY_SCOPE = Scoping(tools=("mypy",), settings="mypy", excludes=("exclude",), how=REGEX, single=True)
 MYPY_FILES = Scoping(tools=("mypy",), settings="mypy", includes=("files",), how=ANCHORED, single=True)
@@ -108,7 +114,7 @@ def _mypy_disabled(setting: Setting) -> Iterator[tuple[str, str]]:
     """mypy's disabled error codes, and `ignore_errors` (all of them)."""
     if setting.key == "disable_error_code":
         yield from ((code, GLOBAL) for code in listed(setting.value))
-    elif setting.key == "ignore_errors" and str(setting.value).lower() == "true":
+    elif setting.key == "ignore_errors" and switched_on(setting):
         yield "ignore_errors", GLOBAL
 
 
@@ -139,12 +145,12 @@ PYLINT_DISABLE = Marker(
 PYRIGHT_SETTINGS = SettingsReader(
     name="pyright",
     files=("pyrightconfig.json", "pyproject.toml"),
-    read=_reads("pyright", tables=("pyright", "basedpyright")),
+    read=python_settings("pyright", tables=("pyright", "basedpyright")),
 )
 PYREFLY_SETTINGS = SettingsReader(
-    name="pyrefly", files=("pyrefly.toml", "pyproject.toml"), read=_reads("pyrefly", tables=("pyrefly",))
+    name="pyrefly", files=("pyrefly.toml", "pyproject.toml"), read=python_settings("pyrefly", tables=("pyrefly",))
 )
-TY_SETTINGS = SettingsReader(name="ty", files=("ty.toml", "pyproject.toml"), read=_reads("ty", tables=("ty",)))
+TY_SETTINGS = SettingsReader(name="ty", files=("ty.toml", "pyproject.toml"), read=python_settings("ty", tables=("ty",)))
 
 
 def _programs(*names: str, subcommand: str | None = None) -> Callable[[Command], bool]:
@@ -222,20 +228,12 @@ FLAKE8 = analyzer(
 )
 
 
-def _enabled(setting: Setting | None, *values: str) -> bool:
-    if setting is None:
-        return False
-    if isinstance(setting.value, bool):
-        return setting.value
-    return str(setting.value).strip().lower() in (values or _TRUE)
-
-
 def _mypy(command: Command, facts: Facts) -> Run | None:
     """mypy (or dmypy, or its pre-commit hook), strict with `--strict` or `strict = true` in its configuration."""
     if not _programs("mypy", "dmypy")(command):
         return None
     setting = facts.setting("mypy", "strict")
-    strict = has_option(resolved(command), "--strict") or _enabled(setting)
+    strict = has_option(resolved(command), "--strict") or switched_on(setting)
     return type_checked(strict=strict, read=[setting] if setting else ())
 
 
@@ -244,7 +242,7 @@ def _pyright(command: Command, facts: Facts) -> Run | None:
     if not _programs("pyright", "basedpyright")(command):
         return None
     setting = facts.setting("pyright", "typeCheckingMode")
-    return type_checked(strict=_enabled(setting, "strict", "all"), read=[setting] if setting else ())
+    return type_checked(strict=switched_on(setting, "strict", "all"), read=[setting] if setting else ())
 
 
 def _checks(runs: Callable[[Command], bool]) -> Callable[[Command, Facts], Run | None]:

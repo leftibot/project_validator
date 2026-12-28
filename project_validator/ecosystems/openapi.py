@@ -11,12 +11,12 @@ import re
 from collections.abc import Callable, Iterator, Mapping
 from pathlib import PurePosixPath
 
-from project_validator import yaml_support
 from project_validator.core import Project
 from project_validator.ecosystems.model import Ecosystem
 from project_validator.facts.analysis import analysed, analyzer
 from project_validator.facts.declaration import Declaration, Declares, declaring
 from project_validator.facts.expansion import Action
+from project_validator.facts.manifests import read_mapping
 from project_validator.facts.schema import (
     compatibility_checked,
     compatibility_checker,
@@ -99,11 +99,7 @@ def _read_description(*keys: str) -> Callable[[str], Declaration | None]:
     """A description's specification version (top-level key) and `info.version`; nothing if it does not parse."""
 
     def read(text: str) -> Declaration | None:
-        try:
-            document = yaml_support.load(text)
-        except yaml_support.YamlError:
-            return None
-        if not isinstance(document, dict):
+        if (document := read_mapping(text)) is None:
             return None
         key = next((key for key in keys if key in document), keys[0])
         info = document.get("info")
