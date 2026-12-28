@@ -101,8 +101,8 @@ if TYPE_CHECKING:
 # 1` is a suppression, `coverage run --debug` takes a value, a crate is found by Cargo's packages, and `docker compose
 # build` reads its services' Dockerfiles (#913); 76 a bare `./gradlew` runs its defaultTasks (#966); 77 .NET analyzer
 # packages and EnforceCodeStyleInBuild count only where the build fails on their findings (#964); 78 a
-# `.cargo/config.toml` below the root is read (#968).
-SCORE_VERSION = "78"
+# `.cargo/config.toml` below the root is read (#968); 79 `cargo -C sub` runs in sub (#967).
+SCORE_VERSION = "79"
 # Digest of the scored policy files (`policy_tables.SCORED`): a test fails if they change without a new SCORE_VERSION
 # and prints the new digest.
 POLICY_DIGEST = "be03080a78d50804"

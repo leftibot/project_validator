@@ -3,15 +3,16 @@
 from __future__ import annotations
 
 import re
-from collections.abc import Callable, Iterator, Mapping
+from collections.abc import Callable, Iterable, Iterator, Mapping
 from pathlib import Path
 
+from project_validator.core import Context
 from project_validator.ecosystems.model import BuildSystem, Ecosystem, toml_members, toolchain_patterns
 from project_validator.facts import Command, resolved
 from project_validator.facts.arguments import option_values
 from project_validator.facts.axes import versions_axis
 from project_validator.facts.dependencies import Dependencies, Lock, PackageManager, lockfile_reader, manifest_reader
-from project_validator.facts.expansion import Action, joined
+from project_validator.facts.expansion import Action, CommandExpander, Expansion, Launched, joined
 from project_validator.facts.history import package_version_reader
 from project_validator.facts.licenses import declared_license_reader, toml_license
 from project_validator.facts.manifests import Unreadable, load_toml, nested, read_toml
@@ -76,18 +77,54 @@ _CARGO_OPTION = re.compile(CARGO_OPTIONS)
 
 
 def cargo_argv(argv: tuple[str, ...]) -> tuple[str, ...]:
-    """A cargo command without toolchain and global options (`cargo +nightly --config x clippy` is `cargo clippy`)."""
+    """A cargo command without toolchain and global options (`cargo +nightly --config x clippy` is `cargo clippy`).
+    One moved with `-C sub` stays as it is: it runs as the command CARGO_DIRECTORY gives, in `sub` (#967)."""
     if argv[:1] != ("cargo",):
         return argv
-    words = list(argv[1:])
+    valued, words = _global_options(argv)
+    return argv if "-C" in valued else ("cargo", *words)
+
+
+def _global_options(argv: tuple[str, ...]) -> tuple[dict[str, str], tuple[str, ...]]:
+    """A cargo command's global options that take a value, and the words after its global options."""
+    words, found = list(argv[1:]), {}
     while words and _CARGO_OPTION.fullmatch(words[0]):
         words.pop(0)
     valued = global_valued_options()["cargo"]
-    while len(words) > 1 and words[0] in valued:
-        del words[:2]
+    while words and (option := _valued(words[0], valued)):
+        name, value = option
+        if value is None:
+            if len(words) < 2:
+                break
+            value = words.pop(1)
+        found[name] = value
+        words.pop(0)
         while words and _CARGO_OPTION.fullmatch(words[0]):
             words.pop(0)
-    return ("cargo", *words)
+    return found, tuple(words)
+
+
+def _valued(word: str, valued: Iterable[str]) -> tuple[str, str | None] | None:
+    """`word` as one of the `valued` options and its value: `-C sub`'s (None: the next word's) or `-Csub`'s; None if
+    it is none of them. `--config=x` and `-Zx` are one word CARGO_OPTIONS reads."""
+    for name in valued:
+        if word == name:
+            return name, None
+        if len(name) == 2 and word[:2] == name and word[2:]:
+            return name, word[2:]
+    return None
+
+
+def _cargo_directory(command: Command, _: Context) -> list[Expansion] | None:
+    """`cargo -C sub test` runs `cargo test` in `sub`, as `cd sub && cargo test` does (#967)."""
+    argv = resolved(command)
+    if argv[:1] != ("cargo",):
+        return None
+    valued, words = _global_options(argv)
+    return [Launched(argv=("cargo", *words), directory=valued["-C"])] if "-C" in valued else None
+
+
+CARGO_DIRECTORY = CommandExpander(name="cargo -C", expand=_cargo_directory)
 
 
 def cargo_subcommand(command: Command, name: str) -> tuple[str, ...] | None:
