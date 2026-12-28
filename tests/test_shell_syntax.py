@@ -89,6 +89,13 @@ def _argv(command: object) -> tuple[str, ...]:
     return tuple(word.value for word in command.words)
 
 
+class CacheTests(unittest.TestCase):
+    def test_a_script_is_parsed_once(self) -> None:
+        """#977: a step's script is read for its commands, the variables it sets and the files it opens."""
+        self.assertIs(parse("make test"), parse("make test"))
+        self.assertIsNot(parse("make test"), parse("make test", dialect=POWERSHELL))
+
+
 class ListTests(unittest.TestCase):
     def test_items_and_or_lists_and_pipelines(self) -> None:
         [first, second] = _items(parse("a && b || c; d | e |& f &"))

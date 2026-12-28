@@ -16,6 +16,7 @@ and braces are plain words). `CMD` is read the same way, with `^` as escape, onl
 
 from __future__ import annotations
 
+import functools
 import re
 from bisect import bisect_right
 from collections.abc import Callable, Iterator
@@ -1344,6 +1345,12 @@ def _parse(source: _Source, start: int, end: int, depth: int) -> Script:
     )
 
 
+@functools.lru_cache(maxsize=1024)  # pragma: no mutate (any size caches; the tree is immutable)
 def parse(script: str, *, opaque: re.Pattern[str] | None = None, dialect: Dialect = POSIX) -> Script:
-    """The tree of `script`; text matching `opaque` (a CI expression) is kept verbatim inside its word."""
+    """The tree of `script`; text matching `opaque` (a CI expression) is kept verbatim inside its word. Cached: a
+    step's script is read for its commands, the variables it sets and the files it opens (#977)."""
+    return _tree(script, opaque, dialect)
+
+
+def _tree(script: str, opaque: re.Pattern[str] | None, dialect: Dialect) -> Script:
     return _parse(_Source(script, opaque, dialect), 0, len(script), 0)
