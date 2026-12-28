@@ -462,6 +462,100 @@ class SuppressionTests(unittest.TestCase):
         self.assertEqual(found[("app.py", "mypy")], (0, 0, True))
 
 
+class InStringsTests(unittest.TestCase):
+    """A marker inside a string literal is no suppression: the tools read theirs in code and comments (#969)."""
+
+    def test_python_strings_hold_none(self) -> None:
+        source = "a = \"x  # noqa\"\nb = '''\ny  # type: ignore\n'''\n"
+        self.assertEqual(_suppressions({"app.py": source}), {})
+
+    def test_a_comment_after_a_string_is_one(self) -> None:
+        found = _suppressions({"app.py": 'a = "# noqa"  # noqa: E501 - a URL\n'})
+        self.assertEqual(found[("app.py", "ruff check")], (1, 1, False))
+
+    def test_an_escaped_quote_does_not_end_a_string(self) -> None:
+        self.assertEqual(_suppressions({"app.py": 'a = "\\"  # noqa"\n'}), {})
+
+    def test_c_and_cpp_strings_hold_none_raw_ones_too(self) -> None:
+        source = 'const char* a = "// NOLINT";\nauto b = R"x(\n// NOLINT\n)x";\n'
+        self.assertEqual(_suppressions({"main.cpp": source}), {})
+
+    def test_a_char_literal_opens_no_string(self) -> None:
+        source = "char q = '\"'; // NOLINT(bugprone-x) the quote is data\n"
+        self.assertEqual(_suppressions({"main.cpp": source})[("main.cpp", "clang-tidy")], (1, 1, False))
+
+    def test_go_raw_strings_and_javascript_templates_hold_none(self) -> None:
+        self.assertEqual(_suppressions({"main.go": "package main\nvar s = `//nolint`\n"}), {})
+        self.assertEqual(_suppressions({"a.js": "const s = `\n// eslint-disable-next-line\n`;\n"}), {})
+
+    def test_rust_raw_strings_and_lifetimes(self) -> None:
+        source = "fn f<'a>(s: &'a str) {}\nconst S: &str = r#\"#[allow(clippy::all)]\"#;\n"
+        self.assertEqual(_suppressions({"src/lib.rs": source}), {})
+
+    def test_a_heredoc_is_a_literal_its_quotes_open_none(self) -> None:
+        """Ruby's and PHP's heredocs hold text: a quote in it (`It's`) opens no string that hides a later marker."""
+        ruby = "x = <<~EOS\n  It's fine\nEOS\nfoo # rubocop:disable Style/Foo\nbar 'baz'\n"
+        self.assertEqual(_suppressions({"app.rb": ruby})[("app.rb", "RuboCop")], (1, 0, False))
+        php = "<?php\n$x = <<<EOS\nIt's fine\nEOS;\nfoo(); // @phpstan-ignore-line\n$y = 'z';\n"
+        self.assertEqual(_suppressions({"a.php": php})[("a.php", "PHPStan")], (1, 0, False))
+        # A marker inside a heredoc, or a nowdoc, is none.
+        self.assertEqual(_suppressions({"app.rb": "x = <<-'EOS'\n  # rubocop:disable Style/Foo\n  EOS\n"}), {})
+        self.assertEqual(_suppressions({"a.php": "<?php\n$x = <<<'EOS'\n// @phpstan-ignore-line\nEOS;\n"}), {})
+
+    def test_ruby_s_other_quotes_open_no_string(self) -> None:
+        """A character literal (`?'`), a percent literal (`%q(It's)`) and an `=begin` comment hold a quote that opens no
+        string; a quoted string ends with its line (#969)."""
+        later = "foo # rubocop:disable Style/Foo\nbar 'baz'\n"
+        for before in ("c = ?'\n", "c = %q(It's)\n", "c = %w[it's]\n", "=begin\nit's\n=end\n", "c = 'it\n"):
+            with self.subTest(before=before):
+                found = _suppressions({"app.rb": before + later})
+                self.assertEqual(found.get(("app.rb", "RuboCop")), (1, 0, False), found)
+        # Inside a percent literal a marker is none; a ternary's `?` is no character literal.
+        self.assertEqual(_suppressions({"app.rb": "c = %q(# rubocop:disable Style/Foo)\n"}), {})
+        ternary = "c = x ? 'a' : 'b' # rubocop:disable Style/Foo\n"
+        self.assertEqual(_suppressions({"app.rb": ternary})[("app.rb", "RuboCop")], (1, 0, False))
+        php = "<?php\n$c = 'it\nfoo(); // @phpstan-ignore-line\n"
+        self.assertEqual(_suppressions({"a.php": php})[("a.php", "PHPStan")], (1, 0, False))
+
+    def test_matches_are_looked_for_past_each_literal(self) -> None:
+        """A match in a literal is looked past one character; one at or after its end counts; an empty match moves on
+        a character (#969)."""
+        from project_validator.facts.suppressions import _outside
+
+        def starts(pattern: str, text: str, literals: tuple[tuple[int, int], ...]) -> list[int]:
+            return [found.start() for found in _outside(re.compile(pattern), text, literals)]
+
+        self.assertEqual(starts("a", "aa", ((0, 1),)), [1])
+        self.assertEqual(starts("a", "xa", ((0, 1),)), [1])
+        self.assertEqual(starts("a", "aa", ()), [0, 1])
+        # A plugin's marker may match empty: each place once, the text's end included, and the scan ends.
+        self.assertEqual(starts("x*", "ab", ()), [0, 1, 2])
+        self.assertEqual(starts("x*", "ab", ((0, 1),)), [1, 2])
+
+    def test_a_template_with_a_substitution_is_no_plain_string(self) -> None:
+        from project_validator.facts.suppressions import string_values
+
+        text = "a = `./${x}.js`; b = './plugin.js'\n"
+        self.assertEqual(list(string_values(text, "JavaScript")), ["./plugin.js"])
+
+    def test_a_string_never_closed_keeps_the_marker(self) -> None:
+        """A file the table cannot split is read as before: a parse problem is no reason to lose a suppression."""
+        self.assertEqual(_suppressions({"app.py": 'a = "x  # noqa\n'})[("app.py", "ruff check")], (1, 0, False))
+
+    def test_a_formatter_switch_in_a_string_switches_nothing(self) -> None:
+        """A formatter's markers are found in the text with its strings blanked: an off there leaves nothing off."""
+        self.assertEqual(_suppressions({"main.cpp": 'const char* a = "// clang-format off";\n'}), {})
+        found = _suppressions({"main.cpp": "// clang-format off\nint a;\n"})
+        self.assertEqual(found[("main.cpp", "clang-format")], (1, 0, False))
+
+    def test_a_suppression_s_own_strings_are_kept(self) -> None:
+        """Java names its rules, and Rust its reason, in strings of the suppression itself."""
+        java = '@SuppressWarnings("MissingOverride") // the interface is generated\nclass A {}\n'
+        self.assertEqual(_suppressions({"A.java": java})[("A.java", "Error Prone")], (1, 1, False))
+        rust = '#[allow(clippy::needless_return, reason = "kept for the macro")]\nfn f() {}\n'
+        self.assertEqual(_suppressions({"src/lib.rs": rust})[("src/lib.rs", "clippy")], (1, 1, False))
+
+
 class ReasonAboveTests(unittest.TestCase):
     """#711: the line above a suppression gives its reason only when it is a comment in the file's own language."""
 

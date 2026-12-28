@@ -558,7 +558,7 @@ class SummaryTests(unittest.TestCase):
         # FAIL (#929); 16: lines by cause (#930); 17: auxiliary code's FAIL is a FAIL at half weight (#934); 18: causes
         # from one table (#931); 19: a suppression counts once (#932); 20: every check full or penalty (#933); 21: lines
         # by the strongest tool (#937)
-        self.assertEqual(SCORE_VERSION, "51")
+        self.assertEqual(SCORE_VERSION, "53")
         self.assertEqual(data["percent"], 100)
         self.assertFalse({"level", "level_name"} & set(data))
         self.assertEqual((data["filled"], data["slots"], data["extra"], data["held"]), (12, 12, 0, 0))
@@ -809,7 +809,7 @@ class GateCliTests(unittest.TestCase):
         """#934: the shell script `--auxiliary` names fails, and still shows; only the exit leaves it out."""
         files = {
             "pyproject.toml": "[project]\nname = 'a'\nversion = '1'\n",
-            "src/a/__init__.py": "x = 1\n",
+            "src/a/__init__.py": "x = 1\n" * 6,
             "tools/gen.sh": "#!/bin/sh\necho hi\n",
             **github_job("ubuntu-latest", "ruff format --check ."),
         }
@@ -836,7 +836,7 @@ class GateCliTests(unittest.TestCase):
         """#934: a check `--require` names is in place when only auxiliary code misses it."""
         files = {
             "pyproject.toml": "[project]\nname = 'a'\nversion = '1'\n",
-            "src/a/__init__.py": "x = 1\n",
+            "src/a/__init__.py": "x = 1\n" * 6,
             "tools/gen.sh": "#!/bin/sh\necho hi\n",
             **github_job("ubuntu-latest", "ruff format --check ."),
         }

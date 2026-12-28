@@ -39,6 +39,7 @@ from project_validator.facts.settings import SettingsReader, file_reader, matche
 from project_validator.facts.suppressions import Marker
 from project_validator.facts.testing import TestFile, TestFiles, test_runner, tested
 from project_validator.facts.tools import Definition, Run, defined_by, provided, starts, unless_off
+from project_validator.text import braces
 from project_validator.tools.audits import multi_ecosystem_audits
 from project_validator.tools.editorconfig import EDITORCONFIG
 from project_validator.tools.limits import function_length_limiters
@@ -402,7 +403,6 @@ _ANALYZER_SEVERITY = re.compile(
     r"^\s*(dotnet_analyzer_diagnostic\.(?:category-[\w-]+\.)?severity)\s*=\s*([\w-]+)", re.IGNORECASE
 )
 _SECTION = re.compile(r"^\s*\[(.*)\]\s*$")
-_BRACES = re.compile(r"\{([^{}]*)\}")
 
 
 def _analyzer_settings(path: str, text: str) -> Iterator[Setting]:
@@ -419,16 +419,8 @@ def _analyzer_settings(path: str, text: str) -> Iterator[Setting]:
 
 def _every_csharp_file(section: str) -> bool:
     """Whether an .editorconfig section matches every C# file below it, not one folder's (`[tests/**.cs]`)."""
-    pattern = section.replace("**/", "").replace("**", "*")
-    return any("/" not in name and fnmatchcase("Program.cs", name) for name in _alternatives(pattern))
-
-
-def _alternatives(pattern: str) -> list[str]:
-    """A glob's brace alternatives expanded (`*.{cs,vb}`: `*.cs` and `*.vb`)."""
-    found = _BRACES.search(pattern)
-    if found is None:
-        return [pattern]
-    return [pattern[: found.start()] + one + pattern[found.end() :] for one in found[1].split(",")]
+    # fnmatch reads `**` as `*`, and a pattern naming a folder matches no bare file name.
+    return any(fnmatchcase("Program.cs", name) for name in braces(section.replace("**/", "")))
 
 
 ANALYZER_SETTINGS = SettingsReader(name="analyzer configuration", files=ANALYZER_CONFIGURATION, read=_analyzer_settings)

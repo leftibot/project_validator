@@ -240,6 +240,45 @@
     ],
     "copy-paste-detection": [
       {
+        "apart": [
+          {
+            "advisory": {},
+            "answer": "yes",
+            "defined": {},
+            "known": {
+              "PMD CPD": {
+                "can": {
+                  "detected": "PMD CPD (pmd cpd --dir .)"
+                },
+                "needs_definition": false,
+                "required": false
+              },
+              "jscpd": {
+                "can": {
+                  "detected": "jscpd (npx jscpd --threshold 0 .)"
+                },
+                "needs_definition": false,
+                "required": false
+              }
+            },
+            "language": "SQL",
+            "level": "detected",
+            "named": [
+              "only in test code"
+            ],
+            "runs": {
+              "jscpd": {
+                "levels": [
+                  "detected"
+                ],
+                "read": []
+              }
+            },
+            "unit": ".",
+            "unknown_definitions": [],
+            "unknowns": []
+          }
+        ],
         "auxiliary": {},
         "language": "SQL",
         "units": [
@@ -282,6 +321,61 @@
     ],
     "coverage": [
       {
+        "apart": [
+          {
+            "branch": {
+              "answer": "impossible",
+              "gated": [],
+              "gates": {},
+              "known": [],
+              "reported": [],
+              "rung": null,
+              "tools": []
+            },
+            "language": "SQL",
+            "line": {
+              "answer": "impossible",
+              "gated": [],
+              "gates": {},
+              "known": [],
+              "reported": [],
+              "rung": null,
+              "tools": []
+            },
+            "named": [
+              "only in test code"
+            ],
+            "path": {
+              "answer": "impossible",
+              "gated": [],
+              "gates": {},
+              "known": [],
+              "reported": [],
+              "rung": null,
+              "tools": []
+            },
+            "region": {
+              "answer": "impossible",
+              "gated": [],
+              "gates": {},
+              "known": [],
+              "reported": [],
+              "rung": null,
+              "tools": []
+            },
+            "statement": {
+              "answer": "impossible",
+              "gated": [],
+              "gates": {},
+              "known": [],
+              "reported": [],
+              "rung": null,
+              "tools": []
+            },
+            "unit": ".",
+            "unknowns": []
+          }
+        ],
         "auxiliary": {},
         "language": "SQL",
         "units": [
@@ -340,6 +434,23 @@
     ],
     "dependency-audit": [
       {
+        "apart": [
+          {
+            "advisory": {},
+            "answer": "impossible",
+            "defined": {},
+            "known": {},
+            "language": "SQL",
+            "level": "runs",
+            "named": [
+              "only in test code"
+            ],
+            "runs": {},
+            "unit": ".",
+            "unknown_definitions": [],
+            "unknowns": []
+          }
+        ],
         "auxiliary": {},
         "language": "SQL",
         "units": [
@@ -417,6 +528,51 @@
     ],
     "formatting": [
       {
+        "apart": [
+          {
+            "advisory": {},
+            "answer": "yes",
+            "defined": {
+              "sqlfluff": [
+                ".sqlfluff"
+              ]
+            },
+            "known": {
+              "sqlfluff": {
+                "can": {
+                  "apply": "sqlfluff fix .",
+                  "check": "sqlfluff lint ."
+                },
+                "needs_definition": false,
+                "required": false
+              },
+              "sqlfmt": {
+                "can": {
+                  "apply": "sqlfmt .",
+                  "check": "sqlfmt --check ."
+                },
+                "needs_definition": false,
+                "required": false
+              }
+            },
+            "language": "SQL",
+            "level": "check",
+            "named": [
+              "only in test code"
+            ],
+            "runs": {
+              "sqlfluff": {
+                "levels": [
+                  "check"
+                ],
+                "read": []
+              }
+            },
+            "unit": ".",
+            "unknown_definitions": [],
+            "unknowns": []
+          }
+        ],
         "auxiliary": {},
         "language": "SQL",
         "units": [
@@ -465,6 +621,23 @@
     ],
     "function-limits": [
       {
+        "apart": [
+          {
+            "advisory": {},
+            "answer": "impossible",
+            "defined": {},
+            "known": {},
+            "language": "SQL",
+            "level": "limits",
+            "named": [
+              "only in test code"
+            ],
+            "runs": {},
+            "unit": ".",
+            "unknown_definitions": [],
+            "unknowns": []
+          }
+        ],
         "auxiliary": {},
         "language": "SQL",
         "units": [
@@ -541,6 +714,23 @@
     ],
     "link-check": [
       {
+        "apart": [
+          {
+            "advisory": {},
+            "answer": "impossible",
+            "defined": {},
+            "known": {},
+            "language": "SQL",
+            "level": "checked",
+            "named": [
+              "only in test code"
+            ],
+            "runs": {},
+            "unit": ".",
+            "unknown_definitions": [],
+            "unknowns": []
+          }
+        ],
         "auxiliary": {},
         "language": "SQL",
         "units": [
@@ -561,6 +751,62 @@
     ],
     "migration-safety": [
       {
+        "apart": [
+          {
+            "advisory": {},
+            "answer": "yes",
+            "defined": {
+              "atlas migrate lint": [
+                "migrations/V1__orders.sql"
+              ],
+              "liquibase checks": [
+                "migrations/V1__orders.sql"
+              ],
+              "squawk": [
+                "migrations/V1__orders.sql"
+              ]
+            },
+            "known": {
+              "atlas migrate lint": {
+                "can": {
+                  "linted": "atlas migrate lint --dir file://migrations --dev-url <dev database> (or ariga/atlas-action/migrate/lint)"
+                },
+                "needs_definition": true,
+                "required": false
+              },
+              "liquibase checks": {
+                "can": {
+                  "linted": "liquibase checks run --changelog-file <changelog>"
+                },
+                "needs_definition": true,
+                "required": false
+              },
+              "squawk": {
+                "can": {
+                  "linted": "squawk migrations/*.sql (or sbdchd/squawk-action with fail-on-violations: true)"
+                },
+                "needs_definition": true,
+                "required": false
+              }
+            },
+            "language": "SQL",
+            "level": "linted",
+            "named": [
+              "only in test code"
+            ],
+            "runs": {
+              "squawk": {
+                "levels": [
+                  "linted"
+                ],
+                "read": []
+              }
+            },
+            "unit": ".",
+            "unknown_definitions": [],
+            "unknowns": []
+          }
+        ],
         "auxiliary": {},
         "language": "SQL",
         "units": [
@@ -620,6 +866,23 @@
     ],
     "mutation-testing": [
       {
+        "apart": [
+          {
+            "advisory": {},
+            "answer": "impossible",
+            "defined": {},
+            "known": {},
+            "language": "SQL",
+            "level": "runs",
+            "named": [
+              "only in test code"
+            ],
+            "runs": {},
+            "unit": ".",
+            "unknown_definitions": [],
+            "unknowns": []
+          }
+        ],
         "auxiliary": {},
         "language": "SQL",
         "units": [
@@ -681,6 +944,23 @@
     ],
     "schema-compatibility": [
       {
+        "apart": [
+          {
+            "advisory": {},
+            "answer": "impossible",
+            "defined": {},
+            "known": {},
+            "language": "SQL",
+            "level": "breaking",
+            "named": [
+              "only in test code"
+            ],
+            "runs": {},
+            "unit": ".",
+            "unknown_definitions": [],
+            "unknowns": []
+          }
+        ],
         "auxiliary": {},
         "language": "SQL",
         "units": [
@@ -702,6 +982,23 @@
     "schema-declared": [],
     "schema-examples": [
       {
+        "apart": [
+          {
+            "advisory": {},
+            "answer": "impossible",
+            "defined": {},
+            "known": {},
+            "language": "SQL",
+            "level": "checked",
+            "named": [
+              "only in test code"
+            ],
+            "runs": {},
+            "unit": ".",
+            "unknown_definitions": [],
+            "unknowns": []
+          }
+        ],
         "auxiliary": {},
         "language": "SQL",
         "units": [
@@ -722,6 +1019,23 @@
     ],
     "schema-validation": [
       {
+        "apart": [
+          {
+            "advisory": {},
+            "answer": "impossible",
+            "defined": {},
+            "known": {},
+            "language": "SQL",
+            "level": "validates",
+            "named": [
+              "only in test code"
+            ],
+            "runs": {},
+            "unit": ".",
+            "unknown_definitions": [],
+            "unknowns": []
+          }
+        ],
         "auxiliary": {},
         "language": "SQL",
         "units": [
@@ -759,6 +1073,23 @@
     ],
     "security-scanning": [
       {
+        "apart": [
+          {
+            "advisory": {},
+            "answer": "impossible",
+            "defined": {},
+            "known": {},
+            "language": "SQL",
+            "level": "scans",
+            "named": [
+              "only in test code"
+            ],
+            "runs": {},
+            "unit": ".",
+            "unknown_definitions": [],
+            "unknowns": []
+          }
+        ],
         "auxiliary": {},
         "language": "SQL",
         "units": [
@@ -779,6 +1110,82 @@
     ],
     "static-analysis": [
       {
+        "apart": [
+          {
+            "advisory": {},
+            "answer": "yes",
+            "defined": {
+              "sqlfluff": [
+                ".sqlfluff"
+              ]
+            },
+            "known": {
+              "dbt parse": {
+                "can": {
+                  "checks": "dbt parse"
+                },
+                "needs_definition": false,
+                "required": false
+              },
+              "sqlc vet": {
+                "can": {
+                  "checks": "sqlc vet"
+                },
+                "needs_definition": false,
+                "required": false
+              },
+              "sqlfluff": {
+                "can": {
+                  "checks": "sqlfluff lint (dialect and rules in .sqlfluff or [tool.sqlfluff])"
+                },
+                "needs_definition": false,
+                "required": false
+              },
+              "squawk": {
+                "can": {
+                  "checks": "squawk migrations/*.sql"
+                },
+                "needs_definition": false,
+                "required": false
+              },
+              "tsqllint": {
+                "can": {
+                  "checks": "tsqllint ."
+                },
+                "needs_definition": false,
+                "required": false
+              }
+            },
+            "language": "SQL",
+            "level": "checks",
+            "named": [
+              "only in test code"
+            ],
+            "runs": {
+              "dbt parse": {
+                "levels": [
+                  "checks"
+                ],
+                "read": []
+              },
+              "sqlfluff": {
+                "levels": [
+                  "checks"
+                ],
+                "read": []
+              },
+              "squawk": {
+                "levels": [
+                  "checks"
+                ],
+                "read": []
+              }
+            },
+            "unit": ".",
+            "unknown_definitions": [],
+            "unknowns": []
+          }
+        ],
         "auxiliary": {},
         "language": "SQL",
         "units": [
@@ -858,6 +1265,64 @@
     ],
     "tests": [
       {
+        "apart": [
+          {
+            "advisory": {},
+            "answer": "yes",
+            "defined": {
+              "dbt test": [
+                "tests/assert_positive_amounts.sql",
+                "models/staging/schema.yml"
+              ]
+            },
+            "known": {
+              "PostgreSQL TAP tests": {
+                "can": {
+                  "runs": "make prove_installcheck (PGXS's TAP tests, with TAP_TESTS = 1)"
+                },
+                "needs_definition": true,
+                "required": false
+              },
+              "dbt test": {
+                "can": {
+                  "runs": "dbt test (dbt build runs the tests too)"
+                },
+                "needs_definition": true,
+                "required": false
+              },
+              "pg_prove": {
+                "can": {
+                  "runs": "pg_prove tests/*.sql"
+                },
+                "needs_definition": true,
+                "required": false
+              },
+              "pg_regress": {
+                "can": {
+                  "runs": "make installcheck (PGXS's pg_regress)"
+                },
+                "needs_definition": true,
+                "required": false
+              }
+            },
+            "language": "SQL",
+            "level": "runs",
+            "named": [
+              "only in test code"
+            ],
+            "runs": {
+              "dbt test": {
+                "levels": [
+                  "runs"
+                ],
+                "read": []
+              }
+            },
+            "unit": ".",
+            "unknown_definitions": [],
+            "unknowns": []
+          }
+        ],
         "auxiliary": {},
         "language": "SQL",
         "units": [
@@ -926,6 +1391,23 @@
     ],
     "type-checking": [
       {
+        "apart": [
+          {
+            "advisory": {},
+            "answer": "impossible",
+            "defined": {},
+            "known": {},
+            "language": "SQL",
+            "level": "checks",
+            "named": [
+              "only in test code"
+            ],
+            "runs": {},
+            "unit": ".",
+            "unknown_definitions": [],
+            "unknowns": []
+          }
+        ],
         "auxiliary": {},
         "language": "SQL",
         "units": [

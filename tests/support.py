@@ -441,6 +441,13 @@ def ci(*steps: str) -> dict[str, str]:
     return github_job("ubuntu-latest", *steps)
 
 
+def product_result(result: Result) -> Result:
+    """`result` for the product's code alone, when its tests (or named code) beside it have a place of their own
+    (#714)."""
+    product = [place.result for place in result.places if not place.auxiliary]
+    return product[0] if len(product) == 1 and len(result.places) > 1 else result
+
+
 def run_check(selected: Check, files: Mapping[str, str]) -> Result:
     """The result of `selected` in a project of `files`."""
     with temp_project(files) as root:

@@ -265,8 +265,38 @@ class CommonTests(unittest.TestCase):
     def test_code_named_auxiliary_is_judged_so(self) -> None:
         from project_validator.analysis import RoleSummary
 
-        found = RoleSummary(role="test", directories=("tests",), files=1, languages=("C++",), auxiliary=True)
-        self.assertEqual(common.role_judgement(found), "judged as auxiliary code (--auxiliary)")
+        found = RoleSummary(
+            role="tooling",
+            directories=("tools",),
+            files=1,
+            languages=("C++",),
+            auxiliary=True,
+            named="--auxiliary names it",
+        )
+        self.assertEqual(common.role_judgement(found), "judged as auxiliary code (--auxiliary names it)")
+        tests = RoleSummary(
+            role="test",
+            directories=("tests",),
+            files=1,
+            languages=("C++",),
+            auxiliary=True,
+            named="tests are, automatically",
+        )
+        self.assertEqual(common.role_judgement(tests), "judged as auxiliary code (tests are, automatically)")
+
+    def test_code_named_in_part_is_judged_the_product_but_for_those_parts(self) -> None:
+        from project_validator.analysis import RoleSummary
+
+        several = RoleSummary(
+            role="example",
+            directories=("a", "b", "c"),
+            files=3,
+            languages=("C++",),
+            named="--auxiliary names it",
+            part=("a", "b"),
+            unnamed=("c",),
+        )
+        self.assertTrue(common.role_judgement(several).startswith('judged as the product but for "a", "b" ('))
 
 
 class SummaryTests(unittest.TestCase):
@@ -370,7 +400,9 @@ class TextTests(unittest.TestCase):
         detected, _, results = report.partition("\n\n")
         self.assertIn("  C++: build file CMakeLists.txt", detected)
         self.assertIn("  Unit the root (product): built with CMake;", detected)
-        self.assertIn("Code of tests: tests/ (1 file, C++): judged as the product; --auxiliary test", detected)
+        self.assertIn(
+            "Code of tests: tests/ (1 file, C++): judged as auxiliary code (tests are, automatically)", detected
+        )
         self.assertIn("Code of vendored code: third_party/ (1 file, C): other projects' code: never judged", detected)
         self.assertIn("  CI: none found", detected)
         self.assertRegex(detected, r"(?m)^  Read: [\d,]+ facts$")
@@ -510,9 +542,10 @@ DETECTED_PAGE = """\
   the product: src/, web/ (2 files, C++, JavaScript)
     [dim]judged as the product[/]
   tests: tests/ (1 file, C++)
-    [dim]judged as the product; --auxiliary test would judge it as auxiliary[/]
+    [dim]judged as auxiliary code (tests are, automatically)[/]
   tooling: scripts/ (1 file, Python)
-    [dim]judged as the product; --auxiliary tooling would judge it as auxiliary[/]
+    [dim]judged as the product; naming "scripts" under \\[auxiliary] in .project_validator.toml would judge it as \
+auxiliary[/]
   vendored code: third_party/ (1 file, C)
     [dim]other projects' code: never judged[/]
 
@@ -916,7 +949,8 @@ class HtmlTests(unittest.TestCase):
 
     def test_the_score_and_the_roles_are_explained(self) -> None:
         self.assertIn("100% means every quality gate", self.document)
-        self.assertIn("--auxiliary test would judge it as auxiliary", self.document)
+        self.assertIn("under [auxiliary] in .project_validator.toml would judge it as auxiliary", self.document)
+        self.assertIn("examples included", self.document)
 
     def test_a_unit_s_auxiliary_code_has_its_own_ids_and_matrix_column(self) -> None:
         """#934: Kotlin named auxiliary beside Java, both JVM in the root: two places, each with its id and cell."""

@@ -15,7 +15,7 @@ from project_validator.core import Result, Status
 from project_validator.facts import Facts, Origin
 from project_validator.facts.suppressions import FILE, KEY, Disabled, Suppression, Suppressions
 from project_validator.strength import strengths, turned_off
-from tests.support import github_job, make_context, run_check, temp_project
+from tests.support import github_job, make_context, product_result, run_check, temp_project
 
 PYTHON = {"pyproject.toml": "[project]\nname = 'app'\n"}
 RUFF = github_job("ubuntu-latest", "ruff check .")
@@ -124,7 +124,8 @@ _PRODUCT = {"src/app/x.py": "x = 1\n" * 9, "src/b.py": "y = 2\n", "tests/test_x.
 
 
 def _per_file(entries: str) -> Result:
-    return run_check(static_analysis, {"pyproject.toml": _PER_FILE + entries, **_PRODUCT, **RUFF})
+    """The product's static-analysis result: its tests have a place of their own (#714)."""
+    return product_result(run_check(static_analysis, {"pyproject.toml": _PER_FILE + entries, **_PRODUCT, **RUFF}))
 
 
 class ConfiguredSuppressionTests(unittest.TestCase):
@@ -200,6 +201,31 @@ class ConfiguredSuppressionTests(unittest.TestCase):
         self.assertEqual(
             breached(Result.passed("ok"), facts, "Python", "b", "static-analysis", ran).status, Status.PASS
         )
+
+    def test_named_code_is_breached_apart_from_the_product(self) -> None:
+        """A suppression without a reason in named code breaches in the named code's place, not the product's (#714)."""
+        files = {**PYTHON, "src/app.py": "x = 1\n" * 9, "src/gen.py": "import os  # noqa: F401\n", **RUFF}
+        with temp_project(files) as root:
+            facts = make_context(root, auxiliary=("src/gen.py",)).facts
+        ran = ("ruff check",)
+        self.assertEqual(list(breaches(facts, "Python", ".", "static-analysis", ran)), [])
+        named = breaching_files(facts, "Python", ".", "static-analysis", ran, ("src/gen.py",))
+        self.assertEqual(named, {"src/gen.py"})
+        self.assertEqual(breaching_files(facts, "Python", ".", "static-analysis", ran), frozenset())
+        # The named code's place holds src/gen.py alone: its one line fills nothing.
+        found = breached(Result.passed("ok"), facts, "Python", ".", "static-analysis", ran, ("src/gen.py",))
+        self.assertEqual((found.status, found.fill), (Status.FAIL, 0.0))
+        with temp_project(files) as root:
+            result = static_analysis.run(make_context(root, auxiliary=("src/gen.py",)))
+        self.assertEqual([place.result.status for place in result.places], [Status.PASS, Status.FAIL])
+
+    def test_a_rule_off_for_named_code_alone_costs_its_lines(self) -> None:
+        """Named code is judged, in a place of its own: a rule off there without a reason costs lines (#714)."""
+        files = {"pyproject.toml": _PER_FILE + '"tools/*" = ["ALL"]\n', "src/app.py": "x = 1\n", "tools/gen.py": ""}
+        with temp_project({**files, **RUFF}) as root:
+            facts = make_context(root, auxiliary=("tools/",)).facts
+        [disabled] = facts.of(Disabled)
+        self.assertTrue(costs_lines(disabled, facts))
 
     def test_a_tool_with_no_files_of_its_own_breaches_nothing_for_paths(self) -> None:
         """The compiler's switch-offs hold everywhere; one for some paths covers none of its files."""

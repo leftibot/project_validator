@@ -83,6 +83,12 @@
       "kind": "AuxiliaryCode",
       "named": [],
       "origin": ".",
+      "own": [
+        [
+          "mkdocs.yml",
+          "Documentation site"
+        ]
+      ],
       "primary": []
     },
     {

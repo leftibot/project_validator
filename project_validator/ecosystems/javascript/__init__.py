@@ -97,7 +97,7 @@ from project_validator.facts.tools import (
     with_option,
 )
 from project_validator.facts.versions import declared_version_reader, pinned_file
-from project_validator.text import pattern
+from project_validator.text import braces, pattern
 from project_validator.tools.audits import multi_ecosystem_audits
 from project_validator.tools.prettier import prettier_tool
 
@@ -819,8 +819,6 @@ def vitest_typechecks(command: Command, facts: Facts) -> tuple[str, ...] | None:
 
 def _typecheck_patterns(command: Command, facts: Facts, configuration: str | None) -> list[str]:
     """The globs of the test files vitest type checks: `typecheck.include`, else its default."""
-    from project_validator.ecosystems.python.tox import braces
-
     included = facts.setting("vitest typecheck", "include", paths=filter(None, [configuration]))
     written = included.value if included is not None and isinstance(included.value, tuple) else _VITEST_TYPECHECKED
     base = directory_of(configuration) if configuration else command.directory or "."

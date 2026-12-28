@@ -27,6 +27,7 @@ from project_validator.facts import (
 )
 from project_validator.facts.analysis import ANALYSIS
 from project_validator.facts.arguments import option_values, program
+from project_validator.facts.auxiliary import selectors
 from project_validator.facts.claimed import claimed, running
 from project_validator.facts.structure import Unit
 from project_validator.facts.tools import (
@@ -61,7 +62,7 @@ from project_validator.questions.published import (
     run_in,
     validated,
 )
-from project_validator.questions.reach import unknown_reach
+from project_validator.questions.reach import selected, unknown_reach
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -112,13 +113,17 @@ def located(file: DataFile) -> str:
     return Detail(f"{file.path}{where}: {file.problem}", file=file.path, line=file.line)
 
 
-def _data_files(facts: Facts, format_: str, unit: str | None) -> list[DataFile]:
-    """`format_`'s files in `unit`, or in the whole project when None."""
-    units = [found.directory for found in facts.of(Unit)] or ["."]
+def _data_files(facts: Facts, format_: str, unit: str | None, auxiliary: tuple[str, ...]) -> list[DataFile]:
+    """`format_`'s files in `unit`, or in the whole project when None; of its `auxiliary` code, or else of its product
+    code (see `selected`, #714)."""
+    units = tuple(found.directory for found in facts.of(Unit))  # none: `owner` gives the root
+    named = selectors(facts)
     return [
         file
         for file in facts.of(DataFile)
-        if file.format == format_ and (unit is None or owner(file.path, units) == unit)
+        if file.format == format_
+        and (unit is None or owner(file.path, units) == unit)
+        and selected(named.matching(file.path, format_), auxiliary)
     ]
 
 
@@ -382,9 +387,12 @@ def _checks(
     return whole, some, unknowns
 
 
-def wellformed_answer(format_: str, facts: Facts, unit: str | None = None) -> WellformedAnswer:
-    """How the files of `format_` in `unit` (the whole project when None) parse."""
-    files = _data_files(facts, format_, unit)
+def wellformed_answer(
+    format_: str, facts: Facts, unit: str | None = None, auxiliary: tuple[str, ...] = ()
+) -> WellformedAnswer:
+    """How the files of `format_` in `unit` (the whole project when None) parse: its `auxiliary` code's, or else its
+    product code's."""
+    files = _data_files(facts, format_, unit, auxiliary)
     read_by = _read_by([file.path for file in files if file.unread is None and file.problem is None], facts)
     files = _relabelled(files, read_by)
     judged = [file for file in files if file.role != "test" and file.unread is None]
@@ -406,7 +414,14 @@ def wellformed_answer(format_: str, facts: Facts, unit: str | None = None) -> We
 
 def wellformed_files(language: str, facts: Facts) -> LanguageAnswers[WellformedAnswer]:
     """One answer per format in each unit holding its files (docs/rules.md section 1: every check per unit)."""
-    return per_unit(language, facts, lambda unit, _: wellformed_answer(language, facts, unit))
+    # Its answer holds test data's own findings (`test_problems`): tests are no place apart.
+    return per_unit(
+        language,
+        facts,
+        lambda unit, named: wellformed_answer(language, facts, unit, named),
+        apart=True,
+        tests=False,  # pragma: no mutate (None reads as False)
+    )
 
 
 WELLFORMED_QUESTION = Question(

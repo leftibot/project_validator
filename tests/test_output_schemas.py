@@ -31,7 +31,7 @@ SNAPSHOTS = Path(__file__).parent / "snapshots"
 PINNED = {
     "results": ("11", "dd3f5f35c23a2a5a2ff623c5ce59f7773569e370ab1ae0518525e389800bec59"),
     "facts": ("2", "28549fddb154a1fc97d6b0154f2f950d32f266bb8ed587209bc382c27a055b20"),
-    "answers": ("1", "791b8d4427d4456928ad915babf68813cbd7494d161def5b22ec07e47a63ddd1"),
+    "answers": ("2", "d880358f73fb00eaf261d126bcbca9c8f43a33c45291a20f342a6ddbe3a06ad6"),
     "map": ("1", "76e9aef1fb4149d7cd6ddbd086d20a8c6a4ae3a154067ecbc1fe5c15fadab21e"),
     "checks": ("1", "c361b310b62052d351153e8482177555df2c1ed1a8b406d75e781790f36f9ac5"),
     "support-matrix": ("1", "4c8230e4cb8bd63b2a07d0bba50ac8af969c9ea3b4ddb9f57f02aaf16ffeffe2"),

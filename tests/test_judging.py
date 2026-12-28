@@ -7,11 +7,13 @@ from collections.abc import Callable, Mapping
 from dataclasses import replace
 from types import MappingProxyType
 
+from project_validator.checks.coverage import coverage
 from project_validator.checks.static_analysis import static_analysis
 from project_validator.core import Check, Options, Placed, Result, Status
 from project_validator.ecosystems.cpp import CXX
 from project_validator.ecosystems.python import PYTHON
 from project_validator.facts import Facts, Origin, Unknown
+from project_validator.facts.analysis import ANALYSIS, CHECKS
 from project_validator.facts.auxiliary import auxiliary_label
 from project_validator.facts.coverage import Granularity
 from project_validator.facts.exit_status import AFTER_MERGE, ON_LABEL
@@ -31,7 +33,8 @@ from project_validator.policy import lifted, skipped_or_unknown, unknown
 from project_validator.questions import Answer, LanguageAnswers
 from project_validator.questions.coverage import CoverageAnswer, GranularityAnswer
 from project_validator.questions.tooling import KnownTool, Ran, ToolAnswer, aspect_answers, extended, tool_answer
-from tests.support import Advised, make_context, temp_project
+from project_validator.runner import run_check
+from tests.support import Advised, checks_named, ci, make_context, temp_project
 
 
 class ResultTests(unittest.TestCase):
@@ -46,6 +49,16 @@ class ResultTests(unittest.TestCase):
         self.assertEqual(
             sorted(statuses, key=lambda status: status.severity),
             [Status.SKIP, Status.PASS, Status.WARN, Status.UNKNOWN, Status.FAIL],
+        )
+
+    def test_a_message_its_places_label_already_is_not_labelled_again(self) -> None:
+        """An ecosystem whose places carry its label (`CMake (tests only)`) is not prefixed twice (#714)."""
+        message = "CMake: cmakelint runs; CMake (tests only): cmakelint runs, but on none of this code"
+        inner = Result(status=Status.FAIL, message=message, details=("CMake (tests only): lint test/",))
+        folded = labelled({"CMake": inner, "C++": Result.passed("clang-tidy runs", "a detail")})
+        self.assertEqual(
+            (folded.message, folded.details),
+            (f"{message}; C++: clang-tidy runs", ("CMake (tests only): lint test/", "C++: a detail")),
         )
 
     def test_folding_keeps_each_language_s_lines(self) -> None:
@@ -224,6 +237,50 @@ _JUDGED = [
 ]
 
 
+_PYTHON_PRODUCT = {"pyproject.toml": "[project]\nname = 'shop'\n", "src/shop/__init__.py": "x = 1\n" * 9}
+
+
+_TYPES = {"package.json": '{"name": "t", "types": "index.d.ts"}', "index.d.ts": "export declare function f(): void;\n"}
+_DECLARED = "declarations hold nothing that executes: index.d.ts (1 line) not asked"
+
+
+class SkippedFilesTests(unittest.TestCase):
+    """A unit whose code a check skips all of is SKIP; beside code it judges, the skipped files are named."""
+
+    def _run(self, files: Mapping[str, str]) -> Result:
+        with temp_project({**files, **ci("npm test")}) as root:
+            return run_check(coverage, make_context(root))
+
+    def test_a_unit_of_skipped_files_alone_is_skip(self) -> None:
+        self.assertEqual(self._run(_TYPES), Result.skipped(_DECLARED))
+
+    def test_skipped_files_beside_code_are_named(self) -> None:
+        result = self._run({**_TYPES, "index.ts": "export function f(): void {}\n"})
+        self.assertIs(result.status, Status.FAIL)
+        self.assertIn(_DECLARED, result.details)
+
+    def test_each_unit_is_skipped_by_its_own_files(self) -> None:
+        files = {f"a/{path}": text for path, text in _TYPES.items()}
+        files |= {"b/package.json": '{"name": "b"}', "b/index.ts": "export function f(): void {}\n"}
+        statuses = {place.unit: place.result.status for place in self._run(files).places}
+        self.assertEqual(statuses, {"a": Status.SKIP, "b": Status.FAIL})
+
+
+class ScheduledRunTests(unittest.TestCase):
+    """A check that accepts a schedule passes a run only after merge; the others warn (docs/rules.md section 5)."""
+
+    def test_a_scheduled_run_counts_where_a_schedule_is_accepted(self) -> None:
+        crate = {"Cargo.toml": "[package]\nname = 'a'\nversion = '0.1.0'\n", "src/lib.rs": "pub fn f() {}\n"}
+        steps = "    steps:\n      - run: cargo mutants\n"
+        workflow = f"on:\n  schedule:\n    - cron: '0 6 * * 1'\njobs:\n  m:\n    runs-on: ubuntu-latest\n{steps}"
+        with temp_project({**crate, ".github/workflows/m.yml": workflow}) as root:
+            result = run_check(checks_named("mutation-testing")[0], make_context(root))
+        self.assertEqual(
+            (result.status, result.message),
+            (Status.PASS, "cargo-mutants runs after merge, which counts for this check"),
+        )
+
+
 class AnsweredCheckTests(unittest.TestCase):
     def _check(self, *, aspect: str | None = None, languages: Callable[[], frozenset[str]] | None = None) -> Check:
         return answered_check(
@@ -234,6 +291,52 @@ class AnsweredCheckTests(unittest.TestCase):
             aspect=aspect,
             languages=languages,
         )
+
+    def _places(
+        self,
+        files: dict[str, str],
+        name: str,
+        auxiliary_unit: Callable[[ToolAnswer], bool] | None,
+        auxiliary: tuple[str, ...] = (),
+    ) -> list[tuple[str, tuple[str, ...]]]:
+        """Each place's unit and auxiliary names, from a check built here (not at import, so that it is tested)."""
+        check = answered_check(
+            name=name,
+            description=name,
+            answers=aspect_answers(ANALYSIS, CHECKS),
+            judge=_passes,
+            aspect=ANALYSIS,
+            auxiliary_unit=auxiliary_unit,
+        )
+        with temp_project({**files, **ci("ruff check .")}) as root:
+            return [
+                (place.unit, place.auxiliary) for place in check.run(make_context(root, auxiliary=auxiliary)).places
+            ]
+
+    def test_a_check_asked_of_auxiliary_code_judges_tests_beside_the_product_apart(self) -> None:
+        """#714: static-analysis is asked of auxiliary code, so of tests beside the product, in a place of their own."""
+        files = {**_PYTHON_PRODUCT, "tests/test_shop.py": "def test_a():\n    assert 1\n"}
+        self.assertEqual(self._places(files, "static-analysis", None), [(".", ()), (".", ("only in test code",))])
+
+    def test_a_check_keeps_the_auxiliary_units_it_is_told_to(self) -> None:
+        """A check not asked of auxiliary code judges the auxiliary units its `auxiliary_unit` keeps."""
+        files = {
+            **_PYTHON_PRODUCT,
+            "tests/pyproject.toml": "[project]\nname = 'shop-tests'\n",
+            "tests/test_shop.py": "def test_a():\n    assert 1\n",
+        }
+        self.assertEqual(self._places(files, "x", None), [(".", ())])
+        self.assertEqual(self._places(files, "x", lambda _: True), [(".", ()), ("tests", ("only in test code",))])
+
+    def test_a_check_not_asked_of_auxiliary_code_keeps_no_named_unit(self) -> None:
+        """Named auxiliary code is not asked tests-run, even as a unit with tests of its own (section 3, #714)."""
+        files = {
+            **_PYTHON_PRODUCT,
+            "tools/pyproject.toml": "[project]\nname = 'tools'\n",
+            "tools/t/__init__.py": "y = 1\n",
+            "tools/tests/test_t.py": "def test_t():\n    assert 1\n",
+        }
+        self.assertEqual(self._places(files, "x", lambda _: True, auxiliary=("tools/",)), [(".", ())])
 
     def test_an_aspect_names_the_languages_its_tools_handle(self) -> None:
         check = self._check(aspect="format")
@@ -337,6 +440,7 @@ class PlacesTests(unittest.TestCase):
         statuses: dict[tuple[str, str], Result],
         files: dict[str, str] | None = None,
         auxiliary: dict[str, dict[str, tuple[str, ...]]] | None = None,
+        named: tuple[str, ...] = (),
     ) -> Result:
         def answers(language: str, facts: Facts) -> LanguageAnswers[ToolAnswer]:
             return LanguageAnswers(
@@ -349,7 +453,8 @@ class PlacesTests(unittest.TestCase):
             return statuses[(answer.language, answer.unit)]
 
         with temp_project(files or {"a.c": "", "b.cpp": ""}) as root:
-            return judged(frozenset({"C", "C++"}), make_context(root), answers, judge, "formatting")
+            context = make_context(root, auxiliary=named)
+            return judged(frozenset({"C", "C++"}), context, answers, judge, "formatting")
 
     def test_a_place_weighs_each_language_by_its_product_lines(self) -> None:
         """30 lines of C pass and 10 of C++ fail: the place fills 0.75 (#930)."""
@@ -358,6 +463,20 @@ class PlacesTests(unittest.TestCase):
         result = self._judged(both, statuses, files={"a.c": "int x;\n" * 30, "b.cpp": "int y;\n" * 10})
         [placed] = result.places
         self.assertAlmostEqual(placed.result.fill, 0.75)
+
+    def test_a_unit_s_languages_that_agree_are_named_together(self) -> None:
+        places = {
+            (language, unit): _answer(language, unit, "clang-format")
+            for language, unit in (("C", "."), ("C++", "."), ("C", "lib"))
+        }
+        statuses = {
+            ("C", "."): Result.passed("fine"),
+            ("C++", "."): Result.passed("fine"),
+            ("C", "lib"): Result.failed("bad"),
+        }
+        files = {"a.c": "", "b.cpp": "", "lib/CMakeLists.txt": "project(lib C)\n", "lib/c.c": "", "CMakeLists.txt": ""}
+        result = self._judged(places, statuses, files=files)
+        self.assertIn("C and C++", result.message)
 
     def test_a_language_of_auxiliary_code_is_named_so_in_its_place(self) -> None:
         both = {("C", "."): _answer("C", ".", "clang-format"), ("C++", "."): _answer("C++", ".", "clang-format")}
@@ -422,8 +541,9 @@ class PlacesTests(unittest.TestCase):
         lines = self._judged(
             {("C", "."): _answer("C", ".", "astyle"), ("C++", "."): _answer("C++", ".", "clang-format")},
             {("C", "."): Result.failed("bad"), ("C++", "."): Result.passed("fine")},
-            auxiliary={"C": {".": ("scripts",)}},
-            files={"a.c": "int x;\n" * 10, "b.cpp": "int y;\n" * 30},
+            auxiliary={"C": {".": ("scripts/",)}},
+            files={"scripts/a.c": "int x;\n" * 10, "b.cpp": "int y;\n" * 30},
+            named=("scripts/",),
         )
         self.assertEqual([place.part for place in lines.places], [0.75, 0.25])
 

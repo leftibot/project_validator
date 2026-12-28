@@ -16,7 +16,7 @@ from project_validator.facts.analysis import ANALYSIS, CHECKS
 from project_validator.facts.repository import RepositoryFiles
 from project_validator.facts.tools import InertRun, ToolRun, known_tools, tool_runs
 from project_validator.questions.tooling import ToolAnswer, aspect_answers
-from tests.support import GITHUB_WORKFLOW, make_context, said, temp_project
+from tests.support import GITHUB_WORKFLOW, make_context, product_result, said, temp_project
 
 PYTHON = {"pyproject.toml": "[project]\nname = 'app'\n", "src/app.py": "x = 1\n"}
 
@@ -70,7 +70,7 @@ class BesideARealRunTests(unittest.TestCase):
 
     def _details(self, check: Check, on: object, *runs: str) -> tuple[str, ...]:
         with temp_project({**PYTHON, **self.TESTS, **_workflow(*runs, on=on)}) as root:
-            return check.run(make_context(root)).details
+            return product_result(check.run(make_context(root))).details
 
     def _inert(self, tool: str) -> str:
         return f"{tool} runs in CI but checks nothing (it only prints its version)"
@@ -97,7 +97,7 @@ class BesideARealRunTests(unittest.TestCase):
         self.assertEqual(([ran.name for ran in answer.runs], answer.inert), (["ruff check"], ()))
 
     def test_a_run_in_the_auxiliary_code_asked_about_counts_for_it(self) -> None:
-        files = {**PYTHON, "examples/demo.sh": "#!/bin/sh\necho hi\n"}
+        files = {**PYTHON, "src/app.py": "x = 1\n" * 6, "examples/demo.sh": "#!/bin/sh\necho hi\n"}
         runs = ("shellcheck --version", "cd examples && shellcheck demo.sh || true")
         answer = self._answer("Shell", files, *runs, auxiliary=("example",))
         self.assertEqual(
@@ -286,6 +286,10 @@ class PathsThatHoldNothingTests(unittest.TestCase):
             self._runs("ruff check --conf ruff.toml")[1],
             (("ruff check", "no file of the project's code is among the paths it names: ruff.toml"),),
         )
+
+    def test_a_glob_s_braces_are_its_alternatives(self) -> None:
+        """`src/*.{py,pyi}` matches `src/app.py`, as prettier's and the shell's globs do (#714)."""
+        self.assertEqual(self._runs("ruff check 'src/*.{pyi,py}'")[0], ("ruff check",))
 
     def test_a_globstar_and_a_go_package_pattern_name_what_they_match(self) -> None:
         """`**/` matches no folder too (`src/**/*.py` matches `src/app.py`); Go's `./...` is the folder and below."""

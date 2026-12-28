@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import unittest
 
 from project_validator.checks.code_formatting import code_formatting
@@ -10,7 +11,7 @@ from project_validator.checks.static_analysis import static_analysis
 from project_validator.checks.tests_run import tests_run
 from project_validator.checks.vcs_ignore import vcs_ignore
 from project_validator.core import Result, Status
-from project_validator.ecosystems.jupyter import JUPYTER_ECOSYSTEM, NOTEBOOK_PARSER
+from project_validator.ecosystems.jupyter import JUPYTER_ECOSYSTEM, NOTEBOOK_PARSER, code_cell_lines
 from project_validator.facts.wellformed import ParseError
 from tests.layouts.jupyter import PRICES, notebook
 from tests.support import LayoutTestCase, ci, make_context, temp_project, uses
@@ -113,3 +114,20 @@ class JupyterTests(LayoutTestCase, layout=LAYOUT):
         self.assertEqual(self._run(vcs_ignore, {".gitignore": "*.log\n"}).status, Status.WARN)
         # A committed checkpoint is a committed build output; the bare fixture's files are tracked by git.
         self.assertEqual(self._run(data_wellformed, {}), Result.passed("1 Jupyter file parses"))
+
+
+class CodeCellLinesTests(unittest.TestCase):
+    """The failsafe counts a notebook's code cells, not its outputs or Markdown (docs/rules.md section 3)."""
+
+    def test_only_code_cells_count(self) -> None:
+        cells = [
+            {"cell_type": "code", "source": ["x = 1\n", "y = 2\n"], "outputs": [{"text": "a\n" * 50}]},
+            {"cell_type": "markdown", "source": ["# A\n", "b\n"]},
+            {"cell_type": "code", "source": "z = 3\nw = 4\nv = 5"},
+        ]
+        self.assertEqual(code_cell_lines(json.dumps({"cells": cells, "nbformat": 4}).encode()), 5)
+
+    def test_what_is_no_notebook_counts_nothing(self) -> None:
+        for data in (b"{", b"[]", b'{"cells": 1}', b'{"cells": [1, {"cell_type": "code", "source": 2}]}', b"\xff"):
+            with self.subTest(data=data):
+                self.assertEqual(code_cell_lines(data), 0)

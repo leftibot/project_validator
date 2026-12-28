@@ -310,7 +310,7 @@ def _detail_dicts(details: Sequence[str]) -> list[dict[str, object]]:
 JSON_FORMATS = {
     "results": "11",
     "facts": "2",
-    "answers": "1",
+    "answers": "2",
     "map": "1",
     "checks": "1",
     "support-matrix": "1",

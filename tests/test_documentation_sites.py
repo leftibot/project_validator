@@ -5,15 +5,17 @@ from __future__ import annotations
 import unittest
 from collections.abc import Mapping
 
+from project_validator.about import about
 from project_validator.checks.committed_artifacts import committed_artifacts
+from project_validator.checks.coverage import coverage
 from project_validator.checks.static_analysis import static_analysis
 from project_validator.checks.tests_run import tests_run
 from project_validator.checks.type_checking import type_checking
 from project_validator.checks.vcs_ignore import vcs_ignore
 from project_validator.checks.warnings_as_errors import warnings_as_errors
 from project_validator.ci.read_the_docs import _generator
-from project_validator.core import Check, Result, Status
-from project_validator.ecosystems.documentation import DOCUMENTATION, GENERATORS
+from project_validator.core import Check, Project, Result, Status
+from project_validator.ecosystems.documentation import DOCUMENTATION, GENERATORS, site_code, site_code_unread
 from tests.layouts.documentation import BOOK, MKDOCS, PAGES
 from tests.support import ci, github_action, make_context, run_in_layout, temp_project, uses
 
@@ -165,12 +167,12 @@ class MkDocsTests(unittest.TestCase):
         ignored = _run_on(vcs_ignore, {**VITEPRESS, ".gitignore": "node_modules/\n"})
         self.assertIn(".vitepress/dist", " ".join((ignored.message, *ignored.details)))
 
-    def test_a_vitepress_theme_is_product_code(self) -> None:
-        """A VitePress theme's TypeScript is the site's code, and docs are product (docs/rules.md section 3): it needs a
-        type checker."""
+    def test_a_vitepress_theme_is_the_sites_auxiliary_code(self) -> None:
+        """A VitePress theme's TypeScript is the site's code: auxiliary, still asked a type checker, its FAIL a FAIL
+        (docs/rules.md section 3, #714)."""
         files = {
             "pyproject.toml": "[project]\nname = 'shop'\n",
-            "shop.py": "",
+            "shop.py": "x = 1\n" * 6,
             "docsv/.vitepress/config.ts": "export default {}\n",
             "docsv/.vitepress/theme/versions.ts": "export const v = 1\n",
             "docsv/index.md": "# Shop\n",
@@ -179,7 +181,46 @@ class MkDocsTests(unittest.TestCase):
         with temp_project(files) as root:
             result = type_checking.run(make_context(root))
         self.assertEqual(result.status, Status.FAIL, result)
-        self.assertIn("TypeScript: no type checker runs", result.message)
+        self.assertIn("TypeScript (auxiliary: Documentation site): no type checker runs", result.message)
+
+    def test_the_sites_code_shows_tests_run_as_not_asked(self) -> None:
+        """A MkDocs hook beside the product's Python is the site's code: tests-run is not asked of it, and says so
+        (docs/rules.md section 3, #714)."""
+        files = {
+            "pyproject.toml": "[project]\nname = 'shop'\n",
+            "shop.py": "x = 1\n" * 9,
+            "test_shop.py": "def test_a():\n    assert 1\n",
+            "mkdocs.yml": "site_name: Shop\nhooks:\n  - docs/hooks.py\n",
+            "docs/hooks.py": "y = 1\n",
+            "docs/index.md": "# Shop\n",
+            **ci("pytest", "mkdocs build --strict"),
+        }
+        with temp_project(files) as root:
+            places = tests_run.run(make_context(root)).places
+        said = [
+            (place.auxiliary, place.result.status, place.result.message)
+            for place in places
+            if place.ecosystem == "Python"
+        ]
+        self.assertEqual(
+            said[1:], [(("Documentation site",), Status.SKIP, "not asked of the documentation site's code")]
+        )
+
+    def test_the_sites_code_alone_in_its_language_shows_tests_run_and_coverage_as_not_asked(self) -> None:
+        """A Rust project's MkDocs hook is its only Python: still the site's code, shown as SKIP (#714)."""
+        files = {
+            "Cargo.toml": "[package]\nname = 'shop'\nversion = '0.1.0'\nedition = '2021'\n",
+            "src/main.rs": "fn main() {}\n" * 9,
+            "mkdocs.yml": "site_name: Shop\nhooks:\n  - docs/hooks.py\n",
+            "docs/hooks.py": "y = 1\n",
+            "docs/index.md": "# Shop\n",
+            **ci("cargo test", "mkdocs build --strict"),
+        }
+        for check in (tests_run, coverage):
+            with self.subTest(check=check.name), temp_project(files) as root:
+                places = check.run(make_context(root)).places
+                said = [(place.auxiliary, place.result.message) for place in places if place.ecosystem == "Python"]
+                self.assertEqual(said, [(("Documentation site",), "not asked of the documentation site's code")])
 
     def test_spell_checkers_and_sphinx_lint_analyse(self) -> None:
         """codespell, markdownlint-cli via `npm exec`, and sphinx-lint on a Sphinx site lint prose (upstream #280)."""
@@ -285,3 +326,249 @@ class ReadTheDocsCommandTests(unittest.TestCase):
         html = ("sphinx-build", "-b", "html")
         self.assertEqual(_generator({"sphinx": sphinx}), ("sphinx", (*html, "-W", "doc", "_readthedocs/html")))
         self.assertEqual(_generator({}), ("sphinx", (*html, "docs", "_readthedocs/html")))
+
+
+def _site_code(files: Mapping[str, str]) -> list[str]:
+    with temp_project(dict(files)) as root:
+        return sorted(site_code(make_context(root).project))
+
+
+class SiteCodeTests(unittest.TestCase):
+    """Code the site's configuration is or names is the site's: auxiliary (docs/rules.md section 3, #714)."""
+
+    def test_a_vendored_site_is_not_the_projects(self) -> None:
+        files = {
+            "mkdocs.yml": "site_name: Shop\n",
+            "docs/index.md": "",
+            "third_party/lib/mkdocs.yml": "site_name: Lib\n",
+        }
+        self.assertEqual(_site_code({**files, "third_party/lib/docs/index.md": ""}), ["mkdocs.yml"])
+
+    def test_mkdocs_hooks_are_the_sites(self) -> None:
+        files = {"mkdocs.yml": "site_name: Shop\nhooks:\n  - docs/hooks.py\n", "docs/hooks.py": "", "docs/index.md": ""}
+        self.assertEqual(_site_code(files), ["docs/hooks.py", "mkdocs.yml"])
+
+    def test_sphinx_extensions_on_its_path_and_static_files_are_the_sites(self) -> None:
+        """`sys.path` often holds the product for autodoc: only the extensions found on it are the site's."""
+        conf = (
+            "import os, sys\n"
+            "sys.path.insert(0, os.path.abspath('_ext'))\n"
+            "sys.path.insert(0, os.path.abspath('..'))\n"
+            "extensions = ['sphinx.ext.autodoc', 'shop_roles']\n"
+            "html_static_path = ['_static']\n"
+            "html_js_files = ['custom.js']\n"
+        )
+        files = {
+            "docs/conf.py": conf,
+            "docs/index.rst": "Shop\n====\n",
+            "docs/_ext/shop_roles.py": "",
+            "docs/_static/custom.js": "",
+            "shop/__init__.py": "",
+        }
+        self.assertEqual(_site_code(files), ["docs/_ext/shop_roles.py", "docs/_static", "docs/conf.py"])
+
+    def test_a_sphinx_extension_may_be_a_dotted_module_or_a_package(self) -> None:
+        """`exts.roles` is `exts/roles.py`; a package's extension is its folder; a root conf.py adding `.` finds them
+        beside it."""
+        conf = "import sys\nsys.path.append('.')\nextensions = ['exts.roles', 'shop_theme']\n"
+        files = {
+            "conf.py": conf,
+            "index.rst": "Shop\n====\n",
+            "exts/roles.py": "",
+            "shop_theme/__init__.py": "",
+            "shop_theme/layout.py": "",
+        }
+        self.assertEqual(_site_code(files), ["conf.py", "exts/roles.py", "shop_theme"])
+
+    def test_a_folder_beside_conf_py_is_found_however_it_is_spelt(self) -> None:
+        """The usual spellings of a folder relative to conf.py: `os.path` calls on `__file__`, or pathlib (#714)."""
+        spellings = (
+            "os.path.join(os.path.dirname(__file__), '_ext')",
+            "os.path.abspath(os.path.join(os.path.dirname(__file__), '_ext'))",
+            "os.path.realpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '_ext'))",
+            "str(Path(__file__).parent / '_ext')",
+            "str(Path(__file__).resolve().parent.joinpath('_ext'))",
+            "str(pathlib.Path('_ext').resolve())",
+            "os.path.join(os.path.dirname(__file__), '..', 'docs', '_ext')",
+        )
+        for spelling in spellings:
+            with self.subTest(spelling=spelling):
+                imports = "import os, sys, pathlib\nfrom pathlib import Path\n"
+                conf = f"{imports}sys.path.insert(0, {spelling})\nextensions = ['roles']\n"
+                files = {"docs/conf.py": conf, "docs/index.rst": "Shop\n====\n", "docs/_ext/roles.py": ""}
+                self.assertEqual(_site_code(files), ["docs/_ext/roles.py", "docs/conf.py"])
+
+    def test_a_conf_py_that_does_not_parse_says_so(self) -> None:
+        """An unparsed conf.py names no extension, so they stay product, and the report says why (#714)."""
+        files = {
+            "docs/conf.py": "import sys\nsys.path.insert(0, '_ext')\nprint 'old'\nextensions = ['roles']\n",
+            "docs/index.rst": "Shop\n====\n",
+            "docs/_ext/roles.py": "",
+        }
+        self.assertEqual(_site_code(files), ["docs/conf.py"])
+        with temp_project(files) as root:
+            details = about(make_context(root))
+        found = [detail for detail in details if detail.subject.endswith("'s code")]
+        reason = "Missing parentheses in call to 'print'. Did you mean print(...)?, line 3"
+        self.assertEqual(
+            [(detail.group, detail.data) for detail in found],
+            [("Named code", {"path": "docs/conf.py", "reason": reason})],
+        )
+        said = [(detail.subject, detail.text) for detail in found]
+        self.assertEqual(
+            said,
+            [
+                (
+                    "Documentation site's code",
+                    "docs/conf.py does not parse (Missing parentheses in call to 'print'. Did you mean print(...)?, "
+                    "line 3): the code it loads is product",
+                )
+            ],
+        )
+
+    def test_mkdocs_hooks_are_read_beside_a_python_tag(self) -> None:
+        """#714: Material's emoji setting names a Python object (`!!python/name:`); the file still parses."""
+        config = (
+            "site_name: Shop\nhooks:\n  - hooks.py\nmarkdown_extensions:\n  - pymdownx.emoji:\n"
+            "      emoji_index: !!python/name:material.extensions.emoji.twemoji\n"
+        )
+        files = {"mkdocs.yml": config, "hooks.py": "", "docs/index.md": "# Shop\n"}
+        self.assertEqual(_site_code(files), ["hooks.py", "mkdocs.yml"])
+
+    def test_a_mkdocs_yml_that_does_not_parse_says_so(self) -> None:
+        """#714: as for conf.py, its hooks stay product and the report says why."""
+        files = {"mkdocs.yml": "site_name: Shop\nhooks: [hooks.py\n", "hooks.py": "", "docs/index.md": "# Shop\n"}
+        self.assertEqual(_site_code(files), ["mkdocs.yml"])
+        with temp_project(files) as root:
+            details = about(make_context(root))
+        said = [detail.text for detail in details if detail.subject.endswith("'s code")]
+        self.assertEqual(len(said), 1, said)
+        self.assertTrue(said[0].startswith("mkdocs.yml does not parse ("), said)
+        self.assertTrue(said[0].endswith("): the code it loads is product"), said)
+        self.assertNotIn("(None)", said[0])
+        # Another project's site is not this one's.
+        vendored = {"third_party/lib/mkdocs.yml": "site_name: Lib\nhooks: [h.py\n", "third_party/lib/docs/i.md": ""}
+        with temp_project({**files, **vendored}) as root:
+            self.assertEqual([path for path, _ in site_code_unread(Project(root))], ["mkdocs.yml"])
+
+    def test_only_calls_that_keep_a_folder_give_one(self) -> None:
+        """#714: `.parent` and `os.path.dirname` give conf.py's folder only of `__file__`; `.absolute()` keeps a folder;
+        another method, a part not spelt out, or `__file__` itself gives none."""
+        index = {"docs/index.rst": "Shop\n====\n"}
+        for added, found in (
+            ("pathlib.Path('_ext').parent", []),
+            ("os.path.dirname('_ext/x')", []),
+            ("'_ext'.upper()", []),
+            ("os.path.join(somewhere, '_ext')", []),
+            ("pathlib.Path('_ext').absolute()", ["docs/_ext/roles.py"]),
+            ("__file__", []),
+            ("ext()", []),
+        ):
+            with self.subTest(added=added):
+                conf = f"import os, pathlib, sys\nsys.path.insert(0, {added})\nextensions = ['roles']\n"
+                files = {"docs/conf.py": conf, **index, "docs/roles.py": "", "docs/_ext/roles.py": ""}
+                files["docs/__file__/roles.py"] = ""
+                self.assertEqual([path for path in _site_code(files) if path != "docs/conf.py"], found)
+
+    def test_only_a_literal_folder_added_to_sys_path_is_searched(self) -> None:
+        """A list's `insert`, a folder in a variable or a non-string constant add no folder to search."""
+        conf = (
+            "import sys\n"
+            "paths = []\n"
+            "paths.insert(0, '_ext')\n"
+            "here = '_ext'\n"
+            "sys.path.insert(0, here)\n"
+            "sys.path.insert(0, 3)\n"
+            "sys.path.insert(0, str(here))\n"
+            "extensions = ['roles']\n"
+        )
+        files = {"docs/conf.py": conf, "docs/index.rst": "Shop\n====\n", "docs/_ext/roles.py": ""}
+        self.assertEqual(_site_code(files), ["docs/conf.py"])
+
+    def test_sphinx_reads_only_the_literal_strings_of_a_list(self) -> None:
+        """A name among the extensions, or extensions given as one string, names no extension found."""
+        files = {"docs/index.rst": "Shop\n====\n", "docs/_ext/roles.py": "", "docs/_static/x.css": ""}
+        path = "import sys\nsys.path.insert(0, '_ext')\n"
+        listed = {**files, "docs/conf.py": path + "EXTRA = 'x'\nextensions = ['roles', EXTRA]\n"}
+        self.assertEqual(_site_code(listed), ["docs/_ext/roles.py", "docs/conf.py"])
+        alone = {**files, "docs/conf.py": path + "extensions = 'roles'\nhtml_static_path = '_static'\n"}
+        self.assertEqual(_site_code(alone), ["docs/conf.py"])
+
+    def test_mkdocs_hooks_are_relative_to_its_configuration(self) -> None:
+        files = {
+            "docs/mkdocs.yml": "site_name: Shop\nhooks:\n  - hooks.py\n",
+            "docs/hooks.py": "",
+            "docs/docs/a.md": "",
+        }
+        self.assertEqual(_site_code(files), ["docs/hooks.py", "docs/mkdocs.yml"])
+
+    def test_a_mkdocs_configuration_that_is_no_mapping_names_no_hooks(self) -> None:
+        self.assertEqual(_site_code({"mkdocs.yml": "- hooks\n", "hooks": "", "docs/a.md": ""}), ["mkdocs.yml"])
+
+    def test_jekyll_plugins_are_beside_its_configuration(self) -> None:
+        files = {"docs/_config.yml": "title: Shop\n", "docs/_posts/2026-01-01-a.md": "---\ntitle: A\n---\n"}
+        files["docs/_plugins/tags.rb"] = ""
+        self.assertEqual(_site_code({**files, "_plugins/other.rb": ""}), ["docs/_config.yml", "docs/_plugins"])
+
+    def test_a_sphinx_package_extension_in_a_folder_is_that_folder(self) -> None:
+        conf = "import sys\nsys.path.insert(0, '_ext')\nextensions = ['shop_theme']\n"
+        files = {"docs/conf.py": conf, "docs/index.rst": "Shop\n====\n", "docs/_ext/shop_theme/__init__.py": ""}
+        self.assertEqual(_site_code({**files, "shop_theme/__init__.py": ""}), ["docs/_ext/shop_theme", "docs/conf.py"])
+
+    def test_a_vitepress_site_s_data_loaders_are_its_own(self) -> None:
+        """Data loaders outside the site's folder are not its code."""
+        files = {**VITEPRESS, "docs/posts.data.ts": "", "app/other.data.ts": ""}
+        self.assertEqual(_site_code(files), ["docs/.vitepress", "docs/posts.data.ts"])
+
+    def test_a_vitepress_site_at_the_root_has_its_data_loaders(self) -> None:
+        files = {".vitepress/config.ts": "export default { title: 'Shop' }\n", "index.md": "# Shop\n"}
+        self.assertEqual(
+            _site_code({**files, "posts.data.ts": "", "docs/more.data.js": "", "app.ts": ""}),
+            [".vitepress", "docs/more.data.js", "posts.data.ts"],
+        )
+
+    def test_vitepress_configuration_folder_and_data_loaders_are_the_sites(self) -> None:
+        files = {**VITEPRESS, "docs/.vitepress/theme/index.ts": "", "docs/posts.data.ts": "", "docs/app.ts": ""}
+        self.assertEqual(_site_code(files), ["docs/.vitepress", "docs/posts.data.ts"])
+
+    def test_the_code_a_docusaurus_configuration_names_is_the_sites(self) -> None:
+        """#714: its sidebars and local plugins, by path or module name; packages, pages and comments are not."""
+        config = (
+            "module.exports = {\n"
+            "  presets: [['classic', {docs: {path: 'docs', sidebarPath: require.resolve('./sidebars.js')}}]],\n"
+            "  plugins: ['./plugins/shop', '@docusaurus/plugin-ideal-image', \"./src/remark\"],\n"
+            "  // plugins: ['./old.js'],\n"
+            "};\n"
+        )
+        files = {
+            "site/docusaurus.config.js": config,
+            "site/sidebars.js": "",
+            "site/plugins/shop/index.js": "",
+            "site/src/remark.ts": "",
+            "site/old.js": "",
+            "site/docs/intro.md": "",
+            "site/src/pages/index.js": "",
+        }
+        self.assertEqual(
+            _site_code(files),
+            ["site/docusaurus.config.js", "site/plugins/shop", "site/sidebars.js", "site/src/remark.ts"],
+        )
+
+    def test_a_docusaurus_path_resolves_as_node_resolves_it(self) -> None:
+        """#714: `../` reaches outside the site; a file named as written is no code file; a missing one is nothing."""
+        config = "module.exports = { plugins: ['../shared/plugin', './plain', './missing'] };\n"
+        files = {
+            "site/docusaurus.config.js": config,
+            "shared/plugin/index.js": "",
+            "site/plain": "",
+            "site/plain.js": "",
+        }
+        self.assertEqual(_site_code(files), ["shared/plugin", "site/docusaurus.config.js"])
+
+    def test_docusaurus_and_jekyll_configurations_and_jekyll_plugins_are_the_sites(self) -> None:
+        self.assertEqual(_site_code(DOCUSAURUS), ["docusaurus.config.js"])
+        self.assertEqual(_site_code({**JEKYLL, "_plugins/tags.rb": ""}), ["_config.yml", "_plugins"])
+
+    def test_plain_markdown_and_hugo_have_no_code(self) -> None:
+        self.assertEqual(_site_code({**HUGO, "content/a.md": ""}), ["hugo.toml"])
+        self.assertEqual(_site_code({"docs/index.md": "# Shop\n"}), [])

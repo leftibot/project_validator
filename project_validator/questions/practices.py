@@ -28,6 +28,7 @@ from project_validator.questions import (
     LanguageAnswers,
     Question,
     answer_dict,
+    auxiliary_units_of,
     language_wide,
     units_of,
     unknowns_for,
@@ -363,14 +364,17 @@ def _met_elsewhere(practice: Practice, facts: Facts, compiled: tuple[Compiled, .
 
 def practice_answers(name: str) -> Callable[[str, Facts], LanguageAnswers[PracticeAnswer]]:
     """Per unit with the language's own code, by what reaches it (ground-truth rule, 2026-12-07); language-wide when
-    only auxiliary code has it."""
+    only auxiliary code has it. Named code beside a unit's product code is reached as the unit is: it gets the unit's
+    answer, apart (`LanguageAnswers.apart`, #714)."""
 
     def answers(language: str, facts: Facts) -> LanguageAnswers[PracticeAnswer]:
         units = units_of(language, facts)
         if not units or not practices_of(name, language):
             return language_wide(language, facts, lambda: practice_answer(name, language, facts))
         found = tuple(answer for unit in units if (answer := practice_answer(name, language, facts, unit)) is not None)
-        return LanguageAnswers(language=language, units=found)
+        named = auxiliary_units_of(language, facts)
+        apart = tuple((answer, named[answer.unit]) for answer in found if answer.unit in named)
+        return LanguageAnswers(language=language, units=found, apart=apart)
 
     return answers
 

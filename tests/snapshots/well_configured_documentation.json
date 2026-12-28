@@ -420,6 +420,24 @@
         ]
       },
       {
+        "apart": [
+          {
+            "answer": "yes",
+            "checked_by": [],
+            "language": "YAML",
+            "named": [
+              "Documentation site"
+            ],
+            "parsed": [
+              "mkdocs.yml"
+            ],
+            "problems": [],
+            "test_data": [],
+            "test_problems": [],
+            "unit": ".",
+            "unread": {}
+          }
+        ],
         "auxiliary": {},
         "language": "YAML",
         "units": [
@@ -432,8 +450,7 @@
               ".github/workflows/ci-lint.yml",
               ".github/workflows/ci.yml",
               ".github/workflows/copy-paste-detection.yml",
-              ".markdownlint.yaml",
-              "mkdocs.yml"
+              ".markdownlint.yaml"
             ],
             "problems": [],
             "test_data": [],
@@ -512,7 +529,7 @@
     },
     "data-wellformed": {
       "details": [],
-      "message": "Data: 6 YAML files parse, and CI reads them with GitHub Actions, check-jsonschema, markdownlint-cli2, mkdocs; File formats: 1 INI file parses",
+      "message": "Data: YAML: 5 YAML files parse, and CI reads them with GitHub Actions, check-jsonschema, markdownlint-cli2; YAML (auxiliary: Documentation site): 1 YAML file parses, and CI reads it with mkdocs; File formats: 1 INI file parses",
       "status": "PASS"
     },
     "dependency-audit": {

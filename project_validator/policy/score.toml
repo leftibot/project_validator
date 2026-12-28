@@ -42,6 +42,21 @@ checks = [
     "code-formatting", "static-analysis", "type-checking", "compiler-warnings", "warnings-as-errors",
     "security-scanning", "data-wellformed",
 ]
+# Not asked of auxiliary code, yet shown as SKIP for an ecosystem's own code (a documentation site's), so its page
+# says what it saw there (docs/rules.md section 3).
+skipped = ["tests-run", "coverage"]
+# The failsafe (docs/rules.md section 3): named auxiliary code at this share or more of its unit's code lines, or
+# data at this share of its data files, is product. Code is every language and these formats; data the other formats
+# data-wellformed parses.
+product_at = 0.33
+code_formats = ["CMake", "Bazel", "Meson", "Dockerfile", "Jupyter"]
+# Written by a package manager, never by hand: not counted, like an outside generator's output.
+tool_written = [
+    "package-lock.json", "npm-shrinkwrap.json", "yarn.lock", "pnpm-lock.yaml", "bun.lock", "Cargo.lock",
+    "poetry.lock", "uv.lock", "Pipfile.lock", "pdm.lock", "composer.lock", "Gemfile.lock", "go.sum",
+    "packages.lock.json", "pubspec.lock", "mix.lock", "flake.lock", "Package.resolved", "gradle.lockfile",
+    "conan.lock", "deno.lock",
+]
 
 [tiers.project]
 weight = 1.0

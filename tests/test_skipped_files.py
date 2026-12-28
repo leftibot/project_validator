@@ -248,3 +248,14 @@ class BuildTimeTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class ProductFilesTests(unittest.TestCase):
+    def test_a_language_named_auxiliary_is_no_product_code(self) -> None:
+        files = {"pyproject.toml": "[project]\nname = 'app'\n", "app.py": "", "tools/x.sh": "echo\n"}
+        with temp_project(files) as root:
+            facts = make_context(root, auxiliary=("python",)).facts
+        self.assertEqual(product_files("Python", ".", facts), [])
+        self.assertEqual(
+            [source.path for source in product_files("Python", ".", facts, auxiliary=("python",))], ["app.py"]
+        )

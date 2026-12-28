@@ -6,7 +6,7 @@
   "type": "object",
   "properties": {
     "format": { "const": "answers" },
-    "version": { "const": "1" },
+    "version": { "const": "2" },
     "answers": { "$ref": "#/$defs/answers" }
   },
   "required": ["format", "version", "answers"],
@@ -31,6 +31,16 @@
           "description": "What named the code auxiliary, by unit.",
           "type": "object",
           "additionalProperties": { "$ref": "#/$defs/strings" }
+        },
+        "apart": {
+          "description": "Answers about named code beside a unit's product code, each with what named it (docs/rules.md section 3).",
+          "type": "array",
+          "items": {
+            "allOf": [
+              { "$ref": "#/$defs/unit-answer" },
+              { "type": "object", "properties": { "named": { "$ref": "#/$defs/strings" } }, "required": ["named"] }
+            ]
+          }
         }
       },
       "required": ["language", "units", "auxiliary"],

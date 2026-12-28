@@ -87,6 +87,18 @@ REFERENCE = '<ItemGroup><PackageReference Include="Newtonsoft.Json" Version="13.
 PACKAGES = _props(items=REFERENCE)
 
 
+class EveryCsharpFileTests(unittest.TestCase):
+    def test_a_section_matches_every_csharp_file_or_one_folder_s(self) -> None:
+        from project_validator.ecosystems.dotnet.tools import _every_csharp_file
+
+        for section, every in (("*.cs", True), ("**/*.cs", True), ("**.cs", True), ("*.{cs,vb}", True)):
+            with self.subTest(section=section):
+                self.assertEqual(_every_csharp_file(section), every)
+        for section in ("tests/**.cs", "src/*.cs", "p*.cs", "*.vb"):
+            with self.subTest(section=section):
+                self.assertFalse(_every_csharp_file(section))
+
+
 class RecognitionTests(unittest.TestCase):
     def test_bin_and_obj_beside_a_project_are_build_output(self) -> None:
         files = {"App.csproj": "", "obj/Generated.cs": "", "tools/bin/Run.fs": ""}

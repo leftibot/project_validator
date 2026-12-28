@@ -96,7 +96,7 @@ class ToolAnswer:
     # The same with runs only after merge added: code they alone reach takes their rung, a warning (the strongest
     # tool wins, per file).
     late_reach: Reach | None = None
-    # Tests question only: test-like files in examples or test data that no CI run runs (kept out of `defined`), and
+    # Tests question only: test-like files in test data that no CI run runs (kept out of `defined`), and
     # whether the unit has code of its own (see `project_validator.facts.structure.CodeElsewhere`).
     fixtures: tuple[str, ...] = ()
     holds_code: bool = True
@@ -272,7 +272,9 @@ def _advised_reach(
     if asked[0] not in PATHED or not named:
         return None
     found = (run for run, lesser in _ungating(asked, language, unit, facts, auxiliary) if not lesser)
-    return reach(language, unit, facts, (run for run in found if (run.tool, run.advisory) in named))
+    return reach(
+        language, unit, facts, (run for run in found if (run.tool, run.advisory) in named), auxiliary=auxiliary
+    )
 
 
 def _really_run(
@@ -451,7 +453,7 @@ def _reach(
     found = (*found, *(run for run in advised if run.advisory.startswith(WEAKER)))
     if late:
         found = (*found, *(run for run in advised if run.advisory.startswith(AFTER_MERGE)))
-    return reach(language, unit, facts, (run for run in found if level in run.provides[aspect]))
+    return reach(language, unit, facts, (run for run in found if level in run.provides[aspect]), auxiliary=auxiliary)
 
 
 type LanguageToolAnswers = LanguageAnswers[ToolAnswer]
@@ -466,6 +468,7 @@ def aspect_answers(aspect: str, level: str) -> Callable[[str, Facts], LanguageTo
             language,
             facts,
             lambda unit, roles: tool_answer(aspect, level, language, facts, tools, unit, auxiliary=roles),
+            apart=True,
         )
 
     return answer
@@ -480,7 +483,8 @@ def extended[A: ToolAnswer](
     def answer(language: str, facts: Facts) -> LanguageAnswers[A]:
         found = answers(language, facts)
         units = tuple(extend(unit, facts) for unit in found.units)
-        return LanguageAnswers(language=found.language, units=units, auxiliary=found.auxiliary)
+        apart = tuple((extend(unit, facts), named) for unit, named in found.apart)
+        return LanguageAnswers(language=found.language, units=units, auxiliary=found.auxiliary, apart=apart)
 
     return answer
 

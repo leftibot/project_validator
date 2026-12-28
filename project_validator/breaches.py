@@ -99,7 +99,9 @@ def costs_lines(disabled: Disabled, facts: Facts) -> bool:
     if not (disabled.excludes or _unreasoned(disabled)):
         return False
     languages = facts.once(_languages).get(disabled.tool, frozenset())
-    return any(_covered(disabled, tests, product_files(language, None, facts)) for language in languages)
+    return any(
+        _covered(disabled, tests, product_files(language, None, facts, auxiliary=None)) for language in languages
+    )
 
 
 def _languages(_facts: Facts) -> dict[str, frozenset[str]]:
@@ -121,21 +123,25 @@ def _covered(disabled: Disabled, tests: TestCode, sources: Iterable[SourceFile])
 def breaches(facts: Facts, language: str, unit: str, check: str, ran: tuple[str, ...]) -> Iterator[str]:
     """Each suppression in `unit`'s `language` product files that breaches `check`, as `path:line: tool ... why`, or
     for one in configuration, `settings file: tool rule off for glob ... why`."""
-    return (said for _, said in _breaching(facts, language, unit, check, ran))
+    return (said for _, said in _breaching(facts, language, unit, check, ran, ()))
 
 
-def breaching_files(facts: Facts, language: str, unit: str, check: str, ran: tuple[str, ...]) -> frozenset[str]:
-    """The files of `breaches`."""
-    return frozenset(path for paths, _ in _breaching(facts, language, unit, check, ran) for path in paths)
+def breaching_files(
+    facts: Facts, language: str, unit: str, check: str, ran: tuple[str, ...], auxiliary: tuple[str, ...] = ()
+) -> frozenset[str]:
+    """The files of `breaches` (in the `auxiliary` code an answer is about, see `product_files`)."""
+    return frozenset(path for paths, _ in _breaching(facts, language, unit, check, ran, auxiliary) for path in paths)
 
 
 type _Breach = tuple[tuple[str, ...], str]
 
 
-def _breaching(facts: Facts, language: str, unit: str, check: str, ran: tuple[str, ...]) -> Iterator[_Breach]:
-    """Each breach of `check` in `unit`'s `language` product files, as the paths it covers and what `breaches` says
-    of it."""
-    sources = product_files(language, unit, facts)
+def _breaching(
+    facts: Facts, language: str, unit: str, check: str, ran: tuple[str, ...], auxiliary: tuple[str, ...]
+) -> Iterator[_Breach]:
+    """Each breach of `check` in `unit`'s `language` product files (or its `auxiliary` code), as the paths it covers
+    and what `breaches` says of it."""
+    sources = product_files(language, unit, facts, auxiliary=auxiliary)
     tests = facts.once(TestCode)
     yield from _inline(facts, {source.path for source in sources}, check, ran, tests)
     yield from _configured(facts, sources, check, ran, tests)
@@ -181,12 +187,20 @@ def _inline(facts: Facts, paths: set[str], check: str, ran: tuple[str, ...], tes
                 yield (path,), f"{path}:{found.line}: {found.what or f'a {tool} suppression'} {why}"
 
 
-def breached(result: Result, facts: Facts, language: str, unit: str, check: str, ran: tuple[str, ...]) -> Result:
-    """A pass, warning or unknown that fails for the suppressions in the unit that breach `check`, naming them: a
-    defect the repository shows fails whatever is unknown (docs/rules.md section 1, rule 1)."""
+def breached(
+    result: Result,
+    facts: Facts,
+    language: str,
+    unit: str,
+    check: str,
+    ran: tuple[str, ...],
+    auxiliary: tuple[str, ...] = (),
+) -> Result:
+    """A pass, warning or unknown that fails for the suppressions in the unit (or its `auxiliary` code) that breach
+    `check`, naming them: a defect the repository shows fails whatever is unknown (docs/rules.md section 1, rule 1)."""
     if result.status in (Status.FAIL, Status.SKIP) or not check:
         return result
-    breaching = tuple(_breaching(facts, language, unit, check, ran))
+    breaching = tuple(_breaching(facts, language, unit, check, ran, auxiliary))
     if not breaching:
         return result
     found = tuple(said for _, said in breaching)
@@ -194,7 +208,7 @@ def breached(result: Result, facts: Facts, language: str, unit: str, check: str,
     said = (*found[:_SHOWN], *([f"and {more} more"] if more > 0 else ()))
     message = f"{result.message}, but {_faults(found)}"
     # A breaching file's lines fill nothing; the rest keep what they fill (an unknown: what the known facts earn, #932).
-    lines = {source.path: source.lines for source in product_files(language, unit, facts)}
+    lines = {source.path: source.lines for source in product_files(language, unit, facts, auxiliary=auxiliary)}
     gone = sum(lines[path] for path in {path for paths, _ in breaching for path in paths})
     kept = lost(result.histogram, 1 - gone / sum(lines.values()))  # a breaching file holds a line at least (#937)
     return relined(result.with_details(*said), kept, status=Status.FAIL, message=message, causes=())

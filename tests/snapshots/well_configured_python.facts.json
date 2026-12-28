@@ -93,6 +93,7 @@
       "kind": "AuxiliaryCode",
       "named": [],
       "origin": ".",
+      "own": [],
       "primary": []
     },
     {
@@ -636,7 +637,8 @@
       "advisory": "",
       "argv": [
         "mypy",
-        "src"
+        "src",
+        "tests"
       ],
       "condition": null,
       "directory": null,
@@ -646,7 +648,7 @@
       "included": [],
       "job": ".github/workflows/ci.yml:test[0]",
       "kind": "Command",
-      "line": "mypy src",
+      "line": "mypy src tests",
       "origin": ".github/workflows/ci.yml:18:9 (jobs.test.steps[7].run)",
       "piped": [],
       "requires": "",
@@ -1057,7 +1059,8 @@
       "advisory": "",
       "argv": [
         "mypy",
-        "src"
+        "src",
+        "tests"
       ],
       "condition": null,
       "directory": null,
@@ -1067,7 +1070,7 @@
       "included": [],
       "job": ".github/workflows/ci.yml:test[1]",
       "kind": "Command",
-      "line": "mypy src",
+      "line": "mypy src tests",
       "origin": ".github/workflows/ci.yml:18:9 (jobs.test.steps[7].run)",
       "piped": [],
       "requires": "",
@@ -1478,7 +1481,8 @@
       "advisory": "",
       "argv": [
         "mypy",
-        "src"
+        "src",
+        "tests"
       ],
       "condition": null,
       "directory": null,
@@ -1488,7 +1492,7 @@
       "included": [],
       "job": ".github/workflows/ci.yml:test[2]",
       "kind": "Command",
-      "line": "mypy src",
+      "line": "mypy src tests",
       "origin": ".github/workflows/ci.yml:18:9 (jobs.test.steps[7].run)",
       "piped": [],
       "requires": "",
@@ -1899,7 +1903,8 @@
       "advisory": "",
       "argv": [
         "mypy",
-        "src"
+        "src",
+        "tests"
       ],
       "condition": null,
       "directory": null,
@@ -1909,7 +1914,7 @@
       "included": [],
       "job": ".github/workflows/ci.yml:test[3]",
       "kind": "Command",
-      "line": "mypy src",
+      "line": "mypy src tests",
       "origin": ".github/workflows/ci.yml:18:9 (jobs.test.steps[7].run)",
       "piped": [],
       "requires": "",
@@ -2320,7 +2325,8 @@
       "advisory": "",
       "argv": [
         "mypy",
-        "src"
+        "src",
+        "tests"
       ],
       "condition": null,
       "directory": null,
@@ -2330,7 +2336,7 @@
       "included": [],
       "job": ".github/workflows/ci.yml:test[4]",
       "kind": "Command",
-      "line": "mypy src",
+      "line": "mypy src tests",
       "origin": ".github/workflows/ci.yml:18:9 (jobs.test.steps[7].run)",
       "piped": [],
       "requires": "",
@@ -2741,7 +2747,8 @@
       "advisory": "",
       "argv": [
         "mypy",
-        "src"
+        "src",
+        "tests"
       ],
       "condition": null,
       "directory": null,
@@ -2751,7 +2758,7 @@
       "included": [],
       "job": ".github/workflows/ci.yml:test[5]",
       "kind": "Command",
-      "line": "mypy src",
+      "line": "mypy src tests",
       "origin": ".github/workflows/ci.yml:18:9 (jobs.test.steps[7].run)",
       "piped": [],
       "requires": "",
@@ -3703,7 +3710,9 @@
       ],
       "names_rules": false,
       "origin": ".github/workflows/ci.yml:18:9 (jobs.test.steps[7].run)",
-      "paths": [],
+      "paths": [
+        "tests"
+      ],
       "provides": {
         "type-check": [
           "checks",
@@ -4058,7 +4067,9 @@
       ],
       "names_rules": false,
       "origin": ".github/workflows/ci.yml:18:9 (jobs.test.steps[7].run)",
-      "paths": [],
+      "paths": [
+        "tests"
+      ],
       "provides": {
         "type-check": [
           "checks",
@@ -4413,7 +4424,9 @@
       ],
       "names_rules": false,
       "origin": ".github/workflows/ci.yml:18:9 (jobs.test.steps[7].run)",
-      "paths": [],
+      "paths": [
+        "tests"
+      ],
       "provides": {
         "type-check": [
           "checks",
@@ -4768,7 +4781,9 @@
       ],
       "names_rules": false,
       "origin": ".github/workflows/ci.yml:18:9 (jobs.test.steps[7].run)",
-      "paths": [],
+      "paths": [
+        "tests"
+      ],
       "provides": {
         "type-check": [
           "checks",
@@ -5123,7 +5138,9 @@
       ],
       "names_rules": false,
       "origin": ".github/workflows/ci.yml:18:9 (jobs.test.steps[7].run)",
-      "paths": [],
+      "paths": [
+        "tests"
+      ],
       "provides": {
         "type-check": [
           "checks",
@@ -5478,7 +5495,9 @@
       ],
       "names_rules": false,
       "origin": ".github/workflows/ci.yml:18:9 (jobs.test.steps[7].run)",
-      "paths": [],
+      "paths": [
+        "tests"
+      ],
       "provides": {
         "type-check": [
           "checks",

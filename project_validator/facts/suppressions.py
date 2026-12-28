@@ -10,6 +10,7 @@ by a comment with a reason or link on its line or the line above; an inline supp
 from __future__ import annotations
 
 import re
+from bisect import bisect_right
 from collections.abc import Callable, Iterable, Iterator
 from dataclasses import dataclass
 from fnmatch import fnmatchcase
@@ -329,14 +330,74 @@ def _given(*reasons: str) -> str:
     return next((reason.strip() for reason in reasons if _REASON.search(reason)), "")
 
 
+@cache
+def _lexed(language: str | None) -> re.Pattern[str] | None:
+    """What matches a comment or a string literal in `language`, the literal in group `literal` (policy/comments.toml);
+    None in a language whose strings the table lacks."""
+    table = policy_tables.load("comments")
+    literals = [found for entry in table["strings"] if language in entry["languages"] for found in entry["literals"]]
+    if not literals:
+        return None
+    comments = [
+        pattern
+        for entry in table["comments"]
+        if language in entry["languages"]
+        for pattern in (*(f"(?:{start}).*" for start in entry["line"]), *_blocks(entry["block"]))
+    ]
+    return re.compile("|".join((*comments, f"(?P<literal>{'|'.join(f'(?:{found})' for found in literals)})")))
+
+
+def _blocks(pairs: list[list[str]]) -> Iterator[str]:
+    return (rf"(?:{opens})[\s\S]*?(?:{closes})" for opens, closes in pairs)
+
+
+def _literals(text: str, language: str | None) -> tuple[tuple[int, int], ...]:
+    """Where `text`'s string literals are, in order (#969): a comment holds none."""
+    lexed = _lexed(language)
+    return tuple(found.span() for found in lexed.finditer(text) if found["literal"]) if lexed else ()
+
+
+def string_values(text: str, language: str) -> Iterator[str]:
+    """The text of each of `text`'s plain string literals (no `${...}` in it), in order: one in a comment is none."""
+    for start, end in _literals(text, language):
+        if "${" not in (value := text[start + 1 : end - 1]):
+            yield value
+
+
+def _outside(pattern: re.Pattern[str], text: str, literals: tuple[tuple[int, int], ...]) -> Iterator[re.Match[str]]:
+    """The matches of `pattern` in `text` that start in no literal: one that does is looked past a character at a time,
+    so it hides no marker after the literal (`"# noqa"  # noqa: E501`). A plugin's marker may match empty: past each
+    empty match, and past the text's end, the scan moves on."""
+    starts = [start for start, _ in literals]
+    at = 0
+    while at <= len(text) and (match := pattern.search(text, at)) is not None:
+        index = bisect_right(starts, match.start()) - 1
+        if index >= 0 and match.start() < literals[index][1]:
+            at = match.start() + 1
+            continue
+        yield match
+        at = max(match.end(), match.start() + 1)
+
+
+def _blanked(text: str, literals: tuple[tuple[int, int], ...]) -> str:
+    """`text` with its string literals blanked, lines kept."""
+    pieces, at = [], 0
+    for start, end in literals:
+        pieces += [text[at:start], re.sub(r"[^\n]", " ", text[start:end])]
+        at = end
+    return "".join((*pieces, text[at:]))
+
+
 def _found(text: str, marker: Marker, language: str | None) -> tuple[tuple[Suppression, ...], bool]:
-    """Each `marker` suppression in `text`, a file in `language`, and whether one covers the whole file."""
-    blanket = marker.blanket is not None and marker.blanket.search(text) is not None
+    """Each `marker` suppression in `text`, a file in `language`, and whether one covers the whole file. A marker in a
+    string literal is none (#969); a suppression's own strings (`reason = "..."`, `@SuppressWarnings("x")`) stay."""
+    literals = _literals(text, language)
+    blanket = marker.blanket is not None and next(_outside(marker.blanket, text, literals), None) is not None
     if marker.find is not None:
-        return tuple(marker.find(text)), blanket
+        return tuple(marker.find(_blanked(text, literals))), blanket
     found = []
     lines = text.splitlines()
-    for match in marker.pattern.finditer(text) if marker.pattern else ():
+    for match in _outside(marker.pattern, text, literals) if marker.pattern else ():
         codes = match.groupdict().get("codes") or ""
         own = _OWN_REASON.search(codes)
         line = text[: match.start()].count("\n") + 1

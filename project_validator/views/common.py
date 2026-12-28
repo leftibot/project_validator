@@ -173,10 +173,14 @@ def role_judgement(summary_: RoleSummary) -> str:
     if summary_.role == "vendored":
         return "other projects' code: never judged"
     if summary_.auxiliary:
-        return "judged as auxiliary code (--auxiliary)"
-    if summary_.suggestion:
-        return f"judged as the product; {summary_.suggestion} would judge it as auxiliary"
-    return "judged as the product"
+        return f"judged as auxiliary code ({summary_.named})"
+    if summary_.kept and not summary_.suggestion:
+        return "judged as the product: named auxiliary, but the failsafe keeps it product (see Named code)"
+    judged, rest = "judged as the product", "it"
+    if summary_.part:
+        judged += " but for " + ", ".join(f'"{name}"' for name in summary_.part)
+        judged, rest = f"{judged} ({summary_.named})", "the rest"
+    return f"{judged}; {summary_.suggestion} would judge {rest} as auxiliary" if summary_.suggestion else judged
 
 
 def ci_summary(analysis: Analysis) -> str:

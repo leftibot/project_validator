@@ -77,11 +77,13 @@ if TYPE_CHECKING:
 # 45 a Rust sanitizer alone is the core, Miri the rest, each counting where its test run or Cargo configuration
 # reaches (#902); 49 an outside CI service nothing shows running, as the only CI, makes ci-present UNKNOWN (#887);
 # 50 pre-commit.ci and the Scala Steward action, which cannot wait, warn as updaters without a cooldown (#888); 51 a
-# test filter not read is unknown, and a test file no run naming paths selects fails tests-run (#889).
-SCORE_VERSION = "51"
+# test filter not read is unknown, and a test file no run naming paths selects fails tests-run (#889); 52 a suppression
+# marker inside a string literal is none (#969); 53 each role is judged as the table of section 3 says: tests and named
+# code beside the product and the site's code in places of their own, and the failsafe (#714).
+SCORE_VERSION = "53"
 # Digest of the scored policy files (`policy_tables.SCORED`): a test fails if they change without a new SCORE_VERSION
 # and prints the new digest.
-POLICY_DIGEST = "e2fa97d863d1a85f"
+POLICY_DIGEST = "ab11595e56a7a4da"
 
 # The policy tables, with their reasons: policy/score.toml (upstream #440).
 _TABLE = policy_tables.load("score")

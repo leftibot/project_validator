@@ -103,6 +103,24 @@ class PlacesTests(unittest.TestCase):
 
 
 class TaggedTests(unittest.TestCase):
+    def test_a_tagged_constructor_keeps_the_whole_tag_and_the_value(self) -> None:
+        """Called directly: the loader builds its constructors once, so a run's first test alone would reach them."""
+        import yaml
+
+        from project_validator.yaml_support import _tagged
+
+        loader = mock.Mock()
+        construct = _tagged("!")
+        for node, method in (
+            (yaml.SequenceNode("!x", []), "construct_sequence"),
+            (yaml.MappingNode("!x", []), "construct_mapping"),
+            (yaml.ScalarNode("!x", "v"), "construct_scalar"),
+        ):
+            with self.subTest(method=method):
+                found = construct(loader, "Ref", node)
+                self.assertEqual(found, yaml_support.Tagged(tag="!Ref", value=getattr(loader, method).return_value))
+                getattr(loader, method).assert_called_with(node)
+
     def test_local_tags_are_kept_as_tagged_values(self) -> None:
         document = yaml_support.load("a: !reference [.x, script]\nb: !Ref Name\nc: !Sub {x: 1}\n")
         self.assertEqual(

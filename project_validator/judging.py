@@ -8,6 +8,7 @@ from __future__ import annotations
 
 from collections.abc import Callable, Collection, Mapping
 from dataclasses import replace
+from functools import partial
 from pathlib import PurePosixPath
 from typing import TypedDict
 
@@ -30,7 +31,7 @@ from project_validator.core import (
 )
 from project_validator.ecosystems import Ecosystem, ecosystems_for, registered
 from project_validator.facts import Facts
-from project_validator.facts.auxiliary import auxiliary_label, implied
+from project_validator.facts.auxiliary import auxiliary_label, by_role, implied
 from project_validator.facts.exit_status import BY_HAND
 from project_validator.facts.roles import AUXILIARY_UNITS
 from project_validator.facts.structure import SourceFile, Unit, host_built
@@ -49,12 +50,17 @@ def labelled(results: Mapping[str, Result], weights: Mapping[str, float] | None 
     shares = _shares(tuple(results), weights or {})
     return Result(
         status=status,
-        message="; ".join(f"{label}: {result.message}" for label, result in results.items()),
+        message="; ".join(_prefixed(label, result.message) for label, result in results.items()),
         details=tuple(
-            reworded(f"{label}: {detail}", detail) for label, result in results.items() for detail in result.details
+            reworded(_prefixed(label, detail), detail) for label, result in results.items() for detail in result.details
         ),
         **_folded(status, tuple((shares[label], result) for label, result in results.items())),
     )
+
+
+def _prefixed(label: str, text: str) -> str:
+    """`text` under `label`, unless its own places carry the label already (`CMake (tests only): ...`, #714)."""
+    return text if text.startswith((f"{label}: ", f"{label} (")) else f"{label}: {text}"
 
 
 # The least share a language or unit weighs, in results as in the score (policy/score.toml `[weights]`).
@@ -191,6 +197,8 @@ def check_each_ecosystem[Rules](
 
 # The checks auxiliary code is asked (`policy/score.toml`); for every other check it is neither judged nor scored.
 FOR_AUXILIARY = frozenset(policy_tables.load("score")["tiers"]["auxiliary"]["checks"])
+# The checks an ecosystem's own code shows as SKIP (`policy/score.toml` `[tiers.auxiliary]`).
+SHOWN_SKIPPED = frozenset(policy_tables.load("score")["tiers"]["auxiliary"]["skipped"])
 
 
 class _NotForAuxiliary:
@@ -216,18 +224,26 @@ OF_A_NATIVE_BUILD = frozenset(
     }
 )
 
-type _Place = tuple[str, str]  # (language, unit)
-type _Auxiliary = Mapping[_Place, tuple[str, ...]]  # the --auxiliary names of a place's code
-type _Found[A] = list[tuple[A, tuple[str, ...]]]  # each answer with its --auxiliary names (empty: product)
+# (language, unit, the --auxiliary names of its code: empty for product code). A unit's language may have two: its
+# product code and the named code beside it (#714).
+type _Place = tuple[str, str, tuple[str, ...]]
+type _About = Mapping[_Place, tuple[str, ...]]  # the names selecting a place's files (see `product_files`)
+# Each answer with its --auxiliary names (empty: product), and the names selecting its files.
+type _Found[A] = list[tuple[A, tuple[str, ...], tuple[str, ...]]]
 
 
-def _label(place: _Place, places: tuple[_Place, ...], auxiliary: _Auxiliary) -> str:
+def _label(place: _Place, places: tuple[_Place, ...]) -> str:
     """A result's label: language, unit or both, as far as they differ, plus any auxiliary names."""
-    language, unit = place
-    languages, units = {language for language, _ in places}, {unit for _, unit in places}
-    where = folder(unit, slash=False)
+    language, unit, named = place
+    languages, units = {found[0] for found in places}, {found[1] for found in places}
+    where = folder(unit, slash=False)  # pragma: no mutate (slash=None reads as False)
     name = language if len(units) == 1 else where if len(languages) == 1 else f"{language} in {where}"
-    return _named(name, auxiliary.get(place, ()))
+    return _named(name, named)
+
+
+def _with_names(auxiliary: tuple[str, ...]) -> Callable[[str, tuple[str, ...]], str]:
+    """A label for each language of a place, with the place's auxiliary names (see `combined`)."""
+    return lambda language, _: _named(language, auxiliary)
 
 
 def _named(name: str, auxiliary: tuple[str, ...] | None) -> str:
@@ -487,13 +503,14 @@ def _found[A: UnitAnswer](
     languages: frozenset[str], context: Context, answers: Callable[[str, Facts], LanguageAnswers[A]]
 ) -> _Found[A]:
     found: _Found[A] = []
-    # A unit of tests or templates is auxiliary code as a whole (docs/rules.md section 3).
+    # A unit of tests is auxiliary code as a whole (docs/rules.md section 3).
     roles = {unit: (implied(role),) for unit, role in auxiliary_unit_roles(context.facts).items()}
     for language in sorted(languages & context.structure.languages_and_formats):
         answered = answers(language, context.facts)
-        found += [
-            (answer, answered.auxiliary.get(answer.unit) or roles.get(answer.unit) or ()) for answer in answered.units
-        ]
+        for answer in answered.units:
+            about = tuple(answered.auxiliary.get(answer.unit, ()))
+            found.append((answer, about or roles.get(answer.unit, ()), about))  # pragma: no mutate (None reads as ())
+        found += [(answer, named, named) for answer, named in answered.apart]
     return found
 
 
@@ -510,48 +527,61 @@ def judged[A: UnitAnswer](
     labelled; its FAIL is a FAIL. Places get their ecosystem names from `by_ecosystem`.
     """
     found = _found(languages, context, answers)
-    auxiliary: _Auxiliary = {(answer.language, answer.unit): named for answer, named in found if named}
+    about: _About = {(answer.language, answer.unit, named): selected for answer, named, selected in found}
     results = _results(found, context, judge, check)
     none = "no unit of the project is written in these languages"
-    merged, named_merged = _merged(results, auxiliary)
-    folded = combined(merged, label=lambda place, kept: _label(place, kept, named_merged), none=none)
-    units = dict.fromkeys(unit for _, unit in results)
+    folded = combined(_merged(results), label=_label, none=none)
+    units = dict.fromkeys(unit for _, unit, _ in results)
     return replace(
         folded,
-        places=tuple(place for unit in units for place in _placed(unit, results, found, auxiliary, context.facts)),
+        places=tuple(place for unit in units for place in _placed(unit, results, found, about, context.facts)),
     )
 
 
 def _results[A: UnitAnswer](found: _Found[A], context: Context, judge: Judge[A], check: str) -> dict[_Place, Result]:
     """Each answer's judgement, with its reach and breaches, by place."""
-    results: dict[_Place, Result] = {}
+    return {
+        (answer.language, answer.unit, named): _result(answer, about, context, judge, check)
+        for answer, named, about in found
+    }
+
+
+def _result[A: UnitAnswer](answer: A, about: tuple[str, ...], context: Context, judge: Judge[A], check: str) -> Result:
+    """One answer's judgement, with its reach and breaches; `about`: what named the code it is about."""
     allow_unknown = context.options.allow_unknown
-    for answer, _ in found:
-        skipped = _skipped(answer, context.facts, check)
-        if skipped and not product_files(answer.language, answer.unit, context.facts, check):
-            results[(answer.language, answer.unit)] = Result.skipped(*skipped)
-            continue
-        result = _reached(
-            not_enforced(judge(answer, allow_unknown=allow_unknown), answer, check),
-            answer,
-            allow_unknown=allow_unknown,
-        ).with_details(*skipped)
-        result = _unsettled(result, answer, allow_unknown=allow_unknown)
-        judged = result.status
-        result = breached(result, context.facts, answer.language, answer.unit, check, _tools_ran(answer))
-        # The files a suppression breaches: their lines are lost already, and no later step counts them again.
-        lost_ = breaching_files(
-            context.facts,
-            answer.language,
-            answer.unit,
-            check,
-            # For the practices and compiled checks it serves, the tools run wherever the code is built: what ran is
-            # passed, never needed.
-            _tools_ran(answer),  # pragma: no mutate
-        )
-        result, unset = _set_on_part(result, judged, answer, context.facts, lost_)
-        results[(answer.language, answer.unit)] = _compiled(result, judged, answer, context, check, lost_ | unset)
-    return results
+    if check in SHOWN_SKIPPED and (own := _own_code(about)):
+        return Result.skipped(f"not asked of the {own.lower()}'s code")
+    skipped = _skipped(answer, context.facts, check)
+    if skipped and _wholly_skipped(answer, context.facts, check, about):  # pragma: no mutate (about is () here)
+        return Result.skipped(*skipped)
+    result = _reached(
+        not_enforced(judge(answer, allow_unknown=allow_unknown), answer, check),
+        answer,
+        allow_unknown=allow_unknown,
+    ).with_details(*skipped)
+    result = _unsettled(result, answer, allow_unknown=allow_unknown)
+    judged = result.status
+    result = breached(result, context.facts, answer.language, answer.unit, check, _tools_ran(answer), about)
+    # The files a suppression breaches: their lines are lost already, and no later step counts them again.
+    # `lost_` only takes paths out of this place's files: a wider unit or `about` (None: every file) adds none of them.
+    lost_ = breaching_files(
+        context.facts,
+        answer.language,
+        answer.unit,  # pragma: no mutate (above)
+        check,
+        # For the practices and compiled checks it serves, the tools run wherever the code is built: what ran is
+        # passed, never needed.
+        _tools_ran(answer),  # pragma: no mutate
+        about,  # pragma: no mutate (above)
+    )
+    result, unset = _set_on_part(result, judged, answer, context.facts, lost_, about)
+    return _compiled(result, judged, answer, context, check, lost_ | unset, about)
+
+
+def _wholly_skipped(answer: UnitAnswer, facts: Facts, check: str, about: tuple[str, ...]) -> bool:
+    """Whether `check` skips all of the code the answer is about. No check that skips files is asked of named code, so
+    `about` is () here today."""
+    return not product_files(answer.language, answer.unit, facts, check, about)  # pragma: no mutate (above)
 
 
 def _skipped(answer: UnitAnswer, facts: Facts, check: str) -> tuple[str, ...]:
@@ -571,7 +601,7 @@ _UNSET = "apply the setting to every target compiling them (docs/reading.md)"
 
 
 def _set_on_part(
-    result: Result, judged: Status, answer: UnitAnswer, facts: Facts, lost_: frozenset[str]
+    result: Result, judged: Status, answer: UnitAnswer, facts: Facts, lost_: frozenset[str], about: tuple[str, ...]
 ) -> tuple[Result, frozenset[str]]:
     """A pass or warning that fails for the files a target compiles without the setting it found (#938): their lines
     are absent, the rest keep theirs; with those files, which no later step counts again. Files `lost_` already are
@@ -580,7 +610,8 @@ def _set_on_part(
     files = frozenset(getattr(answer, "unset", ()))
     if judged not in (Status.PASS, Status.WARN) or not files:
         return result, frozenset()
-    sources = [source for source in product_files(answer.language, answer.unit, facts) if source.path not in lost_]
+    found = product_files(answer.language, answer.unit, facts, auxiliary=about)
+    sources = [source for source in found if source.path not in lost_]
     missing = [source for source in sources if source.path in files]
     if not (without := sum(source.lines for source in missing)):
         return result, frozenset()
@@ -600,7 +631,13 @@ _LIST = "list each target's sources by name, or compile each file in a CI build"
 
 
 def _compiled(
-    result: Result, judged: Status, answer: UnitAnswer, context: Context, check: str, lost_: frozenset[str]
+    result: Result,
+    judged: Status,
+    answer: UnitAnswer,
+    context: Context,
+    check: str,
+    lost_: frozenset[str],
+    about: tuple[str, ...],
 ) -> Result:
     """A check of what the build compiles (`policy/compiled_sources.toml`) that was `judged` a pass, warning or unknown,
     failed for the product files no CI build compiles (#717), beside any suppression that failed it already; the
@@ -608,7 +645,7 @@ def _compiled(
     are compiled is unknown: an error, unless unknowns are allowed. Files `lost_` already are not counted."""
     if judged in (Status.FAIL, Status.SKIP) or check not in policy_tables.load("compiled_sources")["checks"]:
         return result
-    found = uncompiled(answer.language, answer.unit, context.facts, lost=lost_)
+    found = uncompiled(answer.language, answer.unit, context.facts, lost=lost_, auxiliary=about)
     if found is None or (found.unread and (context.options.allow_unknown or judged is Status.UNKNOWN)):
         return result
     more = len(found.files) - _FILES_SHOWN
@@ -632,16 +669,12 @@ def _not_known(result: Result, question: str, targets: tuple[str, ...], said: tu
     return unknown(f"{result.message}{question}", unread, *said, _LIST, because="a target's sources are not read")
 
 
-def _merged(results: Mapping[_Place, Result], auxiliary: _Auxiliary) -> tuple[dict[_Place, Result], _Auxiliary]:
-    """Merge a unit's languages with equal results and auxiliary names into one place (`JavaScript and TypeScript`);
-    also returns each place's auxiliary names."""
+def _merged(results: Mapping[_Place, Result]) -> dict[_Place, Result]:
+    """Merge a unit's languages with equal results and auxiliary names into one place (`JavaScript and TypeScript`)."""
     groups: dict[tuple[str, Result, tuple[str, ...]], list[str]] = {}
-    for (language, unit), result in results.items():
-        groups.setdefault((unit, result, auxiliary.get((language, unit), ())), []).append(language)
-    places = {(" and ".join(languages), unit): (result, named) for (unit, result, named), languages in groups.items()}
-    return {place: result for place, (result, _) in places.items()}, {
-        place: named for place, (_, named) in places.items() if named
-    }
+    for (language, unit, named), result in results.items():
+        groups.setdefault((unit, result, named), []).append(language)
+    return {(" and ".join(languages), unit, named): result for (unit, result, named), languages in groups.items()}
 
 
 def _tools_ran(answer: object) -> tuple[str, ...]:
@@ -650,26 +683,26 @@ def _tools_ran(answer: object) -> tuple[str, ...]:
 
 
 def _placed[A: UnitAnswer](
-    unit: str, results: Mapping[_Place, Result], found: _Found[A], auxiliary: _Auxiliary, facts: Facts
+    unit: str, results: Mapping[_Place, Result], found: _Found[A], about: _About, facts: Facts
 ) -> tuple[Placed, ...]:
-    """One unit's results: a place for its product languages and one for its auxiliary ones, each with the tools that
-    ran; the auxiliary place carries the names, so it weighs half and `--require-tier core` leaves it out."""
-    here = {language: result for (language, where), result in results.items() if where == unit}
-    product = {language: result for language, result in here.items() if not auxiliary.get((language, unit))}
-    others = {language: result for language, result in here.items() if language not in product}
-    named = tuple(sorted({name for language in others for name in auxiliary[(language, unit)]}))
-    groups = _parts([(group, names) for group, names in ((product, ()), (others, named)) if group], unit, facts)
+    """One unit's results: a place for its product code and one for its auxiliary code, each with the tools that ran;
+    the auxiliary place carries the names, so it weighs half and `--require-tier core` leaves it out."""
+    here = [(place, result) for place, result in results.items() if place[1] == unit]
+    product = {place: result for place, result in here if not place[2]}
+    others = {place: result for place, result in here if place[2]}
+    named = tuple(sorted({name for place in others for name in place[2]}))
+    groups = _parts([(group, names) for group, names in ((product, ()), (others, named)) if group], about, facts)
     return tuple(
         Placed(
             ecosystem="",
             unit=unit,
             result=combined(
-                group,
-                label=lambda language, _: _named(language, auxiliary.get((language, unit))),
+                {place[0]: result for place, result in group.items()},
+                label=_with_names(names),
                 none="",  # pragma: no mutate (only a group with languages is placed)
-                weights=_lines_of(group, unit, facts),
+                weights=_lines_of(group, about, facts),
             ),
-            tools=_tools_of(found, unit, group),
+            tools=_tools_of(found, group),
             auxiliary=names,
             part=part,
         )
@@ -678,62 +711,93 @@ def _placed[A: UnitAnswer](
 
 
 def _parts(
-    groups: list[tuple[dict[str, Result], tuple[str, ...]]], unit: str, facts: Facts
-) -> list[tuple[dict[str, Result], tuple[str, ...], float]]:
-    """Each group with its names and its share of its languages' product lines in the unit, so that a unit split into
-    product and auxiliary code weighs no more than whole; with no lines, the product code takes it all."""
+    groups: list[tuple[dict[_Place, Result], tuple[str, ...]]], about: _About, facts: Facts
+) -> list[tuple[dict[_Place, Result], tuple[str, ...], float]]:
+    """Each group with its names and its share of its code's lines in the unit, so that a unit split into product and
+    auxiliary code weighs no more than whole; with no lines, the product code takes it all."""
     if len(groups) == 1:
         return [(*groups[0], 1.0)]
-    counted = [
-        (group, names, sum(_product_lines(language, unit, facts) for language in group)) for group, names in groups
-    ]
+    counted = [(group, names, sum(_code_lines(place, about, facts) for place in group)) for group, names in groups]
     total = sum(count for _, _, count in counted)
     # With no lines, the product code (no names) takes it all.
     return [(group, names, count / total if total else float(not names)) for group, names, count in counted]
 
 
-def _tools_of[A: UnitAnswer](found: _Found[A], unit: str, languages: Collection[str]) -> tuple[str, ...]:
-    """The tools that ran on these languages of the unit, each once."""
+def _tools_of[A: UnitAnswer](found: _Found[A], places: Collection[_Place]) -> tuple[str, ...]:
+    """The tools that ran on the code of these places, each once."""
     return tuple(
         dict.fromkeys(
             tool
-            for answer, _ in found
-            if answer.unit == unit and answer.language in languages
+            for answer, named, _ in found
+            if (answer.language, answer.unit, named) in places
             for tool in _tools_ran(answer)
         )
     )
 
 
-def _lines_of(languages: Collection[str], unit: str, facts: Facts) -> dict[str, float] | None:
-    """Each language's product lines in the unit, to weigh it when several are folded; none for one language."""
-    if len(languages) < 2:
+def _lines_of(places: Collection[_Place], about: _About, facts: Facts) -> dict[str, float] | None:
+    """Each place's language's lines in its unit, to weigh it when several are folded; none for one language."""
+    if len(places) < 2:
         return None
-    return {language: _product_lines(language, unit, facts) for language in languages}
+    return {place[0]: _code_lines(place, about, facts) for place in places}
 
 
-def _product_lines(language: str, unit: str, facts: Facts) -> int:
-    """The product lines of `language` in the unit."""
-    return sum(source.lines for source in product_files(language, unit, facts))
+def _code_lines(place: _Place, about: _About, facts: Facts) -> int:
+    """The lines of the place's code: its language's product code in its unit, or the named code it is about."""
+    language, unit, _ = place
+    return sum(source.lines for source in product_files(language, unit, facts, auxiliary=about[place]))
 
 
 def _asked[A: UnitAnswer](
     name: str, answers: Callable[[str, Facts], LanguageAnswers[A]], auxiliary_unit: Callable[[A], bool] | None
 ) -> Callable[[str, Facts], LanguageAnswers[A]]:
-    """`answers` without the auxiliary units the check does not judge (see `answered_check`)."""
-    if auxiliary_unit is None and name not in NOT_FOR_AUXILIARY:
-        return answers
-    keep = auxiliary_unit or (lambda _answer: False)
+    """`answers` without the auxiliary units the check does not judge (see `answered_check`). Built when the checks
+    are, at import: what it asks runs in `_asked_answers`, at each run."""
+    return partial(_asked_answers, name, answers, auxiliary_unit)
 
-    def asked(language: str, facts: Facts) -> LanguageAnswers[A]:
-        found, roles = answers(language, facts), auxiliary_unit_roles(facts)
-        kept = tuple(
-            answer
-            for answer in found.units
-            if (answer.unit not in roles and not found.auxiliary.get(answer.unit)) or keep(answer)
-        )
-        return replace(found, units=kept)
 
-    return asked
+def _asked_answers[A: UnitAnswer](
+    name: str,
+    answers: Callable[[str, Facts], LanguageAnswers[A]],
+    auxiliary_unit: Callable[[A], bool] | None,
+    language: str,
+    facts: Facts,
+) -> LanguageAnswers[A]:
+    """The `answers` of `language` that check `name` judges: auxiliary units when `auxiliary_unit` keeps them, or by
+    default unless the check is in `NOT_FOR_AUXILIARY`; code apart (named, or tests beside the product) only when the
+    check is asked of auxiliary code. An ecosystem's own code shows a product-only check as SKIP (`_results`)."""
+    found = answers(language, facts)
+    asked_apart = name not in NOT_FOR_AUXILIARY
+    if auxiliary_unit is None and asked_apart:
+        return found
+    roles = auxiliary_unit_roles(facts)
+    kept = tuple(
+        answer
+        for answer in found.units
+        if _kept(name, found.auxiliary.get(answer.unit), answer.unit in roles, auxiliary_unit, answer)
+    )
+    apart = tuple(
+        (answer, named) for answer, named in found.apart if asked_apart or (name in SHOWN_SKIPPED and _own_code(named))
+    )
+    return replace(found, units=kept, apart=apart)
+
+
+def _kept[A: UnitAnswer](
+    name: str, named: tuple[str, ...] | None, automatic: bool, auxiliary_unit: Callable[[A], bool] | None, answer: A
+) -> bool:
+    """Whether check `name` judges a unit's `answer`: code `--auxiliary` names only as an ecosystem's own code, to show
+    a product-only check as SKIP; an automatic role's unit (`automatic`) or code auxiliary by its role (`by_role`)
+    when `auxiliary_unit` keeps it (#714)."""
+    if named and not by_role(named):
+        return name in SHOWN_SKIPPED and _own_code(named) is not None
+    return not (automatic or named) or (auxiliary_unit is not None and auxiliary_unit(answer))
+
+
+def _own_code(named: tuple[str, ...]) -> str | None:
+    """The label of the ecosystem whose own code (`Ecosystem.own_code`) the names include, if any: not asked the
+    product-only checks, it shows them as SKIP (docs/rules.md section 3)."""
+    owners = {ecosystem.label for ecosystem in registered() if ecosystem.own_code is not None}
+    return next((name for name in named if name in owners), None)
 
 
 def _hosted[A: UnitAnswer](judge: Judge[A], facts: Facts) -> Judge[A]:

@@ -314,6 +314,18 @@ class BuiltLanguageTests(unittest.TestCase):
             [auxiliary] = make_context(root).facts.of(AuxiliaryCode)
         self.assertEqual(auxiliary.implied, ())
 
+    def test_a_build_file_in_test_data_makes_no_unit(self) -> None:
+        """Test data is not judged, so its build files make no unit of their own (#714)."""
+        files = {
+            "pyproject.toml": "[project]\nname = 'a'\n",
+            "src/a/__init__.py": "x = 1\n",
+            "testdata/CMakeLists.txt": "project(x)\n",
+            "tests/fixtures/bare_go/go.mod": "module example.com/bare\n",
+        }
+        with temp_project(files) as root:
+            units = [unit.directory for unit in make_context(root).structure.units]
+        self.assertEqual(units, ["."])
+
     def test_a_test_unit_s_build_file_s_languages_stay_auxiliary(self) -> None:
         """Only test units' build files are skipped (#861): C that tests/CMakeLists.txt builds is test code's."""
         from project_validator.facts.auxiliary import AuxiliaryCode

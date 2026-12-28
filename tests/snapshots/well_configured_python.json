@@ -274,6 +274,32 @@
     ],
     "compiler-warnings": [
       {
+        "apart": [
+          {
+            "answer": "yes",
+            "compilers": [
+              {
+                "compiler": null,
+                "found": {
+                  "-X dev": [
+                    "CI (.github/workflows/ci.yml)"
+                  ],
+                  "the test run's default warnings": [
+                    "CI (.github/workflows/ci.yml)"
+                  ]
+                },
+                "missing": []
+              }
+            ],
+            "language": "Python",
+            "named": [
+              "only in test code"
+            ],
+            "practice": "compiler-warnings",
+            "unit": ".",
+            "unknowns": []
+          }
+        ],
         "auxiliary": {},
         "language": "Python",
         "units": [
@@ -303,6 +329,45 @@
     ],
     "copy-paste-detection": [
       {
+        "apart": [
+          {
+            "advisory": {},
+            "answer": "yes",
+            "defined": {},
+            "known": {
+              "PMD CPD": {
+                "can": {
+                  "detected": "PMD CPD (pmd cpd --dir .)"
+                },
+                "needs_definition": false,
+                "required": false
+              },
+              "jscpd": {
+                "can": {
+                  "detected": "jscpd (npx jscpd --threshold 0 .)"
+                },
+                "needs_definition": false,
+                "required": false
+              }
+            },
+            "language": "Python",
+            "level": "detected",
+            "named": [
+              "only in test code"
+            ],
+            "runs": {
+              "jscpd": {
+                "levels": [
+                  "detected"
+                ],
+                "read": []
+              }
+            },
+            "unit": ".",
+            "unknown_definitions": [],
+            "unknowns": []
+          }
+        ],
         "auxiliary": {},
         "language": "Python",
         "units": [
@@ -345,6 +410,85 @@
     ],
     "coverage": [
       {
+        "apart": [
+          {
+            "branch": {
+              "answer": "yes",
+              "gated": [
+                "coverage.py"
+              ],
+              "gates": {
+                "coverage.py": "coverage.py fail_under",
+                "pytest-cov": "pytest --cov-fail-under"
+              },
+              "known": [
+                "coverage run --branch",
+                "pytest --cov --cov-branch"
+              ],
+              "reported": [
+                "coverage.py"
+              ],
+              "rung": "gated",
+              "tools": [
+                "coverage.py"
+              ]
+            },
+            "language": "Python",
+            "line": {
+              "answer": "yes",
+              "gated": [
+                "coverage.py"
+              ],
+              "gates": {
+                "coverage.py": "coverage.py fail_under",
+                "pytest-cov": "pytest --cov-fail-under"
+              },
+              "known": [
+                "coverage run",
+                "pytest --cov"
+              ],
+              "reported": [
+                "coverage.py"
+              ],
+              "rung": "gated",
+              "tools": [
+                "coverage.py"
+              ]
+            },
+            "named": [
+              "only in test code"
+            ],
+            "path": {
+              "answer": "impossible",
+              "gated": [],
+              "gates": {},
+              "known": [],
+              "reported": [],
+              "rung": null,
+              "tools": []
+            },
+            "region": {
+              "answer": "impossible",
+              "gated": [],
+              "gates": {},
+              "known": [],
+              "reported": [],
+              "rung": null,
+              "tools": []
+            },
+            "statement": {
+              "answer": "impossible",
+              "gated": [],
+              "gates": {},
+              "known": [],
+              "reported": [],
+              "rung": null,
+              "tools": []
+            },
+            "unit": ".",
+            "unknowns": []
+          }
+        ],
         "auxiliary": {},
         "language": "Python",
         "units": [
@@ -427,6 +571,80 @@
     ],
     "dependency-audit": [
       {
+        "apart": [
+          {
+            "advisory": {},
+            "answer": "yes",
+            "defined": {},
+            "known": {
+              "GitLab Dependency Scanning": {
+                "can": {
+                  "runs": "GitLab Dependency Scanning (Security/Dependency-Scanning.gitlab-ci.yml)"
+                },
+                "needs_definition": false,
+                "required": false
+              },
+              "dependency review": {
+                "can": {
+                  "runs": "actions/dependency-review-action"
+                },
+                "needs_definition": false,
+                "required": false
+              },
+              "osv-scanner": {
+                "can": {
+                  "runs": "osv-scanner"
+                },
+                "needs_definition": false,
+                "required": false
+              },
+              "pip-audit": {
+                "can": {
+                  "runs": "pip-audit"
+                },
+                "needs_definition": false,
+                "required": false
+              },
+              "safety": {
+                "can": {
+                  "runs": "safety scan"
+                },
+                "needs_definition": false,
+                "required": false
+              },
+              "snyk": {
+                "can": {
+                  "runs": "snyk test"
+                },
+                "needs_definition": false,
+                "required": false
+              },
+              "trivy": {
+                "can": {
+                  "runs": "trivy fs"
+                },
+                "needs_definition": false,
+                "required": false
+              }
+            },
+            "language": "Python",
+            "level": "runs",
+            "named": [
+              "only in test code"
+            ],
+            "runs": {
+              "pip-audit": {
+                "levels": [
+                  "runs"
+                ],
+                "read": []
+              }
+            },
+            "unit": ".",
+            "unknown_definitions": [],
+            "unknowns": []
+          }
+        ],
         "auxiliary": {},
         "language": "Python",
         "units": [
@@ -572,6 +790,63 @@
     ],
     "formatting": [
       {
+        "apart": [
+          {
+            "advisory": {},
+            "answer": "yes",
+            "defined": {},
+            "known": {
+              "autopep8": {
+                "can": {
+                  "apply": "autopep8 -i",
+                  "check": "autopep8 --diff --exit-code"
+                },
+                "needs_definition": false,
+                "required": false
+              },
+              "black": {
+                "can": {
+                  "apply": "black",
+                  "check": "black --check"
+                },
+                "needs_definition": false,
+                "required": false
+              },
+              "ruff format": {
+                "can": {
+                  "apply": "ruff format",
+                  "check": "ruff format --check"
+                },
+                "needs_definition": false,
+                "required": false
+              },
+              "yapf": {
+                "can": {
+                  "apply": "yapf -i",
+                  "check": "yapf --diff"
+                },
+                "needs_definition": false,
+                "required": false
+              }
+            },
+            "language": "Python",
+            "level": "check",
+            "named": [
+              "only in test code"
+            ],
+            "runs": {
+              "ruff format": {
+                "levels": [
+                  "check"
+                ],
+                "read": []
+              }
+            },
+            "unit": ".",
+            "unknown_definitions": [],
+            "unknowns": []
+          }
+        ],
         "auxiliary": {},
         "language": "Python",
         "units": [
@@ -632,6 +907,39 @@
     ],
     "function-limits": [
       {
+        "apart": [
+          {
+            "advisory": {},
+            "answer": "yes",
+            "defined": {},
+            "known": {
+              "lizard": {
+                "can": {
+                  "limits": "lizard --length 30"
+                },
+                "needs_definition": false,
+                "required": false
+              }
+            },
+            "language": "Python",
+            "level": "limits",
+            "named": [
+              "only in test code"
+            ],
+            "runs": {
+              "lizard": {
+                "levels": [
+                  "limits",
+                  "measures"
+                ],
+                "read": []
+              }
+            },
+            "unit": ".",
+            "unknown_definitions": [],
+            "unknowns": []
+          }
+        ],
         "auxiliary": {},
         "language": "Python",
         "units": [
@@ -747,6 +1055,23 @@
     ],
     "link-check": [
       {
+        "apart": [
+          {
+            "advisory": {},
+            "answer": "impossible",
+            "defined": {},
+            "known": {},
+            "language": "Python",
+            "level": "checked",
+            "named": [
+              "only in test code"
+            ],
+            "runs": {},
+            "unit": ".",
+            "unknown_definitions": [],
+            "unknowns": []
+          }
+        ],
         "auxiliary": {},
         "language": "Python",
         "units": [
@@ -767,6 +1092,23 @@
     ],
     "migration-safety": [
       {
+        "apart": [
+          {
+            "advisory": {},
+            "answer": "impossible",
+            "defined": {},
+            "known": {},
+            "language": "Python",
+            "level": "linted",
+            "named": [
+              "only in test code"
+            ],
+            "runs": {},
+            "unit": ".",
+            "unknown_definitions": [],
+            "unknowns": []
+          }
+        ],
         "auxiliary": {},
         "language": "Python",
         "units": [
@@ -787,6 +1129,57 @@
     ],
     "mutation-testing": [
       {
+        "apart": [
+          {
+            "advisory": {},
+            "answer": "yes",
+            "defined": {
+              "mutmut": [
+                "pyproject.toml"
+              ]
+            },
+            "known": {
+              "cosmic-ray": {
+                "can": {
+                  "runs": "cosmic-ray exec"
+                },
+                "needs_definition": false,
+                "required": false
+              },
+              "mutatest": {
+                "can": {
+                  "runs": "mutatest"
+                },
+                "needs_definition": false,
+                "required": false
+              },
+              "mutmut": {
+                "can": {
+                  "incremental": "mutmut run <module>.* for the changed modules",
+                  "runs": "mutmut run"
+                },
+                "needs_definition": false,
+                "required": false
+              }
+            },
+            "language": "Python",
+            "level": "runs",
+            "named": [
+              "only in test code"
+            ],
+            "runs": {
+              "mutmut": {
+                "levels": [
+                  "runs"
+                ],
+                "read": []
+              }
+            },
+            "unit": ".",
+            "unknown_definitions": [],
+            "unknowns": []
+          }
+        ],
         "auxiliary": {},
         "language": "Python",
         "units": [
@@ -902,6 +1295,23 @@
     ],
     "schema-compatibility": [
       {
+        "apart": [
+          {
+            "advisory": {},
+            "answer": "impossible",
+            "defined": {},
+            "known": {},
+            "language": "Python",
+            "level": "breaking",
+            "named": [
+              "only in test code"
+            ],
+            "runs": {},
+            "unit": ".",
+            "unknown_definitions": [],
+            "unknowns": []
+          }
+        ],
         "auxiliary": {},
         "language": "Python",
         "units": [
@@ -923,6 +1333,23 @@
     "schema-declared": [],
     "schema-examples": [
       {
+        "apart": [
+          {
+            "advisory": {},
+            "answer": "impossible",
+            "defined": {},
+            "known": {},
+            "language": "Python",
+            "level": "checked",
+            "named": [
+              "only in test code"
+            ],
+            "runs": {},
+            "unit": ".",
+            "unknown_definitions": [],
+            "unknowns": []
+          }
+        ],
         "auxiliary": {},
         "language": "Python",
         "units": [
@@ -943,6 +1370,23 @@
     ],
     "schema-validation": [
       {
+        "apart": [
+          {
+            "advisory": {},
+            "answer": "impossible",
+            "defined": {},
+            "known": {},
+            "language": "Python",
+            "level": "validates",
+            "named": [
+              "only in test code"
+            ],
+            "runs": {},
+            "unit": ".",
+            "unknown_definitions": [],
+            "unknowns": []
+          }
+        ],
         "auxiliary": {},
         "language": "Python",
         "units": [
@@ -980,6 +1424,75 @@
     ],
     "security-scanning": [
       {
+        "apart": [
+          {
+            "advisory": {
+              "CodeQL": "it fails only GitHub's code-scanning check, on new alerts above the threshold the repository's settings choose"
+            },
+            "answer": "yes",
+            "defined": {},
+            "known": {
+              "CodeQL": {
+                "can": {
+                  "scans": ""
+                },
+                "needs_definition": false,
+                "required": false
+              },
+              "DevSkim": {
+                "can": {
+                  "scans": ""
+                },
+                "needs_definition": false,
+                "required": false
+              },
+              "GitLab SAST": {
+                "can": {
+                  "scans": ""
+                },
+                "needs_definition": false,
+                "required": false
+              },
+              "bandit": {
+                "can": {
+                  "scans": "bandit -r ."
+                },
+                "needs_definition": false,
+                "required": false
+              },
+              "ruff's bandit rules": {
+                "can": {
+                  "scans": "ruff check with S selected"
+                },
+                "needs_definition": false,
+                "required": false
+              },
+              "semgrep": {
+                "can": {
+                  "scans": "semgrep ci"
+                },
+                "needs_definition": false,
+                "required": false
+              }
+            },
+            "language": "Python",
+            "level": "scans",
+            "named": [
+              "only in test code"
+            ],
+            "runs": {
+              "bandit": {
+                "levels": [
+                  "scans"
+                ],
+                "read": []
+              }
+            },
+            "unit": ".",
+            "unknown_definitions": [],
+            "unknowns": []
+          }
+        ],
         "auxiliary": {},
         "language": "Python",
         "units": [
@@ -1052,6 +1565,52 @@
     ],
     "static-analysis": [
       {
+        "apart": [
+          {
+            "advisory": {},
+            "answer": "yes",
+            "defined": {},
+            "known": {
+              "flake8": {
+                "can": {
+                  "checks": "flake8"
+                },
+                "needs_definition": false,
+                "required": false
+              },
+              "pylint": {
+                "can": {
+                  "checks": "pylint"
+                },
+                "needs_definition": false,
+                "required": false
+              },
+              "ruff check": {
+                "can": {
+                  "checks": "ruff check"
+                },
+                "needs_definition": false,
+                "required": false
+              }
+            },
+            "language": "Python",
+            "level": "checks",
+            "named": [
+              "only in test code"
+            ],
+            "runs": {
+              "ruff check": {
+                "levels": [
+                  "checks"
+                ],
+                "read": []
+              }
+            },
+            "unit": ".",
+            "unknown_definitions": [],
+            "unknowns": []
+          }
+        ],
         "auxiliary": {},
         "language": "Python",
         "units": [
@@ -1101,6 +1660,86 @@
     ],
     "tests": [
       {
+        "apart": [
+          {
+            "advisory": {},
+            "answer": "yes",
+            "defined": {
+              "molecule's testinfra verifier": [
+                "tests/test_app.py"
+              ],
+              "nox": [
+                "tests/test_app.py"
+              ],
+              "pytest": [
+                "tests/test_app.py"
+              ],
+              "unittest": [
+                "tests/test_app.py"
+              ]
+            },
+            "known": {
+              "molecule's testinfra verifier": {
+                "can": {
+                  "runs": ""
+                },
+                "needs_definition": true,
+                "required": false
+              },
+              "nox": {
+                "can": {
+                  "runs": "nox"
+                },
+                "needs_definition": true,
+                "required": false
+              },
+              "pytest": {
+                "can": {
+                  "runs": "pytest"
+                },
+                "needs_definition": true,
+                "required": false
+              },
+              "stubtest": {
+                "can": {
+                  "runs": ""
+                },
+                "needs_definition": true,
+                "required": false
+              },
+              "unittest": {
+                "can": {
+                  "runs": "unittest"
+                },
+                "needs_definition": true,
+                "required": false
+              },
+              "unittest's test cases": {
+                "can": {
+                  "runs": ""
+                },
+                "needs_definition": true,
+                "required": false
+              }
+            },
+            "language": "Python",
+            "level": "runs",
+            "named": [
+              "only in test code"
+            ],
+            "runs": {
+              "pytest": {
+                "levels": [
+                  "runs"
+                ],
+                "read": []
+              }
+            },
+            "unit": ".",
+            "unknown_definitions": [],
+            "unknowns": []
+          }
+        ],
         "auxiliary": {},
         "language": "Python",
         "units": [
@@ -1191,6 +1830,68 @@
     ],
     "type-checking": [
       {
+        "apart": [
+          {
+            "advisory": {},
+            "answer": "yes",
+            "defined": {
+              "mypy": [
+                "pyproject.toml"
+              ]
+            },
+            "known": {
+              "mypy": {
+                "can": {
+                  "checks": "mypy",
+                  "strict": "strict = true in [tool.mypy] (or mypy --strict)"
+                },
+                "needs_definition": false,
+                "required": false
+              },
+              "pyrefly": {
+                "can": {
+                  "checks": "pyrefly check"
+                },
+                "needs_definition": false,
+                "required": false
+              },
+              "pyright": {
+                "can": {
+                  "checks": "pyright (or basedpyright)",
+                  "strict": "pyright's typeCheckingMode = strict"
+                },
+                "needs_definition": false,
+                "required": false
+              },
+              "ty": {
+                "can": {
+                  "checks": "ty check"
+                },
+                "needs_definition": false,
+                "required": false
+              }
+            },
+            "language": "Python",
+            "level": "checks",
+            "named": [
+              "only in test code"
+            ],
+            "runs": {
+              "mypy": {
+                "levels": [
+                  "checks",
+                  "strict"
+                ],
+                "read": [
+                  "pyproject.toml"
+                ]
+              }
+            },
+            "unit": ".",
+            "unknown_definitions": [],
+            "unknowns": []
+          }
+        ],
         "auxiliary": {},
         "language": "Python",
         "units": [
@@ -1274,6 +1975,31 @@
     ],
     "warnings-as-errors": [
       {
+        "apart": [
+          {
+            "answer": "yes",
+            "compilers": [
+              {
+                "compiler": null,
+                "found": {
+                  "all warnings as errors": [
+                    "CI (.github/workflows/ci.yml)"
+                  ]
+                },
+                "missing": [
+                  "one category of warnings as errors"
+                ]
+              }
+            ],
+            "language": "Python",
+            "named": [
+              "only in test code"
+            ],
+            "practice": "warnings-as-errors",
+            "unit": ".",
+            "unknowns": []
+          }
+        ],
         "auxiliary": {},
         "language": "Python",
         "units": [

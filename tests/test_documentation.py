@@ -20,7 +20,7 @@ CHECK_HEADING = re.compile(r"^## `(?P<check>[a-z0-9-]+)`$", re.MULTILINE)
 # A `*.py` or `*.toml` file, or a path under `project_validator/`, not inside a URL.
 NAMED_PATH = re.compile(r"(?<![\w./:-])((?:[\w.-]+/)*[\w.-]+\.(?:py|toml)|project_validator/[\w./-]*[\w/])(?![\w/])")
 # Paths the docs name in a user's project, or tools' names: not this repository's files.
-USER_FACING = frozenset({"scripts/release.py", "check.py", ".project_validator.toml", "coverage.py"})
+USER_FACING = frozenset({"scripts/release.py", "check.py", ".project_validator.toml", "coverage.py", "conf.py"})
 
 
 def _checks_section() -> str:

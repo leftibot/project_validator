@@ -13,6 +13,7 @@ from project_validator.ecosystems.cpp import CXX
 from project_validator.ecosystems.python import PYTHON
 from project_validator.ecosystems.rust import RUST
 from project_validator.facts import Command, Facts, Unknown
+from project_validator.facts.roles import fixture_directory
 from project_validator.facts.testing import RUNS, TEST
 from project_validator.policy.testing import judge_tests
 from project_validator.questions import Answer
@@ -529,66 +530,90 @@ SUMMONER = {
 
 
 CABAL_TESTS = "test-suite sections in .cabal files (or tests: in package.yaml)"
-FIXTURES_FOUND = "fixtures, not tests (no CI test run runs them): "
 EXAMPLE_SUITE = "summoner-cli/examples/full/full.cabal"
 
 
-class FixtureTestFilesTests(unittest.TestCase):
-    """Tests in examples and test data are fixtures, unless CI runs a test runner in their directory (upstream #482)."""
+_LIB = "[package]\nname = '{}'\nversion = '0.1.0'\n"
+# A crate and a crate of tests whose only test is a fixture (upstream #230).
+_FIXTURE_CRATES = {
+    "Cargo.toml": "[workspace]\nmembers = ['shop', 'test_suite']\n",
+    "shop/Cargo.toml": _LIB.format("shop"),
+    "shop/src/lib.rs": "",
+    "test_suite/Cargo.toml": _LIB.format("test_suite"),
+    "test_suite/fixtures/golden/a.rs": "#[test]\nfn a() { assert!(true); }\n",
+}
 
-    def test_an_examples_test_suite_is_a_fixture(self) -> None:
-        """The example's test suite is a fixture; its package's own suite still counts."""
+
+class FixtureDirectoryTests(unittest.TestCase):
+    """The outermost test data folder holding a path (#714: an example's folder is no longer one)."""
+
+    def test_a_file_s_outermost_test_data_folder(self) -> None:
+        self.assertEqual(fixture_directory("tests/fixtures/deep/fixtures/x.py"), "tests/fixtures")
+        self.assertEqual(fixture_directory("fixtures/x.py"), "fixtures")
+        self.assertEqual(fixture_directory("Tests/Fixtures/x.py"), "Tests/Fixtures")
+
+    def test_a_file_named_as_a_folder_is_not_one_but_a_folder_is(self) -> None:
+        self.assertIsNone(fixture_directory("tests/fixtures"))
+        self.assertEqual(fixture_directory("tests/fixtures", directory=True), "tests/fixtures")
+
+    def test_examples_are_no_test_data(self) -> None:
+        self.assertIsNone(fixture_directory("examples/demo/test_demo.py"))
+
+
+class FixtureTestFilesTests(unittest.TestCase):
+    """Examples are product: their tests are tests, run or FAIL as the product's. Tests in test data are data, not
+    tests (docs/rules.md section 3, #714)."""
+
+    def test_an_examples_test_suite_is_a_test_suite(self) -> None:
+        """The example's suite is its unit's tests, which the whole-suite `cabal test all` selects; not a fixture."""
         ci = github_job("x", "cabal test all", "cd summoner-cli/examples/full && cabal build all")
         places = _places({**SUMMONER, **ci})
         self.assertEqual(places["summoner-cli"], Result.passed(f"{CABAL_TESTS}: 1 file, run by cabal test"))
         self.assertEqual(
-            places["summoner-cli/examples/full"],
-            Result.passed(f"{CABAL_TESTS}: 1 file, run by cabal test", f"{FIXTURES_FOUND}{EXAMPLE_SUITE}"),
+            places["summoner-cli/examples/full"], Result.passed(f"{CABAL_TESTS}: 2 files, run by cabal test")
         )
 
-    def test_an_example_with_only_fixtures_is_skipped(self) -> None:
-        untested = SUMMONER["summoner-cli/summoner.cabal"].split("test-suite")[0]
-        ci = github_job("x", "cabal test all", "cd summoner-cli/examples/full && cabal build all")
-        places = _places({**SUMMONER, "summoner-cli/summoner.cabal": untested, **ci})
-        self.assertEqual(places["summoner-cli"].status, Status.FAIL)
-        self.assertEqual(
-            places["summoner-cli/examples/full"],
-            Result.skipped("its tests are fixtures, which no CI test run runs", f"{FIXTURES_FOUND}{EXAMPLE_SUITE}"),
-        )
+    def test_an_example_whose_tests_no_run_runs_fails(self) -> None:
+        """Built but never tested: FAIL, as for the product."""
+        ci = github_job("x", "cd summoner-cli/examples/full && cabal build all")
+        self.assertEqual(_places({**SUMMONER, **ci})["summoner-cli/examples/full"].status, Status.FAIL)
 
     def test_an_example_whose_tests_ci_runs_in_its_directory_has_tests(self) -> None:
         ci = github_job("x", "cabal test all", "cd summoner-cli/examples/full && cabal test")
         self.assertEqual(_places({**SUMMONER, **ci})["summoner-cli/examples/full"].status, Status.PASS)
 
-    def test_an_examples_test_files_are_no_tests_of_the_unit_they_are_in(self) -> None:
+    def test_an_examples_test_files_are_tests_of_the_unit_they_are_in(self) -> None:
         files = {
             "pyproject.toml": "[project]\nname = 'x'\n",
             "x/core.py": "",
             "examples/demo/test_demo.py": "def test_x():\n    assert True\n",
             **github_job("x", "pytest"),
         }
+        self.assertEqual(_places(files)["."], Result.passed(f"{PYTHON_TESTS}: 1 file, run by pytest"))
+
+    def test_tests_in_test_data_are_data(self) -> None:
+        """`tests/fixtures/` holds data: a test file there is no test, whether CI runs it or not."""
+        files = {
+            "pyproject.toml": "[project]\nname = 'x'\n",
+            "x/core.py": "",
+            "data/fixtures/test_bad.py": "def test_x():\n    assert True\n",
+            **github_job("x", "pytest"),
+        }
         self.assertEqual(
             _places(files)["."],
-            Result.failed(
-                f"no tests found ({PYTHON_TESTS})",
-                f"add tests ({PYTHON_TESTS}), and {RUN_PYTHON}",
-                f"{FIXTURES_FOUND}examples/demo/test_demo.py",
-            ),
+            Result.failed(f"no tests found ({PYTHON_TESTS})", f"add tests ({PYTHON_TESTS}), and {RUN_PYTHON}"),
         )
-        ran = {**files, **github_job("x", "pytest", "cd examples/demo && pytest")}
-        self.assertEqual(_places(ran)["."].status, Status.PASS)
+
+    def test_fixtures_ci_runs_in_their_folder_are_tests(self) -> None:
+        """A run in the fixture's folder runs it: it is a test, of its unit and of the unit it is lent to."""
+        files = {**_FIXTURE_CRATES, **github_job("x", "cd test_suite/fixtures/golden && cargo test")}
+        places = _places(files)
+        self.assertEqual(places["shop"], Result.passed("#[test] functions: 1 file in test_suite, run by cargo test"))
+        self.assertEqual(places["test_suite"], Result.passed("#[test] functions: 1 file, run by cargo test"))
 
     def test_fixtures_lend_no_tests(self) -> None:
         """A unit of tests lends its tests to the units it tests, but not the fixtures it holds (upstream #230)."""
-        lib = "[package]\nname = '{}'\nversion = '0.1.0'\n"
-        files = {
-            "Cargo.toml": "[workspace]\nmembers = ['shop', 'test_suite']\n",
-            "shop/Cargo.toml": lib.format("shop"),
-            "shop/src/lib.rs": "",
-            "test_suite/Cargo.toml": lib.format("test_suite"),
-            "test_suite/fixtures/golden/a.rs": "#[test]\nfn a() { assert!(true); }\n",
-            **github_job("x", "cargo test --workspace"),
-        }
+        files = {**_FIXTURE_CRATES, **github_job("x", "cargo test --workspace")}
         self.assertEqual(_places(files)["shop"].status, Status.FAIL)
 
 

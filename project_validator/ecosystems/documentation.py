@@ -8,12 +8,14 @@ links and prose linting (upstream #271).
 
 from __future__ import annotations
 
+import ast
 import re
-from collections.abc import Callable, Iterator, Mapping
+from collections.abc import Callable, Iterator, Mapping, Sequence
 from dataclasses import replace
 from pathlib import PurePosixPath
 
 from project_validator.core import Context, Project
+from project_validator.ecosystems.javascript import SOURCE_SUFFIXES
 from project_validator.ecosystems.model import Ecosystem
 from project_validator.facts import Command, Fact, Facts, Origin, Setting, resolved
 from project_validator.facts.analysis import analysed, analyzer
@@ -21,13 +23,15 @@ from project_validator.facts.arguments import has_option, option_values, program
 from project_validator.facts.expansion import Action
 from project_validator.facts.links import link_checker, links_checked
 from project_validator.facts.outputs import BuildOutput, directories, ignored_at_top_level
-from project_validator.facts.paths import directory_of
+from project_validator.facts.paths import directory_of, joined
 from project_validator.facts.practices import Practice, PracticeName, Requirement, Wording, always, requirement_reader
 from project_validator.facts.roles import role
 from project_validator.facts.settings import SettingsReader, file_reader, matched_settings
 from project_validator.facts.shell import split_words
+from project_validator.facts.suppressions import string_values
 from project_validator.facts.testing import TestFile, TestFiles, test_runner, tested, tests_of
 from project_validator.facts.tools import Run, Tool, defined_by, starts, when
+from project_validator.yaml_support import YamlError, loaded
 
 MKDOCS, SPHINX, DOCUSAURUS, MDBOOK, HUGO, JEKYLL = "MkDocs", "Sphinx", "Docusaurus", "mdBook", "Hugo", "Jekyll"
 VITEPRESS = "VitePress"
@@ -140,6 +144,184 @@ def site_configurations(project: Project) -> Iterator[tuple[str, str]]:
     yield from _plain_docs(files, sites)
 
 
+# --- The site's code: what its configuration is or names (docs/rules.md section 3, #714) -----------------------------
+
+
+def _mkdocs_code(project: Project, path: str, _files: list[str]) -> Iterator[str]:
+    """MkDocs hooks, relative to the configuration."""
+    config = loaded(project.read_text(path))
+    hooks = config.get("hooks") if isinstance(config, dict) else None
+    for hook in hooks if isinstance(hooks, list) else ():
+        if isinstance(hook, str):
+            yield joined(directory_of(path), hook)
+
+
+def _literals(node: ast.expr | None) -> list[str]:
+    """The strings a list or tuple literal holds; none for anything else."""
+    items = node.elts if isinstance(node, ast.List | ast.Tuple) else []
+    return [item.value for item in items if isinstance(item, ast.Constant) and isinstance(item.value, str)]
+
+
+def _sys_path(node: ast.AST) -> str | None:
+    """The folder, relative to conf.py, a `sys.path.insert(0, ...)` or `.append(...)` adds, if it is spelt out."""
+    if not (isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) and node.args):
+        return None
+    if node.func.attr not in ("insert", "append") or ast.unparse(node.func.value) != "sys.path":
+        return None
+    found = _folder(node.args[-1])
+    return None if found == _FILE else found
+
+
+# conf.py itself, as `__file__` names it: its folder is `.`.
+_FILE = "__file__"
+# Calls that give back the folder they are given.
+_SAME_FOLDER = frozenset({"os.path.abspath", "os.path.realpath", "os.path.normpath", "str", "Path", "pathlib.Path"})
+
+
+def _folder(node: ast.expr) -> str | None:
+    """The folder `node` spells, relative to conf.py: a string, or `os.path`/pathlib calls on strings and `__file__`
+    (#714); None for anything else (a variable)."""
+    match node:
+        case ast.Constant(value=str() as folder):
+            return folder
+        case ast.Name(id="__file__"):
+            return _FILE
+        case ast.Attribute(value=value, attr="parent"):
+            return "." if _folder(value) == _FILE else None
+        case ast.BinOp(left=left, op=ast.Div(), right=right):
+            return _folders((left, right))
+        case ast.Call(func=func, args=args):
+            return _called(func, args)
+    return None
+
+
+def _called(func: ast.expr, args: list[ast.expr]) -> str | None:
+    """The folder a call gives: `_SAME_FOLDER`, `os.path.dirname(__file__)`, `os.path.join`, `.resolve()`,
+    `.absolute()` and `.joinpath(...)`."""
+    name = ast.unparse(func)
+    if name in _SAME_FOLDER and len(args) == 1:
+        return _folder(args[0])
+    if name == "os.path.dirname" and len(args) == 1:
+        return "." if _folder(args[0]) == _FILE else None
+    if name == "os.path.join":
+        return _folders(args)
+    if isinstance(func, ast.Attribute) and func.attr in ("resolve", "absolute") and not args:
+        return _folder(func.value)
+    if isinstance(func, ast.Attribute) and func.attr == "joinpath":
+        return _folders((func.value, *args))
+    return None
+
+
+def _folders(parts: Sequence[ast.expr]) -> str | None:
+    """The folder `parts` spell joined, when each is a folder (not conf.py itself)."""
+    found = [_folder(part) for part in parts]
+    if not found or any(folder is None or folder == _FILE for folder in found):
+        return None
+    return str(PurePosixPath(*(folder for folder in found if folder is not None)))
+
+
+def _parsed(project: Project, path: str) -> ast.Module | SyntaxError:
+    """Sphinx's conf.py, parsed, or why it does not parse."""
+    try:
+        return ast.parse(project.read_text(path))
+    except SyntaxError as error:
+        return error
+
+
+def site_code_unread(project: Project) -> Iterator[tuple[str, str]]:
+    """Each Sphinx conf.py or mkdocs.yml that does not parse, and why: the code it names stays product (#714)."""
+    files = [path for path in project.files(hidden=_HIDDEN) if role(path) != "vendored"]
+    for path, generator in _sites(project, files):
+        if generator == SPHINX and isinstance(error := _parsed(project, path), SyntaxError):
+            yield path, f"{error.msg}, line {error.lineno}"
+        if generator == MKDOCS and isinstance(problem := loaded(project.read_text(path)), YamlError):
+            yield path, str(problem)
+
+
+def _sphinx_code(project: Project, path: str, files: list[str]) -> Iterator[str]:
+    """Sphinx's extensions found on the folders conf.py adds to `sys.path` (not the rest of those folders: often the
+    product, for autodoc), and its static paths."""
+    if isinstance(tree := _parsed(project, path), SyntaxError):
+        return
+    here = directory_of(path)
+    folders = [joined(here, found) for node in ast.walk(tree) if (found := _sys_path(node))]
+    assigned = {
+        target.id: node.value
+        for node in tree.body
+        if isinstance(node, ast.Assign)
+        for target in node.targets
+        if isinstance(target, ast.Name)
+    }
+    known = set(files)
+    for extension in _literals(assigned.get("extensions")):
+        module = extension.replace(".", "/")
+        for folder in folders:
+            if (found := joined(folder, f"{module}.py")) in known:
+                yield found
+            if f"{(package := joined(folder, module))}/__init__.py" in known:
+                yield package
+    for static in _literals(assigned.get("html_static_path")):
+        yield joined(here, static)
+
+
+def _vitepress_code(_project: Project, path: str, files: list[str]) -> Iterator[str]:
+    """VitePress's `.vitepress/` folder (its theme among it) and the site's data loaders (`*.data.ts`)."""
+    folder = directory_of(path)
+    yield folder
+    site = directory_of(folder)
+    prefix = "" if site == "." else f"{site}/"
+    yield from (found for found in files if found.startswith(prefix) and _DATA_LOADER.search(found))
+
+
+_DATA_LOADER = re.compile(r"\.data\.[cm]?[jt]s$")
+
+
+def _jekyll_code(_project: Project, path: str, files: list[str]) -> Iterator[str]:
+    """Jekyll's `_plugins/`, which every build loads."""
+    plugins = joined(directory_of(path), "_plugins")
+    if any(found.startswith(f"{plugins}/") for found in files):
+        yield plugins
+
+
+def _docusaurus_code(project: Project, path: str, files: list[str]) -> Iterator[str]:
+    """What the configuration names that resolves, as Node resolves a module, to the site's own code: its sidebars,
+    its local plugins (a plugin's folder by its `index`) (#714). A package (`@docusaurus/...`) or folder of pages is
+    none."""
+    here, known = directory_of(path), set(files)
+    for value in string_values(project.read_text(path), "JavaScript"):
+        if value.startswith(("./", "../")) or value.endswith(SOURCE_SUFFIXES):
+            yield from _module(joined(here, value), known)
+
+
+def _module(named: str, known: set[str]) -> Iterator[str]:
+    """The code file `named` is, as is or with a suffix added, or the folder whose `index` it is."""
+    if found := [f"{named}{suffix}" for suffix in ("", *SOURCE_SUFFIXES) if f"{named}{suffix}" in known]:
+        yield from (path for path in found[:1] if path.endswith(SOURCE_SUFFIXES))
+    elif any(f"{named}/index{suffix}" in known for suffix in SOURCE_SUFFIXES):
+        yield named
+
+
+_SITE_CODE: Mapping[str, Callable[[Project, str, list[str]], Iterator[str]]] = {
+    MKDOCS: _mkdocs_code,
+    SPHINX: _sphinx_code,
+    DOCUSAURUS: _docusaurus_code,
+    VITEPRESS: _vitepress_code,
+    JEKYLL: _jekyll_code,
+}
+
+
+def site_code(project: Project) -> frozenset[str]:
+    """The files and folders of each site's code: its configuration, and the code it names that its build loads."""
+    files = [path for path in project.files(hidden=_HIDDEN) if role(path) != "vendored"]
+    found: set[str] = set()
+    for path, generator in _sites(project, files):
+        found.add(path)
+        if (more := _SITE_CODE.get(generator)) is not None:
+            found.update(more(project, path, files))
+    # A file in a folder listed already is that folder's.
+    return frozenset(path for path in found if not any(path.startswith(f"{folder}/") for folder in found))
+
+
 DOCUMENTATION = Ecosystem(
     label="Documentation site",
     links={
@@ -156,6 +338,8 @@ DOCUMENTATION = Ecosystem(
     companion=re.compile("|".join(pattern.pattern for pattern in _CONFIGURATION.values())),
     languages=PROSE,
     locate=site_configurations,
+    own_code=site_code,
+    own_code_unread=site_code_unread,
     ci_programs=(
         ("mkdocs",),
         ("sphinx-build",),

@@ -254,7 +254,8 @@ class DataWellformedTests(unittest.TestCase):
         )
 
     def test_a_finding_about_auxiliary_data_fails_labelled(self) -> None:
-        with temp_project({"docs/nav.json": "{", "src/main.c": ""}) as root:
+        product = {f"config/{name}.json": "{}" for name in ("a", "b", "c")}
+        with temp_project({"docs/nav.json": "{", "src/main.c": "", **product}) as root:
             result = data_wellformed.run(make_context(root, auxiliary=("docs",)))
         self.assertEqual(result.status, Status.FAIL)  # at half weight (#934)
         self.assertIn("(auxiliary: docs)", result.message)

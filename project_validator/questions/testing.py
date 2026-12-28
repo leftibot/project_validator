@@ -1,7 +1,8 @@
 """The tests question: per language and unit, are there tests, and does CI run them?
 
-Examples and test data are fixtures, not tests, unless CI runs tests there; a unit that takes all its code from
-elsewhere has no code to test (upstream #482).
+Test data's test files are fixtures, not tests, unless CI runs tests there; an example's are tests, as the
+product's are (docs/rules.md section 3, #714). A unit that takes all its code from elsewhere has no code to test
+(upstream #482).
 """
 
 from __future__ import annotations
@@ -31,8 +32,9 @@ def _ran_in(path: str, directory: str, runs: Iterable[ToolRun]) -> bool:
 
 
 def _fixtures(answer: ToolAnswer, facts: Facts) -> tuple[str, ...]:
-    """Test-defining files in examples or test data that no CI test run runs."""
-    runs = runs_of(TEST, answer.language, answer.unit, facts, auxiliary=answer.auxiliary)
+    """Test-defining files in test data that no CI test run runs."""
+    # Named code alone keeps the runs only it reaches (`auxiliary`), and tests-run is never asked of it.
+    runs = runs_of(TEST, answer.language, answer.unit, facts, auxiliary=answer.auxiliary)  # pragma: no mutate (above)
     return tuple(
         path
         for path in answer.definitions()

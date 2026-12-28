@@ -27,9 +27,15 @@ line = ['//', '#(?!\[)']
 block = [['/\*+', '\*/']]
 
 [[comments]]
-languages = ["Python", "Ruby"]
+languages = ["Python"]
 line = ['#']
 block = []
+
+# Ruby's `=begin` ... `=end`, each at the start of its line.
+[[comments]]
+languages = ["Ruby"]
+line = ['#']
+block = [['(?m:^)=begin\b', '(?m:^)=end\b']]
 
 # `#include`, `#define` and `#endif` end a run.
 [[runs]]
@@ -43,3 +49,99 @@ starts = ['@\w']
 [[runs]]
 languages = ["Rust"]
 starts = ['#!?\[']
+
+
+# How each language writes a string literal (#969): a suppression marker inside one is no suppression, as the tools
+# read theirs in code and comments only. Each of `literals` is a regular expression for a whole literal; a comment is
+# matched first where both could start, and an unclosed literal is no literal (the text is read as before). Groups that
+# a literal refers back to are named, each name once in a language (C++'s raw `R"d(...)d"`, Rust's `r#"..."#`). In
+# Rust a lifetime (`'a`) is no char literal: one holds a single character or escape.
+
+[[strings]]
+languages = ["C", "C++", "Objective-C", "Objective-C++"]
+literals = [
+  'R"(?P<raw>[^()\\\s]{0,16})\([\s\S]*?\)(?P=raw)"',
+  '"(?:\\.|[^"\\\n])*"',
+  "'(?:\\\\.|[^'\\\\\\n])+'",
+]
+
+[[strings]]
+languages = ["C#"]
+literals = [
+  '"""[\s\S]*?"""',
+  '@"(?:[^"]|"")*"',
+  '"(?:\\.|[^"\\\n])*"',
+  "'(?:\\\\.|[^'\\\\\\n])+'",
+]
+
+[[strings]]
+languages = ["F#"]
+literals = [
+  '"""[\s\S]*?"""',
+  '@"(?:[^"]|"")*"',
+  '"(?:\\[\s\S]|[^"\\])*"',
+  "'(?:\\\\.|[^'\\\\\\n])'",
+]
+
+[[strings]]
+languages = ["Go"]
+literals = [
+  '`[^`]*`',
+  '"(?:\\.|[^"\\\n])*"',
+  "'(?:\\\\.|[^'\\\\\\n])+'",
+]
+
+[[strings]]
+languages = ["Java", "Kotlin"]
+literals = [
+  '"""(?:\\[\s\S]|[\s\S])*?"""',
+  '"(?:\\.|[^"\\\n])*"',
+  "'(?:\\\\.|[^'\\\\\\n])+'",
+]
+
+[[strings]]
+languages = ["JavaScript", "TypeScript"]
+literals = [
+  '`(?:\\[\s\S]|[^`\\])*`',
+  '"(?:\\.|[^"\\\n])*"',
+  "'(?:\\\\.|[^'\\\\\\n])*'",
+]
+
+# A heredoc (Ruby's `<<~EOS`, `<<-EOS`, `<<EOS`; PHP's `<<<EOS` and its nowdoc `<<<'EOS'`) holds text up to the line
+# its tag closes, so a quote in it (`It's`) opens no string. The rest of the line that opens it is read with it.
+# A single-quoted string ends with its line, as such strings nearly always do: an unclosed quote hides nothing after
+# it. Ruby's character literal (`?'`, not a ternary's `? `) and percent literals (`%q(It's)`, `%w[a b]`) hold quotes.
+[[strings]]
+languages = ["Ruby"]
+literals = [
+  '''<<[~-]?(?P<quote>["'`]?)(?P<tag>[A-Za-z_]\w*)(?P=quote)[^\n]*\n(?:[^\n]*\n)*?[ \t]*(?P=tag)\b''',
+  '"(?:\\[\s\S]|[^"\\])*"',
+  ''''(?:\\.|[^'\\\n])*'''',
+  '''(?<![\w)\]}?])\?(?:\\.|[^\s\\])(?!\w)''',
+  '''%[qQwWiIsr]?(?:\((?:\\.|[^)\\])*\)|\[(?:\\.|[^\]\\])*\]|\{(?:\\.|[^}\\])*\}|<(?:\\.|[^>\\])*>)''',
+]
+
+[[strings]]
+languages = ["PHP"]
+literals = [
+  '''<<<[ \t]*(?P<quote>["']?)(?P<tag>[A-Za-z_]\w*)(?P=quote)[^\n]*\n(?:[^\n]*\n)*?[ \t]*(?P=tag)\b''',
+  '"(?:\\[\s\S]|[^"\\])*"',
+  ''''(?:\\.|[^'\\\n])*'''',
+]
+
+[[strings]]
+languages = ["Python"]
+literals = [
+  '"""(?:\\[\s\S]|[\s\S])*?"""',
+  "'''(?:\\\\[\\s\\S]|[\\s\\S])*?'''",
+  '"(?:\\[\s\S]|[^"\\\n])*"',
+  "'(?:\\\\[\\s\\S]|[^'\\\\\\n])*'",
+]
+
+[[strings]]
+languages = ["Rust"]
+literals = [
+  'r(?P<hashes>#*)"[\s\S]*?"(?P=hashes)',
+  '"(?:\\[\s\S]|[^"\\])*"',
+  "'(?:\\\\u\\{[0-9A-Fa-f]+\\}|\\\\.|[^\\\\'\\n])'",
+]

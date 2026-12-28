@@ -12,8 +12,10 @@ from pathlib import Path
 from unittest import mock
 
 from project_validator.analysis import Analysis, Progress, RoleSummary, analyse, file_url, git_of
-from project_validator.core import Options
+from project_validator.core import Context, Options, Project
+from project_validator.named import read_named
 from project_validator.plugins import discover
+from project_validator.views import common
 from tests.support import FIXTURES, make_context, temp_project
 from tests.test_project import git
 
@@ -30,6 +32,13 @@ MIXED = {
 def _analysis(files: dict[str, str], **options: object) -> Analysis:
     with temp_project(files) as root:
         return analyse(make_context(root), discover().checks, **options)  # type: ignore[arg-type]
+
+
+def _named_roles(files: dict[str, str]) -> dict[str, RoleSummary]:
+    """The roles of a project whose repository file is read, as the command line reads it."""
+    with temp_project(files) as root:
+        context = Context(Project(root, named=read_named(root)), discover().providers, Options())
+        return {summary.role: summary for summary in analyse(context, discover().checks).roles}
 
 
 class AnalysisTests(unittest.TestCase):
@@ -71,16 +80,103 @@ class AnalysisTests(unittest.TestCase):
 
     def test_the_code_in_each_detected_role_is_summarised(self) -> None:
         roles = {summary.role: summary for summary in _analysis(MIXED).roles}
-        self.assertEqual(set(roles), {"product", "test", "example", "tooling", "vendored"})
-        self.assertEqual(roles["test"], RoleSummary(role="test", directories=("tests",), files=1, languages=("C++",)))
+        # Product first, then by name, vendored last.
+        self.assertEqual(list(roles), ["product", "example", "test", "tooling", "vendored"])
+        self.assertEqual(
+            roles["test"],
+            RoleSummary(
+                role="test",
+                directories=("tests",),
+                files=1,
+                languages=("C++",),
+                auxiliary=True,
+                named="tests are, automatically",
+            ),
+        )
         self.assertEqual(roles["tooling"].languages, ("Python",))
         self.assertEqual(roles["vendored"].directories, ("third_party",))
 
-    def test_a_role_suggests_the_option_that_judges_it_as_auxiliary(self) -> None:
+    def test_a_role_summary_s_data_names_each_part(self) -> None:
+        """The JSON report's roles: what is auxiliary, by what, and the part named, the rest to name (#714)."""
+        whole = _named_roles({**MIXED, ".project_validator.toml": '[auxiliary]\n"examples" = "x"\n'})["example"]
+        self.assertEqual(
+            whole.as_dict(),
+            {
+                "role": "example",
+                "directories": ["examples"],
+                "files": 1,
+                "languages": ["C++"],
+                "auxiliary": True,
+                "named": ".project_validator.toml names it",
+                "part": [],
+                "kept": False,
+                "suggestion": None,
+            },
+        )
+        part = _named_roles({**MIXED, "demo/d.cpp": "", ".project_validator.toml": '[auxiliary]\n"examples" = "x"\n'})
+        found = part["example"].as_dict()
+        self.assertEqual((found["auxiliary"], found["part"], found["named"]), (False, ["examples"], whole.named))
+        product = part["product"].as_dict()
+        self.assertEqual((product["named"], product["part"], product["kept"]), ("", [], False))
+
+    def test_a_role_named_by_language_or_outside_primary_says_so(self) -> None:
+        """`--auxiliary python` names the tooling's Python; `--primary src` leaves the rest outside it (#714)."""
+        with temp_project(MIXED) as root:
+            by_language = analyse(make_context(root, auxiliary=("python",)), discover().checks).roles
+            outside = analyse(make_context(root, primary=("src/",)), discover().checks).roles
+        self.assertEqual({found.role: found.named for found in by_language}["tooling"], "--auxiliary names it")
+        self.assertEqual({found.role: found.named for found in outside}["example"], "outside --primary src/")
+
+    def test_code_named_by_language_the_failsafe_keeps_suggests_nothing(self) -> None:
+        """Its language names it, so the failsafe, not a missing name, keeps it product."""
+        files = {"CMakeLists.txt": "project(app CXX)\n", "src/main.cpp": "int a;\n", "scripts/release.py": "x = 1\n"}
+        with temp_project(files) as root:
+            found = analyse(make_context(root, auxiliary=("python",)), discover().checks).roles
+        tooling = {summary.role: summary for summary in found}["tooling"]
+        self.assertEqual((tooling.auxiliary, tooling.kept, tooling.suggestion), (False, True, None))
+
+    def test_a_role_suggests_the_repository_file_entry_that_judges_it_as_auxiliary(self) -> None:
+        """Section 3 (#714): code is named auxiliary in .project_validator.toml; tests are auxiliary already."""
         roles = {summary.role: summary for summary in _analysis(MIXED).roles}
-        self.assertEqual(roles["example"].suggestion, "--auxiliary example")
+        self.assertEqual(
+            roles["example"].suggestion,
+            f'naming "{roles["example"].directories[0]}" under [auxiliary] in .project_validator.toml',
+        )
+        self.assertTrue(roles["test"].auxiliary)
+        self.assertIsNone(roles["test"].suggestion)
         self.assertIsNone(roles["product"].suggestion)
         self.assertIsNone(roles["vendored"].suggestion)
+
+    def test_a_role_the_repository_file_names_is_auxiliary_by_it(self) -> None:
+        """#714: code named under [auxiliary] in .project_validator.toml is judged so, and says by what."""
+        roles = _named_roles({**MIXED, ".project_validator.toml": '[auxiliary]\n"examples" = "demonstrations"\n'})
+        self.assertTrue(roles["example"].auxiliary)
+        self.assertIsNone(roles["example"].suggestion)
+        self.assertEqual(roles["example"].named, ".project_validator.toml names it")
+        judged = common.role_judgement(roles["example"])
+        self.assertEqual(judged, "judged as auxiliary code (.project_validator.toml names it)")
+
+    def test_a_role_named_in_part_suggests_only_the_rest(self) -> None:
+        """Naming part of a role's code leaves the role product: the card names the part, and suggests only the rest."""
+        part = _named_roles({**MIXED, "demo/d.cpp": "", ".project_validator.toml": '[auxiliary]\n"examples" = "x"\n'})
+        self.assertFalse(part["example"].auxiliary)
+        self.assertEqual(part["example"].suggestion, 'naming "demo" under [auxiliary] in .project_validator.toml')
+        self.assertEqual(
+            common.role_judgement(part["example"]),
+            'judged as the product but for "examples" (.project_validator.toml names it); naming "demo" under'
+            " [auxiliary] in .project_validator.toml would judge the rest as auxiliary",
+        )
+
+    def test_named_code_the_failsafe_keeps_product_suggests_nothing(self) -> None:
+        """Naming it is done: the card says the failsafe keeps it product."""
+        kept = {"CMakeLists.txt": "project(app CXX)\n", "src/main.cpp": "int a;\n", "examples/demo.cpp": "x;\n"}
+        roles = _named_roles({**kept, ".project_validator.toml": '[auxiliary]\n"examples" = "x"\n'})
+        self.assertFalse(roles["example"].auxiliary)
+        self.assertIsNone(roles["example"].suggestion)
+        self.assertEqual(
+            common.role_judgement(roles["example"]),
+            "judged as the product: named auxiliary, but the failsafe keeps it product (see Named code)",
+        )
 
     def test_a_role_already_named_auxiliary_suggests_nothing(self) -> None:
         with temp_project(MIXED) as root:
@@ -88,6 +184,8 @@ class AnalysisTests(unittest.TestCase):
         roles = {summary.role: summary for summary in analysis.roles}
         self.assertTrue(roles["example"].auxiliary)
         self.assertIsNone(roles["example"].suggestion)
+        self.assertEqual(roles["example"].named, "--auxiliary names it")
+        self.assertEqual(roles["test"].named, "tests are, automatically")
 
     def test_the_options_and_validator_version_are_recorded(self) -> None:
         analysis = _analysis(MIXED)

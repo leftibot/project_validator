@@ -272,6 +272,29 @@
     ],
     "compiler-warnings": [
       {
+        "apart": [
+          {
+            "answer": "yes",
+            "compilers": [
+              {
+                "compiler": null,
+                "found": {
+                  "error_reporting = E_ALL": [
+                    "phpunit.xml.dist"
+                  ]
+                },
+                "missing": []
+              }
+            ],
+            "language": "PHP",
+            "named": [
+              "only in test code"
+            ],
+            "practice": "compiler-warnings",
+            "unit": ".",
+            "unknowns": []
+          }
+        ],
         "auxiliary": {},
         "language": "PHP",
         "units": [
@@ -298,6 +321,45 @@
     ],
     "copy-paste-detection": [
       {
+        "apart": [
+          {
+            "advisory": {},
+            "answer": "yes",
+            "defined": {},
+            "known": {
+              "PMD CPD": {
+                "can": {
+                  "detected": "PMD CPD (pmd cpd --dir .)"
+                },
+                "needs_definition": false,
+                "required": false
+              },
+              "jscpd": {
+                "can": {
+                  "detected": "jscpd (npx jscpd --threshold 0 .)"
+                },
+                "needs_definition": false,
+                "required": false
+              }
+            },
+            "language": "PHP",
+            "level": "detected",
+            "named": [
+              "only in test code"
+            ],
+            "runs": {
+              "jscpd": {
+                "levels": [
+                  "detected"
+                ],
+                "read": []
+              }
+            },
+            "unit": ".",
+            "unknown_definitions": [],
+            "unknowns": []
+          }
+        ],
         "auxiliary": {},
         "language": "PHP",
         "units": [
@@ -340,6 +402,85 @@
     ],
     "coverage": [
       {
+        "apart": [
+          {
+            "branch": {
+              "answer": "yes",
+              "gated": [
+                "PHPUnit"
+              ],
+              "gates": {},
+              "known": [
+                "phpunit --path-coverage"
+              ],
+              "reported": [
+                "PHPUnit"
+              ],
+              "rung": "gated",
+              "tools": [
+                "PHPUnit"
+              ]
+            },
+            "language": "PHP",
+            "line": {
+              "answer": "yes",
+              "gated": [
+                "PHPUnit"
+              ],
+              "gates": {},
+              "known": [
+                "phpunit --coverage-clover"
+              ],
+              "reported": [
+                "PHPUnit"
+              ],
+              "rung": "gated",
+              "tools": [
+                "PHPUnit"
+              ]
+            },
+            "named": [
+              "only in test code"
+            ],
+            "path": {
+              "answer": "yes",
+              "gated": [
+                "PHPUnit"
+              ],
+              "gates": {},
+              "known": [
+                "phpunit --path-coverage"
+              ],
+              "reported": [
+                "PHPUnit"
+              ],
+              "rung": "gated",
+              "tools": [
+                "PHPUnit"
+              ]
+            },
+            "region": {
+              "answer": "impossible",
+              "gated": [],
+              "gates": {},
+              "known": [],
+              "reported": [],
+              "rung": null,
+              "tools": []
+            },
+            "statement": {
+              "answer": "impossible",
+              "gated": [],
+              "gates": {},
+              "known": [],
+              "reported": [],
+              "rung": null,
+              "tools": []
+            },
+            "unit": ".",
+            "unknowns": []
+          }
+        ],
         "auxiliary": {},
         "language": "PHP",
         "units": [
@@ -422,6 +563,80 @@
     ],
     "dependency-audit": [
       {
+        "apart": [
+          {
+            "advisory": {},
+            "answer": "yes",
+            "defined": {},
+            "known": {
+              "GitLab Dependency Scanning": {
+                "can": {
+                  "runs": "GitLab Dependency Scanning (Security/Dependency-Scanning.gitlab-ci.yml)"
+                },
+                "needs_definition": false,
+                "required": false
+              },
+              "composer audit": {
+                "can": {
+                  "runs": "composer audit"
+                },
+                "needs_definition": false,
+                "required": false
+              },
+              "dependency review": {
+                "can": {
+                  "runs": "actions/dependency-review-action"
+                },
+                "needs_definition": false,
+                "required": false
+              },
+              "osv-scanner": {
+                "can": {
+                  "runs": "osv-scanner"
+                },
+                "needs_definition": false,
+                "required": false
+              },
+              "roave/security-advisories": {
+                "can": {
+                  "runs": "requiring roave/security-advisories"
+                },
+                "needs_definition": false,
+                "required": false
+              },
+              "snyk": {
+                "can": {
+                  "runs": "snyk test"
+                },
+                "needs_definition": false,
+                "required": false
+              },
+              "trivy": {
+                "can": {
+                  "runs": "trivy fs"
+                },
+                "needs_definition": false,
+                "required": false
+              }
+            },
+            "language": "PHP",
+            "level": "runs",
+            "named": [
+              "only in test code"
+            ],
+            "runs": {
+              "composer audit": {
+                "levels": [
+                  "runs"
+                ],
+                "read": []
+              }
+            },
+            "unit": ".",
+            "unknown_definitions": [],
+            "unknowns": []
+          }
+        ],
         "auxiliary": {},
         "language": "PHP",
         "units": [
@@ -567,6 +782,63 @@
     ],
     "formatting": [
       {
+        "apart": [
+          {
+            "advisory": {},
+            "answer": "yes",
+            "defined": {},
+            "known": {
+              "Mago": {
+                "can": {
+                  "apply": "mago format",
+                  "check": "mago format --check"
+                },
+                "needs_definition": false,
+                "required": false
+              },
+              "PHP-CS-Fixer": {
+                "can": {
+                  "apply": "php-cs-fixer fix",
+                  "check": "php-cs-fixer check"
+                },
+                "needs_definition": false,
+                "required": false
+              },
+              "PHP_CodeSniffer": {
+                "can": {
+                  "apply": "phpcbf",
+                  "check": "phpcs"
+                },
+                "needs_definition": false,
+                "required": false
+              },
+              "Pint": {
+                "can": {
+                  "apply": "pint",
+                  "check": "pint --test"
+                },
+                "needs_definition": false,
+                "required": false
+              }
+            },
+            "language": "PHP",
+            "level": "check",
+            "named": [
+              "only in test code"
+            ],
+            "runs": {
+              "PHP-CS-Fixer": {
+                "levels": [
+                  "check"
+                ],
+                "read": []
+              }
+            },
+            "unit": ".",
+            "unknown_definitions": [],
+            "unknowns": []
+          }
+        ],
         "auxiliary": {},
         "language": "PHP",
         "units": [
@@ -627,6 +899,46 @@
     ],
     "function-limits": [
       {
+        "apart": [
+          {
+            "advisory": {},
+            "answer": "yes",
+            "defined": {},
+            "known": {
+              "PHPMD's ExcessiveMethodLength": {
+                "can": {
+                  "limits": "phpmd with its codesize rules (ExcessiveMethodLength)"
+                },
+                "needs_definition": true,
+                "required": false
+              },
+              "lizard": {
+                "can": {
+                  "limits": "lizard --length 30"
+                },
+                "needs_definition": false,
+                "required": false
+              }
+            },
+            "language": "PHP",
+            "level": "limits",
+            "named": [
+              "only in test code"
+            ],
+            "runs": {
+              "lizard": {
+                "levels": [
+                  "limits",
+                  "measures"
+                ],
+                "read": []
+              }
+            },
+            "unit": ".",
+            "unknown_definitions": [],
+            "unknowns": []
+          }
+        ],
         "auxiliary": {},
         "language": "PHP",
         "units": [
@@ -726,6 +1038,23 @@
     ],
     "link-check": [
       {
+        "apart": [
+          {
+            "advisory": {},
+            "answer": "impossible",
+            "defined": {},
+            "known": {},
+            "language": "PHP",
+            "level": "checked",
+            "named": [
+              "only in test code"
+            ],
+            "runs": {},
+            "unit": ".",
+            "unknown_definitions": [],
+            "unknowns": []
+          }
+        ],
         "auxiliary": {},
         "language": "PHP",
         "units": [
@@ -746,6 +1075,23 @@
     ],
     "migration-safety": [
       {
+        "apart": [
+          {
+            "advisory": {},
+            "answer": "impossible",
+            "defined": {},
+            "known": {},
+            "language": "PHP",
+            "level": "linted",
+            "named": [
+              "only in test code"
+            ],
+            "runs": {},
+            "unit": ".",
+            "unknown_definitions": [],
+            "unknowns": []
+          }
+        ],
         "auxiliary": {},
         "language": "PHP",
         "units": [
@@ -766,6 +1112,44 @@
     ],
     "mutation-testing": [
       {
+        "apart": [
+          {
+            "advisory": {},
+            "answer": "yes",
+            "defined": {
+              "Infection": [
+                "infection.json5"
+              ]
+            },
+            "known": {
+              "Infection": {
+                "can": {
+                  "incremental": "vendor/bin/infection --git-diff-lines",
+                  "runs": "vendor/bin/infection"
+                },
+                "needs_definition": false,
+                "required": false
+              }
+            },
+            "language": "PHP",
+            "level": "runs",
+            "named": [
+              "only in test code"
+            ],
+            "runs": {
+              "Infection": {
+                "levels": [
+                  "incremental",
+                  "runs"
+                ],
+                "read": []
+              }
+            },
+            "unit": ".",
+            "unknown_definitions": [],
+            "unknowns": []
+          }
+        ],
         "auxiliary": {},
         "language": "PHP",
         "units": [
@@ -868,6 +1252,23 @@
     ],
     "schema-compatibility": [
       {
+        "apart": [
+          {
+            "advisory": {},
+            "answer": "impossible",
+            "defined": {},
+            "known": {},
+            "language": "PHP",
+            "level": "breaking",
+            "named": [
+              "only in test code"
+            ],
+            "runs": {},
+            "unit": ".",
+            "unknown_definitions": [],
+            "unknowns": []
+          }
+        ],
         "auxiliary": {},
         "language": "PHP",
         "units": [
@@ -889,6 +1290,23 @@
     "schema-declared": [],
     "schema-examples": [
       {
+        "apart": [
+          {
+            "advisory": {},
+            "answer": "impossible",
+            "defined": {},
+            "known": {},
+            "language": "PHP",
+            "level": "checked",
+            "named": [
+              "only in test code"
+            ],
+            "runs": {},
+            "unit": ".",
+            "unknown_definitions": [],
+            "unknowns": []
+          }
+        ],
         "auxiliary": {},
         "language": "PHP",
         "units": [
@@ -909,6 +1327,23 @@
     ],
     "schema-validation": [
       {
+        "apart": [
+          {
+            "advisory": {},
+            "answer": "impossible",
+            "defined": {},
+            "known": {},
+            "language": "PHP",
+            "level": "validates",
+            "named": [
+              "only in test code"
+            ],
+            "runs": {},
+            "unit": ".",
+            "unknown_definitions": [],
+            "unknowns": []
+          }
+        ],
         "auxiliary": {},
         "language": "PHP",
         "units": [
@@ -946,6 +1381,66 @@
     ],
     "security-scanning": [
       {
+        "apart": [
+          {
+            "advisory": {},
+            "answer": "yes",
+            "defined": {},
+            "known": {
+              "DevSkim": {
+                "can": {
+                  "scans": ""
+                },
+                "needs_definition": false,
+                "required": false
+              },
+              "GitLab SAST": {
+                "can": {
+                  "scans": ""
+                },
+                "needs_definition": false,
+                "required": false
+              },
+              "Psalm taint analysis": {
+                "can": {
+                  "scans": "psalm --taint-analysis"
+                },
+                "needs_definition": false,
+                "required": false
+              },
+              "phpcs-security-audit": {
+                "can": {
+                  "scans": "phpcs with phpcs-security-audit"
+                },
+                "needs_definition": false,
+                "required": false
+              },
+              "semgrep": {
+                "can": {
+                  "scans": "semgrep ci"
+                },
+                "needs_definition": false,
+                "required": false
+              }
+            },
+            "language": "PHP",
+            "level": "scans",
+            "named": [
+              "only in test code"
+            ],
+            "runs": {
+              "Psalm taint analysis": {
+                "levels": [
+                  "scans"
+                ],
+                "read": []
+              }
+            },
+            "unit": ".",
+            "unknown_definitions": [],
+            "unknowns": []
+          }
+        ],
         "auxiliary": {},
         "language": "PHP",
         "units": [
@@ -1009,6 +1504,78 @@
     ],
     "static-analysis": [
       {
+        "apart": [
+          {
+            "advisory": {},
+            "answer": "yes",
+            "defined": {
+              "PHPStan": [
+                "phpstan.neon.dist"
+              ]
+            },
+            "known": {
+              "Mago": {
+                "can": {
+                  "checks": "mago lint"
+                },
+                "needs_definition": false,
+                "required": false
+              },
+              "PHPMD": {
+                "can": {
+                  "checks": "phpmd"
+                },
+                "needs_definition": false,
+                "required": false
+              },
+              "PHPStan": {
+                "can": {
+                  "checks": "phpstan analyse"
+                },
+                "needs_definition": false,
+                "required": false
+              },
+              "Phan": {
+                "can": {
+                  "checks": "phan"
+                },
+                "needs_definition": false,
+                "required": false
+              },
+              "Psalm": {
+                "can": {
+                  "checks": "psalm"
+                },
+                "needs_definition": false,
+                "required": false
+              }
+            },
+            "language": "PHP",
+            "level": "checks",
+            "named": [
+              "only in test code"
+            ],
+            "runs": {
+              "PHPStan": {
+                "levels": [
+                  "checks"
+                ],
+                "read": [
+                  "phpstan.neon.dist"
+                ]
+              },
+              "Psalm": {
+                "levels": [
+                  "checks"
+                ],
+                "read": []
+              }
+            },
+            "unit": ".",
+            "unknown_definitions": [],
+            "unknowns": []
+          }
+        ],
         "auxiliary": {},
         "language": "PHP",
         "units": [
@@ -1084,6 +1651,42 @@
     ],
     "tests": [
       {
+        "apart": [
+          {
+            "advisory": {},
+            "answer": "yes",
+            "defined": {
+              "phpunit, pest or composer test": [
+                "tests/CalculatorTest.php"
+              ]
+            },
+            "known": {
+              "phpunit, pest or composer test": {
+                "can": {
+                  "runs": "phpunit, pest or composer test"
+                },
+                "needs_definition": true,
+                "required": false
+              }
+            },
+            "language": "PHP",
+            "level": "runs",
+            "named": [
+              "only in test code"
+            ],
+            "runs": {
+              "phpunit, pest or composer test": {
+                "levels": [
+                  "runs"
+                ],
+                "read": []
+              }
+            },
+            "unit": ".",
+            "unknown_definitions": [],
+            "unknowns": []
+          }
+        ],
         "auxiliary": {},
         "language": "PHP",
         "units": [
@@ -1130,6 +1733,60 @@
     ],
     "type-checking": [
       {
+        "apart": [
+          {
+            "advisory": {},
+            "answer": "yes",
+            "defined": {
+              "PHPStan": [
+                "phpstan.neon.dist"
+              ]
+            },
+            "known": {
+              "PHPStan": {
+                "can": {
+                  "checks": "phpstan analyse",
+                  "strict": "level: 8 (or max) in phpstan.neon"
+                },
+                "needs_definition": false,
+                "required": false
+              },
+              "Psalm": {
+                "can": {
+                  "checks": "psalm",
+                  "strict": "errorLevel=\"2\" in psalm.xml"
+                },
+                "needs_definition": false,
+                "required": false
+              }
+            },
+            "language": "PHP",
+            "level": "checks",
+            "named": [
+              "only in test code"
+            ],
+            "runs": {
+              "PHPStan": {
+                "levels": [
+                  "checks",
+                  "strict"
+                ],
+                "read": [
+                  "phpstan.neon.dist"
+                ]
+              },
+              "Psalm": {
+                "levels": [
+                  "checks"
+                ],
+                "read": []
+              }
+            },
+            "unit": ".",
+            "unknown_definitions": [],
+            "unknowns": []
+          }
+        ],
         "auxiliary": {},
         "language": "PHP",
         "units": [
@@ -1205,6 +1862,31 @@
     ],
     "warnings-as-errors": [
       {
+        "apart": [
+          {
+            "answer": "yes",
+            "compilers": [
+              {
+                "compiler": null,
+                "found": {
+                  "PHPUnit failOnWarning, failOnNotice and failOnDeprecation": [
+                    "phpunit.xml.dist"
+                  ]
+                },
+                "missing": [
+                  "PHPUnit failOnAllIssues"
+                ]
+              }
+            ],
+            "language": "PHP",
+            "named": [
+              "only in test code"
+            ],
+            "practice": "warnings-as-errors",
+            "unit": ".",
+            "unknowns": []
+          }
+        ],
         "auxiliary": {},
         "language": "PHP",
         "units": [

@@ -269,6 +269,32 @@
     ],
     "compiler-warnings": [
       {
+        "apart": [
+          {
+            "answer": "yes",
+            "compilers": [
+              {
+                "compiler": null,
+                "found": {
+                  "RuboCop or Standard": [
+                    "CI (.github/workflows/ci.yml)"
+                  ],
+                  "Ruby warnings": [
+                    ".rspec"
+                  ]
+                },
+                "missing": []
+              }
+            ],
+            "language": "Ruby",
+            "named": [
+              "only in test code"
+            ],
+            "practice": "compiler-warnings",
+            "unit": ".",
+            "unknowns": []
+          }
+        ],
         "auxiliary": {},
         "language": "Ruby",
         "units": [
@@ -298,6 +324,52 @@
     ],
     "copy-paste-detection": [
       {
+        "apart": [
+          {
+            "advisory": {},
+            "answer": "yes",
+            "defined": {},
+            "known": {
+              "PMD CPD": {
+                "can": {
+                  "detected": "PMD CPD (pmd cpd --dir .)"
+                },
+                "needs_definition": false,
+                "required": false
+              },
+              "Simian": {
+                "can": {
+                  "detected": "Simian"
+                },
+                "needs_definition": false,
+                "required": false
+              },
+              "jscpd": {
+                "can": {
+                  "detected": "jscpd (npx jscpd --threshold 0 .)"
+                },
+                "needs_definition": false,
+                "required": false
+              }
+            },
+            "language": "Ruby",
+            "level": "detected",
+            "named": [
+              "only in test code"
+            ],
+            "runs": {
+              "jscpd": {
+                "levels": [
+                  "detected"
+                ],
+                "read": []
+              }
+            },
+            "unit": ".",
+            "unknown_definitions": [],
+            "unknowns": []
+          }
+        ],
         "auxiliary": {},
         "language": "Ruby",
         "units": [
@@ -347,6 +419,81 @@
     ],
     "coverage": [
       {
+        "apart": [
+          {
+            "branch": {
+              "answer": "yes",
+              "gated": [
+                "SimpleCov"
+              ],
+              "gates": {
+                "SimpleCov": "SimpleCov minimum_coverage branch: 80, with enable_coverage :branch"
+              },
+              "known": [
+                "SimpleCov enable_coverage :branch"
+              ],
+              "reported": [
+                "SimpleCov"
+              ],
+              "rung": "gated",
+              "tools": [
+                "SimpleCov"
+              ]
+            },
+            "language": "Ruby",
+            "line": {
+              "answer": "yes",
+              "gated": [
+                "SimpleCov"
+              ],
+              "gates": {
+                "SimpleCov": "SimpleCov minimum_coverage 90"
+              },
+              "known": [
+                "SimpleCov"
+              ],
+              "reported": [
+                "SimpleCov"
+              ],
+              "rung": "gated",
+              "tools": [
+                "SimpleCov"
+              ]
+            },
+            "named": [
+              "only in test code"
+            ],
+            "path": {
+              "answer": "impossible",
+              "gated": [],
+              "gates": {},
+              "known": [],
+              "reported": [],
+              "rung": null,
+              "tools": []
+            },
+            "region": {
+              "answer": "impossible",
+              "gated": [],
+              "gates": {},
+              "known": [],
+              "reported": [],
+              "rung": null,
+              "tools": []
+            },
+            "statement": {
+              "answer": "impossible",
+              "gated": [],
+              "gates": {},
+              "known": [],
+              "reported": [],
+              "rung": null,
+              "tools": []
+            },
+            "unit": ".",
+            "unknowns": []
+          }
+        ],
         "auxiliary": {},
         "language": "Ruby",
         "units": [
@@ -425,6 +572,73 @@
     ],
     "dependency-audit": [
       {
+        "apart": [
+          {
+            "advisory": {},
+            "answer": "yes",
+            "defined": {},
+            "known": {
+              "GitLab Dependency Scanning": {
+                "can": {
+                  "runs": "GitLab Dependency Scanning (Security/Dependency-Scanning.gitlab-ci.yml)"
+                },
+                "needs_definition": false,
+                "required": false
+              },
+              "bundler-audit": {
+                "can": {
+                  "runs": "bundle audit check --update"
+                },
+                "needs_definition": false,
+                "required": false
+              },
+              "dependency review": {
+                "can": {
+                  "runs": "actions/dependency-review-action"
+                },
+                "needs_definition": false,
+                "required": false
+              },
+              "osv-scanner": {
+                "can": {
+                  "runs": "osv-scanner"
+                },
+                "needs_definition": false,
+                "required": false
+              },
+              "snyk": {
+                "can": {
+                  "runs": "snyk test"
+                },
+                "needs_definition": false,
+                "required": false
+              },
+              "trivy": {
+                "can": {
+                  "runs": "trivy fs"
+                },
+                "needs_definition": false,
+                "required": false
+              }
+            },
+            "language": "Ruby",
+            "level": "runs",
+            "named": [
+              "only in test code"
+            ],
+            "runs": {
+              "bundler-audit": {
+                "levels": [
+                  "runs"
+                ],
+                "read": []
+              }
+            },
+            "unit": ".",
+            "unknown_definitions": [],
+            "unknowns": []
+          }
+        ],
         "auxiliary": {},
         "language": "Ruby",
         "units": [
@@ -561,6 +775,61 @@
     ],
     "formatting": [
       {
+        "apart": [
+          {
+            "advisory": {},
+            "answer": "yes",
+            "defined": {
+              "RuboCop": [
+                ".rubocop.yml"
+              ]
+            },
+            "known": {
+              "RuboCop": {
+                "can": {
+                  "apply": "rubocop -a",
+                  "check": "rubocop"
+                },
+                "needs_definition": false,
+                "required": false
+              },
+              "Standard": {
+                "can": {
+                  "apply": "standardrb --fix",
+                  "check": "standardrb"
+                },
+                "needs_definition": false,
+                "required": false
+              },
+              "syntax_tree": {
+                "can": {
+                  "apply": "stree write",
+                  "check": "stree check"
+                },
+                "needs_definition": false,
+                "required": false
+              }
+            },
+            "language": "Ruby",
+            "level": "check",
+            "named": [
+              "only in test code"
+            ],
+            "runs": {
+              "RuboCop": {
+                "levels": [
+                  "check"
+                ],
+                "read": [
+                  "Rakefile"
+                ]
+              }
+            },
+            "unit": ".",
+            "unknown_definitions": [],
+            "unknowns": []
+          }
+        ],
         "auxiliary": {},
         "language": "Ruby",
         "units": [
@@ -619,6 +888,55 @@
     ],
     "function-limits": [
       {
+        "apart": [
+          {
+            "advisory": {},
+            "answer": "yes",
+            "defined": {},
+            "known": {
+              "RuboCop's Metrics/MethodLength": {
+                "can": {
+                  "limits": "rubocop"
+                },
+                "needs_definition": false,
+                "required": false
+              },
+              "lizard": {
+                "can": {
+                  "limits": "lizard --length 30"
+                },
+                "needs_definition": false,
+                "required": false
+              }
+            },
+            "language": "Ruby",
+            "level": "limits",
+            "named": [
+              "only in test code"
+            ],
+            "runs": {
+              "RuboCop's Metrics/MethodLength": {
+                "levels": [
+                  "limits",
+                  "measures"
+                ],
+                "read": [
+                  "Rakefile"
+                ]
+              },
+              "lizard": {
+                "levels": [
+                  "limits",
+                  "measures"
+                ],
+                "read": []
+              }
+            },
+            "unit": ".",
+            "unknown_definitions": [],
+            "unknowns": []
+          }
+        ],
         "auxiliary": {},
         "language": "Ruby",
         "units": [
@@ -727,6 +1045,23 @@
     ],
     "link-check": [
       {
+        "apart": [
+          {
+            "advisory": {},
+            "answer": "impossible",
+            "defined": {},
+            "known": {},
+            "language": "Ruby",
+            "level": "checked",
+            "named": [
+              "only in test code"
+            ],
+            "runs": {},
+            "unit": ".",
+            "unknown_definitions": [],
+            "unknowns": []
+          }
+        ],
         "auxiliary": {},
         "language": "Ruby",
         "units": [
@@ -747,6 +1082,23 @@
     ],
     "migration-safety": [
       {
+        "apart": [
+          {
+            "advisory": {},
+            "answer": "impossible",
+            "defined": {},
+            "known": {},
+            "language": "Ruby",
+            "level": "linted",
+            "named": [
+              "only in test code"
+            ],
+            "runs": {},
+            "unit": ".",
+            "unknown_definitions": [],
+            "unknowns": []
+          }
+        ],
         "auxiliary": {},
         "language": "Ruby",
         "units": [
@@ -767,6 +1119,44 @@
     ],
     "mutation-testing": [
       {
+        "apart": [
+          {
+            "advisory": {},
+            "answer": "yes",
+            "defined": {
+              "mutant": [
+                ".mutant.yml"
+              ]
+            },
+            "known": {
+              "mutant": {
+                "can": {
+                  "incremental": "mutant run --since <branch>",
+                  "runs": "mutant run"
+                },
+                "needs_definition": false,
+                "required": false
+              }
+            },
+            "language": "Ruby",
+            "level": "runs",
+            "named": [
+              "only in test code"
+            ],
+            "runs": {
+              "mutant": {
+                "levels": [
+                  "incremental",
+                  "runs"
+                ],
+                "read": []
+              }
+            },
+            "unit": ".",
+            "unknown_definitions": [],
+            "unknowns": []
+          }
+        ],
         "auxiliary": {},
         "language": "Ruby",
         "units": [
@@ -869,6 +1259,23 @@
     ],
     "schema-compatibility": [
       {
+        "apart": [
+          {
+            "advisory": {},
+            "answer": "impossible",
+            "defined": {},
+            "known": {},
+            "language": "Ruby",
+            "level": "breaking",
+            "named": [
+              "only in test code"
+            ],
+            "runs": {},
+            "unit": ".",
+            "unknown_definitions": [],
+            "unknowns": []
+          }
+        ],
         "auxiliary": {},
         "language": "Ruby",
         "units": [
@@ -890,6 +1297,23 @@
     "schema-declared": [],
     "schema-examples": [
       {
+        "apart": [
+          {
+            "advisory": {},
+            "answer": "impossible",
+            "defined": {},
+            "known": {},
+            "language": "Ruby",
+            "level": "checked",
+            "named": [
+              "only in test code"
+            ],
+            "runs": {},
+            "unit": ".",
+            "unknown_definitions": [],
+            "unknowns": []
+          }
+        ],
         "auxiliary": {},
         "language": "Ruby",
         "units": [
@@ -910,6 +1334,23 @@
     ],
     "schema-validation": [
       {
+        "apart": [
+          {
+            "advisory": {},
+            "answer": "impossible",
+            "defined": {},
+            "known": {},
+            "language": "Ruby",
+            "level": "validates",
+            "named": [
+              "only in test code"
+            ],
+            "runs": {},
+            "unit": ".",
+            "unknown_definitions": [],
+            "unknowns": []
+          }
+        ],
         "auxiliary": {},
         "language": "Ruby",
         "units": [
@@ -947,6 +1388,75 @@
     ],
     "security-scanning": [
       {
+        "apart": [
+          {
+            "advisory": {},
+            "answer": "yes",
+            "defined": {},
+            "known": {
+              "CodeQL": {
+                "can": {
+                  "scans": ""
+                },
+                "needs_definition": false,
+                "required": false
+              },
+              "DevSkim": {
+                "can": {
+                  "scans": ""
+                },
+                "needs_definition": false,
+                "required": false
+              },
+              "GitLab SAST": {
+                "can": {
+                  "scans": ""
+                },
+                "needs_definition": false,
+                "required": false
+              },
+              "RuboCop Security cops": {
+                "can": {
+                  "scans": "rubocop"
+                },
+                "needs_definition": false,
+                "required": false
+              },
+              "brakeman": {
+                "can": {
+                  "scans": "brakeman"
+                },
+                "needs_definition": false,
+                "required": false
+              },
+              "semgrep": {
+                "can": {
+                  "scans": "semgrep ci"
+                },
+                "needs_definition": false,
+                "required": false
+              }
+            },
+            "language": "Ruby",
+            "level": "scans",
+            "named": [
+              "only in test code"
+            ],
+            "runs": {
+              "RuboCop Security cops": {
+                "levels": [
+                  "scans"
+                ],
+                "read": [
+                  "Rakefile"
+                ]
+              }
+            },
+            "unit": ".",
+            "unknown_definitions": [],
+            "unknowns": []
+          }
+        ],
         "auxiliary": {},
         "language": "Ruby",
         "units": [
@@ -1019,6 +1529,58 @@
     ],
     "static-analysis": [
       {
+        "apart": [
+          {
+            "advisory": {},
+            "answer": "yes",
+            "defined": {
+              "RuboCop": [
+                ".rubocop.yml"
+              ]
+            },
+            "known": {
+              "Reek": {
+                "can": {
+                  "checks": "reek"
+                },
+                "needs_definition": false,
+                "required": false
+              },
+              "RuboCop": {
+                "can": {
+                  "checks": "rubocop"
+                },
+                "needs_definition": false,
+                "required": false
+              },
+              "Standard": {
+                "can": {
+                  "checks": "standardrb"
+                },
+                "needs_definition": false,
+                "required": false
+              }
+            },
+            "language": "Ruby",
+            "level": "checks",
+            "named": [
+              "only in test code"
+            ],
+            "runs": {
+              "RuboCop": {
+                "levels": [
+                  "checks"
+                ],
+                "read": [
+                  "Rakefile"
+                ]
+              }
+            },
+            "unit": ".",
+            "unknown_definitions": [],
+            "unknowns": []
+          }
+        ],
         "auxiliary": {},
         "language": "Ruby",
         "units": [
@@ -1074,6 +1636,51 @@
     ],
     "tests": [
       {
+        "apart": [
+          {
+            "advisory": {},
+            "answer": "yes",
+            "defined": {
+              "rspec, rake test or rails test": [
+                "spec/app_spec.rb"
+              ]
+            },
+            "known": {
+              "cucumber": {
+                "can": {
+                  "runs": "cucumber"
+                },
+                "needs_definition": true,
+                "required": false
+              },
+              "rspec, rake test or rails test": {
+                "can": {
+                  "runs": "rspec, rake test or rails test"
+                },
+                "needs_definition": true,
+                "required": false
+              }
+            },
+            "language": "Ruby",
+            "level": "runs",
+            "named": [
+              "only in test code"
+            ],
+            "runs": {
+              "rspec, rake test or rails test": {
+                "levels": [
+                  "runs"
+                ],
+                "read": [
+                  "Rakefile"
+                ]
+              }
+            },
+            "unit": ".",
+            "unknown_definitions": [],
+            "unknowns": []
+          }
+        ],
         "auxiliary": {},
         "language": "Ruby",
         "units": [
@@ -1129,6 +1736,54 @@
     ],
     "type-checking": [
       {
+        "apart": [
+          {
+            "advisory": {},
+            "answer": "yes",
+            "defined": {
+              "Steep": [
+                "Steepfile"
+              ]
+            },
+            "known": {
+              "Sorbet": {
+                "can": {
+                  "checks": "srb tc (Sorbet)",
+                  "strict": "# typed: strict files (Sorbet)"
+                },
+                "needs_definition": false,
+                "required": false
+              },
+              "Steep": {
+                "can": {
+                  "checks": "steep check (Steep, with RBS signatures)",
+                  "strict": "D::Ruby.strict in the Steepfile"
+                },
+                "needs_definition": false,
+                "required": false
+              }
+            },
+            "language": "Ruby",
+            "level": "checks",
+            "named": [
+              "only in test code"
+            ],
+            "runs": {
+              "Steep": {
+                "levels": [
+                  "checks",
+                  "strict"
+                ],
+                "read": [
+                  "Steepfile"
+                ]
+              }
+            },
+            "unit": ".",
+            "unknown_definitions": [],
+            "unknowns": []
+          }
+        ],
         "auxiliary": {},
         "language": "Ruby",
         "units": [

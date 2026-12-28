@@ -22,7 +22,7 @@ from project_validator.facts.tools import InertRun, ToolRun, known_tools
 from project_validator.judging import labelled
 from project_validator.questions.tooling import tool_answer
 from project_validator.views import html, text, tui
-from tests.support import GITHUB_WORKFLOW, PUSH_TO_MAIN, github_job, make_context, temp_project
+from tests.support import GITHUB_WORKFLOW, PUSH_TO_MAIN, github_job, make_context, product_result, temp_project
 
 LINES = "x = 1\n"
 LATE_COVERAGE = "pytest-cov runs only after merge"
@@ -38,8 +38,9 @@ PYTHON = {
 def _run(
     *steps: str, files: dict[str, str] | None = None, check: Check = static_analysis, allow_unknown: bool = False
 ) -> Result:
+    """The check's result for the product's code: its tests are judged in a place of their own (#714)."""
     with temp_project({**(files or PYTHON), **github_job("ubuntu-latest", *steps)}) as root:
-        return check.run(make_context(root, Options(allow_unknown=allow_unknown)))
+        return product_result(check.run(make_context(root, Options(allow_unknown=allow_unknown))))
 
 
 def _workflow(*steps: str, on: object = None) -> str:
@@ -104,6 +105,27 @@ class AuxiliaryReachTests(unittest.TestCase):
                 facts = make_context(root, auxiliary=("tooling",)).facts
                 answer = tool_answer(ANALYSIS, "checks", "Python", facts, known_tools(), auxiliary=("tooling",))
                 self.assertIsNone(getattr(answer, field))
+
+    def test_runs_that_cannot_fail_or_run_late_reach_the_named_code_they_run_on(self) -> None:
+        """Half of scripts/ (named tooling, beside more product Python than the failsafe allows): a run that cannot fail
+        CI and one after merge are measured on it."""
+        files = {
+            "CMakeLists.txt": "project(app CXX)\n",
+            "src/main.cpp": "",
+            "src/app.py": LINES * 10,
+            "scripts/a.py": LINES,
+            "scripts/b.py": LINES,
+        }
+        for on, line, field in (
+            ("pull_request", "ruff check a.py || true", "advisory_reach"),
+            ({"push": {"branches": ["main"]}}, "ruff check a.py", "late_reach"),
+        ):
+            step = {"run": line, "working-directory": "scripts"}
+            workflow = {"on": on, "jobs": {"lint": {"runs-on": "ubuntu-latest", "steps": [step]}}}
+            with self.subTest(field=field), temp_project({**files, GITHUB_WORKFLOW: json.dumps(workflow)}) as root:
+                facts = make_context(root, auxiliary=("tooling",)).facts
+                answer = tool_answer(ANALYSIS, "checks", "Python", facts, known_tools(), auxiliary=("tooling",))
+                self.assertEqual(getattr(answer, field).share, 0.5)
 
 
 class FileListTests(unittest.TestCase):

@@ -25,8 +25,32 @@ from project_validator.facts.wellformed import ParseError, Parser, decoded
 JUPYTER = "Jupyter"
 JUPYTER_ONLY = frozenset({JUPYTER})
 
+
+def _joined(pieces: list[object]) -> str:
+    """A cell's source given as a list: its pieces end in their newlines."""
+    return "".join(map(str, pieces))  # pragma: no mutate (any separator without a newline keeps the lines)
+
+
+def code_cell_lines(data: bytes) -> int:
+    """The lines of a notebook's code cells: its outputs are no code (the failsafe, docs/rules.md section 3); 0 when
+    it is no notebook."""
+    try:
+        notebook = load_json(decoded(data))
+    except (json.JSONDecodeError, ParseError):
+        return 0
+    cells = notebook.get("cells") if isinstance(notebook, dict) else None
+    sources = (
+        cell.get("source")
+        for cell in (cells if isinstance(cells, list) else ())
+        if isinstance(cell, dict) and cell.get("cell_type") == "code"
+    )
+    texts = (_joined(source) if isinstance(source, list) else source for source in sources)
+    return sum(len(text.splitlines()) for text in texts if isinstance(text, str))
+
+
 JUPYTER_ECOSYSTEM = Ecosystem(
     label="Jupyter",
+    code_lines=code_cell_lines,
     links={"Jupyter": "https://jupyter.org/"},
     kind="format",
     languages=JUPYTER_ONLY,

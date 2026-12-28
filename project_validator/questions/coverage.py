@@ -221,7 +221,13 @@ def coverage_answer(
 
 def language_coverage(language: str, facts: Facts) -> LanguageCoverage:
     tools = known_tools()
-    return per_unit(language, facts, lambda unit, roles: coverage_answer(language, facts, tools, unit, roles))
+    return per_unit(
+        language,
+        facts,
+        # Coverage is not asked of named code: its answers only show the site's code as SKIP, unread.
+        lambda unit, roles: coverage_answer(language, facts, tools, unit, roles),  # pragma: no mutate (above)
+        apart=True,
+    )
 
 
 COVERAGE_QUESTION = Question(
