@@ -94,8 +94,9 @@ if TYPE_CHECKING:
 # ClusterFuzzLite or CIFuzz step counts only for its `language` and where it can fail CI (#890); 71 which checks skip
 # for C/C++ another ecosystem builds, and which a run after merge passes, move to policy/score.toml, no score changing
 # (#899); 72 a tsc or vitest type check is strict as the nearest tsconfig.json it reads is, not only the one where it
-# runs (#903).
-SCORE_VERSION = "72"
+# runs (#903); 73 noqa in any case, a whole file's `# ruff: noqa` or `# flake8: noqa`, pylint's `disable-next` and
+# spaced `disable = a, b`, and `no mutate` after other pragmas are suppressions (#904).
+SCORE_VERSION = "73"
 # Digest of the scored policy files (`policy_tables.SCORED`): a test fails if they change without a new SCORE_VERSION
 # and prints the new digest.
 POLICY_DIGEST = "be03080a78d50804"

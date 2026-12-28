@@ -472,6 +472,30 @@ class SuppressionTests(unittest.TestCase):
         found = _suppressions({"app.py": "# mypy: ignore-errors\nx = 1\n", "index.ts": "/* eslint-disable */\n"})
         self.assertEqual(found[("app.py", "mypy")], (0, 0, True))
 
+    def test_python_markers_in_their_other_documented_spellings(self) -> None:
+        """#904: flake8 and ruff read noqa in any case and `# ruff: noqa` / `# flake8: noqa` as the whole file (ruff
+        both, flake8 its own, not one naming codes); pylint `disable-next` and spaces around `=`; mutmut a
+        `no mutate` after other pragmas."""
+        for source, tool, found in (
+            ("x = 1  # NOQA\n", "ruff check", (1, 0, False)),
+            ("x = 1  # NoQA: E501\n", "flake8", (1, 0, False)),
+            ("# ruff: noqa\nx = 1\n", "ruff check", (0, 0, True)),
+            ("# flake8: noqa\nx = 1\n", "ruff check", (0, 0, True)),
+            ("# flake8: NOQA\nx = 1\n", "flake8", (0, 0, True)),
+            ("x = 1  # pylint: disable-next=invalid-name\n", "pylint", (1, 0, False)),
+            ("x = 1  # pylint: disable = invalid-name, line-too-long\n", "pylint", (1, 0, False)),
+            ("x = 1  # pragma: no cover, no mutate\n", "mutmut", (1, 0, False)),
+        ):
+            with self.subTest(source=source, tool=tool):
+                self.assertEqual(_suppressions({"app.py": source}).get(("app.py", tool)), found)
+        for source, tool in (("# ruff: noqa\nx = 1\n", "flake8"), ("# flake8: noqa: E501\nx = 1\n", "flake8")):
+            with self.subTest(source=source, tool=tool):
+                self.assertIsNone(_suppressions({"app.py": source}).get(("app.py", tool)))
+
+    def test_pylint_s_rules_listed_with_spaces_are_each_named(self) -> None:
+        facts = project_facts({"app.py": "x = 1  # pylint: disable=a, b\n"}).of(Suppressions)
+        self.assertEqual([each.rules for fact in facts for each in fact.found], [("a", "b")])
+
 
 class InStringsTests(unittest.TestCase):
     """A marker inside a string literal is no suppression: the tools read theirs in code and comments (#969)."""
