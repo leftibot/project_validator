@@ -3,7 +3,7 @@ continuously (the rest; docs/rules.md section 2, #557)."""
 
 from __future__ import annotations
 
-from project_validator.core import Result
+from project_validator.core import Result, Status
 from project_validator.policy import both, either, files, unknown
 from project_validator.questions import Answer
 from project_validator.questions.fuzzing import FuzzAnswer
@@ -46,6 +46,15 @@ def judge_fuzzing(answer: FuzzAnswer, *, allow_unknown: bool) -> Result:
     return Result.failed(f"{found}, but no CI configuration runs {fuzzers}", run)
 
 
+def judge_fuzzing_runs(answer: FuzzAnswer, *, allow_unknown: bool) -> Result:
+    """`judge_fuzzing`, naming the fuzzing steps whose language is not read when no fuzz target is found, where a
+    fuzzer could run (not SKIP): they find none either (#890)."""
+    result = judge_fuzzing(answer, allow_unknown=allow_unknown)
+    if answer.tools.definitions() or result.status is Status.SKIP:
+        return result
+    return result.with_details(*answer.unread_runs)
+
+
 KEEP = (
     "commit a seed corpus the runs are given, restore the corpus between runs (actions/cache), or fuzz "
     "continuously (ClusterFuzzLite batch mode, OSS-Fuzz)"
@@ -63,4 +72,4 @@ def _rest(answer: FuzzAnswer, found: str, allow_unknown: bool) -> Result:
     return Result.warned(f"{found}, but the corpus starts empty on each run", KEEP, *times, cause="core-only")
 
 
-__all__ = ["KEEP", "judge_fuzzing"]
+__all__ = ["KEEP", "judge_fuzzing", "judge_fuzzing_runs"]
