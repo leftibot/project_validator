@@ -1052,3 +1052,49 @@ class JavaLintTests(unittest.TestCase):
             for args in ("<arg>-Xlint:all</arg>", "<arg>-Xlint:all,-serial</arg>", "<arg>-Xlint:unchecked</arg>")
         ]
         self.assertEqual(found, [Status.PASS, Status.PASS, Status.FAIL])
+
+
+class GradleDefaultTasksTests(unittest.TestCase):
+    """A bare gradle runs the build script's defaultTasks, where it runs or `-p` names (#966)."""
+
+    KTS = 'defaultTasks("build")\n'
+
+    def _expanded(self, files: dict[str, str], line: str, directory: str | None = None) -> object:
+        from project_validator.ecosystems.jvm import _gradle_default_tasks
+        from tests.support import command
+
+        with temp_project(files) as root:
+            return _gradle_default_tasks(replace(command(line), directory=directory), make_context(root))
+
+    def test_the_tasks_come_from_the_script_where_gradle_runs(self) -> None:
+        from project_validator.facts import Origin
+        from project_validator.facts.expansion import Invocation
+
+        for files, line, directory, script in (
+            ({"build.gradle.kts": self.KTS}, "./gradlew", None, "build.gradle.kts"),
+            ({"build.gradle.kts": 'defaultTasks(\n    "build",\n)\n'}, "./gradlew", None, "build.gradle.kts"),
+            (
+                {"build.gradle": "defaultTasks 'build'\ntasks.register('x') { dependsOn('test') }\n"},
+                "gradle",
+                None,
+                "build.gradle",
+            ),
+            ({"ci/build.gradle.kts": self.KTS}, "gradle", "ci", "ci/build.gradle.kts"),
+            ({"ci/app/build.gradle.kts": self.KTS}, "gradle -p app", "ci", "ci/app/build.gradle.kts"),
+            ({"app/build.gradle.kts": self.KTS}, "gradle --project-dir app", None, "app/build.gradle.kts"),
+        ):
+            with self.subTest(line=line, directory=directory):
+                argv = (*line.split(), "build")
+                origin = Origin(path=script, at=("defaultTasks",))
+                expected = [Invocation(argv=argv, line=f"{script}'s defaultTasks", origin=origin)]
+                self.assertEqual(self._expanded(files, line, directory), expected)
+
+    def test_nothing_is_added_without_default_tasks_or_to_another_command(self) -> None:
+        for files, line in (
+            ({"build.gradle.kts": "defaultTasks()\n"}, "gradle"),
+            ({"build.gradle.kts": ""}, "gradle"),
+            ({"build.gradle.kts": self.KTS}, "gradle test"),
+            ({"build.gradle.kts": self.KTS}, "ant"),
+        ):
+            with self.subTest(files=files, line=line):
+                self.assertIsNone(self._expanded(files, line))

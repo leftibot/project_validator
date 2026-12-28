@@ -192,6 +192,22 @@ class JvmBuildSettingTests(unittest.TestCase):
                 result = run_in_layout(self, "Maven Java", check, files)
                 self.assertEqual(result.status, Status.PASS, result)
 
+    def test_a_bare_gradle_runs_the_default_tasks(self) -> None:
+        """`./gradlew` runs `defaultTasks`, in either DSL; with none it runs `help`, which tests nothing (#966)."""
+        spec = "class AppSpec : FunSpec({})\n"
+        for script, text, status in (
+            ("build.gradle.kts", 'defaultTasks("clean", "build")\n', Status.PASS),
+            ("build.gradle", "defaultTasks 'build'\n", Status.PASS),
+            ("build.gradle.kts", "", Status.FAIL),
+        ):
+            for line in ("./gradlew", "gradle --no-daemon"):
+                with self.subTest(script=script, text=text, line=line):
+                    files = {script: text, "src/test/kotlin/AppSpec.kt": spec, **github_job(CI, line)}
+                    self.assertEqual(run_in_layout(self, "Gradle Kotlin", TESTS_RUN, files).status, status)
+        nested = {"app/build.gradle.kts": 'defaultTasks("test")\n', "src/test/kotlin/AppSpec.kt": spec}
+        result = run_in_layout(self, "Gradle Kotlin", TESTS_RUN, {**nested, **github_job(CI, "gradle -p app")})
+        self.assertEqual(result.status, Status.PASS, result)
+
     def test_compiler_flags_in_a_convention_plugin_are_the_build_settings(self) -> None:
         """Flags set in a Gradle convention plugin are the project's warning settings (junit5)."""
         files = {

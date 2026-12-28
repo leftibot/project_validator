@@ -165,6 +165,27 @@ def _maven_default_goal(command: Command, context: Context) -> list[Expansion] |
 
 
 MAVEN_DEFAULT_GOAL = CommandExpander(name="Maven's default goal", expand=_maven_default_goal)
+# A bare `gradle` or `./gradlew` runs the build script's `defaultTasks` (`defaultTasks("build")` or
+# `defaultTasks 'build'`); with none, `help`, which builds nothing (#966).
+_DEFAULT_TASKS = re.compile(r"^\s*defaultTasks\b\s*(?:\(([^)]*)\)|([^\n]*))", re.MULTILINE)
+_QUOTED = re.compile(r"""["']([^"'\s]+)["']""")
+
+
+def _gradle_default_tasks(command: Command, context: Context) -> list[Expansion] | None:
+    argv = resolved(command)
+    if program(argv) not in ("gradle", "gradlew") or positional(argv, _GRADLE_VALUES)[0]:
+        return None
+    folder = joined(command.directory, next(iter(option_values(argv, "-p", "--project-dir")), "."))
+    for name in ("build.gradle.kts", "build.gradle"):
+        script = joined(folder, name)
+        if context.project.exists(script) and (found := _DEFAULT_TASKS.search(context.project.read_text(script))):
+            tasks = tuple(_QUOTED.findall(found[1] if found[1] is not None else found[2]))
+            origin = Origin(path=script, at=("defaultTasks",))
+            return [Invocation(argv=(*argv, *tasks), line=f"{script}'s defaultTasks", origin=origin)] if tasks else None
+    return None
+
+
+GRADLE_DEFAULT_TASKS = CommandExpander(name="Gradle's default tasks", expand=_gradle_default_tasks)
 
 
 def _verifies(kind: str, steps: list[str]) -> bool:
