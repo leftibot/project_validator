@@ -120,7 +120,8 @@ class EngineTests(unittest.TestCase):
         self.assertEqual(list(advised([*hidden, command], "")), [*hidden, command])
 
     def test_a_masked_command_run_late_keeps_its_reason(self) -> None:
-        """It fails nothing, late or not; a command whose status the script tests runs late instead."""
+        """It fails nothing, late or not, and says when it runs after its reason (#917); a command whose status the
+        script tests runs late instead."""
         origin = Origin(path="ci.yml")
         masked = Command(origin=origin, job="ci.yml:build", argv=("make",), line="make", advisory="masked by || true")
         tested = replace(masked, advisory="an if condition")
@@ -131,7 +132,8 @@ class EngineTests(unittest.TestCase):
             (BY_HAND, masked, False),
         ):
             with self.subTest(advisory=advisory, command=command.advisory):
-                expected = command if kept else replace(command, advisory=advisory)
+                kept_reason = replace(command, advisory=f"{command.advisory}; {advisory}")
+                expected = kept_reason if kept else replace(command, advisory=advisory)
                 self.assertEqual(list(advised([command], advisory)), [expected])
 
     def test_a_command_or_step_of_no_known_job_is_expanded_as_on_any_runner(self) -> None:
@@ -422,6 +424,42 @@ class ScriptValuesTests(unittest.TestCase):
         facts = project_facts(github_job("ubuntu-latest", 'echo "$(Y=ctest; $Y -L x)"'))
         self.assertIn(("ctest", "-L", "x"), [resolved(command) for command in facts.of(Command)])
 
+    def test_commands_in_a_clone_the_job_checks_the_change_out_in_run_in_the_project(self) -> None:
+        """OpenStudio's own clone (#771): below it is the project; beside it, or below a folder in the project, not."""
+        fetch = "git fetch origin pull/$PR/head"
+        steps = (f"cd /x/OpenStudio && {fetch}", "cd /x/OpenStudio/build && ctest", "cd /x/OpenStudio2 && ctest")
+        found = [
+            (command.argv[0], command.directory)
+            for command in project_facts(github_job("ubuntu-latest", *steps)).of(Command)
+        ]
+        self.assertIn(("git", "."), found)
+        self.assertIn(("ctest", "build"), found)
+        self.assertIn(("ctest", "/x/OpenStudio2"), found)
+        nested = project_facts(github_job("ubuntu-latest", f"cd deps/lib && {fetch}", "cd deps/lib/tests && ctest"))
+        self.assertIn(
+            ("ctest", "deps/lib/tests"), [(command.argv[0], command.directory) for command in nested.of(Command)]
+        )
+
+    def test_a_clone_is_its_own_job_s(self) -> None:
+        """#771: a job running in a folder another job checks the change out in runs outside the project."""
+        jobs = {
+            name: {"runs-on": "ubuntu-latest", "steps": [{"run": run}]}
+            for name, run in (("a", "cd /x/app && git fetch origin pull/$PR/head"), ("b", "cd /x/app/build && ctest"))
+        }
+        files = {GITHUB_WORKFLOW: json.dumps({"on": "push", "jobs": jobs})}
+        found = [(command.argv[0], command.directory) for command in project_facts(files).of(Command)]
+        self.assertIn(("git", "."), found)
+        self.assertIn(("ctest", "/x/app/build"), found)
+
+    def test_a_folder_not_known_is_no_clone(self) -> None:
+        """`cd ~/proj` goes to a folder not known: checking the change out there places no other folder (#771)."""
+        steps = ("cd ~/proj && git fetch origin $GITHUB_SHA", "cd ~/deps/gtest && ctest")
+        found = [
+            (command.argv[0], command.directory)
+            for command in project_facts(github_job("ubuntu-latest", *steps)).of(Command)
+        ]
+        self.assertIn(("ctest", "/"), found)
+
     def test_a_script_runs_outside_a_container_unless_told_so(self) -> None:
         facts = script_facts("cd /opt/x && ctest", job="j", origin=Origin(path="ci.sh"))
         # An absolute folder is kept as written, outside the project (upstream #770).
@@ -494,6 +532,58 @@ lint:
         files = {"sub/Makefile.am": "lint:\n\t$(TOOL) --mode $(MODE) $(MAKECMDGOALS)\n"}
         found = project_facts({**files, **github_job("ubuntu-latest", "TOOL=ruff make -C sub lint check MODE=fast")})
         self.assertEqual(_expanded(found), [("ruff", "--mode", "fast", "lint", "check")])
+
+    def test_an_automake_target_runs_the_hooks_makefile_am_defines_after_it(self) -> None:
+        """#924: `install-exec-hook`, `install-data-hook`, `uninstall-hook` and `dist-hook` run too."""
+        hooks = "install-exec-hook:\n\tldconfig\ninstall-data-hook:\n\tgen-index\nuninstall-hook:\n\trm -f idx\n"
+        hooks += "dist-hook:\n\tgen-version\n"
+        for line, expected in (
+            ("make install", [("ldconfig",), ("gen-index",)]),
+            ("make uninstall", [("rm", "-f", "idx")]),
+            ("make dist", [("gen-version",)]),
+        ):
+            with self.subTest(line=line):
+                found = project_facts({"Makefile.am": hooks, **github_job("ubuntu-latest", line)})
+                self.assertEqual(_expanded(found), expected)
+
+    def test_an_automake_target_runs_the_local_hooks_makefile_am_defines(self) -> None:
+        """#924: Automake's `check` runs `all-local`, then `check-local`; a hook not defined runs nothing."""
+        hooks = "all-local:\n\tgen-docs\ncheck-local:\n\tctest -L unit\nclean-local:\n\trm -rf out\n"
+        for line, expected in (
+            ("make check", [("gen-docs",), ("ctest", "-L", "unit")]),
+            ("make distclean", [("rm", "-rf", "out")]),
+            ("make install", [("gen-docs",)]),
+            ("make dist", []),
+            # The default goal is `all`.
+            ("make", [("gen-docs",)]),
+        ):
+            with self.subTest(line=line):
+                found = project_facts({"Makefile.am": hooks, **github_job("ubuntu-latest", line)})
+                self.assertEqual(_expanded(found), expected)
+
+    def test_each_goal_runs_where_make_runs_it(self) -> None:
+        """#924: under `-C`, every goal's hooks or `.DEFAULT` recipe runs in that folder, from that makefile; `$*`
+        is empty for `.DEFAULT`."""
+        hooks = "all-local:\n\tgen-docs\ncheck-local:\n\tctest\nclean-local:\n\trm -rf out\n"
+        for files, line, expected in (
+            (
+                {"sub/Makefile.am": hooks},
+                "make -C sub check distclean",
+                [("gen-docs",), ("ctest",), ("rm", "-rf", "out")],
+            ),
+            ({"sub/Makefile": ".DEFAULT:\n\techo $@ $*\n"}, "make -C sub a b", [("echo", "a"), ("echo", "b")]),
+        ):
+            with self.subTest(line=line):
+                found = project_facts({**files, **github_job("ubuntu-latest", line)}).of(Command)
+                ran = [fact for fact in found if fact.argv[0] != "make"]
+                self.assertEqual([(fact.argv, fact.directory) for fact in ran], [(argv, "sub") for argv in expected])
+                self.assertEqual({fact.origin.path for fact in ran}, {next(iter(files))})
+
+    def test_a_makefile_s_include_problem_is_unknown_for_its_includes(self) -> None:
+        """An include that includes the makefile again is refused."""
+        files = {"Makefile": "include a.mk\nlint:\n\tvale\n", "a.mk": "include Makefile\n"}
+        found = project_facts({**files, **github_job("ubuntu-latest", "make lint")})
+        self.assertIn("the includes of Makefile", [fact.subject for fact in found.of(Unknown)])
 
     def test_a_makefile_named_joined_to_f_is_read(self) -> None:
         named = {"build.mk": "test:\n\tctest\n", **github_job("ubuntu-latest", "make -fbuild.mk test")}

@@ -37,7 +37,7 @@ class SetOnPartTests(unittest.TestCase):
         others = [f"src/more{number}.cpp" for number in range(1, 7)]
         result = run_check(compiler_warnings, _project(*others))
         self.assertEqual(result.status, Status.FAIL, said(result))
-        self.assertEqual(result.message, f"{FLAGS}, but a target compiles 6 files without the setting")
+        self.assertEqual(result.message, f"{FLAGS}, but more compiles 6 files without the setting")
         self.assertEqual(result.details, (*others[:5], "and 1 more", HINT))
         # Of the seven one-line files, main.cpp's line keeps the warnings; the rest are absent, on no other cause.
         [place] = result.places
@@ -80,7 +80,7 @@ class SetOnPartTests(unittest.TestCase):
         result = run_check(compiler_warnings, _project("src/quiet.cpp", "src/more.cpp", **{"src/quiet.cpp": quiet}))
         self.assertEqual(
             result.message,
-            f"{FLAGS}, but 1 suppression gives no reason and a target compiles 1 file without the setting",
+            f"{FLAGS}, but 1 suppression gives no reason and more compiles 1 file without the setting",
             said(result),
         )
         self.assertEqual(
@@ -88,6 +88,28 @@ class SetOnPartTests(unittest.TestCase):
         )
         [place] = result.places
         self.assertEqual(place.result.histogram, (((), 1 / 4), (("absent",), 3 / 4)))
+
+    def test_only_the_targets_of_the_files_counted_are_named(self) -> None:
+        """#727: a test target without the warnings is the test code's, not named beside the product's files."""
+        files = _project("src/more.cpp", "tests/t.cpp")
+        files["CMakeLists.txt"] = files["CMakeLists.txt"].replace(
+            "add_library(more src/more.cpp tests/t.cpp)\n",
+            "add_library(more src/more.cpp)\nadd_executable(tests tests/t.cpp)\n",
+        )
+        result = run_check(compiler_warnings, files)
+        product = [place.result.message for place in result.places if not place.auxiliary]
+        self.assertEqual(product, [f"{FLAGS}, but more compiles 1 file without the setting"], said(result))
+
+    def test_the_targets_without_the_setting_are_named(self) -> None:
+        """#727: two targets compile src/more.cpp without the warnings `app` has. Up to three are named, more are
+        counted."""
+        files = _project("src/more.cpp")
+        files["CMakeLists.txt"] += "add_library(other src/more.cpp)\n"
+        two = run_check(compiler_warnings, files)
+        self.assertEqual(two.message, f"{FLAGS}, but more and other compile 1 file without the setting", said(two))
+        files["CMakeLists.txt"] += "".join(f"add_library(more{number} src/more.cpp)\n" for number in range(1, 4))
+        five = run_check(compiler_warnings, files)
+        self.assertEqual(five.message, f"{FLAGS}, but 5 targets compile 1 file without the setting", said(five))
 
 
 if __name__ == "__main__":

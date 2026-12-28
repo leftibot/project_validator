@@ -227,8 +227,8 @@ class OCamlTests(unittest.TestCase):
         self.assertIn("2 OCaml versions (4.14.x, 5.2)", result.message)
         for line, version in (
             ("docker run ocaml/opam:debian-12-ocaml-5.1 dune build", "5.1"),
-            ("opam switch create . ocaml-base-compiler.5.2.0", "5.2.0"),
-            ("opam switch create 4.14.2", "4.14.2"),
+            ("opam switch create . ocaml-base-compiler.5.2.0 && dune build", "5.2.0"),
+            ("opam switch create 4.14.2 && dune build", "4.14.2"),
             ("opam exec -- dune build", "default"),
         ):
             with self.subTest(line=line):

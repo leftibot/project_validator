@@ -1976,23 +1976,6 @@
       "configurations": [],
       "default_compiler": false,
       "ecosystems": [
-        "JSON Schema"
-      ],
-      "fortran_compilers": [],
-      "heuristic": false,
-      "job": ".github/workflows/ci-lint.yml:ci-lint",
-      "kind": "Job",
-      "name": ".github/workflows/ci-lint.yml: ci-lint",
-      "origin": ".github/workflows/ci-lint.yml:3:3 (jobs.ci-lint)",
-      "os": "linux",
-      "services": [],
-      "toolchains": []
-    },
-    {
-      "compilers": [],
-      "configurations": [],
-      "default_compiler": false,
-      "ecosystems": [
         "Emacs Lisp"
       ],
       "fortran_compilers": [],
@@ -2209,21 +2192,6 @@
       ]
     },
     {
-      "compilers": [],
-      "configurations": [],
-      "default_compiler": false,
-      "ecosystems": [],
-      "fortran_compilers": [],
-      "heuristic": false,
-      "job": ".github/workflows/copy-paste-detection.yml:copy-paste-detection",
-      "kind": "Job",
-      "name": ".github/workflows/copy-paste-detection.yml: copy-paste-detection",
-      "origin": ".github/workflows/copy-paste-detection.yml:2:3 (jobs.copy-paste-detection)",
-      "os": "linux",
-      "services": [],
-      "toolchains": []
-    },
-    {
       "kind": "ConfigurationFile",
       "origin": ".github/dependabot.yml",
       "reader": "Dependabot configuration"
@@ -2285,6 +2253,7 @@
       "reader": "license files"
     },
     {
+      "based_on": "",
       "declaration": false,
       "kind": "LicenseFile",
       "licenses": [
@@ -3185,16 +3154,6 @@
           "compilers": [],
           "configurations": [],
           "ecosystems": [
-            "JSON Schema"
-          ],
-          "name": ".github/workflows/ci-lint.yml: ci-lint",
-          "os": "linux",
-          "toolchains": []
-        },
-        {
-          "compilers": [],
-          "configurations": [],
-          "ecosystems": [
             "Emacs Lisp"
           ],
           "name": ".github/workflows/ci.yml: test (ubuntu-latest, 29.4)",
@@ -3310,14 +3269,6 @@
           "toolchains": [
             "Emacs 30.1"
           ]
-        },
-        {
-          "compilers": [],
-          "configurations": [],
-          "ecosystems": [],
-          "name": ".github/workflows/copy-paste-detection.yml: copy-paste-detection",
-          "os": "linux",
-          "toolchains": []
         }
       ],
       "providers": [

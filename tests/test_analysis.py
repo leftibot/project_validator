@@ -31,6 +31,7 @@ MIXED = {
 
 def _analysis(files: dict[str, str], **options: object) -> Analysis:
     with temp_project(files) as root:
+        # The test passes options of any type.
         return analyse(make_context(root), discover().checks, **options)  # type: ignore[arg-type]
 
 
@@ -237,6 +238,7 @@ _STAGES = [
     "the units CI tests",
     "local automation",
     "the settings",
+    "the copyright holders",
     "the tests CI selects",
     "what configuration turns off",
     "the tool runs",
@@ -267,7 +269,7 @@ class ProgressTests(unittest.TestCase):
             context.observe(events.append)
             _ = context.facts
             _ = context.facts
-        self.assertEqual(sum(1 for event in events if event.kind == "stage" and not event.done), 15)
+        self.assertEqual(sum(1 for event in events if event.kind == "stage" and not event.done), 16)
 
     def test_what_configuration_turns_off_is_read_before_the_tool_runs_each_stage_counting_its_own(self) -> None:
         """A rule off for some paths keeps them from the tool runs (#962); the suppressions come last."""

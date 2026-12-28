@@ -62,6 +62,8 @@ class LicenseAnswer:
     readme: tuple[tuple[str, frozenset[str]], ...] = ()
     # License files whose license text follows a project preface (upstream #595).
     prefaced: tuple[str, ...] = ()
+    # Own license files holding a license with a further condition, and that license (#789).
+    based_on: tuple[tuple[str, str], ...] = ()
 
     def licenses(self) -> frozenset[str]:
         """The license files' licenses, each as refined by a manifest (`GPL-2.0-or-later`) where one does."""
@@ -75,7 +77,9 @@ class LicenseAnswer:
         return frozenset().union(*(licenses for _, licenses in self.packages))
 
     def unrecognised(self) -> tuple[str, ...]:
-        return tuple(path for path, licenses in self.files if not licenses)
+        """The license files holding no license known, nor one with a further condition."""
+        amended = {path for path, _ in self.based_on}
+        return tuple(path for path, licenses in self.files if not licenses and path not in amended)
 
     def as_dict(self) -> dict[str, object]:
         return answer_dict(
@@ -144,12 +148,7 @@ def license_answer(facts: Facts, language: str | None = None) -> LicenseAnswer:
     declarations = tuple(identifiers_in(fact.expression) for fact in facts.of(DeclaredLicense))
     own_files = _own(files, frozenset(link.target for link in facts.of(LicenseLink)))
     own = tuple((file.origin.path, _held(file, declarations)) for file in own_files)
-    mismatches = tuple(
-        Mismatch(manifest=fact.origin.path, declared=fact.expression, licenses=licenses)
-        for fact in _compared(facts, language)
-        if (licenses := _nearest(fact.origin.path, files))
-        and _comparable(identifiers_in(fact.expression)) != _comparable(licenses)
-    )
+    mismatches = _mismatches(facts, language, files)
     names_only = _names_only(own_files)
     licensed = bool(own) and all(licenses for _, licenses in own) and not mismatches and not names_only
     return LicenseAnswer(
@@ -160,7 +159,18 @@ def license_answer(facts: Facts, language: str | None = None) -> LicenseAnswer:
         names_only=names_only,
         packages=_packages(facts, files, own),
         prefaced=tuple(file.origin.path for file in own_files if file.preface),
+        based_on=tuple((file.origin.path, file.based_on) for file in own_files if file.based_on),
         **_said(facts),
+    )
+
+
+def _mismatches(facts: Facts, language: str | None, files: tuple[LicenseFile, ...]) -> tuple[Mismatch, ...]:
+    """Each manifest of `language` declaring another license than its nearest license files hold."""
+    return tuple(
+        Mismatch(manifest=fact.origin.path, declared=fact.expression, licenses=licenses)
+        for fact in _compared(facts, language)
+        if (licenses := _nearest(fact.origin.path, files))
+        and _comparable(identifiers_in(fact.expression)) != _comparable(licenses)
     )
 
 

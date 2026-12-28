@@ -38,6 +38,7 @@ class DetailTests(unittest.TestCase):
 
     def test_a_reworded_detail_keeps_its_place(self) -> None:
         said = reworded("C: x", Detail("x", file="a", line=2))
+        # Reworded keeps the Detail, a str subclass, typed str.
         self.assertEqual((said, said.file, said.line), ("C: x", "a", 2))  # type: ignore[attr-defined]
         self.assertNotIsInstance(reworded("C: x", "x"), Detail)
 

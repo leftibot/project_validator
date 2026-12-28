@@ -43,7 +43,7 @@ def _source(lines: int, language: str = "C++") -> SourceFile:
 
 
 def _strength(*facts: object, tool: str = "clang-tidy") -> float:
-    return strengths(Facts(facts)).get(tool, 1.0)  # type: ignore[arg-type]
+    return strengths(Facts(facts)).get(tool, 1.0)  # type: ignore[arg-type]  # the tests pass facts of any kind
 
 
 def _cost(*facts: object) -> float:
@@ -99,6 +99,12 @@ class StrengthTests(unittest.TestCase):
         self.assertAlmostEqual(
             _cost(_inline("src/a.cpp", _finds_bugs(justified=True), _finds_bugs(justified=True))), 0.01
         )
+
+    def test_the_density_counts_the_lines_of_every_role_but_test_data(self) -> None:
+        """Suppressions are read in tests, tooling and examples too (#712): so are the lines they are spread over."""
+        tests = SourceFile(origin=Origin(path="tests/a.cpp"), language="C++", lines=1000, role="test")
+        fixture = SourceFile(origin=Origin(path="tests/fixtures/b.cpp"), language="C++", lines=8000, role="test")
+        self.assertAlmostEqual(1.0 - _strength(_source(1000), tests, fixture, *_spread(10, justified=True)), 0.025)
 
     def test_comments_naming_no_rule_where_none_can_be_named_are_held_below_turning_everything_off(self) -> None:
         """`@ts-expect-error` names no rule (docs/rules.md section 7): it is held below a blanket, not a key rule."""
@@ -252,6 +258,7 @@ class ScoreTests(unittest.TestCase):
 
     def test_the_cell_says_how_strong_its_tools_are(self) -> None:
         found = score([report("static-analysis", PASS, place(PASS, "clang-tidy"))], strengths={"clang-tidy": 0.75})
+        # `as_dict()` gives JSON-shaped values, typed object.
         self.assertEqual(found.as_dict()["cells"][0]["strength"], 0.75)  # type: ignore[index]
 
     def test_a_place_with_no_tools_is_as_strong_as_it_is(self) -> None:

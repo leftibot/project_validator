@@ -75,7 +75,7 @@
           "push"
         ],
         "forks": true,
-        "jobs": 7,
+        "jobs": 5,
         "oses": [
           "linux",
           "macos",
@@ -84,39 +84,7 @@
       },
       "group": "CI",
       "subject": "the CI",
-      "text": "runs on pull_request, push; pull requests from forks run it; 7 jobs on 3 OSes (linux, macos, windows) and 2 architectures (arm64, x64)"
-    },
-    {
-      "data": {
-        "how": "typos (or codespell)"
-      },
-      "group": "You could also use",
-      "subject": "spelling in code and comments",
-      "text": "typos (or codespell): finds misspelt identifiers, comments and strings, which ordinary linters skip"
-    },
-    {
-      "data": {
-        "how": "reuse lint"
-      },
-      "group": "You could also use",
-      "subject": "licence and copyright headers",
-      "text": "reuse lint: every file says its licence and copyright, so reusing a file keeps its terms"
-    },
-    {
-      "data": {
-        "how": "editorconfig-checker"
-      },
-      "group": "You could also use",
-      "subject": ".editorconfig enforcement",
-      "text": "editorconfig-checker: keeps every file to the whitespace and line-ending settings the .editorconfig declares"
-    },
-    {
-      "data": {
-        "how": "gitlint (or commitlint)"
-      },
-      "group": "You could also use",
-      "subject": "commit message lint",
-      "text": "gitlint (or commitlint): commit messages follow one convention, which changelog and release tools rely on"
+      "text": "runs on pull_request, push; pull requests from forks run it; 5 jobs on 3 OSes (linux, macos, windows) and 2 architectures (arm64, x64)"
     },
     {
       "data": {
@@ -2351,6 +2319,224 @@
       }
     ]
   },
+  "notes": [
+    {
+      "check": "ci-build-types",
+      "ecosystem": "",
+      "file": null,
+      "line": null,
+      "text": "not applicable to PowerShell and Shell",
+      "unit": null
+    },
+    {
+      "check": "committed-artifacts",
+      "ecosystem": "",
+      "file": null,
+      "line": null,
+      "text": "not applicable to PowerShell and Shell",
+      "unit": null
+    },
+    {
+      "check": "compile-commands",
+      "ecosystem": "",
+      "file": null,
+      "line": null,
+      "text": "not applicable to PowerShell and Shell",
+      "unit": null
+    },
+    {
+      "check": "compiler-extensions",
+      "ecosystem": "",
+      "file": null,
+      "line": null,
+      "text": "not applicable to PowerShell and Shell",
+      "unit": null
+    },
+    {
+      "check": "dependency-audit",
+      "ecosystem": "",
+      "file": null,
+      "line": null,
+      "text": "not applicable to PowerShell and Shell",
+      "unit": null
+    },
+    {
+      "check": "dependency-management",
+      "ecosystem": "",
+      "file": null,
+      "line": null,
+      "text": "not applicable to PowerShell and Shell",
+      "unit": null
+    },
+    {
+      "check": "file-soundness",
+      "ecosystem": "",
+      "file": null,
+      "line": null,
+      "text": "the project holds no binary or asset files (images, PDFs, fonts, media, archives)",
+      "unit": null
+    },
+    {
+      "check": "function-limits",
+      "ecosystem": "",
+      "file": null,
+      "line": null,
+      "text": "not applicable to PowerShell and Shell",
+      "unit": null
+    },
+    {
+      "check": "fuzz-testing",
+      "ecosystem": "",
+      "file": null,
+      "line": null,
+      "text": "not applicable to PowerShell and Shell",
+      "unit": null
+    },
+    {
+      "check": "hardening",
+      "ecosystem": "",
+      "file": null,
+      "line": null,
+      "text": "not applicable to PowerShell and Shell",
+      "unit": null
+    },
+    {
+      "check": "link-check",
+      "ecosystem": "",
+      "file": null,
+      "line": null,
+      "text": "not applicable to PowerShell and Shell",
+      "unit": null
+    },
+    {
+      "check": "migration-safety",
+      "ecosystem": "",
+      "file": null,
+      "line": null,
+      "text": "not applicable to PowerShell and Shell",
+      "unit": null
+    },
+    {
+      "check": "mutation-testing",
+      "ecosystem": "",
+      "file": null,
+      "line": null,
+      "text": "not applicable to PowerShell and Shell",
+      "unit": null
+    },
+    {
+      "check": "out-of-source-build",
+      "ecosystem": "",
+      "file": null,
+      "line": null,
+      "text": "not applicable to PowerShell and Shell",
+      "unit": null
+    },
+    {
+      "check": "platform-matrix",
+      "ecosystem": "",
+      "file": null,
+      "line": null,
+      "text": "not applicable to PowerShell and Shell",
+      "unit": null
+    },
+    {
+      "check": "sanitizers",
+      "ecosystem": "",
+      "file": null,
+      "line": null,
+      "text": "not applicable to PowerShell and Shell",
+      "unit": null
+    },
+    {
+      "check": "schema-compatibility",
+      "ecosystem": "",
+      "file": null,
+      "line": null,
+      "text": "not applicable to PowerShell and Shell",
+      "unit": null
+    },
+    {
+      "check": "schema-declared",
+      "ecosystem": "",
+      "file": null,
+      "line": null,
+      "text": "not applicable to PowerShell and Shell",
+      "unit": null
+    },
+    {
+      "check": "schema-examples",
+      "ecosystem": "",
+      "file": null,
+      "line": null,
+      "text": "not applicable to PowerShell and Shell",
+      "unit": null
+    },
+    {
+      "check": "security-scanning",
+      "ecosystem": "",
+      "file": null,
+      "line": null,
+      "text": "not applicable to PowerShell and Shell",
+      "unit": null
+    },
+    {
+      "check": "top-level-guard",
+      "ecosystem": "",
+      "file": null,
+      "line": null,
+      "text": "not applicable to PowerShell and Shell",
+      "unit": null
+    },
+    {
+      "check": "type-checking",
+      "ecosystem": "",
+      "file": null,
+      "line": null,
+      "text": "not applicable to PowerShell and Shell",
+      "unit": null
+    },
+    {
+      "check": "vcs-ignore",
+      "ecosystem": "",
+      "file": null,
+      "line": null,
+      "text": "not applicable to PowerShell and Shell",
+      "unit": null
+    },
+    {
+      "check": "",
+      "ecosystem": "",
+      "file": null,
+      "line": null,
+      "text": "You could also use (spelling in code and comments): typos (or codespell): finds misspelt identifiers, comments and strings, which ordinary linters skip",
+      "unit": null
+    },
+    {
+      "check": "",
+      "ecosystem": "",
+      "file": null,
+      "line": null,
+      "text": "You could also use (licence and copyright headers): reuse lint: every file says its licence and copyright, so reusing a file keeps its terms",
+      "unit": null
+    },
+    {
+      "check": "",
+      "ecosystem": "",
+      "file": null,
+      "line": null,
+      "text": "You could also use (.editorconfig enforcement): editorconfig-checker: keeps every file to the whitespace and line-ending settings the .editorconfig declares",
+      "unit": null
+    },
+    {
+      "check": "",
+      "ecosystem": "",
+      "file": null,
+      "line": null,
+      "text": "You could also use (commit message lint): gitlint (or commitlint): commit messages follow one convention, which changelog and release tools rely on",
+      "unit": null
+    }
+  ],
   "results": {
     "action-pinning": {
       "details": [],
@@ -2359,7 +2545,7 @@
     },
     "ci-build-types": {
       "details": [],
-      "message": "not applicable to PowerShell, Shell",
+      "message": "not applicable to PowerShell and Shell",
       "status": "SKIP"
     },
     "ci-current": {
@@ -2383,22 +2569,22 @@
     },
     "code-formatting": {
       "details": [],
-      "message": ".editorconfig is defined and CI runs shfmt",
+      "message": "Shell: .editorconfig is defined and CI runs shfmt",
       "status": "PASS"
     },
     "committed-artifacts": {
       "details": [],
-      "message": "not applicable to PowerShell, Shell",
+      "message": "not applicable to PowerShell and Shell",
       "status": "SKIP"
     },
     "compile-commands": {
       "details": [],
-      "message": "not applicable to PowerShell, Shell",
+      "message": "not applicable to PowerShell and Shell",
       "status": "SKIP"
     },
     "compiler-extensions": {
       "details": [],
-      "message": "not applicable to PowerShell, Shell",
+      "message": "not applicable to PowerShell and Shell",
       "status": "SKIP"
     },
     "compiler-warnings": {
@@ -2408,7 +2594,7 @@
     },
     "copy-paste-detection": {
       "details": [],
-      "message": "CI runs copy-paste detection with jscpd",
+      "message": "PowerShell and Shell: CI runs copy-paste detection with jscpd",
       "status": "PASS"
     },
     "coverage": {
@@ -2423,12 +2609,12 @@
     },
     "dependency-audit": {
       "details": [],
-      "message": "not applicable to PowerShell, Shell",
+      "message": "not applicable to PowerShell and Shell",
       "status": "SKIP"
     },
     "dependency-management": {
       "details": [],
-      "message": "not applicable to PowerShell, Shell",
+      "message": "not applicable to PowerShell and Shell",
       "status": "SKIP"
     },
     "dependency-updates": {
@@ -2445,17 +2631,17 @@
     },
     "function-limits": {
       "details": [],
-      "message": "not applicable to PowerShell, Shell",
+      "message": "not applicable to PowerShell and Shell",
       "status": "SKIP"
     },
     "fuzz-testing": {
       "details": [],
-      "message": "not applicable to PowerShell, Shell",
+      "message": "not applicable to PowerShell and Shell",
       "status": "SKIP"
     },
     "hardening": {
       "details": [],
-      "message": "not applicable to PowerShell, Shell",
+      "message": "not applicable to PowerShell and Shell",
       "status": "SKIP"
     },
     "large-files": {
@@ -2472,27 +2658,27 @@
     },
     "link-check": {
       "details": [],
-      "message": "not applicable to PowerShell, Shell",
+      "message": "not applicable to PowerShell and Shell",
       "status": "SKIP"
     },
     "migration-safety": {
       "details": [],
-      "message": "not applicable to PowerShell, Shell",
+      "message": "not applicable to PowerShell and Shell",
       "status": "SKIP"
     },
     "mutation-testing": {
       "details": [],
-      "message": "not applicable to PowerShell, Shell",
+      "message": "not applicable to PowerShell and Shell",
       "status": "SKIP"
     },
     "out-of-source-build": {
       "details": [],
-      "message": "not applicable to PowerShell, Shell",
+      "message": "not applicable to PowerShell and Shell",
       "status": "SKIP"
     },
     "platform-matrix": {
       "details": [],
-      "message": "not applicable to PowerShell, Shell",
+      "message": "not applicable to PowerShell and Shell",
       "status": "SKIP"
     },
     "repository-hygiene": {
@@ -2502,22 +2688,22 @@
     },
     "sanitizers": {
       "details": [],
-      "message": "not applicable to PowerShell, Shell",
+      "message": "not applicable to PowerShell and Shell",
       "status": "SKIP"
     },
     "schema-compatibility": {
       "details": [],
-      "message": "not applicable to PowerShell, Shell",
+      "message": "not applicable to PowerShell and Shell",
       "status": "SKIP"
     },
     "schema-declared": {
       "details": [],
-      "message": "not applicable to PowerShell, Shell",
+      "message": "not applicable to PowerShell and Shell",
       "status": "SKIP"
     },
     "schema-examples": {
       "details": [],
-      "message": "not applicable to PowerShell, Shell",
+      "message": "not applicable to PowerShell and Shell",
       "status": "SKIP"
     },
     "schema-validation": {
@@ -2537,12 +2723,12 @@
     },
     "security-scanning": {
       "details": [],
-      "message": "not applicable to PowerShell, Shell",
+      "message": "not applicable to PowerShell and Shell",
       "status": "SKIP"
     },
     "static-analysis": {
       "details": [],
-      "message": "PowerShell: PSScriptAnalyzer (PSScriptAnalyzerSettings.psd1) runs; PowerShell (tests only): PSScriptAnalyzer (PSScriptAnalyzerSettings.psd1) runs; Shell: shellcheck (.shellcheckrc) runs; Shell (tests only): shellcheck (.shellcheckrc) runs",
+      "message": "PowerShell and PowerShell (tests only): PSScriptAnalyzer (PSScriptAnalyzerSettings.psd1) runs; Shell and Shell (tests only): shellcheck (.shellcheckrc) runs",
       "status": "PASS"
     },
     "tests-run": {
@@ -2552,22 +2738,22 @@
     },
     "top-level-guard": {
       "details": [],
-      "message": "not applicable to PowerShell, Shell",
+      "message": "not applicable to PowerShell and Shell",
       "status": "SKIP"
     },
     "type-checking": {
       "details": [],
-      "message": "not applicable to PowerShell, Shell",
+      "message": "not applicable to PowerShell and Shell",
       "status": "SKIP"
     },
     "vcs-ignore": {
       "details": [],
-      "message": "not applicable to PowerShell, Shell",
+      "message": "not applicable to PowerShell and Shell",
       "status": "SKIP"
     },
     "warnings-as-errors": {
       "details": [],
-      "message": "PowerShell: warnings are treated as errors with Invoke-ScriptAnalyzer -EnableExit; PowerShell (tests only): warnings are treated as errors with Invoke-ScriptAnalyzer -EnableExit; Shell: warnings are treated as errors with shellcheck, which fails on any finding; Shell (tests only): warnings are treated as errors with shellcheck, which fails on any finding",
+      "message": "PowerShell and PowerShell (tests only): warnings are treated as errors with Invoke-ScriptAnalyzer -EnableExit; Shell and Shell (tests only): warnings are treated as errors with shellcheck, which fails on any finding",
       "status": "PASS"
     }
   }

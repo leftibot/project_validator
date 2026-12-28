@@ -1,0 +1,83 @@
+{
+  "facts": [
+    {
+      "ambiguous": false,
+      "generator": "",
+      "kind": "SourceFile",
+      "language": "Cython",
+      "license": "",
+      "lines": 2,
+      "origin": "src/app/core.pyx",
+      "role": "product"
+    },
+    {
+      "implied": [],
+      "kind": "AuxiliaryCode",
+      "named": [],
+      "origin": ".",
+      "own": [],
+      "primary": []
+    },
+    {
+      "build_systems": [],
+      "formats": [],
+      "kind": "Unit",
+      "languages": [
+        "Cython"
+      ],
+      "origin": ".",
+      "role": "product",
+      "tests": []
+    },
+    {
+      "kind": "RepositoryFiles",
+      "origin": ".",
+      "paths": [
+        "src/app/core.pyx"
+      ]
+    }
+  ],
+  "map": {
+    "build_systems": [],
+    "ci": {
+      "files": [],
+      "jobs": [],
+      "providers": []
+    },
+    "ecosystems": {
+      "Cython": [
+        ".pyx files"
+      ]
+    },
+    "files": [
+      {
+        "files": 1,
+        "language": "Cython",
+        "places": [
+          {
+            "directory": "src/app",
+            "files": 1,
+            "role": "product"
+          }
+        ],
+        "share": 1.0
+      }
+    ],
+    "formats": [],
+    "languages": [
+      "Cython"
+    ],
+    "units": [
+      {
+        "build_systems": [],
+        "directory": ".",
+        "formats": [],
+        "languages": [
+          "Cython"
+        ],
+        "role": "product"
+      }
+    ],
+    "unrecognised_suffixes": []
+  }
+}

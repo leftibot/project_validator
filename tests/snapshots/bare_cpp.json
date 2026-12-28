@@ -2,6 +2,17 @@
   "about": [
     {
       "data": {
+        "declared": [
+          "conanfile.txt"
+        ],
+        "locked": []
+      },
+      "group": "Dependencies",
+      "subject": "Conan",
+      "text": "declared in conanfile.txt; no lockfile"
+    },
+    {
+      "data": {
         "files": 1,
         "folders": [
           "third_party/"
@@ -10,30 +21,6 @@
       "group": "Dependencies",
       "subject": "vendored code",
       "text": "1 file in third_party/"
-    },
-    {
-      "data": {
-        "how": "typos (or codespell)"
-      },
-      "group": "You could also use",
-      "subject": "spelling in code and comments",
-      "text": "typos (or codespell): finds misspelt identifiers, comments and strings, which ordinary linters skip"
-    },
-    {
-      "data": {
-        "how": "reuse lint"
-      },
-      "group": "You could also use",
-      "subject": "licence and copyright headers",
-      "text": "reuse lint: every file says its licence and copyright, so reusing a file keeps its terms"
-    },
-    {
-      "data": {
-        "how": "gitlint (or commitlint)"
-      },
-      "group": "You could also use",
-      "subject": "commit message lint",
-      "text": "gitlint (or commitlint): commit messages follow one convention, which changelog and release tools rely on"
     }
   ],
   "answers": {
@@ -77,7 +64,7 @@
             ],
             "inside": 1,
             "language": "C++",
-            "tracked": 3,
+            "tracked": 4,
             "unit": "."
           }
         ]
@@ -313,15 +300,38 @@
         "units": [
           {
             "advisory": {},
-            "answer": "impossible",
+            "answer": "no",
             "defined": {},
-            "known": {},
+            "known": {
+              "osv-scanner": {
+                "can": {
+                  "runs": "osv-scanner"
+                },
+                "needs_definition": false,
+                "required": false
+              },
+              "trivy": {
+                "can": {
+                  "runs": "trivy fs"
+                },
+                "needs_definition": false,
+                "required": false
+              }
+            },
             "language": "C++",
             "level": "runs",
             "runs": {},
             "unit": ".",
             "unknown_definitions": [],
-            "unknowns": []
+            "unknowns": [],
+            "unlocked": [
+              [
+                "Conan",
+                "conan.lock",
+                "conan lock create",
+                "conanfile.txt"
+              ]
+            ]
           }
         ]
       }
@@ -333,7 +343,12 @@
         "units": [
           {
             "answer": "yes",
-            "declared": [],
+            "declared": [
+              {
+                "manager": "Conan",
+                "manifest": "conanfile.txt"
+              }
+            ],
             "language": "C++",
             "lock_required": false,
             "locked": [],
@@ -349,9 +364,20 @@
         "language": "C++",
         "units": [
           {
-            "answer": "yes",
-            "declared": [],
-            "found": [],
+            "answer": "no",
+            "declared": [
+              "Conan"
+            ],
+            "found": [
+              {
+                "by": [],
+                "directory": ".",
+                "paths": [
+                  "conanfile.txt"
+                ],
+                "subject": "Conan"
+              }
+            ],
             "language": "C++",
             "unit": ".",
             "unknowns": []
@@ -712,6 +738,7 @@
               }
             ],
             "language": "C++",
+            "platform_code": [],
             "practice": "sanitizers",
             "unit": ".",
             "unknowns": []
@@ -870,7 +897,7 @@
               },
               "cppcheck": {
                 "can": {
-                  "checks": "cppcheck (CMAKE_CXX_CPPCHECK)"
+                  "checks": "cppcheck --error-exitcode=1 (CMAKE_CXX_CPPCHECK)"
                 },
                 "needs_definition": false,
                 "required": false
@@ -1146,6 +1173,128 @@
       }
     ]
   },
+  "notes": [
+    {
+      "check": "action-pinning",
+      "ecosystem": "",
+      "file": null,
+      "line": null,
+      "text": "no CI configuration with reusable steps, and no Dockerfile base image",
+      "unit": null
+    },
+    {
+      "check": "ci-current",
+      "ecosystem": "",
+      "file": null,
+      "line": null,
+      "text": "no CI configuration",
+      "unit": null
+    },
+    {
+      "check": "ci-lint",
+      "ecosystem": "",
+      "file": null,
+      "line": null,
+      "text": "no CI configuration",
+      "unit": null
+    },
+    {
+      "check": "data-wellformed",
+      "ecosystem": "",
+      "file": null,
+      "line": null,
+      "text": "not applicable to C++",
+      "unit": null
+    },
+    {
+      "check": "file-soundness",
+      "ecosystem": "",
+      "file": null,
+      "line": null,
+      "text": "the project holds no binary or asset files (images, PDFs, fonts, media, archives)",
+      "unit": null
+    },
+    {
+      "check": "link-check",
+      "ecosystem": "",
+      "file": null,
+      "line": null,
+      "text": "not applicable to C++",
+      "unit": null
+    },
+    {
+      "check": "migration-safety",
+      "ecosystem": "",
+      "file": null,
+      "line": null,
+      "text": "not applicable to C++",
+      "unit": null
+    },
+    {
+      "check": "schema-compatibility",
+      "ecosystem": "",
+      "file": null,
+      "line": null,
+      "text": "not applicable to C++",
+      "unit": null
+    },
+    {
+      "check": "schema-declared",
+      "ecosystem": "",
+      "file": null,
+      "line": null,
+      "text": "not applicable to C++",
+      "unit": null
+    },
+    {
+      "check": "schema-examples",
+      "ecosystem": "",
+      "file": null,
+      "line": null,
+      "text": "not applicable to C++",
+      "unit": null
+    },
+    {
+      "check": "schema-validation",
+      "ecosystem": "",
+      "file": null,
+      "line": null,
+      "text": "no recognised ecosystem in the project",
+      "unit": null
+    },
+    {
+      "check": "type-checking",
+      "ecosystem": "",
+      "file": null,
+      "line": null,
+      "text": "not applicable to C++",
+      "unit": null
+    },
+    {
+      "check": "",
+      "ecosystem": "",
+      "file": null,
+      "line": null,
+      "text": "You could also use (spelling in code and comments): typos (or codespell): finds misspelt identifiers, comments and strings, which ordinary linters skip",
+      "unit": null
+    },
+    {
+      "check": "",
+      "ecosystem": "",
+      "file": null,
+      "line": null,
+      "text": "You could also use (licence and copyright headers): reuse lint: every file says its licence and copyright, so reusing a file keeps its terms",
+      "unit": null
+    },
+    {
+      "check": "",
+      "ecosystem": "",
+      "file": null,
+      "line": null,
+      "text": "You could also use (commit message lint): gitlint (or commitlint): commit messages follow one convention, which changelog and release tools rely on",
+      "unit": null
+    }
+  ],
   "results": {
     "action-pinning": {
       "details": [],
@@ -1233,22 +1382,26 @@
       "status": "SKIP"
     },
     "dependency-audit": {
-      "details": [],
-      "message": "not applicable to C++",
-      "status": "SKIP"
+      "details": [
+        "consider running in CI: osv-scanner or trivy fs",
+        "commit conan.lock (`conan lock create`): the auditors read it, not conanfile.txt"
+      ],
+      "message": "no dependency vulnerability audit found in what CI runs",
+      "status": "FAIL"
     },
     "dependency-management": {
       "details": [
-        "if the project has dependencies, consider a dependency manager: CPM, FetchContent, Meson wraps, vcpkg or Conan",
         "fetch third-party code with the ecosystem's package manager instead of committing a copy of it"
       ],
-      "message": "third-party code is committed (third_party/); no dependencies are declared",
+      "message": "third-party code is committed (third_party/); dependencies are declared in conanfile.txt (Conan)",
       "status": "WARN"
     },
     "dependency-updates": {
-      "details": [],
-      "message": "no dependencies are declared, so there are none to update",
-      "status": "SKIP"
+      "details": [
+        "add a Renovate configuration (renovate.json)"
+      ],
+      "message": "no automated dependency updates configured",
+      "status": "FAIL"
     },
     "file-soundness": {
       "details": [],
@@ -1375,9 +1528,9 @@
     "static-analysis": {
       "details": [
         "CMake: consider running cmake-lint CMakeLists.txt or cmakelint CMakeLists.txt in CI",
-        "C++: consider running clang-tidy (CMAKE_CXX_CLANG_TIDY, checks chosen in a .clang-tidy), cppcheck (CMAKE_CXX_CPPCHECK) or scan-build --status-bugs (the Clang Static Analyzer) in CI"
+        "C++: consider running clang-tidy (CMAKE_CXX_CLANG_TIDY, checks chosen in a .clang-tidy), cppcheck --error-exitcode=1 (CMAKE_CXX_CPPCHECK) or scan-build --status-bugs (the Clang Static Analyzer) in CI"
       ],
-      "message": "CMake: no static analyzer runs; C++: no static analyzer runs",
+      "message": "C++ and CMake: no static analyzer runs",
       "status": "FAIL"
     },
     "tests-run": {

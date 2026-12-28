@@ -47,8 +47,8 @@ class BuildLayoutTests(unittest.TestCase):
 
     def test_ci_that_is_not_read_leaves_what_only_the_build_files_meet_known(self) -> None:
         """Nothing CI runs prevents an in-source build or guards the tests, but a configure can export the compile
-        commands (upstream #778). decent_ci is recognised and not read."""
-        files = {**BARE_PROJECT, ".decent_ci.yaml": "compilers:\n  - name: gcc\n"}
+        commands (upstream #778). A Jenkinsfile is recognised and not read."""
+        files = {**BARE_PROJECT, "Jenkinsfile": "pipeline { agent any }\n"}
         expected = (
             (out_of_source_build, Status.FAIL),
             (top_level_guard, Status.FAIL),

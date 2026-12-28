@@ -166,7 +166,8 @@ class ConditionTests(unittest.TestCase):
             _holds('"${CMAKE_CXX_COMPILER_ID}" MATCHES "^(GNU|MSVC)$"'), only("compilers", ["gcc", "msvc"])
         )
         self.assertEqual(
-            _holds("CMAKE_CXX_COMPILER_ID MATCHES Clang"), only("compilers", ["clang", "appleclang", "other"])
+            _holds("CMAKE_CXX_COMPILER_ID MATCHES Clang"),
+            only("compilers", ["clang", "emscripten", "appleclang", "other"]),
         )
         self.assertEqual(
             _holds("( MSVC OR CMAKE_BUILD_TYPE STREQUAL debug )"), either(MSVC, only("configurations", ["debug"]))

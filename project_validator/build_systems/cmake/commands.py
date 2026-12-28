@@ -31,6 +31,7 @@ from project_validator.facts.build import (
     CompilerOption,
     disjuncts,
     implied_options,
+    platform_only,
 )
 from project_validator.facts.conditions import ALWAYS, Condition, both
 from project_validator.facts.dependencies import Declared
@@ -123,12 +124,16 @@ class _Target:
     requires: list[frozenset[str]] = field(default_factory=list)
     roots: list[str] = field(default_factory=list)
     unread: list[str] = field(default_factory=list)
+    # Each source with the condition it is added under.
+    added: list[tuple[str, Condition]] = field(default_factory=list)
 
     def add(self, frame: Frame, words: Iterable[Value]) -> None:
         """More sources, as `words` name them. One whose file name a reference or generator expression holds
         (`${MORE}`) may be any file; `${DIR}/more.cpp` can only be a file called `more.cpp`."""
         words = tuple(words)
-        self.sources.extend(path for path, _test in _sources(frame, words))
+        found = [path for path, _test in _sources(frame, words)]
+        self.sources.extend(found)
+        self.added.extend((path, frame.condition) for path in found)
         named = (text for word in words for text in elements(word.text))
         self.unread.extend(text for text in named if "$" in posixpath.basename(text))
 
@@ -297,6 +302,7 @@ class Collector:
                 requires=tuple(dict.fromkeys(target.requires)),
                 unread=tuple(dict.fromkeys(target.unread)),
                 roots=tuple(dict.fromkeys(target.roots)),
+                platform_sources=platform_only(target.added),
             )
 
     def _links(self, targets: Mapping[str, _Target]) -> Links:

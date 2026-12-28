@@ -1,0 +1,4 @@
+# The sanitizers asked of code only some platforms build (docs/rules.md, Sanitizers, #694), by their -fsanitize= names:
+# of all such code, and also of a unit with threads. Each is asked only where the code's toolchains support it.
+asked = ["address", "undefined"]
+threaded = ["thread"]

@@ -315,7 +315,7 @@ class CommandLinesTableTests(unittest.TestCase):
 
 
 class InertCommandsTableTests(unittest.TestCase):
-    PROGRAM_LISTS = ("programs_that_do_nothing", "programs_that_only_fail", "programs_that_build_nothing")
+    PROGRAM_LISTS = ("programs_that_do_nothing", "programs_that_only_fail")
 
     def test_each_program_list_is_sorted_and_without_repeats(self) -> None:
         table = policy_tables.load("inert_commands")
@@ -330,8 +330,8 @@ class InertCommandsTableTests(unittest.TestCase):
         self.assertEqual(len(listed), len(set(listed)))
         self.assertFalse(set(listed) & {build[0] for build in table["builds"]})
 
-    def test_what_builds_nothing_is_what_some_tool_can_do(self) -> None:
-        listed = policy_tables.load("inert_commands")["capabilities_that_build_nothing"]
+    def test_what_tests_is_what_some_tool_can_do(self) -> None:
+        listed = policy_tables.load("inert_commands")["capabilities_that_test"]
         self.assertEqual(listed, sorted(set(listed)))
         discover()
         self.assertLessEqual(set(listed), {capability for tool in known_tools() for capability in tool.can})

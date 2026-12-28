@@ -93,8 +93,8 @@ def judge_warnings(answer: PracticeAnswer, *, allow_unknown: bool) -> Result:
     words = answer.practice.words
     joined = words.separator.join
     if answer.answer is Answer.YES:
-        return Result.passed(
-            f"strict {words.kind} are enabled: {_described(answer.compiled, _found, joined)}", *answer.notes
+        return Result.passed(f"strict {words.kind} are enabled: {_described(answer.compiled, _found, joined)}").noted(
+            *answer.notes
         )
     hint = words.hint or f"enable {joined(_required(answer))}"
     if answer.answer is Answer.UNKNOWN and not allow_unknown:
@@ -106,11 +106,12 @@ def judge_warnings(answer: PracticeAnswer, *, allow_unknown: bool) -> Result:
         return Result.failed(f"no {words.kind} found; enable at least {joined(_required(answer))}", hint, *_why(answer))
     missing = _described(answer.compiled, _missing, ", ".join)
     found = f"found {_described(answer.compiled, _found, joined)}"
-    details = (found, *answer.notes, f"enable {missing}", *_why(answer))
+    details = (found, f"enable {missing}", *_why(answer))
     # Without the core: FAIL; core but not the rest: WARN (docs/rules.md section 2, #868).
     if core := _described(answer.compiled, lambda each: _core_missing(answer.language, each), joined):
-        return Result.failed(f"the core of the {words.kind} is missing: {core}", *details, cause="no-core")
-    return Result.warned(f"missing {words.kind}: {missing}", *details, cause="core-only")
+        failed = Result.failed(f"the core of the {words.kind} is missing: {core}", *details, cause="no-core")
+        return failed.noted(*answer.notes)
+    return Result.warned(f"missing {words.kind}: {missing}", *details, cause="core-only").noted(*answer.notes)
 
 
 def judge_settings(answer: PracticeAnswer, *, allow_unknown: bool) -> Result:

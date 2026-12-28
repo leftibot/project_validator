@@ -55,7 +55,7 @@ class PlatformMatrixTests(unittest.TestCase):
             with self.subTest(ci=provider):
                 result = run_in_every_layout(self, platform_matrix, {path: "os: linux\ncompiler: gcc\n"})
                 self.assertEqual(result.status, Status.FAIL)
-                self.assertIn(f"{path}: {provider} is scanned heuristically", result.details)
+                self.assertIn(f"{path}: {provider} is scanned heuristically", result.notes)
                 self.assertIn(f"{path}: linux / gcc", result.details)
 
 
@@ -272,6 +272,7 @@ class JobAttributionTests(unittest.TestCase):
         with temp_project(
             {**MIXED_PROJECT, **self._jobs(("ubuntu-latest", "pip install gcovr && cmake -B b"))}
         ) as root:
+            # `as_dict()` gives JSON-shaped values, typed object.
             [job] = make_context(root).structure.as_dict()["ci"]["jobs"]  # type: ignore[index]
             # The job runs cmake, so it works with the CMake code too.
             self.assertEqual(job["ecosystems"], ["C++", "CMake", "Python"])

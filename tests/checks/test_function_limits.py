@@ -329,5 +329,6 @@ class MixedLanguageFunctionLimitsTests(unittest.TestCase):
 
     def test_one_lizard_length_limit_covers_every_language(self) -> None:
         result = run_as(self, function_limits, github_job("x", "lizard -L 30"), CXX, PYTHON)
-        # The same result for every ecosystem is said once.
-        self.assertEqual(result, LIMITED_BY_LIZARD)
+        # The same result for every ecosystem is said once, naming both (#738).
+        expected = (LIMITED_BY_LIZARD.status, f"C++ and Python: {LIMITED_BY_LIZARD.message}")
+        self.assertEqual((result.status, result.message), expected)

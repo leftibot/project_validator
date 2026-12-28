@@ -4,14 +4,19 @@ from __future__ import annotations
 
 import json
 import posixpath
-from collections.abc import Iterator, Mapping
+from collections.abc import Callable, Iterator, Mapping
+from dataclasses import dataclass
 
+from project_validator.build_configurations import build_type_kinds
+from project_validator.build_systems.cmake.build import cmake_configures, definitions
 from project_validator.build_systems.cmake.commands import variable_facts
 from project_validator.build_systems.cmake.conditions import PLATFORM
-from project_validator.facts import Fact, Facts, Origin, Unknown
+from project_validator.facts import Command, Fact, Facts, Origin, Unknown, resolved
+from project_validator.facts.arguments import option_values
 from project_validator.facts.build import BuildSetting
 from project_validator.facts.conditions import ALWAYS, NEVER, Condition, both, either, negated, requiring
 from project_validator.facts.manifests import load_json
+from project_validator.facts.paths import joined
 
 PRESET_FILES = ("CMakePresets.json", "CMakeUserPresets.json")
 _HOST = "${hostSystemName}"
@@ -96,6 +101,13 @@ def _presets(text: str) -> dict[str, Preset]:
     }
 
 
+@dataclass(frozen=True, slots=True, kw_only=True)
+class ConfigurePreset(Fact):
+    """A visible configure preset a presets file defines, whatever it sets (#767)."""
+
+    name: str
+
+
 def preset_facts(files: Mapping[str, str]) -> Iterator[Fact]:
     """The settings of the visible configure presets in `files` (path -> text); a directory's two files share them."""
     by_directory: dict[str, dict[str, tuple[str, Preset]]] = {}
@@ -118,11 +130,36 @@ def preset_facts(files: Mapping[str, str]) -> Iterator[Fact]:
         presets = {name: preset for name, (_, preset) in named.items()}
         for name, (path, preset) in named.items():
             if not preset.get("hidden"):
+                yield ConfigurePreset(origin=Origin(path=path, at=("configurePresets", name)), name=name)
                 builds = both(requiring(f"configured with the {name} preset"), _condition(preset.get("condition")))
                 for variable, value in _variables(name, presets).items():
                     if value is not None:
                         origin = Origin(path=path, at=("configurePresets", name, "cacheVariables", variable))
                         yield from variable_facts(origin, variable, value, builds)
+
+
+def preset_build_types(command: Command, read: Callable[[str], str | None]) -> frozenset[str]:
+    """The build type of the configure preset a `cmake --preset` configure names, from the presets files beside the
+    source tree, when it gives none with `-D` (#767)."""
+    argv = resolved(command)
+    if not cmake_configures(argv) or "CMAKE_BUILD_TYPE" in definitions(argv):
+        return frozenset()
+    if not (named := option_values(argv, "--preset")):
+        return frozenset()
+    presets: dict[str, Preset] = {}
+    for name in PRESET_FILES:
+        text = read(joined(command.directory, name))
+        try:
+            presets |= _presets(text) if text is not None else {}
+        except (json.JSONDecodeError, AttributeError):  # the presets are unknown: Unknown facts say why
+            return frozenset()
+    found = _variables(named[0], presets).get("CMAKE_BUILD_TYPE")
+    return build_type_kinds(found) if found else frozenset()
+
+
+def preset_read(facts: Facts, preset: str) -> bool:
+    """Whether configure preset `preset` is the project's, defined in its presets file (#767)."""
+    return any(found.name == preset for found in facts.of(ConfigurePreset))
 
 
 def whole_build_settings(facts: Facts, name: str, *, preset: bool | None) -> Iterator[BuildSetting]:
@@ -132,4 +169,11 @@ def whole_build_settings(facts: Facts, name: str, *, preset: bool | None) -> Ite
             yield setting
 
 
-__all__ = ["PRESET_FILES", "preset_facts", "whole_build_settings"]
+__all__ = [
+    "PRESET_FILES",
+    "ConfigurePreset",
+    "preset_build_types",
+    "preset_facts",
+    "preset_read",
+    "whole_build_settings",
+]

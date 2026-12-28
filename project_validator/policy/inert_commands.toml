@@ -8,12 +8,9 @@
 programs_that_do_nothing = [":", "echo", "printf", "true"]
 # Programs that only fail: they run no tool, but are no placeholder.
 programs_that_only_fail = ["false"]
-# Programs that handle files or publish what another job built: a job that runs only these, formatters and, beside
-# them, programs that do nothing builds nothing, so it is no platform the project is built on (upstream #724).
-programs_that_build_nothing = ["cat", "cp", "find", "gh", "ls", "mkdir", "mv", "rm"]
-# What a tool can do that builds nothing: a job whose tools can do nothing else (they format code, or lint the CI
-# configuration) is no platform either (upstream #682, #745).
-capabilities_that_build_nothing = ["ci-lint", "format"]
+# What a tool can do that tests: a job is a platform the project is built on when it builds (`builds` below), runs
+# such a tool, runs an action that may build, or runs what could not be read; any other job builds nothing (#773).
+capabilities_that_test = ["coverage", "fuzz", "mutation", "test"]
 
 # Builds, for `test_run_paths` (upstream #476): a build writes outputs without naming them (`make` writing `./test`), so
 # after one in the same job any path may exist, except a project source or build file (`dotnet test missing.csproj`),
@@ -21,10 +18,30 @@ capabilities_that_build_nothing = ["ci-lint", "format"]
 builds = [
     ["make"], ["gmake"], ["ninja"], ["cmake"], ["meson"], ["scons"], ["bazel"], ["bazelisk"], ["xcodebuild"],
     ["gcc"], ["g++"], ["clang"], ["clang++"], ["cc"], ["c++"], ["cl"], ["rustc"], ["javac"], ["tsc"],
+    ["clang-cl"], ["icx"], ["icpx"], ["icc"], ["icpc"], ["nvcc"], ["emcc"], ["em++"], ["gfortran"], ["ifx"], ["ifort"],
+    ["flang"], ["flang-new"], ["nvfortran"], ["lfortran"],
     ["cargo", "build"], ["cargo", "test"], ["go", "build"], ["go", "test"], ["zig", "build"], ["swift", "build"],
     ["dotnet", "build"], ["dotnet", "publish"], ["msbuild"], ["mvn"], ["mvnw"], ["gradle"], ["gradlew"], ["sbt"],
     ["npm", "run"], ["yarn"], ["pnpm"], ["pip", "install"], ["pip3", "install"], ["python", "setup.py"],
+    # Other ecosystems' builds and test runs (#773): a job running one is a platform the project is built on.
+    ["dune", "build"], ["dune", "test"], ["dune", "runtest"], ["cabal", "build"], ["cabal", "test"], ["stack", "build"],
+    ["stack", "test"], ["nix", "build"], ["fpm", "build"], ["fpm", "test"], ["buf", "build"], ["mix", "compile"],
+    ["mix", "test"], ["rebar3", "compile"], ["rebar3", "eunit"], ["rebar3", "ct"], ["gleam", "build"],
+    ["gleam", "test"], ["dart", "compile"], ["dart", "test"], ["flutter", "build"], ["flutter", "test"],
+    ["swift", "test"], ["zig", "test"], ["dotnet", "test"], ["eask", "compile"], ["eask", "test"], ["raco", "make"],
+    ["raco", "test"], ["scala-cli"],
+    # Not ctest or npm test: they run what is built and make no path. A job running one is a platform by its test
+    # run (#773).
+    # C and C++ build tools and package managers that build (C's CI_PROGRAMS), and Scala's compiler (#773).
+    ["xmake"], ["premake"], ["premake4"], ["premake5"], ["conan"], ["vcpkg"], ["scalac"],
+    ["docker", "build"],
+    # Runs that build first, and Cargo's check, which compiles (#773).
+    ["cargo", "run"], ["cargo", "check"], ["go", "run"], ["dotnet", "run"], ["python", "-m", "build"],
+    ["python3", "-m", "build"],
 ]
+# Compilers also named for the target they build for (`aarch64-linux-gnu-g++`, `x86_64-w64-mingw32-gcc`); a version
+# suffix (`g++-13`, `clang++-18.1`) is dropped from any program of `builds` (#773).
+cross_compilers = ["gcc", "g++", "clang", "clang++", "gfortran", "cc", "c++"]
 
 # Options that stop any tool. Short options are left out: they mean other things elsewhere (ctest's `-V` is verbose).
 [options]
@@ -329,6 +346,13 @@ ruff = [
     "--line-length", "--target-version", "--output-format", "-o", "--output-file", "--cache-dir", "--stdin-filename",
     "--dummy-variable-rgx",
 ]
+# pyright 1.1.414 (docs/command-line.md); `--threads` takes an optional count, never a path.
+pyright = [
+    "--createstub", "--level", "-p", "--project", "--pythonpath", "--pythonplatform", "--pythonversion", "-t",
+    "--typeshedpath", "-v", "--venvpath", "--verifytypes",
+]
+# unittest (CPython 3.14, Lib/unittest/main.py), `python -m unittest` and its `discover`.
+unittest = ["-k", "--durations", "-s", "--start-directory", "-p", "--pattern", "-t", "--top-level-directory"]
 mypy = [
     "--config-file", "--python-version", "--platform", "-m", "--module", "-p", "--package", "-c", "--command",
     "--exclude", "--cache-dir", "--python-executable", "--custom-typeshed-dir", "--custom-typing-module",
@@ -345,6 +369,580 @@ pytest = [
     "--durations", "-W", "--pythonwarnings", "--log-level", "--log-file", "--log-cli-level", "--timeout",
     "--import-mode", "--capture", "-r", "--color", "--reruns", "--rootdir",
 ]
+
+# Linters and formatters (#757), from each one's argument parser at the release named.
+# prettier 3.10.3 (src/cli/cli-options.evaluate.js and the languages' options.js); positionals are paths or globs.
+prettier = [
+    "--cache-location", "--cache-strategy", "--config", "--config-precedence", "--debug-repeat", "--file-info",
+    "--find-config-path", "--ignore-path", "--log-level", "--cursor-offset", "--end-of-line", "--stdin-filepath",
+    "--parser", "--plugin", "--print-width", "--range-end", "--range-start", "--tab-width",
+    "--embedded-language-formatting", "--object-wrap", "--prose-wrap", "--html-whitespace-sensitivity",
+    "--arrow-parens", "--experimental-operator-position", "--quote-props", "--trailing-comma",
+]
+# eslint 9.39.5 (lib/options.js): flat config's, and eslintrc mode's `--env`, `--rulesdir` and
+# `--resolve-plugins-relative-to` (ESLINT_USE_FLAT_CONFIG=false, eslint 8).
+eslint = [
+    "-c", "--config", "--ext", "--flag", "--report-unused-inline-configs", "--concurrency", "--global", "--parser",
+    "--parser-options", "--plugin", "--rule", "--fix-type", "--ignore-pattern", "--stdin-filename", "--max-warnings",
+    "-o", "--output-file", "-f", "--format", "--report-unused-disable-directives-severity", "--cache-file",
+    "--cache-location", "--cache-strategy", "--suppress-rule", "--suppressions-location", "--print-config", "--env",
+    "--rulesdir", "--resolve-plugins-relative-to",
+]
+# biome 2.6.12, `check`, `format`, `lint` and `ci` together (crates/biome_cli).
+biome = [
+    "--arrow-parentheses", "--assist-enabled", "--attribute-position", "--bracket-same-line", "--bracket-spacing",
+    "--colors", "--config-path", "--css-assist-enabled", "--css-formatter-delimiter-spacing", "--css-formatter-enabled",
+    "--css-formatter-indent-style", "--css-formatter-indent-width", "--css-formatter-line-ending",
+    "--css-formatter-line-width", "--css-formatter-quote-style", "--css-formatter-trailing-newline",
+    "--css-linter-enabled", "--css-parse-css-modules", "--css-parse-tailwind-directives", "--delimiter-spacing",
+    "--diagnostic-level", "--enforce-assist", "--expand", "--files-ignore-unknown", "--files-max-size",
+    "--format-with-errors", "--formatter-enabled", "--graphql-assist-enabled", "--graphql-formatter-enabled",
+    "--graphql-formatter-indent-style", "--graphql-formatter-indent-width", "--graphql-formatter-line-ending",
+    "--graphql-formatter-line-width", "--graphql-formatter-quote-style", "--graphql-formatter-trailing-newline",
+    "--graphql-linter-enabled", "--grit-assist-enabled", "--grit-formatter-enabled", "--grit-formatter-indent-style",
+    "--grit-formatter-indent-width", "--grit-formatter-line-ending", "--grit-formatter-line-width",
+    "--grit-formatter-trailing-newline", "--grit-linter-enabled", "--html-assist-enabled",
+    "--html-formatter-attribute-position", "--html-formatter-bracket-same-line", "--html-formatter-enabled",
+    "--html-formatter-indent-script-and-style", "--html-formatter-indent-style", "--html-formatter-indent-width",
+    "--html-formatter-line-ending", "--html-formatter-line-width", "--html-formatter-self-close-void-elements",
+    "--html-formatter-trailing-newline", "--html-formatter-whitespace-sensitivity", "--html-linter-enabled",
+    "--indent-style", "--indent-width", "--javascript-assist-enabled", "--javascript-formatter-attribute-position",
+    "--javascript-formatter-bracket-spacing", "--javascript-formatter-delimiter-spacing",
+    "--javascript-formatter-enabled", "--javascript-formatter-expand", "--javascript-formatter-indent-style",
+    "--javascript-formatter-indent-width", "--javascript-formatter-line-ending", "--javascript-formatter-line-width",
+    "--javascript-formatter-operator-linebreak", "--javascript-formatter-quote-style",
+    "--javascript-formatter-trailing-newline", "--javascript-linter-enabled", "--json-assist-enabled",
+    "--json-formatter-bracket-spacing", "--json-formatter-delimiter-spacing", "--json-formatter-enabled",
+    "--json-formatter-expand", "--json-formatter-indent-style", "--json-formatter-indent-width",
+    "--json-formatter-line-ending", "--json-formatter-line-width", "--json-formatter-trailing-commas",
+    "--json-formatter-trailing-newline", "--json-linter-enabled", "--json-parse-allow-comments",
+    "--json-parse-allow-trailing-commas", "--jsx-everywhere", "--jsx-quote-style", "--line-ending", "--line-width",
+    "--linter-enabled", "--log-file", "--log-kind", "--log-level", "--log-path", "--log-prefix-name",
+    "--max-diagnostics", "--md-analyze-embeds", "--md-formatter-enabled", "--md-formatter-format-embeds",
+    "--md-formatter-indent-style", "--md-formatter-indent-width", "--md-formatter-line-ending",
+    "--md-formatter-line-width", "--md-formatter-prose-wrap", "--md-formatter-trailing-newline", "--md-linter-enabled",
+    "--only", "--quote-properties", "--reason", "--reporter", "--reporter-file", "--semicolons", "--since", "--skip",
+    "--stdin-file-path", "--threads", "--trailing-commas", "--trailing-newline", "--use-editorconfig",
+    "--vcs-client-kind", "--vcs-default-branch", "--vcs-enabled", "--vcs-root", "--vcs-use-ignore-file",
+    "--yaml-formatter-bracket-spacing", "--yaml-formatter-enabled", "--yaml-formatter-indent-width",
+    "--yaml-formatter-line-ending", "--yaml-formatter-line-width", "--yaml-formatter-quote-style",
+    "--yaml-formatter-trailing-newline", "--yaml-linter-enabled",
+]
+# oxlint 1.99.0 (apps/oxlint/src/command/lint.rs).
+oxlint = [
+    "-c", "--config", "--tsconfig", "-A", "--allow", "-W", "--warn", "-D", "--deny", "--max-warnings", "-f", "--format",
+    "--debug", "--ignore-path", "--ignore-pattern", "--threads", "--report-unused-disable-directives-severity",
+]
+# deno 2.9.10, `fmt` and `lint` (libs/cli_parser); its other options take a value only after `=`.
+deno = [
+    "--config", "--ext", "--indent-width", "--line-width", "--log-level", "--options-indent-width",
+    "--options-line-width", "--options-prose-wrap", "--prose-wrap", "-L", "-c",
+]
+# black 26.12.0 (src/black/__init__.py).
+black = [
+    "-c", "--code", "-l", "--line-length", "-t", "--target-version", "--python-cell-magics",
+    "--enable-unstable-feature", "--line-ranges", "--required-version", "--exclude", "--extend-exclude",
+    "--force-exclude", "--stdin-filename", "--include", "-W", "--workers", "--config", "--cache-dir",
+]
+# flake8 7.5.0, core options (src/flake8/main/options.py), and those of the plugins it always installs: mccabe's
+# `--max-complexity`, pyflakes' `--builtins` (`--doctests` is a flag).
+flake8 = [
+    "--output-file", "--append-config", "--config", "--enable-extensions", "--require-plugins", "--color", "--exclude",
+    "--extend-exclude", "--filename", "--stdin-display-name", "--format", "--ignore", "--extend-ignore",
+    "--per-file-ignores", "--max-line-length", "--max-doc-length", "--indent-size", "--select", "--extend-select", "-j",
+    "--jobs", "--max-complexity", "--builtins",
+]
+# isort 9.0.2 (isort/main.py); `--jobs` and `--force-grid-wrap` take a value only when one follows.
+isort = [
+    "--sp", "--settings-path", "--settings-file", "--settings", "--cr", "--config-root", "--profile", "--format-error",
+    "--format-success", "-s", "--skip", "--extend-skip", "--sg", "--skip-glob", "--extend-skip-glob", "--ext",
+    "--extension", "--supported-extension", "--blocked-extension", "--filename", "-a", "--add-import", "--rm",
+    "--remove-import", "--fs", "--forced-separate", "-i", "--indent", "--lbi", "--lines-before-imports", "--lai",
+    "--lines-after-imports", "--lbt", "--lines-between-types", "--le", "--line-ending", "-m", "--multi-line",
+    "--sort-order", "--nsl", "--single-line-exclusions", "-l", "-w", "--line-length", "--line-width", "--wl",
+    "--wrap-length", "--treat-comment-as-code", "--formatter", "--ext-format", "--sd", "--section-default", "-t",
+    "--top", "--nlb", "--no-lines-before", "--src", "--src-path", "-b", "--builtin", "--extra-builtin", "-f",
+    "--future", "-o", "--thirdparty", "-p", "--project", "--known-local-folder", "--virtual-env", "--conda-env", "--py",
+    "--python-version", "-j", "--jobs", "--fgw", "--force-grid-wrap",
+]
+# gofmt, go1.27.5 (src/cmd/gofmt/gofmt.go): Go's flag package, `-r` and `--r` alike.
+gofmt = [
+    "-r", "-cpuprofile",
+]
+# rubocop 1.93.0 (lib/rubocop/options.rb); `--changed`, `--except`, `--only` take an optional value.
+rubocop = [
+    "-s", "--stdin", "-f", "--format", "-o", "--out", "--max-offenses-per-cop", "--exclude-limit", "--fail-level", "-C",
+    "--cache", "--cache-root", "--list-enabled-cops-for", "--explain", "-c", "--config", "--plugin", "-r", "--require",
+    "--changed", "--except", "--only", "--show-cops", "--show-docs-url",
+]
+# rustfmt, Rust 1.101.0 (src/tools/rustfmt/src/bin/main.rs).
+rustfmt = [
+    "--emit", "--config-path", "--edition", "--color", "--print-config", "--config", "--style-edition", "--file-lines",
+]
+# clang-format, LLVM 23.1.8 (clang/tools/clang-format/ClangFormat.cpp); `-style` and `--style` alike.
+"clang-format" = [
+    "--style", "--fallback-style", "--assume-filename", "--offset", "--length", "--lines", "--cursor",
+    "--qualifier-alignment", "--files", "--ferror-limit",
+]
+
+# More programs (#757), each from its argument parser at the release named. A key with a subcommand (`cargo test`)
+# is that subcommand's.
+# detekt 1.23.8 (detekt-cli CliArgs.kt, JCommander; no abbreviation).
+"detekt-cli" = [
+    "--input", "-i", "--includes", "-in", "--excludes", "-ex", "--config", "-c", "--config-resource", "-cr",
+    "--plugins", "-p", "--baseline", "-b", "--report", "-r", "--base-path", "-bp", "--max-issues", "--run-rule",
+    "--classpath", "-cp", "--language-version", "--jvm-target", "--jdk-home",
+]
+# Perl::Tidy 20260826 (Tidy.pm generate_options; every '=s'/'=i' option, long and short).
+# Getopt::Long defaults: long-name prefixes accepted. -pro/--profile need '=' (space form dies), so not listed.
+# Optional: --logfile-gap/-g (':i', takes the next word only if it is an integer).
+perltidy = [
+    "--backup-file-extension", "-bext", "--backup-method", "-bm", "--character-encoding", "-enc", "--format", "-fmt",
+    "--iterations", "-it", "--outfile", "-o", "--output-file-extension", "-oext", "--output-path", "-opath",
+    "--line-range-tidy", "-lrt", "--timeout-in-seconds", "-tos", "--output-line-ending", "-ole",
+    "--starting-indentation-level", "-sil", "--entab-leading-whitespace", "-et", "--indent-columns", "-i",
+    "--maximum-line-length", "-l", "--whitespace-cycle", "-wc", "--default-tabsize", "-dt", "--sub-alias-list", "-sal",
+    "--grep-alias-list", "-gal", "--grep-alias-exclusion-list", "-gaxl", "--use-feature", "-uf",
+    "--continuation-indentation", "-ci", "--line-up-parentheses-exclusion-list", "-lpxl",
+    "--line-up-parentheses-inclusion-list", "-lpil", "--outdent-keyword-list", "-okwl", "--closing-token-indentation",
+    "-cti", "--closing-paren-indentation", "-cpi", "--closing-brace-indentation", "-cbi",
+    "--closing-square-bracket-indentation", "-csbi", "--brace-left-and-indent-list", "-blil",
+    "--brace-left-and-indent-exclusion-list", "-blixl", "--heredoc-convert-to", "-hct", "--heredoc-extra-spaces",
+    "-hxs", "--heredoc-excess-length-option", "-hxlo", "--heredoc-tag-exclusion-pattern", "-htxp",
+    "--block-brace-tightness", "-bbt", "--brace-tightness", "-bt", "--keyword-paren-inner-tightness", "-kpit",
+    "--keyword-paren-inner-tightness-list", "-kpitl", "--multiple-token-tightness", "-mutt", "--nospace-after-keyword",
+    "-nsak", "--nowant-left-space", "-nwls", "--nowant-right-space", "-nwrs", "--paren-tightness", "-pt",
+    "--space-after-keyword", "-sak", "--square-bracket-tightness", "-sbt", "--square-bracket-vertical-tightness",
+    "-sbvt", "--square-bracket-vertical-tightness-closing", "-sbvtc", "--want-left-space", "-wls", "--want-right-space",
+    "-wrs", "--want-trailing-commas", "-wtc", "--space-prototype-paren", "-spp", "--space-signature-paren", "-ssp",
+    "--signature-paren-inner-tightness", "-spit", "--valign-exclusion-list", "-vxl", "--valign-inclusion-list", "-vil",
+    "--valign-signed-numbers-limit", "-vsnl", "--extended-block-tightness-list", "-xbtl",
+    "--closing-side-comment-else-flag", "-csce", "--closing-side-comment-interval", "-csci",
+    "--closing-side-comment-list", "-cscl", "--closing-side-comment-exclusion-list", "-cscxl",
+    "--closing-side-comment-maximum-text", "-csct", "--closing-side-comment-prefix", "-cscp", "--code-skipping-begin",
+    "-csb", "--code-skipping-end", "-cse", "--format-skipping-begin", "-fsb", "--format-skipping-end", "-fse",
+    "--fixed-position-side-comment", "-fpsc", "--minimum-space-to-comment", "-msc", "--non-indenting-brace-prefix",
+    "-nibp", "--skip-formatting-except-id", "-sfei", "--static-block-comment-prefix", "-sbcp",
+    "--static-side-comment-prefix", "-sscp", "--block-brace-vertical-tightness", "-bbvt",
+    "--block-brace-vertical-tightness-list", "-bbvtl", "--brace-follower-vertical-tightness", "-bfvt",
+    "--brace-vertical-tightness", "-bvt", "--brace-vertical-tightness-closing", "-bvtc", "--cuddled-block-list", "-cbl",
+    "--cuddled-break-option", "-cbo", "--paren-vertical-tightness", "-pvt", "--paren-vertical-tightness-closing",
+    "-pvtc", "--weld-nested-exclusion-list", "-wnxl", "--space-backslash-quote", "-sbq", "--vertical-tightness", "-vt",
+    "--vertical-tightness-closing", "-vtc", "--want-break-after", "-wba", "--want-break-before", "-wbb",
+    "--one-line-block-semicolons", "-olbs", "--one-line-block-nesting", "-olbn", "--one-line-block-exclusion-list",
+    "-olbxl", "--break-before-hash-brace", "-bbhb", "--break-before-hash-brace-and-indent", "-bbhbi",
+    "--break-before-square-bracket", "-bbsb", "--break-before-square-bracket-and-indent", "-bbsbi",
+    "--break-before-paren", "-bbp", "--break-before-paren-and-indent", "-bbpi", "--brace-left-list", "-bll",
+    "--brace-left-exclusion-list", "-blxl", "--break-after-labels", "-bal", "--pack-operator-types", "-pot",
+    "--break-open-compact-parens", "-bocp", "--break-at-old-comma-types", "-boct", "--break-at-trailing-comma-types",
+    "-btct", "--comma-arrow-breakpoints", "-cab", "--maximum-fields-per-table", "-mft", "--keep-old-breakpoints-before",
+    "-kbb", "--keep-old-breakpoints-after", "-kba", "--blank-lines-before-subs", "-blbs",
+    "--blank-lines-before-packages", "-blbp", "--long-block-line-count", "-lbl", "--maximum-consecutive-blank-lines",
+    "-mbl", "--keep-old-blank-lines", "-kbl", "--keep-old-blank-lines-exceptions", "-kblx",
+    "--keyword-group-blanks-list", "-kgbl", "--keyword-group-blanks-size", "-kgbs",
+    "--keyword-group-blanks-repeat-count", "-kgbr", "--keyword-group-blanks-before", "-kgbb",
+    "--keyword-group-blanks-after", "-kgba", "--blank-lines-after-opening-block", "-blao",
+    "--blank-lines-before-closing-block", "-blbc", "--blank-lines-after-opening-block-list", "-blaol",
+    "--blank-lines-before-closing-block-list", "-blbcl", "--nested-ternary-maximum-depth", "-ntmd",
+    "--add-missing-else-comment", "-amec", "--delete-side-comments-exception-pattern", "-dscxp",
+    "--warn-variable-types", "-wvt", "--warn-variable-exclusion-list", "-wvxl", "--warn-label-types", "-wlt",
+    "--warn-label-exclusion-list", "-wlxl", "--want-call-parens", "-wcp", "--nowant-call-parens", "-nwcp",
+    "--warn-keyword-list", "-wkl", "--warn-unique-keys-cutoff", "-wukc", "--warn-mismatched-arg-types", "-wmat",
+    "--warn-mismatched-arg-undercount-cutoff", "-wmauc", "--warn-mismatched-arg-overcount-cutoff", "-wmaoc",
+    "--warn-mismatched-arg-exclusion-list", "-wmaxl", "--warn-mismatched-return-types", "-wmrt",
+    "--warn-mismatched-return-exclusion-list", "-wmrxl", "--interbracket-arrow-style", "-ias",
+    "--interbracket-arrow-complexity", "-iac", "--dump-block-minimum-lines", "-dbl", "--dump-block-types", "-dbt",
+    "--dump-keyword-usage-list", "-dkul", "--help", "-h", "--short-concatenation-item-length", "-scl", "--version",
+    "-v", "--maximum-file-size-mb", "-maxfs", "--maximum-level-errors", "-maxle", "--maximum-unexpected-errors",
+    "-maxue", "--integer-range-check", "-irc", "--similar-keys-maximum-difference", "-skmd",
+    "--similar-keys-minimum-length", "-skml", "--similar-keys-maximum-pairs", "-skmp", "--use-pod-formatter", "-upf",
+]
+# Perl::Critic 1.156 (Perl/Critic/Command.pm). Optional: --top (':i', takes the next word only if an integer).
+perlcritic = [
+    "--doc", "--exclude", "--include", "--pager", "--profile", "-p", "--severity", "--single-policy", "-s",
+    "--profile-strictness", "--theme", "--verbose", "--color-severity-highest", "--colour-severity-highest",
+    "--color-severity-5", "--colour-severity-5", "--color-severity-high", "--colour-severity-high",
+    "--color-severity-4", "--colour-severity-4", "--color-severity-medium", "--colour-severity-medium",
+    "--color-severity-3", "--colour-severity-3", "--color-severity-low", "--colour-severity-low", "--color-severity-2",
+    "--colour-severity-2", "--color-severity-lowest", "--colour-severity-lowest", "--color-severity-1",
+    "--colour-severity-1", "--program-extensions",
+]
+# Test::Harness 3.52 (App/Prove.pm; bundling, so -Ilib also works). Also --<source>-option (e.g. --perl-option), '=s%'.
+prove = [
+    "--ext", "--harness", "--source", "--formatter", "-e", "--exec", "-I", "-M", "-P", "--state", "--statefile", "-a",
+    "--archive", "-j", "--jobs", "--rules", "--tapversion",
+]
+# libxml2 v2.15.4 (xmllint.c; exact strcmp, '-' and '--' both).
+xmllint = [
+    "--maxmem", "-maxmem", "--dtdvalid", "-dtdvalid", "--dtdvalidfpi", "-dtdvalidfpi", "-o", "-output", "--output",
+    "--encode", "-encode", "--pretty", "-pretty", "--pattern", "-pattern", "--relaxng", "-relaxng", "--schema",
+    "-schema", "--schematron", "-schematron", "--path", "-path", "--xpath", "-xpath", "--xpath0", "-xpath0",
+    "--max-ampl", "-max-ampl",
+]
+# TypeScript 7.1.2 (tsc/internal/tsoptions declarations_generated.go: string, number, list, enum). Names are
+# case-insensitive; '-' and '--' both. Booleans take an optional next word only if it is "true"/"false".
+# tsconfig-only paths/rootDirs/plugins: take the next word unless it starts with '-' (then error).
+# Also TypeScript 6.0.3's (src/compiler/commandLineParser.ts), for projects still on 6.x.
+# `-b`/`--build` is build mode: the words after it are the projects it builds, as the TypeScript reader takes them.
+tsc = [
+    "-b", "--build", "--generateCpuProfile", "--generateTrace", "--locale", "--pprofDir", "--checkers", "-p",
+    "--project", "-t",
+    "--target", "-m", "--module", "--lib", "--jsx", "--outFile", "--outDir", "--rootDir", "--tsBuildInfoFile",
+    "--moduleResolution", "--baseUrl", "--typeRoots", "--types", "--moduleSuffixes", "--customConditions",
+    "--sourceRoot", "--mapRoot", "--jsxFactory", "--jsxFragmentFactory", "--jsxImportSource", "--reactNamespace",
+    "--newLine", "--declarationDir", "--maxNodeModuleJsDepth", "--moduleDetection", "--ignoreDeprecations",
+    "--builders", "--watchFile", "--watchDirectory", "--fallbackPolling", "--excludeDirectories", "--excludeFiles",
+    "--importsNotUsedAsValues", "--out", "--charset",
+]
+# swift-format 604.0.0 (swift-argument-parser; format, lint, dump-configuration). "swift format" runs the same
+# binary (swift-driver 6.4.4 rewrites "swift X" to "swift-X").
+"swift-format" = [
+    "--configuration", "--offsets", "--lines", "--assume-filename", "--enable-experimental-feature",
+]
+# latexindent.pl V4.0.3 (Getopt::Long defaults). Optional: -l/--local (':s', takes next non-option word).
+latexindent = [
+    "-y", "--yaml", "-o", "--outputfile", "-g", "--logfile", "-c", "--cruft", "-n", "--lines",
+]
+# chktex 1.7.10 (ChkTeX.c getopt_long). Optional-arg options (-b -g -H -I -t -v -V -x and long forms) never take the
+# next word.
+chktex = [
+    "-d", "--debug", "-e", "--erroron", "-f", "--format", "-l", "--localrc", "-m", "--msgon", "-n", "--nowarn", "-o",
+    "--output", "-p", "--pseudoname", "-s", "--splitchar", "-S", "--set", "-w", "--warnon",
+]
+# hadolint v2.17.0 (src/Hadolint/Config/Commandline.hs, optparse-applicative defaultPrefs).
+hadolint = [
+    "-c", "--config", "--file-path-in-report", "-o", "--output", "-f", "--format", "--error", "--warning", "--info",
+    "--style", "--ignore", "--trusted-registry", "--require-label", "-t", "--failure-threshold",
+]
+# zshy v0.9.0 (src/main.ts, vercel "arg").
+zshy = [
+    "-p", "--project", "--fail-threshold",
+]
+# SchXslt 1.10.1 cli module (java -jar schxslt-cli.jar; commons-cli 1.7 DefaultParser). No "schxslt" command.
+schxslt = [
+    "-d", "--document", "-e", "--exitcode", "-o", "--output", "-p", "--phase", "-s", "--schematron",
+]
+# ktfmt v0.65.1 (cli/ParsedArgs.kt). --stdin-name requires '='.
+ktfmt = [
+    "--lines", "--line", "--offset", "--length",
+]
+# google-java-format v2.0.0 (CommandLineOptionsParser.java). --cleanup takes a value only via '='.
+"google-java-format" = [
+    "--lines", "-lines", "--line", "-line", "--offset", "-offset", "--length", "-length", "--style",
+    "--max-line-length", "--assume-filename", "-assume-filename",
+]
+# gersemi 0.30.0 (gersemi/__main__.py, argparse). --definitions and --extensions take one or more words (nargs '+').
+gersemi = [
+    "--print-config", "-l", "--line-length", "--indent", "--definitions", "--list-expansion", "--extensions",
+    "--sort-order", "-w", "--workers", "--cache-dir", "--config", "--line-ranges", "--stdin-filepath",
+]
+# cmakelang 0.6.13 (format/__main__.py + config fields; argparse, read from the built parser).
+# -c/--config-files: one or more words. Optional (nargs '?', take next non-option word): --dump-config and the
+# boolean config fields --disable --use-tabchars --separate-ctrl-name-with-space --separate-fn-name-with-space
+# --dangle-parens --enable-sort --autosort --require-valid-layout --first-comment-is-literal
+# --canonicalize-hashrulers --enable-markup --emit-byteorder-mark. Zero or more words (nargs '*'): --vartags
+# --proptags --always-wrap --disabled-codes.
+"cmake-format" = [
+    "-l", "--log-level", "--dump", "-o", "--outfile-path", "-c", "--config-files", "--line-width", "--tab-size",
+    "--fractional-tab-policy", "--max-subgroups-hwrap", "--max-pargs-hwrap", "--max-rows-cmdline", "--dangle-align",
+    "--min-prefix-chars", "--max-prefix-chars", "--max-lines-hwrap", "--line-ending", "--command-case",
+    "--keyword-case", "--bullet-char", "--enum-char", "--literal-comment-pattern", "--fence-pattern", "--ruler-pattern",
+    "--explicit-trailing-pattern", "--hashruler-min-length", "--function-pattern", "--macro-pattern",
+    "--global-var-pattern", "--internal-var-pattern", "--local-var-pattern", "--private-var-pattern",
+    "--public-var-pattern", "--argument-var-pattern", "--keyword-pattern", "--max-conditionals-custom-parser",
+    "--min-statement-spacing", "--max-statement-spacing", "--max-returns", "--max-branches", "--max-arguments",
+    "--max-localvars", "--max-statements", "--input-encoding", "--output-encoding",
+]
+# container-structure-test v1.22.1, "test" (cobra/pflag) plus persistent -v/--verbosity.
+"container-structure-test" = [
+    "-v", "--verbosity", "-i", "--image", "--image-from-oci-layout", "--default-image-tag", "-d", "--driver",
+    "--metadata", "--runtime", "--platform", "-o", "--output", "--junit-suite-name", "-c", "--config", "--test-report",
+]
+# cargo build / cargo check (clippy runs check). Optional (num_args 0..=1, take a following non-option word):
+# -p/--package --bin --example --test --bench --target.
+"cargo build" = [
+    "-p", "--package", "--exclude", "--bin", "--example", "--test", "--bench", "-F", "--features", "-j", "--jobs",
+    "--profile", "--target", "--target-dir", "--artifact-dir", "-m", "--manifest-path", "--message-format", "--explain",
+    "--color", "-C", "--config", "-Z",
+]
+# cargo test: as build minus --artifact-dir; positional TESTNAME; args after "--" go to the test binary.
+"cargo test" = [
+    "-p", "--package", "--exclude", "--bin", "--example", "--test", "--bench", "-F", "--features", "-j", "--jobs",
+    "--profile", "--target", "--target-dir", "-m", "--manifest-path", "--message-format", "--explain", "--color", "-C",
+    "--config", "-Z",
+]
+# cargo clippy (src/tools/clippy/src/main.rs): own --explain LINT; --fix/--no-deps flags; the rest is cargo check.
+"cargo clippy" = [
+    "--explain", "-p", "--package", "--exclude", "--bin", "--example", "--test", "--bench", "-F", "--features", "-j",
+    "--jobs", "--profile", "--target", "--target-dir", "-m", "--manifest-path", "--message-format", "--color", "-C",
+    "--config", "-Z",
+]
+# cargo fmt (src/tools/rustfmt/src/cargo-fmt/main.rs, clap). -p/--package takes one or more words (num_args 1..).
+"cargo fmt" = [
+    "-p", "--package", "--manifest-path", "--message-format", "--explain", "--color", "-C", "--config", "-Z",
+]
+# cargo check: as cargo build (clippy runs it).
+"cargo check" = [
+    "-p", "--package", "--exclude", "--bin", "--example", "--test", "--bench", "-F", "--features", "-j", "--jobs",
+    "--profile", "--target", "--target-dir", "--artifact-dir", "-m", "--manifest-path", "--message-format", "--explain",
+    "--color", "-C", "--config", "-Z",
+]
+# `swift format` runs swift-format (swift-driver rewrites `swift X` to `swift-X`).
+"swift format" = [
+    "--configuration", "--offsets", "--lines", "--assume-filename", "--enable-experimental-feature",
+]
+
+# Next-word valued options (--opt value); booleans left out. Read 2026-12-26 from the official parser sources.
+
+# osv-scanner v2.8.1 (cmd/osv-scanner, urfave/cli v3; '-' and '--' alike, no abbreviation). Root has no
+# valued options. Legacy top level: a first word that is not a command gets 'scan source' inserted, and
+# 'scan' + non-subcommand gets 'source' inserted, so these three keys share the source list. --licenses is a
+# bool-style flag: its list only via '='.
+"osv-scanner scan" = [
+    "-L", "--lockfile", "-S", "--sbom", "--experimental-exclude", "--x-exclude", "--data-source", "--maven-registry",
+    "--config", "-f", "--format", "--port", "--output", "--output-file", "--verbosity", "--local-db-path",
+    "--call-analysis", "--no-call-analysis", "--experimental-plugins", "--x-plugins", "--experimental-disable-plugins",
+    "--x-disable-plugins",
+]
+# osv-scanner v2.8.1, scan source (scan/source/command.go + helper.BuildCommonScanFlags).
+# osv-scanner v2.8.1, legacy top-level form (rewritten to 'scan source').
+osv-scanner = [
+    "-L", "--lockfile", "-S", "--sbom", "--experimental-exclude", "--x-exclude", "--data-source", "--maven-registry",
+    "--config", "-f", "--format", "--port", "--output", "--output-file", "--verbosity", "--local-db-path",
+    "--call-analysis", "--no-call-analysis", "--experimental-plugins", "--x-plugins", "--experimental-disable-plugins",
+    "--x-disable-plugins",
+]
+# osv-scanner v2.8.1, scan image (scan/image/command.go): common scan flags only; --archive is a bool.
+"osv-scanner scan image" = [
+    "--config", "-f", "--format", "--port", "--output", "--output-file", "--verbosity", "--local-db-path",
+    "--call-analysis", "--no-call-analysis", "--experimental-plugins", "--x-plugins", "--experimental-disable-plugins",
+    "--x-disable-plugins",
+]
+# ajv-cli 5.0.0 (src/index.ts: minimist with NO string/boolean config). So EVERY option, booleans too, takes the
+# next word unless it starts with '-x'/'--x' ('-' alone is taken; 'true'/'false' too). Bundled shorts: only the
+# last letter takes it; --no-X never does. No abbreviation. Only one positional (the command) is allowed.
+# Lists are the options each command's schema accepts (checkOptions: unknown = error); npm bin is 'ajv'.
+"ajv validate" = [
+    "-s", "-d", "-r", "-m", "-c", "--spec", "--errors", "--changes", "--strict", "--strictSchema", "--strict-schema",
+    "--strictNumbers", "--strict-numbers", "--strictTypes", "--strict-types", "--strictTuples", "--strict-tuples",
+    "--strictRequired", "--strict-required", "--allowMatchingProperties", "--allow-matching-properties",
+    "--allowUnionTypes", "--allow-union-types", "--validateFormats", "--validate-formats", "--data", "--allErrors",
+    "--all-errors", "--verbose", "--comment", "--inlineRefs", "--inline-refs", "--loopRequired", "--loop-required",
+    "--loopEnum", "--loop-enum", "--ownProperties", "--own-properties", "--multipleOfPrecision",
+    "--multiple-of-precision", "--messages", "--code-es5", "--code-lines", "--code-optimize", "--code-formats",
+    "--removeAdditional", "--remove-additional", "--useDefaults", "--use-defaults", "--coerceTypes", "--coerce-types",
+]
+# ajv with no command runs validate (argv._[0] || "validate").
+ajv = [
+    "-s", "-d", "-r", "-m", "-c", "--spec", "--errors", "--changes", "--strict", "--strictSchema", "--strict-schema",
+    "--strictNumbers", "--strict-numbers", "--strictTypes", "--strict-types", "--strictTuples", "--strict-tuples",
+    "--strictRequired", "--strict-required", "--allowMatchingProperties", "--allow-matching-properties",
+    "--allowUnionTypes", "--allow-union-types", "--validateFormats", "--validate-formats", "--data", "--allErrors",
+    "--all-errors", "--verbose", "--comment", "--inlineRefs", "--inline-refs", "--loopRequired", "--loop-required",
+    "--loopEnum", "--loop-enum", "--ownProperties", "--own-properties", "--multipleOfPrecision",
+    "--multiple-of-precision", "--messages", "--code-es5", "--code-lines", "--code-optimize", "--code-formats",
+    "--removeAdditional", "--remove-additional", "--useDefaults", "--use-defaults", "--coerceTypes", "--coerce-types",
+]
+"ajv test" = [
+    "-s", "-d", "-r", "-m", "-c", "--spec", "--errors", "--valid", "--invalid", "--strict", "--strictSchema",
+    "--strict-schema", "--strictNumbers", "--strict-numbers", "--strictTypes", "--strict-types", "--strictTuples",
+    "--strict-tuples", "--strictRequired", "--strict-required", "--allowMatchingProperties",
+    "--allow-matching-properties", "--allowUnionTypes", "--allow-union-types", "--validateFormats",
+    "--validate-formats", "--data", "--allErrors", "--all-errors", "--verbose", "--comment", "--inlineRefs",
+    "--inline-refs", "--loopRequired", "--loop-required", "--loopEnum", "--loop-enum", "--ownProperties",
+    "--own-properties", "--multipleOfPrecision", "--multiple-of-precision", "--messages", "--code-es5", "--code-lines",
+    "--code-optimize", "--code-formats", "--removeAdditional", "--remove-additional", "--useDefaults", "--use-defaults",
+    "--coerceTypes", "--coerce-types",
+]
+# compile: -o is string-or-boolean (bare -o = stdout) but still takes a following non-dash word.
+"ajv compile" = [
+    "-s", "-r", "-m", "-c", "-o", "--spec", "--strict", "--strictSchema", "--strict-schema", "--strictNumbers",
+    "--strict-numbers", "--strictTypes", "--strict-types", "--strictTuples", "--strict-tuples", "--strictRequired",
+    "--strict-required", "--allowMatchingProperties", "--allow-matching-properties", "--allowUnionTypes",
+    "--allow-union-types", "--validateFormats", "--validate-formats", "--data", "--allErrors", "--all-errors",
+    "--verbose", "--comment", "--inlineRefs", "--inline-refs", "--loopRequired", "--loop-required", "--loopEnum",
+    "--loop-enum", "--ownProperties", "--own-properties", "--multipleOfPrecision", "--multiple-of-precision",
+    "--messages", "--code-es5", "--code-lines", "--code-optimize", "--code-formats", "--removeAdditional",
+    "--remove-additional", "--useDefaults", "--use-defaults", "--coerceTypes", "--coerce-types",
+]
+# ajv-cli 5.0.0 invoked as ajv-cli (npx ajv-cli runs bin ajv): same parser and lists.
+"ajv-cli validate" = [
+    "-s", "-d", "-r", "-m", "-c", "--spec", "--errors", "--changes", "--strict", "--strictSchema", "--strict-schema",
+    "--strictNumbers", "--strict-numbers", "--strictTypes", "--strict-types", "--strictTuples", "--strict-tuples",
+    "--strictRequired", "--strict-required", "--allowMatchingProperties", "--allow-matching-properties",
+    "--allowUnionTypes", "--allow-union-types", "--validateFormats", "--validate-formats", "--data", "--allErrors",
+    "--all-errors", "--verbose", "--comment", "--inlineRefs", "--inline-refs", "--loopRequired", "--loop-required",
+    "--loopEnum", "--loop-enum", "--ownProperties", "--own-properties", "--multipleOfPrecision",
+    "--multiple-of-precision", "--messages", "--code-es5", "--code-lines", "--code-optimize", "--code-formats",
+    "--removeAdditional", "--remove-additional", "--useDefaults", "--use-defaults", "--coerceTypes", "--coerce-types",
+]
+# ajv-cli with no command runs validate (argv._[0] || "validate").
+ajv-cli = [
+    "-s", "-d", "-r", "-m", "-c", "--spec", "--errors", "--changes", "--strict", "--strictSchema", "--strict-schema",
+    "--strictNumbers", "--strict-numbers", "--strictTypes", "--strict-types", "--strictTuples", "--strict-tuples",
+    "--strictRequired", "--strict-required", "--allowMatchingProperties", "--allow-matching-properties",
+    "--allowUnionTypes", "--allow-union-types", "--validateFormats", "--validate-formats", "--data", "--allErrors",
+    "--all-errors", "--verbose", "--comment", "--inlineRefs", "--inline-refs", "--loopRequired", "--loop-required",
+    "--loopEnum", "--loop-enum", "--ownProperties", "--own-properties", "--multipleOfPrecision",
+    "--multiple-of-precision", "--messages", "--code-es5", "--code-lines", "--code-optimize", "--code-formats",
+    "--removeAdditional", "--remove-additional", "--useDefaults", "--use-defaults", "--coerceTypes", "--coerce-types",
+]
+"ajv-cli test" = [
+    "-s", "-d", "-r", "-m", "-c", "--spec", "--errors", "--valid", "--invalid", "--strict", "--strictSchema",
+    "--strict-schema", "--strictNumbers", "--strict-numbers", "--strictTypes", "--strict-types", "--strictTuples",
+    "--strict-tuples", "--strictRequired", "--strict-required", "--allowMatchingProperties",
+    "--allow-matching-properties", "--allowUnionTypes", "--allow-union-types", "--validateFormats",
+    "--validate-formats", "--data", "--allErrors", "--all-errors", "--verbose", "--comment", "--inlineRefs",
+    "--inline-refs", "--loopRequired", "--loop-required", "--loopEnum", "--loop-enum", "--ownProperties",
+    "--own-properties", "--multipleOfPrecision", "--multiple-of-precision", "--messages", "--code-es5", "--code-lines",
+    "--code-optimize", "--code-formats", "--removeAdditional", "--remove-additional", "--useDefaults", "--use-defaults",
+    "--coerceTypes", "--coerce-types",
+]
+# compile: -o is string-or-boolean (bare -o = stdout) but still takes a following non-dash word.
+"ajv-cli compile" = [
+    "-s", "-r", "-m", "-c", "-o", "--spec", "--strict", "--strictSchema", "--strict-schema", "--strictNumbers",
+    "--strict-numbers", "--strictTypes", "--strict-types", "--strictTuples", "--strict-tuples", "--strictRequired",
+    "--strict-required", "--allowMatchingProperties", "--allow-matching-properties", "--allowUnionTypes",
+    "--allow-union-types", "--validateFormats", "--validate-formats", "--data", "--allErrors", "--all-errors",
+    "--verbose", "--comment", "--inlineRefs", "--inline-refs", "--loopRequired", "--loop-required", "--loopEnum",
+    "--loop-enum", "--ownProperties", "--own-properties", "--multipleOfPrecision", "--multiple-of-precision",
+    "--messages", "--code-es5", "--code-lines", "--code-optimize", "--code-formats", "--removeAdditional",
+    "--remove-additional", "--useDefaults", "--use-defaults", "--coerceTypes", "--coerce-types",
+]
+# check-jsonschema 0.40.0 (src/check_jsonschema/cli/main_command.py, click; no abbreviation). -v/-q are counts.
+check-jsonschema = [
+    "--schemafile", "--base-uri", "--builtin-schema", "--cache-filename", "--disable-formats", "--format-regex",
+    "--regex-variant", "--default-filetype", "--force-filetype", "--traceback-mode", "--data-transform",
+    "--validator-class", "-o", "--output-format", "--color",
+]
+# zprint 1.3.0 (src/zprint/main.cljc parse-switches; exact match). -u/--url and --url-only take a URL (JVM
+# and native builds; not babashka). A leading {options-map} word is positional. The LAST -w/-c family switch
+# (e.g. -w, -lfw, --check) takes ALL following words as files.
+zprint = ["-u", "--url", "--url-only"]
+# Pester 6.3.0 (src/Main.ps1 param block; no legacy params left), plus PowerShell 7.7.1 common parameters
+# (CommonCommandParameters.cs). PowerShell binding: names case-insensitive, any unambiguous prefix accepted,
+# -Name:value form too. -Path is positional 0. Switches: -CI -PassThru -Verbose -Debug.
+Invoke-Pester = [
+    "-Path", "-ExcludePath", "-TagFilter", "-ExcludeTagFilter", "-FullNameFilter", "-Output", "-Container",
+    "-Configuration", "-ErrorAction", "-ea", "-WarningAction", "-wa", "-InformationAction", "-infa", "-ProgressAction",
+    "-proga", "-ErrorVariable", "-ev", "-WarningVariable", "-wv", "-InformationVariable", "-iv", "-OutVariable", "-ov",
+    "-OutBuffer", "-ob", "-PipelineVariable", "-pv",
+]
+# PSScriptAnalyzer 1.25.0 (Engine/Commands/InvokeScriptAnalyzerCommand.cs) plus common parameters; prefix
+# matching as above. -Path/-ScriptDefinition are positional 0; -Settings is [object].
+Invoke-ScriptAnalyzer = [
+    "-Path", "-PSPath", "-ScriptDefinition", "-CustomRulePath", "-CustomizedRulePath", "-ExcludeRule", "-IncludeRule",
+    "-Severity", "-Settings", "-Profile", "-ErrorAction", "-ea", "-WarningAction", "-wa", "-InformationAction", "-infa",
+    "-ProgressAction", "-proga", "-ErrorVariable", "-ev", "-WarningVariable", "-wv", "-InformationVariable", "-iv",
+    "-OutVariable", "-ov", "-OutBuffer", "-ob", "-PipelineVariable", "-pv",
+]
+# Dart SDK 3.14.5 (dartdev uses dart_style rev 5a9534f, lib/src/cli/format_command.dart; package:args, no
+# abbreviation; `dart` options before the command are not valid after it).
+"dart format" = [
+    "-o", "--output", "--show", "--summary", "--language-version", "--page-width", "-l", "--line-length",
+    "--trailing-commas", "-i", "--indent", "--enable-experiment", "--selection", "--stdin-name",
+]
+# clang-tidy, LLVM 23.1.8 (ClangTidyMain.cpp + Tooling/CommonOptionsParser.cpp + PluginLoader.h -load);
+# LLVM cl: `-opt value` / `-opt=value`, '-' and '--' alike, no abbreviation. Words after '--' are compiler args.
+clang-tidy = [
+    "-p", "--checks", "--warnings-as-errors", "--header-filter", "--exclude-header-filter", "--line-filter",
+    "--format-style", "--config", "--config-file", "--store-check-profile", "--export-fixes", "--vfsoverlay",
+    "--removed-arg", "--extra-arg", "--extra-arg-before", "--load",
+]
+# typstyle v0.15.4 (crates/typstyle/src/cli.rs, clap; no infer_long_args). --wrap-text takes a value only via '='.
+typstyle = [
+    "--lines", "-l", "--line-width", "-c", "--column", "-t", "--indent-width", "--tab-width", "--line-ending",
+    "--math-formatting",
+]
+# typstfmt 0.2.10 (src/main.rs, lexopt; repo archived 2024).
+typstfmt = ["-o", "--output"]
+# muon 0.7.1 (src/main.c cmd_format; own getopt-style parser, short options only, value attached or next).
+# Global -C <path> goes before 'fmt' only.
+"muon fmt" = ["-c"]
+# meson 1.13.1 (mesonbuild/mformat.py, argparse: unambiguous long prefixes accepted). Alias: meson fmt.
+"meson format" = ["-c", "--configuration", "-o", "--output", "--source-file-path"]
+# meson 1.13.1, alias of meson format.
+"meson fmt" = ["-c", "--configuration", "-o", "--output", "--source-file-path"]
+# lizard 1.26.2 (lizard_core/options.py, argparse: long prefixes accepted). -N/--ND, --NS, --CogC exist only
+# when the matching -E extension (nd, ns, cognitive) is loaded.
+lizard = [
+    "-E", "--extension", "-l", "--languages", "-C", "--CCN", "-f", "--input_file", "-o", "--output_file", "-L",
+    "--length", "-a", "--arguments", "-i", "--ignore_warnings", "-x", "--exclude", "-t", "--working_threads", "-s",
+    "--sort", "-T", "--Threshold", "-W", "--whitelist", "-N", "--ND", "--NS", "--CogC",
+]
+# gleam v1.19.2 (compiler-cli/src/lib.rs Format, clap): only --stdin and --check, both flags.
+"gleam format" = []
+# chart-testing v3.15.0 (ct/cmd/install.go + root.go, cobra/pflag; no abbreviation, no short flags).
+"ct install" = [
+    "--config", "--remote", "--target-branch", "--since", "--chart-dirs", "--excluded-charts", "--charts",
+    "--chart-repos", "--helm-extra-args", "--helm-lint-extra-args", "--helm-repo-extra-args",
+    "--helm-dependency-extra-args", "--build-id", "--namespace", "--release-name", "--release-label",
+    "--helm-extra-set-args",
+]
+# chart-testing v3.15.0 (ct/cmd/lint.go + root.go).
+"ct lint" = [
+    "--config", "--remote", "--target-branch", "--since", "--chart-dirs", "--excluded-charts", "--charts",
+    "--chart-repos", "--helm-extra-args", "--helm-lint-extra-args", "--helm-repo-extra-args",
+    "--helm-dependency-extra-args", "--lint-conf", "--chart-yaml-schema", "--additional-commands",
+]
+# XSpec v4.1.2 (bin/xspec.sh; exact case match, options end at the first non '-' word).
+"xspec.sh" = ["-catalog", "-processor"]
+# StyLua v2.7.0 (src/cli/opt.rs, clap 3.2.25 derive; no abbreviation). -g/--glob: one word per use.
+stylua = [
+    "-f", "--config-path", "--stdin-filepath", "--output-format", "--color", "-g", "--glob", "--num-threads",
+    "--range-start", "--range-end", "--syntax", "--column-width", "--line-endings", "--indent-type", "--indent-width",
+    "--quote-style", "--call-parentheses", "--collapse-simple-statement", "--preserve-block-newline-gaps",
+    "--space-after-function-names",
+]
+# sqlfmt v0.32.0 (src/sqlfmt/cli.py, click; no abbreviation).
+sqlfmt = ["--exclude", "--encoding", "-l", "--line-length", "-d", "--dialect", "--config"]
+# nbQA 1.10.0 (nbqa/cmdline.py, argparse parse_known_args over the whole line: own options anywhere, long
+# prefixes accepted). First positional is the tool name; unknown options pass to the tool.
+nbqa = ["--nbqa-files", "--nbqa-exclude", "--nbqa-process-cells", "--nbqa-skip-celltags"]
+# lychee v0.24.2 (lychee-bin/src/config/mod.rs, clap 4; no infer_long_args). Optional values with
+# require_equals (never the next word): --include-fragments and every optional_bool_flag (-n/--no-progress,
+# -i/--insecure, -E/--exclude-all-private, --cache, --dump, --offline, --hidden, ...).
+lychee = [
+    "-c", "--config", "--files-from", "--extensions", "--default-extension", "--max-cache-age",
+    "--cache-exclude-status", "--archive", "-m", "--max-redirects", "--max-retries", "--min-tls", "--max-concurrency",
+    "--host-concurrency", "--host-request-interval", "-T", "--threads", "-u", "--user-agent", "-s", "--scheme",
+    "--include", "--exclude", "--exclude-file", "--exclude-path", "--remap", "--fallback-extensions", "--index-files",
+    "-H", "--header", "-a", "--accept", "-t", "--timeout", "-r", "--retry-wait-time", "-X", "--method", "--base", "-b",
+    "--base-url", "--root-dir", "--basic-auth", "--github-token", "-o", "--output", "--mode", "-f", "--format",
+    "--generate", "--cookie-jar", "-p", "--preprocess",
+]
+# kube-linter v0.8.3 (pkg/command/lint/command.go + pkg/config/flags.go, cobra/pflag). Root
+# persistent --with-color is a bool.
+"kube-linter lint" = ["--config", "--format", "--output", "--exclude", "--include", "--ignore-paths"]
+# erlfmt v1.9.0 (src/erlfmt_cli.erl opts(), getopt; no abbreviation).
+erlfmt = ["-o", "--out", "-O", "--out-full", "--print-width", "--range", "--exclude-files"]
+# buildifier v10.3.0 (buildifier/config/config.go FlagSet, Go flag: '-' and '--' alike; stops at first
+# non-flag word).
+buildifier = [
+    "--mode", "--format", "--diff_command", "--lint", "--warnings", "--path", "--tables", "--add_tables", "--type",
+    "--config", "--allowsort", "--buildifier_disable",
+]
+# buf v1.76.0 (cmd/buf/internal/command/format/format.go, bufcli/flags_args.go; cobra/pflag) plus root
+# persistent --log-format/--timeout (buf.build/go/app v0.3.0 appext). -#/--__hashtag__ is hidden.
+"buf format" = [
+    "--error-format", "-o", "--output", "--config", "--stdin-filepath", "--path", "--exclude-path", "-#",
+    "--__hashtag__", "--log-format", "--timeout",
+]
+# buf v1.76.0 (command/lint/lint.go).
+"buf lint" = [
+    "--error-format", "--config", "--path", "--exclude-path", "-#", "--__hashtag__", "--log-format", "--timeout",
+]
+# vite-plus v1.12.0: `vp lint` passes all words verbatim to bundled oxlint =1.99.0 (cli/types.rs trailing
+# var args; cli/resolver.rs), so this is the oxlint list of valued.toml.
+"vp lint" = [
+    "-c", "--config", "--tsconfig", "-A", "--allow", "-W", "--warn", "-D", "--deny", "--max-warnings", "-f", "--format",
+    "--debug", "--ignore-path", "--ignore-pattern", "--threads", "--report-unused-disable-directives-severity",
+]
+# vite-plus v1.12.0: `vp fmt` (alias `vp format`) passes words to bundled oxfmt =0.84.0
+# (apps/oxfmt/src/cli/command.rs, bpaf; no abbreviation). --no-ignore takes kinds only via '='.
+"vp fmt" = ["-c", "--config", "--ignore-path", "--threads", "--migrate", "--stdin-filepath"]
+# vite-plus v1.12.0, alias of vp fmt.
+"vp format" = ["-c", "--config", "--ignore-path", "--threads", "--migrate", "--stdin-filepath"]
 
 # Script interpreters (#837), with their code options (`-c`, `-e`): a short one may end a cluster (`bash -eo
 # pipefail`) or hold its value (`-Werror`).
@@ -363,10 +961,28 @@ ruby = ["-I", "-r", "-E", "-e"]
 sh = ["-o", "-c"]
 zsh = ["-o", "-c"]
 
+# Programs whose positional words are all paths (#757): a bare word naming nothing in the checkout is a path that is
+# not there, as these tools say when they exit non-zero on it (`ruff check missing`). Other programs' bare words may
+# be a module, target or test name.
+[path_arguments]
+programs = [
+    "ruff", "shellcheck", "shfmt", "fprettify", "black", "flake8", "isort", "gofmt", "rustfmt", "clang-format",
+    "prettier", "eslint", "biome", "oxlint", "deno", "rubocop",
+]
+
+# Programs of `valued_options` whose parsers read `-opt` as `--opt` (LLVM's cl, Go's flag, urfave/cli): an option
+# listed as `--style` is also spelt `-style` (#757).
+[single_dash_long_options]
+programs = ["clang-format", "clang-tidy", "gofmt", "buildifier", "osv-scanner"]
+
 # Programs of `valued_options` that accept unambiguous long-option prefixes (argparse's default, Haskell's GetOpt):
-# `mypy --config mypy.ini` sets `--config-file`. pytest disables this (`allow_abbrev=False`); ruff and shfmt lack it.
+# `mypy --config mypy.ini` sets `--config-file`; Ruby's OptionParser does the same (rubocop). pytest disables this
+# (`allow_abbrev=False`); ruff, shfmt and click (black) lack it.
 [abbreviated_options]
-programs = ["mypy", "fprettify", "shellcheck"]
+programs = [
+    "mypy", "fprettify", "shellcheck", "flake8", "isort", "rubocop", "perltidy", "perlcritic", "prove", "latexindent",
+    "chktex", "schxslt", "gersemi", "cmake-format", "meson", "lizard", "nbqa", "Invoke-Pester", "Invoke-ScriptAnalyzer",
+]
 
 # C/C++ compiler options (gcc, clang) that take the next word as their value (`-o build/app`). Every other non-option
 # word is an input, which must exist for anything to compile (upstream #576: `g++ -Werror /dev/null`).

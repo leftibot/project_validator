@@ -112,7 +112,7 @@
           "push"
         ],
         "forks": true,
-        "jobs": 16,
+        "jobs": 13,
         "oses": [
           "linux",
           "macos",
@@ -121,31 +121,7 @@
       },
       "group": "CI",
       "subject": "the CI",
-      "text": "runs on pull_request, push; pull requests from forks run it; 16 jobs on 3 OSes (linux, macos, windows) and 2 architectures (arm64, x64)"
-    },
-    {
-      "data": {
-        "how": "typos (or codespell)"
-      },
-      "group": "You could also use",
-      "subject": "spelling in code and comments",
-      "text": "typos (or codespell): finds misspelt identifiers, comments and strings, which ordinary linters skip"
-    },
-    {
-      "data": {
-        "how": "reuse lint"
-      },
-      "group": "You could also use",
-      "subject": "licence and copyright headers",
-      "text": "reuse lint: every file says its licence and copyright, so reusing a file keeps its terms"
-    },
-    {
-      "data": {
-        "how": "gitlint (or commitlint)"
-      },
-      "group": "You could also use",
-      "subject": "commit message lint",
-      "text": "gitlint (or commitlint): commit messages follow one convention, which changelog and release tools rely on"
+      "text": "runs on pull_request, push; pull requests from forks run it; 13 jobs on 3 OSes (linux, macos, windows) and 2 architectures (arm64, x64)"
     },
     {
       "data": {
@@ -1770,6 +1746,7 @@
             "named": [
               "only in test code"
             ],
+            "platform_code": [],
             "practice": "sanitizers",
             "unit": "fuzz",
             "unknowns": []
@@ -1795,6 +1772,7 @@
               }
             ],
             "language": "Rust",
+            "platform_code": [],
             "practice": "sanitizers",
             "unit": ".",
             "unknowns": []
@@ -1816,6 +1794,7 @@
               }
             ],
             "language": "Rust",
+            "platform_code": [],
             "practice": "sanitizers",
             "unit": "fuzz",
             "unknowns": []
@@ -2589,6 +2568,120 @@
       }
     ]
   },
+  "notes": [
+    {
+      "check": "compile-commands",
+      "ecosystem": "",
+      "file": null,
+      "line": null,
+      "text": "not applicable to Rust",
+      "unit": null
+    },
+    {
+      "check": "compiler-extensions",
+      "ecosystem": "",
+      "file": null,
+      "line": null,
+      "text": "not applicable to Rust",
+      "unit": null
+    },
+    {
+      "check": "file-soundness",
+      "ecosystem": "",
+      "file": null,
+      "line": null,
+      "text": "the project holds no binary or asset files (images, PDFs, fonts, media, archives)",
+      "unit": null
+    },
+    {
+      "check": "link-check",
+      "ecosystem": "",
+      "file": null,
+      "line": null,
+      "text": "not applicable to Rust",
+      "unit": null
+    },
+    {
+      "check": "migration-safety",
+      "ecosystem": "",
+      "file": null,
+      "line": null,
+      "text": "not applicable to Rust",
+      "unit": null
+    },
+    {
+      "check": "out-of-source-build",
+      "ecosystem": "",
+      "file": null,
+      "line": null,
+      "text": "not applicable to Rust",
+      "unit": null
+    },
+    {
+      "check": "schema-compatibility",
+      "ecosystem": "",
+      "file": null,
+      "line": null,
+      "text": "not applicable to Rust",
+      "unit": null
+    },
+    {
+      "check": "schema-declared",
+      "ecosystem": "",
+      "file": null,
+      "line": null,
+      "text": "not applicable to Rust",
+      "unit": null
+    },
+    {
+      "check": "schema-examples",
+      "ecosystem": "",
+      "file": null,
+      "line": null,
+      "text": "not applicable to Rust",
+      "unit": null
+    },
+    {
+      "check": "top-level-guard",
+      "ecosystem": "",
+      "file": null,
+      "line": null,
+      "text": "not applicable to Rust",
+      "unit": null
+    },
+    {
+      "check": "type-checking",
+      "ecosystem": "",
+      "file": null,
+      "line": null,
+      "text": "not applicable to Rust",
+      "unit": null
+    },
+    {
+      "check": "",
+      "ecosystem": "",
+      "file": null,
+      "line": null,
+      "text": "You could also use (spelling in code and comments): typos (or codespell): finds misspelt identifiers, comments and strings, which ordinary linters skip",
+      "unit": null
+    },
+    {
+      "check": "",
+      "ecosystem": "",
+      "file": null,
+      "line": null,
+      "text": "You could also use (licence and copyright headers): reuse lint: every file says its licence and copyright, so reusing a file keeps its terms",
+      "unit": null
+    },
+    {
+      "check": "",
+      "ecosystem": "",
+      "file": null,
+      "line": null,
+      "text": "You could also use (commit message lint): gitlint (or commitlint): commit messages follow one convention, which changelog and release tools rely on",
+      "unit": null
+    }
+  ],
   "results": {
     "action-pinning": {
       "details": [],
@@ -2658,7 +2751,7 @@
     },
     "data-wellformed": {
       "details": [],
-      "message": "TOML in the root: 1 TOML file parses, and CI reads it with cargo; TOML in fuzz (tests only): 1 TOML file parses, and CI reads it with cargo; YAML in the root: 7 YAML files parse, and CI reads them with GitHub Actions, check-jsonschema",
+      "message": "TOML in the root and TOML in fuzz (tests only): 1 TOML file parses, and CI reads it with cargo; YAML in the root: 7 YAML files parse, and CI reads them with GitHub Actions, check-jsonschema",
       "status": "PASS"
     },
     "dependency-audit": {
@@ -2673,8 +2766,7 @@
     },
     "dependency-updates": {
       "details": [
-        "packages: .github/dependabot.yml",
-        "GitHub Actions: .github/dependabot.yml"
+        "GitHub Actions and packages: .github/dependabot.yml"
       ],
       "message": "packages: the dependencies are updated by Dependabot (cargo); GitHub Actions: the references are updated by Dependabot (github-actions)",
       "status": "PASS"

@@ -23,6 +23,7 @@ def evaluated(text: str) -> None:
     with tempfile.TemporaryDirectory(prefix="fuzz_cmake_") as directory:
         root = pathlib.Path(directory)
         (root / "CMakeLists.txt").write_text(text, encoding="utf-8", errors="surrogateescape")
+        # Reading the facts runs the parser under test.
         cmake_project(Context(Project(root), PROVIDERS, Options())).facts  # noqa: B018
 
 

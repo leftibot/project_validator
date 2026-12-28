@@ -5,13 +5,16 @@ after the jobs, so added here)."""
 from __future__ import annotations
 
 import posixpath
+from collections.abc import Iterator, Mapping
 
-from project_validator.build_configurations import BuildConfiguration
+from project_validator.build_configurations import BuildConfiguration, named_sanitizers
 from project_validator.build_systems.cmake.build import cmake_configures, configured_directories
 from project_validator.build_systems.cmake.evaluation import LISTS_FILE
-from project_validator.build_systems.cmake.settled import Build, job_definitions, may_hold
+from project_validator.build_systems.cmake.settled import Build, applies_in, job_definitions, may_hold
 from project_validator.facts import Command, Facts, resolved
-from project_validator.facts.build import BuildTarget
+from project_validator.facts.arguments import positional, program
+from project_validator.facts.build import Applies, BuildSetting, BuildTarget, CompilerOption
+from project_validator.facts.conditions import COMPILERS
 from project_validator.facts.jobs import Job
 from project_validator.facts.paths import directory_of
 from project_validator.facts.structure import BuildFile
@@ -27,14 +30,60 @@ def configurations(job: Job, facts: Facts) -> frozenset[BuildConfiguration]:
     values = job_definitions(job.job, facts)
 
     def added(configuration: BuildConfiguration) -> BuildConfiguration:
-        builds = (
-            Build(compiler=compiler, platform=job.os, configuration=configuration.build_type)
-            for compiler in job.compilers
-        )
+        builds = (Build.of(compiler, job.os, configuration.build_type) for compiler in job.compilers)
         found = set(configuration.sanitizers).union(*(option_sanitizers(facts, build, values) for build in builds))
         return BuildConfiguration(build_type=configuration.build_type, sanitizers=tuple(sorted(found)))
 
     return frozenset(map(added, job.configurations))
+
+
+def job_sanitizers(job: Job, facts: Facts) -> frozenset[str]:
+    """Every sanitizer `job` runs, by its `-fsanitize=` name: those its commands switch on and its configurations add,
+    and, where it configures CMake or sets up Meson, those that build's files turn on for its OS and compilers (any,
+    where it names none), behind switches it may turn on (#694)."""
+    from project_validator.c_family.sanitizers import option_sanitizers  # the C family reads the facts modules
+
+    commands = [resolved(command) for command in facts.of(Command) if command.job == job.job]
+    found = set(named_sanitizers(" ".join(argv) for argv in commands))
+    found.update(name for configuration in configurations(job, facts) for name in configuration.sanitizers)
+    systems = {system for argv in commands for system in _built_with(argv)}
+    values = job_definitions(job.job, facts)
+    builds = [Build.of(compiler, job.os) for compiler in job.compilers or COMPILERS]
+    if "CMake" in systems:
+        found.update(*(option_sanitizers(facts, build, values) for build in builds))
+    return frozenset(found | _set_in_builds(facts, systems, builds, values))
+
+
+def _built_with(argv: tuple[str, ...]) -> Iterator[str]:
+    """The build system a command configures (CMake) or sets up (Meson), reading its build files."""
+    if cmake_configures(argv):
+        yield "CMake"
+    if program(argv) == "meson" and positional(argv)[0][:1] == ["setup"]:
+        yield "Meson"
+
+
+def _set_in_builds(
+    facts: Facts, systems: set[str], builds: list[Build], definitions: Mapping[str, str]
+) -> frozenset[str]:
+    """The sanitizers the build files of `systems` turn on in one of `builds`, configured with `definitions`."""
+    found: set[str] = set()
+    for system, applies, text in _set(facts):
+        held = (
+            applies_in(applies, build) and may_hold(applies.requires, build, definitions, facts) for build in builds
+        )
+        if system in systems and any(held):
+            found.update(named_sanitizers((text,)))
+    return frozenset(found)
+
+
+def _set(facts: Facts) -> Iterator[tuple[str, Applies, str]]:
+    """The build files' compiler options and Meson's `b_sanitize`, each with its build system, where it applies, and
+    its text."""
+    for option in facts.of(CompilerOption):
+        yield option.build_system, option.applies, option.option
+    for setting in facts.of(BuildSetting):
+        if setting.name == "b_sanitize":
+            yield setting.build_system, setting.applies, f"b_sanitize={setting.value}"
 
 
 def may_build(target: BuildTarget, facts: Facts) -> bool:
@@ -81,11 +130,7 @@ def _may_hold_in(job: Job, requires: tuple[frozenset[str], ...], facts: Facts) -
     """Whether one of the sets `requires` may hold in a build of `job`; also when its compiler is not known."""
     values = job_definitions(job.job, facts)
     types: set[str | None] = {configuration.build_type for configuration in job.configurations} or {None}
-    builds = [
-        Build(compiler=compiler, platform=job.os, configuration=build_type)
-        for compiler in job.compilers
-        for build_type in types
-    ]
+    builds = [Build.of(compiler, job.os, build_type) for compiler in job.compilers for build_type in types]
     return not builds or any(may_hold(needed, build, values, facts) for build in builds for needed in requires)
 
 

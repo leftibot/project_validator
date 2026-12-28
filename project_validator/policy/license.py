@@ -19,6 +19,19 @@ def _unrecognised(answer: LicenseAnswer) -> Result:
     )
 
 
+def _based_on(answer: LicenseAnswer) -> Result:
+    """Warn on a license with a further condition of the project's (EnergyPlus's naming clause): no recognised text,
+    its core without the rest (#789)."""
+    return Result.warned(
+        "; ".join(
+            f"{path} holds a license based on {base}, with a further condition" for path, base in answer.based_on
+        ),
+        *(Detail.whole(path) for path, _ in answer.based_on),
+        "a further condition makes it no standard license: drop it, or name it where users of the project look",
+        cause="core-only",
+    )
+
+
 def _mismatched(answer: LicenseAnswer) -> Result:
     return Result.warned(
         "the manifest declares another license than the license files",
@@ -94,7 +107,22 @@ def judge_license(answer: LicenseAnswer, *, allow_unknown: bool) -> Result:
 
 
 def _judged(answer: LicenseAnswer) -> Result:
-    if not answer.files and answer.packages:
+    if not answer.files:
+        return _no_file(answer)
+    if answer.unrecognised():
+        return _unrecognised(answer)
+    if answer.based_on:
+        return _based_on(answer)
+    if answer.names_only:
+        return _names_only(answer)
+    if answer.mismatches:
+        return _mismatched(answer)
+    return _licensed(answer)
+
+
+def _no_file(answer: LicenseAnswer) -> Result:
+    """No license file at the root: what else says how the project is licensed, if anything."""
+    if answer.packages:
         names = ", ".join(sorted(answer.packages_licenses())) or "unrecognised licenses"
         return Result.warned(
             f"no license file at the root; {counted(len(answer.packages), 'package license file')} ({names})",
@@ -102,23 +130,15 @@ def _judged(answer: LicenseAnswer) -> Result:
             *(Detail.whole(path) for path, _ in answer.packages),
             cause="core-only",
         )
-    if not answer.files and answer.in_place:
+    if answer.in_place:
         return Result.warned(
             f"no license file; the manifest declares {', '.join(sorted(answer.in_place))}", HINT, cause="core-only"
         )
-    if not answer.files and answer.declarations:
+    if answer.declarations:
         return _declared_alone(answer)
-    if not answer.files and answer.readme:
+    if answer.readme:
         return _readme_alone(answer)
-    if not answer.files:
-        return Result.failed("no license file", HINT)
-    if answer.unrecognised():
-        return _unrecognised(answer)
-    if answer.names_only:
-        return _names_only(answer)
-    if answer.mismatches:
-        return _mismatched(answer)
-    return _licensed(answer)
+    return Result.failed("no license file", HINT)
 
 
 __all__ = ["HINT", "judge_license"]

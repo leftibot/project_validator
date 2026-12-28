@@ -1796,7 +1796,7 @@ issues = [182]
 [[project]]
 name = "scikit-learn/scikit-learn"
 commit = "ee56c8b5d809dc7b970a140ed501269b63c69cf8"
-ecosystems = ["Python"]
+ecosystems = ["Python", "Cython"]
 issues = [182]
 
 [[project]]

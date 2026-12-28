@@ -441,8 +441,11 @@ def advised(facts: Iterable[Fact], advisory: str) -> Iterator[Fact]:
     for fact in facts:
         if advisory and isinstance(fact, Unknown) and fact.hides in ("jobs", "commands"):
             continue
-        if not advisory or not isinstance(fact, Command) or (late and fact.advisory and fact.advisory not in TESTED):
+        if not advisory or not isinstance(fact, Command):
             yield fact
+        elif late and fact.advisory and fact.advisory not in TESTED:
+            # Its own reason first, then when it runs, which ci-present reads (#917).
+            yield replace(fact, advisory=f"{fact.advisory}; {advisory}")
         else:
             yield replace(fact, advisory=advisory)
 
@@ -816,6 +819,33 @@ def _platform(job: CiJob) -> Condition:
 _ANY_RUNNER: tuple[Condition, Mapping[str, str]] = (ALWAYS, NOTHING)
 
 
+# The pull request's code, as a ref or sha a step checks out (rules section 5).
+CHANGE_REF = re.compile(
+    r"github\.event\.pull_request\.(?:head\.(?:sha|ref)|merge_commit_sha)|github\.head_ref"
+    r"|\bpull/(?:\$\{\{[^}]*\}\}|\$\{?\w+\}?|[\w.-]+)/(?:head|merge)\b"
+)
+# The change a run is for: the pull request's code, or the commit pushed (`github.sha`, `$GITHUB_SHA`).
+_THE_CHANGE = re.compile(rf"{CHANGE_REF.pattern}|\bgithub\.sha\b|\$\{{?GITHUB_SHA\b")
+
+
+def _clone(command: Command) -> str | None:
+    """The folder outside the workspace where `command` checks the change out by git: the project's code is there
+    (docs/rules.md, G3, #771)."""
+    folder = command.directory
+    if folder is None or not folder.startswith("/") or folder == OUTSIDE:  # OUTSIDE, a folder not known, is no clone
+        return None
+    fetches = command.argv[:2] in (("git", "fetch"), ("git", "checkout"))
+    return folder if fetches and _THE_CHANGE.search(" ".join(command.argv)) else None
+
+
+def _in_clones(fact: Fact, clones: set[str]) -> Fact:
+    """`fact`, a command in one of `clones` placed in the project, where its folder is."""
+    if not isinstance(fact, Command) or not (folder := fact.directory):
+        return fact
+    clone = next((found for found in clones if (folder + "/").startswith(found + "/")), None)
+    return fact if clone is None else replace(fact, directory=posixpath.relpath(folder, clone))
+
+
 def expanded(
     facts: Iterable[Fact], context: Context, expanders: Iterable[CommandExpander], actions: Iterable[Action] = ()
 ) -> Iterator[Fact]:
@@ -831,13 +861,18 @@ def _expanded(
     working: set[str] = set()  # the jobs that run a command
     unread: list[ActionStep] = []  # the steps whose action the validator does not know
     earlier: dict[str, list[ActionStep]] = {}  # each job's action steps so far
-    for fact in facts:
+    clones: dict[str, set[str]] = {}  # each job's folders where it checks the change out
+    for given in facts:
+        fact = given  # only a command is in a clone
+        if isinstance(given, Command):
+            [fact] = _placed_in_clones((given,), clones.setdefault(given.job, set()))
         yield fact
         if isinstance(fact, CiJob):
             runners[fact.id] = (_platform(fact), runner_values(fact.provider, fact.os))
         elif isinstance(fact, Command):
             working.add(fact.job)
-            yield from _of_job(expand_command(fact, context, expanders, *runners.get(fact.job, _ANY_RUNNER)), fact.job)
+            expansion = expand_command(fact, context, expanders, *runners.get(fact.job, _ANY_RUNNER))
+            yield from _placed_in_clones(_of_job(expansion, fact.job), clones[fact.job])  # set by the command above
         elif isinstance(fact, ActionStep):
             # A step that cannot fail the pipeline hides no gate (upstream #587).
             unread += [fact] if not _read_action(fact) and not fact.advisory else []
@@ -849,6 +884,14 @@ def _expanded(
                         expand_command(found, context, expanders, *runners.get(fact.job, _ANY_RUNNER)), fact.job
                     )
     yield from (_unread_action(step) for step in unread if step.job not in working)
+
+
+def _placed_in_clones(found: Iterable[Fact], clones: set[str]) -> Iterator[Fact]:
+    """`found`, each command in a clone placed in the project; a command checking the change out adds its folder."""
+    for fact in found:
+        if isinstance(fact, Command) and (clone := _clone(fact)) is not None:
+            clones.add(clone)
+        yield _in_clones(fact, clones)
 
 
 def _action_step_commands(

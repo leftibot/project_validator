@@ -302,4 +302,7 @@ class MixedLanguageHardeningTests(unittest.TestCase):
         [layout] = [layout for layout in PROJECT_LAYOUTS if layout.languages == {"C++", "Python"}]
         result = run_in_every_layout(self, hardening, dict(WELL_CONFIGURED), (layout,))
         self.assertEqual(result.status, Status.PASS)
-        self.assertTrue(result.message.startswith("hardening options are enabled: _FORTIFY_SOURCE"))
+        # Only C++ is judged; beside Python, the result names it (#738).
+        self.assertTrue(
+            result.message.startswith("C++: hardening options are enabled: _FORTIFY_SOURCE"), result.message
+        )

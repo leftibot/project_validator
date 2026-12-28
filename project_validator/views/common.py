@@ -198,6 +198,8 @@ def ci_summary(analysis: Analysis) -> str:
 
 ABOUT_TITLE = "About the project"
 ABOUT_NOTE = "shown, never judged"
+# What changes no status and no score, at the end of each report (#686).
+NOTES_TITLE = "Notes"
 
 
 def about_rows(analysis: Analysis) -> list[tuple[str, str]]:
@@ -424,6 +426,7 @@ def fact_kinds(analysis: Analysis) -> list[tuple[str, int]]:
 
 __all__ = [
     "HOW_TO_READ_ON",
+    "NOTES_TITLE",
     "OUTCOMES",
     "PLACES_SHOWN",
     "ROLE_NAMES",

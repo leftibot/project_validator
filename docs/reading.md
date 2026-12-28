@@ -59,6 +59,9 @@ job configures (#717). Headers and templates are compiled where they are include
 - A command run after `cd` to an absolute or home folder runs outside the project, except in a build folder the job
   configures from the project (`cmake -S . -B /tmp/build`, `meson setup --wipe /tmp/build`, or `cmake
   "$GITHUB_WORKSPACE"` run there): that folder is the project's wherever it is, as `build/` is (#770).
+- A folder outside the workspace where a job checks the change out by git (`git fetch` of the pull request's head,
+  `git checkout ${{ github.sha }}`) is the project: commands run there, and below, run in the project's folders
+  (OpenStudio's self-hosted clone, #771).
 - A command a GitHub job runs where another repository is checked out runs outside the project, as `cd /tmp && …`
   does: the workspace root after `actions/checkout` with a `repository:` named in full that is not the project's
   and no `path:`, else its `path:` folder. A repository an expression names may be the project's (#742).
@@ -69,6 +72,11 @@ job configures (#717). Headers and templates are compiled where they are include
   does not set it (an empty list sets it), a later base before an earlier one. A base's patterns are relative to the
   base; those under `${configDir}`, to the project file read. Other project files in the folder are not read (#755).
   For `data-wellformed`, the project file read is parsed in CI, whatever its name (#946).
+- A word after an option is the option's value only where the program's options are listed
+  (`policy/inert_commands.toml`, from each parser's source; a subcommand's list, such as `cargo test`, before the
+  program's). After an unlisted program's option, a word naming project code may be its value or a path: the run
+  reaches it or all its code, UNKNOWN. A bare word naming nothing (`ruff check gone`) is no path of a tool given only
+  paths, so the run is inert (#757).
 - A run given its files by a listing (`git ls-files`, `find`; through `xargs`, `-exec` or `$(...)`) reaches what
   the listing names. `git diff --name-only` lists some of the files under its paths (the words after `--`, else
   those from the first that ends in `/`), and a `grep` lets through some of a listing: which files is UNKNOWN, and

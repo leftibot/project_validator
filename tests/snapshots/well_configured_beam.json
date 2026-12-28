@@ -123,7 +123,7 @@
           "push"
         ],
         "forks": true,
-        "jobs": 7,
+        "jobs": 5,
         "oses": [
           "linux",
           "windows"
@@ -131,31 +131,7 @@
       },
       "group": "CI",
       "subject": "the CI",
-      "text": "runs on pull_request, push; pull requests from forks run it; 7 jobs on 2 OSes (linux, windows) and 1 architecture (x64)"
-    },
-    {
-      "data": {
-        "how": "typos (or codespell)"
-      },
-      "group": "You could also use",
-      "subject": "spelling in code and comments",
-      "text": "typos (or codespell): finds misspelt identifiers, comments and strings, which ordinary linters skip"
-    },
-    {
-      "data": {
-        "how": "reuse lint"
-      },
-      "group": "You could also use",
-      "subject": "licence and copyright headers",
-      "text": "reuse lint: every file says its licence and copyright, so reusing a file keeps its terms"
-    },
-    {
-      "data": {
-        "how": "gitlint (or commitlint)"
-      },
-      "group": "You could also use",
-      "subject": "commit message lint",
-      "text": "gitlint (or commitlint): commit messages follow one convention, which changelog and release tools rely on"
+      "text": "runs on pull_request, push; pull requests from forks run it; 5 jobs on 2 OSes (linux, windows) and 1 architecture (x64)"
     },
     {
       "data": {
@@ -2349,6 +2325,152 @@
       }
     ]
   },
+  "notes": [
+    {
+      "check": "ci-build-types",
+      "ecosystem": "",
+      "file": null,
+      "line": null,
+      "text": "not applicable to Elixir and Erlang",
+      "unit": null
+    },
+    {
+      "check": "compile-commands",
+      "ecosystem": "",
+      "file": null,
+      "line": null,
+      "text": "not applicable to Elixir and Erlang",
+      "unit": null
+    },
+    {
+      "check": "compiler-extensions",
+      "ecosystem": "",
+      "file": null,
+      "line": null,
+      "text": "not applicable to Elixir and Erlang",
+      "unit": null
+    },
+    {
+      "check": "file-soundness",
+      "ecosystem": "",
+      "file": null,
+      "line": null,
+      "text": "the project holds no binary or asset files (images, PDFs, fonts, media, archives)",
+      "unit": null
+    },
+    {
+      "check": "fuzz-testing",
+      "ecosystem": "",
+      "file": null,
+      "line": null,
+      "text": "not applicable to Elixir and Erlang",
+      "unit": null
+    },
+    {
+      "check": "hardening",
+      "ecosystem": "",
+      "file": null,
+      "line": null,
+      "text": "not applicable to Elixir and Erlang",
+      "unit": null
+    },
+    {
+      "check": "link-check",
+      "ecosystem": "",
+      "file": null,
+      "line": null,
+      "text": "not applicable to Elixir and Erlang",
+      "unit": null
+    },
+    {
+      "check": "migration-safety",
+      "ecosystem": "",
+      "file": null,
+      "line": null,
+      "text": "not applicable to Elixir and Erlang",
+      "unit": null
+    },
+    {
+      "check": "mutation-testing",
+      "ecosystem": "",
+      "file": null,
+      "line": null,
+      "text": "not applicable to Elixir and Erlang",
+      "unit": null
+    },
+    {
+      "check": "out-of-source-build",
+      "ecosystem": "",
+      "file": null,
+      "line": null,
+      "text": "not applicable to Elixir and Erlang",
+      "unit": null
+    },
+    {
+      "check": "sanitizers",
+      "ecosystem": "",
+      "file": null,
+      "line": null,
+      "text": "not applicable to Elixir and Erlang",
+      "unit": null
+    },
+    {
+      "check": "schema-compatibility",
+      "ecosystem": "",
+      "file": null,
+      "line": null,
+      "text": "not applicable to Elixir and Erlang",
+      "unit": null
+    },
+    {
+      "check": "schema-declared",
+      "ecosystem": "",
+      "file": null,
+      "line": null,
+      "text": "not applicable to Elixir and Erlang",
+      "unit": null
+    },
+    {
+      "check": "schema-examples",
+      "ecosystem": "",
+      "file": null,
+      "line": null,
+      "text": "not applicable to Elixir and Erlang",
+      "unit": null
+    },
+    {
+      "check": "top-level-guard",
+      "ecosystem": "",
+      "file": null,
+      "line": null,
+      "text": "not applicable to Elixir and Erlang",
+      "unit": null
+    },
+    {
+      "check": "",
+      "ecosystem": "",
+      "file": null,
+      "line": null,
+      "text": "You could also use (spelling in code and comments): typos (or codespell): finds misspelt identifiers, comments and strings, which ordinary linters skip",
+      "unit": null
+    },
+    {
+      "check": "",
+      "ecosystem": "",
+      "file": null,
+      "line": null,
+      "text": "You could also use (licence and copyright headers): reuse lint: every file says its licence and copyright, so reusing a file keeps its terms",
+      "unit": null
+    },
+    {
+      "check": "",
+      "ecosystem": "",
+      "file": null,
+      "line": null,
+      "text": "You could also use (commit message lint): gitlint (or commitlint): commit messages follow one convention, which changelog and release tools rely on",
+      "unit": null
+    }
+  ],
   "results": {
     "action-pinning": {
       "details": [],
@@ -2357,7 +2479,7 @@
     },
     "ci-build-types": {
       "details": [],
-      "message": "not applicable to Elixir, Erlang",
+      "message": "not applicable to Elixir and Erlang",
       "status": "SKIP"
     },
     "ci-current": {
@@ -2381,47 +2503,47 @@
     },
     "code-formatting": {
       "details": [],
-      "message": "Elixir: .formatter.exs is defined and CI runs mix format; Elixir (tests only): .formatter.exs is defined and CI runs mix format; Erlang: CI enforces the erlfmt style",
+      "message": "Elixir and Elixir (tests only): .formatter.exs is defined and CI runs mix format; Erlang: CI enforces the erlfmt style",
       "status": "PASS"
     },
     "committed-artifacts": {
       "details": [],
-      "message": "no build outputs are committed",
+      "message": "Elixir and Erlang: no build outputs are committed",
       "status": "PASS"
     },
     "compile-commands": {
       "details": [],
-      "message": "not applicable to Elixir, Erlang",
+      "message": "not applicable to Elixir and Erlang",
       "status": "SKIP"
     },
     "compiler-extensions": {
       "details": [],
-      "message": "not applicable to Elixir, Erlang",
+      "message": "not applicable to Elixir and Erlang",
       "status": "SKIP"
     },
     "compiler-warnings": {
       "details": [],
-      "message": "Elixir: strict Elixir linters are enabled: mix credo --strict; Elixir (tests only): strict Elixir linters are enabled: mix credo --strict; Erlang: strict Erlang warnings are enabled: warn_* erl_opts, elvis",
+      "message": "Elixir and Elixir (tests only): strict Elixir linters are enabled: mix credo --strict; Erlang: strict Erlang warnings are enabled: warn_* erl_opts, elvis",
       "status": "PASS"
     },
     "copy-paste-detection": {
       "details": [],
-      "message": "CI runs copy-paste detection with jscpd",
+      "message": "Elixir and Erlang: CI runs copy-paste detection with jscpd",
       "status": "PASS"
     },
     "coverage": {
       "details": [],
-      "message": "line coverage is gated with mix test --cover",
+      "message": "Elixir and Erlang: line coverage is gated with mix test --cover",
       "status": "PASS"
     },
     "data-wellformed": {
       "details": [],
-      "message": "5 YAML files parse, and CI reads them with GitHub Actions, check-jsonschema",
+      "message": "Data: 5 YAML files parse, and CI reads them with GitHub Actions, check-jsonschema",
       "status": "PASS"
     },
     "dependency-audit": {
       "details": [],
-      "message": "CI audits the dependencies with mix_audit",
+      "message": "Elixir: CI audits the dependencies with mix_audit",
       "status": "PASS"
     },
     "dependency-management": {
@@ -2431,10 +2553,10 @@
     },
     "dependency-updates": {
       "details": [
-        "packages: .github/dependabot.yml",
+        "packages: Elixir and Erlang: .github/dependabot.yml",
         "GitHub Actions: .github/dependabot.yml"
       ],
-      "message": "packages: the dependencies are updated by Dependabot (mix); GitHub Actions: the references are updated by Dependabot (github-actions)",
+      "message": "packages: Elixir and Erlang: the dependencies are updated by Dependabot (mix); GitHub Actions: the references are updated by Dependabot (github-actions)",
       "status": "PASS"
     },
     "file-soundness": {
@@ -2444,17 +2566,17 @@
     },
     "function-limits": {
       "details": [],
-      "message": "function length is limited with lizard",
+      "message": "Erlang: function length is limited with lizard",
       "status": "PASS"
     },
     "fuzz-testing": {
       "details": [],
-      "message": "not applicable to Elixir, Erlang",
+      "message": "not applicable to Elixir and Erlang",
       "status": "SKIP"
     },
     "hardening": {
       "details": [],
-      "message": "not applicable to Elixir, Erlang",
+      "message": "not applicable to Elixir and Erlang",
       "status": "SKIP"
     },
     "large-files": {
@@ -2471,33 +2593,33 @@
     },
     "link-check": {
       "details": [],
-      "message": "not applicable to Elixir, Erlang",
+      "message": "not applicable to Elixir and Erlang",
       "status": "SKIP"
     },
     "migration-safety": {
       "details": [],
-      "message": "not applicable to Elixir, Erlang",
+      "message": "not applicable to Elixir and Erlang",
       "status": "SKIP"
     },
     "mutation-testing": {
       "details": [],
-      "message": "not applicable to Elixir, Erlang",
+      "message": "not applicable to Elixir and Erlang",
       "status": "SKIP"
     },
     "out-of-source-build": {
       "details": [],
-      "message": "not applicable to Elixir, Erlang",
+      "message": "not applicable to Elixir and Erlang",
       "status": "SKIP"
     },
     "platform-matrix": {
       "details": [
-        ".github/workflows/ci.yml: test (ubuntu-latest, 1.17, 27): linux / Elixir 1.17 / OTP 27",
-        ".github/workflows/ci.yml: test (ubuntu-latest, 1.18, 27): linux / Elixir 1.18 / OTP 27",
-        ".github/workflows/ci.yml: test (windows-latest, 1.17, 27): windows / Elixir 1.17 / OTP 27",
-        ".github/workflows/ci.yml: test (windows-latest, 1.18, 27): windows / Elixir 1.18 / OTP 27",
-        ".github/workflows/ci.yml: erlang: linux / Elixir 1.18 / OTP 27"
+        "Elixir and Erlang: .github/workflows/ci.yml: test (ubuntu-latest, 1.17, 27): linux / Elixir 1.17 / OTP 27",
+        "Elixir and Erlang: .github/workflows/ci.yml: test (ubuntu-latest, 1.18, 27): linux / Elixir 1.18 / OTP 27",
+        "Elixir and Erlang: .github/workflows/ci.yml: test (windows-latest, 1.17, 27): windows / Elixir 1.17 / OTP 27",
+        "Elixir and Erlang: .github/workflows/ci.yml: test (windows-latest, 1.18, 27): windows / Elixir 1.18 / OTP 27",
+        "Elixir and Erlang: .github/workflows/ci.yml: erlang: linux / Elixir 1.18 / OTP 27"
       ],
-      "message": "CI covers 2 OSes (linux, windows), 2 Erlang/OTP or Elixir versions (Elixir 1.17 / OTP 27, Elixir 1.18 / OTP 27), 4 combinations",
+      "message": "Elixir and Erlang: CI covers 2 OSes (linux, windows), 2 Erlang/OTP or Elixir versions (Elixir 1.17 / OTP 27, Elixir 1.18 / OTP 27), 4 combinations",
       "status": "PASS"
     },
     "repository-hygiene": {
@@ -2507,22 +2629,22 @@
     },
     "sanitizers": {
       "details": [],
-      "message": "not applicable to Elixir, Erlang",
+      "message": "not applicable to Elixir and Erlang",
       "status": "SKIP"
     },
     "schema-compatibility": {
       "details": [],
-      "message": "not applicable to Elixir, Erlang",
+      "message": "not applicable to Elixir and Erlang",
       "status": "SKIP"
     },
     "schema-declared": {
       "details": [],
-      "message": "not applicable to Elixir, Erlang",
+      "message": "not applicable to Elixir and Erlang",
       "status": "SKIP"
     },
     "schema-examples": {
       "details": [],
-      "message": "not applicable to Elixir, Erlang",
+      "message": "not applicable to Elixir and Erlang",
       "status": "SKIP"
     },
     "schema-validation": {
@@ -2542,27 +2664,27 @@
     },
     "security-scanning": {
       "details": [],
-      "message": "CI scans the code for security problems with Sobelow",
+      "message": "Elixir: CI scans the code for security problems with Sobelow",
       "status": "PASS"
     },
     "static-analysis": {
       "details": [],
-      "message": "Elixir: Credo (.credo.exs) runs; Elixir (tests only): Credo (.credo.exs) runs; Erlang: elvis runs",
+      "message": "Elixir and Elixir (tests only): Credo (.credo.exs) runs; Erlang: elvis runs",
       "status": "PASS"
     },
     "tests-run": {
       "details": [],
-      "message": "ExUnit tests (test/**/*_test.exs), EUnit tests (*_test() functions) and Common Test suites (*_SUITE.erl): 1 file, run by mix test",
+      "message": "Elixir and Erlang: ExUnit tests (test/**/*_test.exs), EUnit tests (*_test() functions) and Common Test suites (*_SUITE.erl): 1 file, run by mix test",
       "status": "PASS"
     },
     "top-level-guard": {
       "details": [],
-      "message": "not applicable to Elixir, Erlang",
+      "message": "not applicable to Elixir and Erlang",
       "status": "SKIP"
     },
     "type-checking": {
       "details": [],
-      "message": "Dialyzer runs; strict mode bonus: Dialyzer (mix.exs)",
+      "message": "Elixir and Erlang: Dialyzer runs; strict mode bonus: Dialyzer (mix.exs)",
       "status": "PASS"
     },
     "vcs-ignore": {
@@ -2572,7 +2694,7 @@
     },
     "warnings-as-errors": {
       "details": [],
-      "message": "Elixir: warnings are treated as errors with --warnings-as-errors; Elixir (tests only): warnings are treated as errors with --warnings-as-errors; Erlang: warnings are treated as errors with warnings_as_errors",
+      "message": "Elixir and Elixir (tests only): warnings are treated as errors with --warnings-as-errors; Erlang: warnings are treated as errors with warnings_as_errors",
       "status": "PASS"
     }
   }

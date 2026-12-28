@@ -120,6 +120,15 @@ class RemoteReadingTests(unittest.TestCase):
             result = ci_present.run(make_context(root))
         self.assertEqual(result.status, Status.PASS)
 
+    def test_a_fetched_workflow_that_only_echoes_is_a_placeholder(self) -> None:
+        """Its steps are the caller's job's (#917): what they run decides, here nothing."""
+        name = remote.reference("org/shared", ".github/workflows/check.yml", _SHA)
+        echoes = {**_WORKFLOW, "jobs": {"test": {"runs-on": "ubuntu-latest", "steps": [{"run": "echo hi"}]}}}
+        with _Cache({name: json.dumps(echoes)}), temp_project({GITHUB_WORKFLOW: json.dumps(_CALLER)}) as root:
+            result = ci_present.run(make_context(root))
+        self.assertEqual(result.status, Status.FAIL)
+        self.assertIn("only echo", result.message)
+
     def test_a_remote_workflow_called_through_a_local_one_is_read_as_the_call_runs_it(self) -> None:
         """Run on its own repository's pull requests, not this one's: the call is what runs it here."""
         name = remote.reference("org/shared", ".github/workflows/check.yml", _SHA)

@@ -6,7 +6,7 @@ import unittest
 from typing import Any
 
 from project_validator.facts import NOTHING, Facts
-from project_validator.facts.arguments import after_separator, starts_with, takes_value
+from project_validator.facts.arguments import after_separator, program_names, starts_with, takes_value
 from project_validator.facts.audit import auditor
 from project_validator.facts.links import link_checker
 from project_validator.facts.migrations import MIGRATION_DEFINITION, migration_linter
@@ -56,6 +56,10 @@ class StartsWithTests(unittest.TestCase):
 
 
 class ArgumentTests(unittest.TestCase):
+    def test_a_program_goes_by_its_name_and_a_scoped_package_by_its_short_name_too(self) -> None:
+        self.assertEqual(program_names(("/usr/bin/gcc", "-c")), ("gcc",))
+        self.assertEqual(program_names(("@biomejs/biome", "check")), ("@biomejs/biome", "biome"))
+
     def test_the_words_after_the_separator(self) -> None:
         """#857: a wrapped command's words, or none without `--`."""
         self.assertEqual(after_separator(("nix", "run", ".#a", "--", "-v", "x")), ("-v", "x"))
@@ -72,6 +76,22 @@ class ArgumentTests(unittest.TestCase):
             (("tool", "-x", "a"), "-x", True),
             (("tool", "--a=1", "b"), "--a=1", False),
             (("tool", "a", "b"), "a", False),
+            # #757: one dash or two alike, for the parsers that read them so (LLVM's cl, Go's flag).
+            (("clang-format", "-style", "file", "a.cpp"), "-style", True),
+            (("gofmt", "-r", "a -> b", "x.go"), "-r", True),
+            (("clang-format", "-i", "a.cpp"), "-i", False),
+            # #757: the subcommand after the program's own options (`+toolchain`, flags).
+            (("cargo", "+nightly", "clippy", "--all-targets", "x"), "--all-targets", False),
+            (("cargo", "--locked", "test", "--release", "x"), "--release", False),
+            (("cargo", "test", "--release", "x"), "--release", False),
+            # #757: a scoped npm package is listed by its short name too.
+            (("@biomejs/biome", "check", "--write", "src"), "--write", False),
+            # #757: options of the plugins flake8 always has (mccabe, pyflakes), and of ESLint's eslintrc mode.
+            (("flake8", "--max-complexity", "10"), "--max-complexity", True),
+            (("flake8", "--builtins", "_"), "--builtins", True),
+            (("eslint", "--env", "browser"), "--env", True),
+            (("eslint", "--rulesdir", "rules"), "--rulesdir", True),
+            (("eslint", "--resolve-plugins-relative-to", "."), "--resolve-plugins-relative-to", True),
         ):
             with self.subTest(argv=argv):
                 self.assertIs(takes_value(argv, before), takes)

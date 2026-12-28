@@ -145,6 +145,7 @@ class BuildTypeTests(unittest.TestCase):
             ("cmake -c opt", set()),
         ):
             with self.subTest(line=line):
+                # Bazel sets build_types; only other ecosystems leave it None.
                 self.assertEqual(BAZEL.build_types(command(line)), expected)  # type: ignore[misc]
 
     def test_ci_builds_debug_and_release_with_bazel(self) -> None:

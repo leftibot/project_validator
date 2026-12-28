@@ -138,7 +138,10 @@ class SecurityScanningTests(unittest.TestCase):
                     self.assertNotEqual(result, _found("semgrep"))
                     self.assertIn("no code security scanning found in what CI runs", result.message)
                 else:
-                    self.assertEqual(result, _found("semgrep"))
+                    # The layout's language beside the fixture's C++ labels the result (#738).
+                    found = _found("semgrep")
+                    self.assertEqual(result.status, found.status)
+                    self.assertTrue(result.message.endswith(found.message), result.message)
 
     def test_the_scanners_read_their_languages_only(self) -> None:
         self.assertEqual([tool.name for tool in multi_language_scanners(frozenset({"Lua"}))], ["semgrep"])

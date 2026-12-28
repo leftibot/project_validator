@@ -75,6 +75,7 @@ class BazelrcTests(unittest.TestCase):
             self.assertEqual(warnings_as_errors.run(make_context(root)).status, Status.FAIL)
         facts = _facts({".bazelrc": "build -c opt\n", **github_job("ubuntu-latest", "bazel build //...")})
         [expanded] = (command for command in facts.of(Command) if "--ignore_all_rc_files" in command.argv)
+        # Bazel sets build_types; only other ecosystems leave it None.
         self.assertEqual(BAZEL.build_types(expanded), {"release"})  # type: ignore[misc]
 
     def test_the_config_of_the_hosts_os_applies_where_it_is_enabled(self) -> None:
@@ -95,6 +96,18 @@ class BazelrcTests(unittest.TestCase):
                 )
                 [expanded] = _expanded(facts)
                 self.assertNotIn("--copt=/WX", expanded)
+
+    def test_the_command_line_enables_or_disables_the_hosts_config_too(self) -> None:
+        """#916: the command line comes after the rc files, so it decides."""
+        rc = CATCH2_RC.replace("build --enable_platform_specific_config\n", "")
+        facts = _facts(
+            {".bazelrc": rc, **github_job("windows-latest", "bazel build --enable_platform_specific_config //...")}
+        )
+        [expanded] = _expanded(facts)
+        self.assertEqual(expanded[-3:], ("--copt=/WX", "--enable_platform_specific_config", "//..."))
+        off = "bazel build --noenable_platform_specific_config //..."
+        [expanded] = _expanded(_facts({".bazelrc": CATCH2_RC, **github_job("windows-latest", off)}))
+        self.assertNotIn("--copt=/WX", expanded)
 
     def test_a_command_in_a_directory_of_the_workspace_reads_the_workspaces_rc_file(self) -> None:
         step = {"run": "bazel build //...", "working-directory": "pkg"}
@@ -174,6 +187,15 @@ class BazelrcTests(unittest.TestCase):
         ):
             with self.subTest(files=files):
                 self.assertEqual(_expanded(_facts(files)), expected)
+
+    def test_a_config_the_rc_files_name_for_a_command_brings_its_options(self) -> None:
+        """`build --config=strict` in the rc files, not on the command line; a test is a build too."""
+        rc = "build --config=strict\nbuild:strict --copt=-Werror\ntest:strict --test_output=errors\n"
+        facts = _facts({".bazelrc": rc, **github_job("ubuntu-latest", "bazel test //...")})
+        self.assertEqual(
+            _expanded(facts),
+            [("bazel", "--ignore_all_rc_files", "test", "--copt=-Werror", "--test_output=errors", "//...")],
+        )
 
     def test_configs_that_bring_each_other_end(self) -> None:
         rc = "build:a --config=b --copt=-Wall\nbuild:b --config=a --copt=-Werror\n"

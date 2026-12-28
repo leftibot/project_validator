@@ -12,7 +12,12 @@ from project_validator.build_systems import cmake
 from project_validator.build_systems.cmake import evaluation
 from project_validator.build_systems.cmake.commands import _no_op
 from project_validator.build_systems.cmake.evaluation import first_searched
-from project_validator.build_systems.cmake.presets import preset_facts, whole_build_settings
+from project_validator.build_systems.cmake.presets import (
+    ConfigurePreset,
+    preset_build_types,
+    preset_facts,
+    whole_build_settings,
+)
 from project_validator.build_systems.cmake.values import Item
 from project_validator.build_systems.model import own_build_files
 from project_validator.checks.tests_run import tests_run
@@ -26,6 +31,7 @@ from project_validator.limits import CMAKE_NESTING
 from project_validator.parsing import Span
 from project_validator.runner import run_check
 from tests.support import build_setting, github_job, make_context, project_facts, temp_project
+from tests.support import command as ci_command
 
 # Every value of a dimension, as the profiles have extended it.
 COMPILERS, PLATFORMS = DIMENSIONS["compilers"], DIMENSIONS["platforms"]
@@ -719,7 +725,7 @@ PROPERTY_OPTIONS = [
     ("-Wall", "lib", ANY),
     ("-Wextra", "lib", ANY),
     # COMPILE_WARNING_AS_ERROR passes each compiler its flag.
-    ("-Werror", "app", Applies(compilers=frozenset({"gcc", "clang", "appleclang", "intel", "flang"}))),
+    ("-Werror", "app", Applies(compilers=frozenset({"gcc", "clang", "appleclang", "intel", "flang", "emscripten"}))),
     ("/WX", "app", MSVC),
     ("-Wshadow", None, ANY),
 ]
@@ -953,6 +959,26 @@ class BuiltTargetTests(unittest.TestCase):
             {name: target.roots for name, target in found.items()},
             {"demo": (".",), "inner": (".",), "shared": (".", "examples"), "used": ("examples",)},
         )
+
+    def test_a_target_keeps_the_sources_only_some_platforms_build(self) -> None:
+        """#694: a source added under a platform condition, with the platforms that build it; one any platform
+        builds is not kept."""
+        found = self._targets(
+            _listed(
+                "add_executable(x main.cpp)",
+                "if(WIN32)",
+                "  target_sources(x PRIVATE win.cpp)",
+                "elseif(UNIX)",
+                "  target_sources(x PRIVATE posix.cpp main.cpp)",
+                "endif()",
+                "if(APPLE)",
+                "  add_library(mac mac.cpp)",
+                "endif()",
+            )
+        )
+        not_windows = frozenset(DIMENSIONS["platforms"]) - {"windows"}
+        self.assertEqual(found["x"].platform_sources, (("win.cpp", frozenset({"windows"})), ("posix.cpp", not_windows)))
+        self.assertEqual(found["mac"].platform_sources, (("mac.cpp", frozenset({"macos"})),))
 
     def test_a_platform_guard_is_no_switch(self) -> None:
         found = self._targets(
@@ -1265,6 +1291,21 @@ class PresetTests(unittest.TestCase):
         placed = [(fact.origin.path, fact.origin.at, fact.value) for fact in facts if isinstance(fact, BuildSetting)]
         at = ("configurePresets", "dev", "cacheVariables")
         self.assertEqual(placed, [("a/CMakePresets.json", (*at, "A"), "1"), ("b/CMakePresets.json", (*at, "B"), "2")])
+        named = [(fact.origin.path, fact.origin.at) for fact in facts if isinstance(fact, ConfigurePreset)]
+        self.assertEqual(named, [(f"{folder}/CMakePresets.json", ("configurePresets", "dev")) for folder in "ab"])
+
+    def test_a_configure_takes_its_build_type_from_the_presets_where_it_runs(self) -> None:
+        """#767: unless it gives one with `-D`; other cmake commands configure nothing."""
+        presets = {"configurePresets": [{"name": "ci", "cacheVariables": {"CMAKE_BUILD_TYPE": "Release"}}]}
+        files = {"sub/CMakePresets.json": json.dumps(presets)}
+        for line, expected in (
+            ("cmake --preset ci", {"release"}),
+            ("cmake --preset ci -DCMAKE_BUILD_TYPE=Debug", set()),
+            ("cmake --build --preset ci", set()),
+        ):
+            with self.subTest(line=line):
+                found = replace(ci_command(line), directory="sub")
+                self.assertEqual(preset_build_types(found, files.get), expected)
 
     def test_a_preset_s_flags_reach_every_target_there_is(self) -> None:
         presets = {"configurePresets": [{"name": "dev", "cacheVariables": {"CMAKE_CXX_FLAGS": "-Wall"}}]}

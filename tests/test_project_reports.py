@@ -194,6 +194,7 @@ def _directory() -> Iterator[Path]:
 
 def _git(directory: Path, *arguments: str) -> str:
     return subprocess.run(  # noqa: S603 - argv list, no shell
+        # Git from PATH.
         ["git", "-C", str(directory), "-c", "user.name=t", "-c", "user.email=t@t", *arguments],  # noqa: S607
         capture_output=True,
         text=True,
@@ -561,6 +562,7 @@ class SiteTests(unittest.TestCase):
         self.assertTrue(listing.startswith("# Project reports\n"))
         rows = re.findall(r"<tr data-language=.*?</tr>", listing)
         self.assertEqual(
+            # Every row holds a <strong>.
             [re.search(r"<strong>(.*?)</strong>", row).group(1) for row in rows],  # type: ignore[union-attr]
             ["o/broken", "o/first", "o/second"],
         )
@@ -866,6 +868,7 @@ class CommandTests(unittest.TestCase):
             Entry(name="o/unread", language="Go", consent=SEED),
         ]
         older = _result("o/old-score", 50, commit="a" * 40)
+        # A loaded report's score is typed object.
         older["score"] = {**older["score"], "version": "0"}  # type: ignore[dict-item]
         heads = {"o/same": "a" * 40, "o/moved": "b" * 40, "o/new": "c" * 40, "o/old-score": "a" * 40, "o/unread": None}
         with _directory() as data:

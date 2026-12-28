@@ -8,15 +8,18 @@ from collections.abc import Iterator
 from pathlib import PurePosixPath
 
 from project_validator import policy_tables
-from project_validator.facts import Fact, Origin
+from project_validator.core import Project
+from project_validator.facts import Fact, Facts, Origin
 from project_validator.facts.licenses import (
     SPDX_IDENTIFIER,
     LicenseFile,
     LicenseLink,
+    OtherHolders,
     ReadmeLicense,
     VendoredLicenseFile,
 )
 from project_validator.facts.settings import SettingsReader
+from project_validator.facts.structure import SourceFile
 
 # LICENSE, LICENSE.md, LICENSE-MIT, LICENCE, COPYING, COPYING.LESSER, UNLICENSE, ...
 LICENSE_FILE = re.compile(r"(?:LICEN[CS]E|COPYING|UNLICENSE)(?:[-._].*)?", re.IGNORECASE)
@@ -58,6 +61,10 @@ KNOWN_LICENSES = tuple(
         ("Unlicense", r"this is free and unencumbered software released into the public domain"),
         ("CC0-1.0", r"cc0 1\.0 universal"),
         ("MIT", r"permission is hereby granted, free of charge, to any person obtaining a copy"),
+        (
+            "BSD-4-Clause",
+            r"redistribution and use in source and binary forms.*all advertising materials mentioning features or use",
+        ),
         ("BSD-3-Clause", r"redistribution and use in source and binary forms.*neither the name"),
         ("BSD-2-Clause", r"redistribution and use in source and binary forms"),
         ("ISC", r"permission to use, copy, modify, and/?or distribute this software for any purpose .*provided that"),
@@ -108,11 +115,106 @@ def recognised(path: str, text: str) -> frozenset[str]:
     """The SPDX identifiers of the licenses in a license file; none when it is not recognised."""
     if PurePosixPath(path).parent.name == REUSE_DIRECTORY:
         return frozenset({PurePosixPath(path).stem})
-    head = text[:HEAD_SIZE]
+    return _recognised_text(text[:HEAD_SIZE])
+
+
+def _recognised_text(head: str) -> frozenset[str]:
+    """The SPDX identifiers of the licenses a license text's `head` holds."""
     if identifiers := SPDX_IDENTIFIER.findall(head):
         return frozenset(spdx for expression in identifiers for spdx in identifiers_in(expression))
     found = _opening(head)
     return identifiers_in(found[1]) if found else frozenset()
+
+
+# BSD-3-Clause's conditions, then what comes before its disclaimer: a further condition when it holds words (#789).
+_BEFORE_DISCLAIMER = re.compile(
+    r"neither the name.*?without specific prior written permission\.?(.*?)this software is provided by"
+)
+
+
+def based_on(text: str) -> str:
+    """The license whose text `text` holds with a further condition of its own (EnergyPlus's naming clause, #789),
+    else "". Such a text is no recognised license: its core without the rest (docs/rules.md section 2)."""
+    head = text[:HEAD_SIZE]
+    if SPDX_IDENTIFIER.search(head) or _recognised_text(head) != {"BSD-3-Clause"}:
+        return ""
+    found = _BEFORE_DISCLAIMER.search(_flat(head))
+    further = found[1].strip() if found else ""
+    # "Alternatively, ... the GPL" offers another license beside it: no condition on this one.
+    return "BSD-3-Clause" if re.search(r"\w", further) and not further.startswith("alternatively") else ""
+
+
+_COPYRIGHT = policy_tables.load("copyright")
+# A comment line opening with "copyright", its "(c)" and years, then the holder (or none: it is on the next line).
+_COPYRIGHT_LINE = re.compile(
+    r"^[\s/*#;!-]*copyright\b(?:\s*(?:\(c\)|©))?[\s,:]*(?:(?:\d{4}|present)[\s,\u2013-]*)*(?:by\s+)?(.*)$",
+    re.IGNORECASE,
+)
+_MARKS = ("/", "*", "#", ";", "!", "-")
+_COMMENT_MARKS = re.compile(r"^[\s/*#;!-]*")
+_NOT_NAMES = re.compile(r"<[^>]*>|\([^)]*@[^)]*\)|\bhttps?://\S+|\ball rights reserved\b\.?", re.IGNORECASE)
+# How much of a source is read for its copyright lines.
+_SOURCE_HEAD = 1024
+
+
+def copyright_holders(head: str) -> tuple[str, ...]:
+    """The copyright holders `head`'s comment lines name (`Copyright (c) 2013-2017, Matt Godbolt`), in order."""
+    lines = head.splitlines()
+    found: list[str] = []
+    for at, line in enumerate(lines):
+        if (match := _COPYRIGHT_LINE.match(line)) is None:
+            continue
+        holder = _holder(match[1]) or _next_holder(lines[at + 1 :])
+        if holder and holder.split()[0].lower() not in _COPYRIGHT["not_holders"]:
+            found.append(holder)
+    return tuple(dict.fromkeys(found))
+
+
+def _next_holder(lines: list[str]) -> str:
+    """The holder a copyright line with none leaves to the next comment line that is not blank, when that line reads
+    as names (`_names`): none when it is code or prose (`Licensed under ...`, `Author: Some One`)."""
+    for line in lines:
+        if holder := _holder(line):
+            return holder if line.lstrip().startswith(_MARKS) and _names(holder) else ""
+    return ""
+
+
+def _names(text: str) -> bool:
+    """Whether `text` reads as the names of people or organisations (policy/copyright.toml)."""
+    words = text.split()
+    if re.search(r"\d|\w:", text) or any(word.lower() in _COPYRIGHT["licence_words"] for word in words):
+        return False
+    return all(word[0].isupper() or word.lower() in _COPYRIGHT["name_connectors"] for word in words)
+
+
+def _holder(text: str) -> str:
+    """`text` without comment marks, addresses and "all rights reserved"."""
+    return _NOT_NAMES.sub("", _COMMENT_MARKS.sub("", text)).strip(" \t.,;*/")
+
+
+def _words(holder: str) -> frozenset[str]:
+    return frozenset(re.findall(r"\w+", holder.lower())) - frozenset(_COPYRIGHT["filler"])
+
+
+def _licence_author(holder: str) -> bool:
+    """Whether `holder` wrote a licence text (`Free Software Foundation, Inc.`): its notice is no project's (#721)."""
+    return holder.lower().startswith(tuple(_COPYRIGHT["licence_authors"]))
+
+
+def other_holders(project: Project, facts: Facts) -> Iterator[OtherHolders]:
+    """Each own source whose first lines name only copyright holders the root license files do not (#721); none
+    when they name no holder."""
+    roots = [fact.origin.path for fact in facts.of(LicenseFile) if "/" not in fact.origin.path]
+    named = (name for path in roots for name in copyright_holders(project.read_head(path)))
+    own = frozenset().union(*(_words(name) for name in named if not _licence_author(name)))
+    if not own:
+        return
+    for source in facts.of(SourceFile):
+        if not source.lines:  # vendored code, or an empty file
+            continue
+        holders = copyright_holders(project.read_head(source.path, _SOURCE_HEAD))
+        if holders and not any(_words(holder) & own for holder in holders):
+            yield OtherHolders(origin=source.origin, holders=holders)
 
 
 # More words than this before a license's text, excluding copyright lines, make a preface; a title or an
@@ -218,12 +320,13 @@ def _names_in(line: str) -> frozenset[str]:
     return frozenset(found | set(tokens)) if all(base_identifier(t) in _IDENTIFIERS for t in tokens) else frozenset()
 
 
-def _read(path: str, text: str) -> Iterator[Fact]:
+def _read(path: str, text: str) -> Iterator[LicenseFile]:
     file = PurePosixPath(path)
     reuse = file.parent.name == REUSE_DIRECTORY
     if reuse or (LICENSE_FILE.fullmatch(file.name) and file.suffix not in _code_suffixes()):
         declared = declared_only(text)
-        found = recognised(path, text) or declared
+        base = "" if reuse else based_on(text)
+        found = frozenset() if base else recognised(path, text) or declared
         named = frozenset() if found else _named(text)
         yield LicenseFile(
             origin=Origin(path=path),
@@ -232,6 +335,7 @@ def _read(path: str, text: str) -> Iterator[Fact]:
             named=named,
             declaration=bool(declared),
             preface=bool(found) and not declared and prefaced(text),
+            based_on=base,
         )
 
 
@@ -295,7 +399,7 @@ LICENSE_FILES = SettingsReader(name="license files", files=_LICENSE_FILES, read=
 
 def _read_vendored(path: str, text: str) -> Iterator[Fact]:
     for found in _read(path, text):
-        if isinstance(found, LicenseFile) and not found.note:
+        if not found.note:
             yield VendoredLicenseFile(origin=found.origin, licenses=found.licenses | found.named)
 
 

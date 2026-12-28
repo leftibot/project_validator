@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import contextlib
 import io
+import json
 import os
 import shutil
 import subprocess
@@ -135,6 +136,13 @@ class CliTests(unittest.TestCase):
                 self.assertEqual(
                     [entry["check"] for entry in json_output(output, "results")], ["ci-present", "coverage"]
                 )
+
+    def test_the_json_holds_the_score_only_when_asked(self) -> None:
+        with temp_project(BARE_PROJECT) as root:
+            for extra, keys in (((), ["format", "version", "results", "about", "notes"]), (("--score",), ["score"])):
+                with self.subTest(extra=extra):
+                    output = run_cli("--format", "json", "--only", "ci-present", *extra, str(root))[1]
+                    self.assertEqual(list(json.loads(output))[-len(keys) :], keys)
 
     def test_an_unknown_answer_is_an_error_unless_allowed(self) -> None:
         # Jenkinsfiles are scanned heuristically, so what their jobs run is not known for certain.
@@ -373,6 +381,15 @@ class ListTests(unittest.TestCase):
         self.assertIn(f"| {linked('data-wellformed')} | ✅ | — |", output)
         self.assertIn("\n## Results by ecosystem\n\n| Check | Data | Python | Python (tests only) |\n", output)
         self.assertIn("\n## Whole project\n", output)
+
+    def test_markdown_links_files_on_github_names_each_section_and_scores_only_when_asked(self) -> None:
+        github = {"GITHUB_SERVER_URL": "https://github.com", "GITHUB_REPOSITORY": "o/r", "GITHUB_SHA": "abc"}
+        with mock.patch.dict(os.environ, github):
+            _, output, _ = run_cli("--format", "markdown", str(FIXTURES / "bare_python"))
+        self.assertIn("([pyproject.toml](https://github.com/o/r/blob/abc/pyproject.toml))", output)
+        self.assertIn("\n**About the project (shown, never judged)**\n", output)
+        self.assertIn("\n**Notes**\n", output)
+        self.assertNotIn("## Score", output)
 
     def test_list_as_json_is_the_check_list(self) -> None:
         code, output, _ = run_cli("--list", "--format", "json")

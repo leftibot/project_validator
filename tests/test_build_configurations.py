@@ -5,13 +5,19 @@ from __future__ import annotations
 import json
 import unittest
 
-from project_validator.build_configurations import UNNAMED, BuildConfiguration, build_type_kinds, named_sanitizers
-from project_validator.build_systems.cmake.build import cmake_build_types
+from project_validator.build_configurations import (
+    UNNAMED,
+    BuildConfiguration,
+    build_type_kinds,
+    named_sanitizers,
+    supported_anywhere,
+)
+from project_validator.build_systems.cmake.build import cmake_build_types, unread_preset
 from project_validator.build_systems.meson.build import meson_build_types
 from project_validator.ecosystems.rust import cargo_build_types
 from project_validator.facts.arguments import option_values
 from project_validator.facts.jobs import Job
-from project_validator.job_configurations import configurations
+from project_validator.job_configurations import configurations, job_sanitizers
 from tests.support import ci_jobs, command, github_job, project_facts
 
 
@@ -41,6 +47,16 @@ class CMakeBuildTypeTests(unittest.TestCase):
             cmake_build_types(command("cmake -DCMAKE_BUILD_TYPE=${{ env.TYPE }} --config Coverage")), set()
         )
         self.assertEqual(cmake_build_types(command("echo -DCMAKE_BUILD_TYPE=Debug")), set())
+
+
+class UnreadPresetTests(unittest.TestCase):
+    def test_a_configure_naming_a_preset_and_no_build_type_takes_it_from_the_preset(self) -> None:
+        """Presets are not read, so the build type the preset sets is not known (#767)."""
+        self.assertEqual(unread_preset(("cmake", "--preset", "conan-release")), "conan-release")
+        self.assertEqual(unread_preset(("cmake", "--preset=ci", "-B", "build")), "ci")
+        self.assertIsNone(unread_preset(("cmake", "--preset", "ci", "-DCMAKE_BUILD_TYPE=Debug")))
+        self.assertIsNone(unread_preset(("cmake", "--build", "--preset", "ci")))
+        self.assertIsNone(unread_preset(("cmake", "-S", ".", "-B", "build")))
 
 
 class MesonBuildTypeTests(unittest.TestCase):
@@ -77,6 +93,11 @@ class OptionTests(unittest.TestCase):
     def test_option_values_in_every_spelling(self) -> None:
         argv = ("ctest", "-C", "Debug", "--build-config=Release", "-CRelWithDebInfo", "-C")
         self.assertEqual(option_values(argv, "-C", "--build-config"), ["Debug", "Release", "RelWithDebInfo"])
+
+    def test_the_sanitizers_a_compiler_runs_on_some_os(self) -> None:
+        self.assertEqual(supported_anywhere("msvc"), {"address"})
+        self.assertEqual(supported_anywhere("emscripten"), {"address", "leak", "undefined"})
+        self.assertEqual(supported_anywhere("avr-gcc"), frozenset())
 
     def test_build_type_kinds(self) -> None:
         self.assertEqual(build_type_kinds("RelWithDebInfo", "DEBUG", "Coverage"), {"release", "debug"})
@@ -163,3 +184,56 @@ class NamedSanitizerTests(unittest.TestCase):
         )
         self.assertEqual(str(BuildConfiguration(build_type="release", sanitizers=(UNNAMED,))), "Release + sanitizers")
         self.assertEqual(str(BuildConfiguration(build_type="release")), "Release")
+
+
+class JobSanitizerTests(unittest.TestCase):
+    """#694: every sanitizer a job runs, with or without a build type."""
+
+    def _found(self, files: dict[str, str], steps: dict[str, tuple[str, str]]) -> dict[str, frozenset[str]]:
+        jobs = {name: {"runs-on": runner, "steps": [{"run": step}]} for name, (runner, step) in steps.items()}
+        facts = project_facts({**files, ".github/workflows/ci.yml": json.dumps({"jobs": jobs})})
+        return {job.job.rsplit(":", 1)[1]: job_sanitizers(job, facts) for job in facts.of(Job)}
+
+    def test_its_commands_and_its_configurations(self) -> None:
+        steps = {
+            "flags": ("ubuntu-latest", 'cmake -S . -DCMAKE_CXX_FLAGS="-fsanitize=thread"'),
+            "option": ("ubuntu-latest", "cmake -S . -DCMAKE_BUILD_TYPE=Debug"),
+            "lint": ("ubuntu-latest", "clang-tidy main.cpp"),
+            # The words of a command together: Xcode's setting and its value are two.
+            "xcode": ("macos-latest", "xcodebuild -scheme app -enableThreadSanitizer YES build"),
+        }
+        found = self._found({"CMakeLists.txt": 'project(x CXX)\noption(ENABLE_SANITIZER_ADDRESS "" ON)\n'}, steps)
+        # A job building nothing is no build job: it has no `Job`.
+        self.assertEqual(found, {"flags": {"thread", "address"}, "option": {"address"}, "xcode": {"thread"}})
+
+    def test_the_build_files_flags_for_its_os_and_compiler(self) -> None:
+        build = (
+            "project(x CXX)\nif(MSVC)\n  add_compile_options(/fsanitize=address)\n"
+            "elseif(NOT APPLE)\n  add_compile_options(-fsanitize=address,undefined)\nendif()\n"
+            'option(SAN "" OFF)\nif(SAN)\n  add_compile_options(-fsanitize=thread)\nendif()\n'
+        )
+        steps = {
+            "windows": ("windows-latest", "cmake -S . -B b"),
+            "linux": ("ubuntu-latest", "cmake -S . -B b -DSAN=ON"),
+            "macos": ("macos-latest", "cmake -S . -B b"),
+            "unknown": ("self-hosted", "cmake -S . -B b"),
+            "built": ("ubuntu-latest", "cmake --build b"),
+        }
+        self.assertEqual(
+            self._found({"CMakeLists.txt": build}, steps),
+            {
+                "windows": {"address"},
+                "linux": {"address", "undefined", "thread"},
+                "macos": frozenset(),
+                # Any compiler: MSVC's or another's.
+                "unknown": {"address", "undefined"},
+                "built": frozenset(),
+            },
+        )
+
+    def test_meson_s_b_sanitize_where_it_is_set_up(self) -> None:
+        build = "project('x', 'cpp', default_options: ['b_sanitize=address,undefined'])\n"
+        steps = {"setup": ("ubuntu-latest", "meson setup build"), "compiled": ("ubuntu-latest", "meson compile -C b")}
+        self.assertEqual(
+            self._found({"meson.build": build}, steps), {"setup": {"address", "undefined"}, "compiled": frozenset()}
+        )

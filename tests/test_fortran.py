@@ -160,13 +160,13 @@ class FortranTests(unittest.TestCase):
 
     def test_tools(self) -> None:
         # fprettify has no check mode: `--diff` and `--stdout` exit 0 and write nothing (#905).
-        rewrite = github_job("ubuntu-latest", "fprettify -r src app", "git diff --exit-code")
+        rewrite = github_job("ubuntu-latest", "fprettify -r .", "git diff --exit-code")
         self.assertEqual(self._run(code_formatting, rewrite).status, Status.PASS)
         for files in (
-            ci("fprettify --diff -r src app"),
+            ci("fprettify --diff -r ."),
             ci("fprettify --stdout src/a.f90"),
-            ci("fprettify -r src"),
-            github_job("ubuntu-latest", "fprettify --diff -r src app", "git diff --exit-code"),
+            ci("fprettify -r ."),
+            github_job("ubuntu-latest", "fprettify --diff -r .", "git diff --exit-code"),
         ):
             with self.subTest(files=files):
                 self.assertEqual(self._run(code_formatting, files).status, Status.FAIL)

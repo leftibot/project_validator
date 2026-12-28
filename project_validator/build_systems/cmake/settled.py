@@ -17,8 +17,8 @@ from project_validator.build_systems.cmake.build import cmake_configures
 from project_validator.build_systems.cmake.build import definitions as configure_definitions
 from project_validator.build_systems.cmake.conditions import constant
 from project_validator.facts import Command, Facts, resolved
-from project_validator.facts.build import BuildSetting
-from project_validator.facts.conditions import DIMENSIONS, NOT, OTHER
+from project_validator.facts.build import Applies, BuildSetting
+from project_validator.facts.conditions import EMSCRIPTEN, NOT, OTHER, known_value
 
 # An expression CI leaves unresolved in a `-D` name (`${{ env.PROJECT_NAME }}_X`, `${PREFIX}_X`).
 _UNRESOLVED = re.compile(r"\$\{\{.*?\}\}|\$\{\w+\}|\$\w+")
@@ -31,6 +31,17 @@ class Build:
     compiler: str
     platform: str
     configuration: str | None = None
+
+    @classmethod
+    def of(cls, compiler: str, os: str, configuration: str | None = None) -> Build:
+        """A build by `compiler` on a CI job's `os`: Emscripten's builds are on its own platform (#725)."""
+        return cls(
+            compiler=compiler, platform=EMSCRIPTEN if compiler == EMSCRIPTEN else os, configuration=configuration
+        )
+
+
+# A build whose compiler and platform are not known: a switch only they settle may hold.
+UNKNOWN_BUILD = Build(compiler=OTHER, platform=OTHER)
 
 
 def defined(names: Mapping[str, str], facts: Facts) -> dict[str, str]:
@@ -105,7 +116,7 @@ def _values[T](
     return {
         read(setting.value)
         for setting in settings
-        if _applies(setting, build) and _holds(setting, build, definitions, facts, seen)
+        if applies_in(setting.applies, build) and _holds(setting, build, definitions, facts, seen)
     }
 
 
@@ -119,23 +130,26 @@ def may_hold(requires: Iterable[str], build: Build, definitions: Mapping[str, st
     return True
 
 
+def must_hold(requires: Iterable[str], build: Build, definitions: Mapping[str, str], facts: Facts) -> bool:
+    """Whether the switches `requires` all hold in `build`: each is settled their way."""
+    return all(
+        settled(switch.removeprefix(NOT), build, definitions, facts) is (switch == switch.removeprefix(NOT))
+        for switch in requires
+    )
+
+
 def _one[T](values: set[T | None]) -> T | None:
     """The value all agree on; None when they disagree or there is none."""
     return values.pop() if len(values) == 1 else None
 
 
-def _applies(setting: BuildSetting, build: Build) -> bool:
-    applies = setting.applies
+def applies_in(applies: Applies, build: Build) -> bool:
+    """Whether what `applies` allows includes `build` (any build type, where it has none)."""
     return (
-        _known("compilers", build.compiler) in applies.allowed("compilers")
-        and _known("platforms", build.platform) in applies.allowed("platforms")
+        known_value("compilers", build.compiler) in applies.allowed("compilers")
+        and known_value("platforms", build.platform) in applies.allowed("platforms")
         and (build.configuration is None or build.configuration in applies.allowed("configurations"))
     )
-
-
-def _known(dimension: str, value: str) -> str:
-    """`value` as the dimension names it: one it does not name is "other"."""
-    return value if value in DIMENSIONS[dimension] else OTHER
 
 
 def _holds(
@@ -150,4 +164,4 @@ def _holds(
     return True
 
 
-__all__ = ["Build", "defined", "job_definitions", "may_hold", "settled", "settled_text"]
+__all__ = ["UNKNOWN_BUILD", "Build", "applies_in", "defined", "job_definitions", "may_hold", "settled", "settled_text"]

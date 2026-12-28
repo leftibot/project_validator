@@ -8,8 +8,9 @@ from project_validator import policy_tables
 from project_validator.checks.ci_current import unproven
 from project_validator.ci import CiFile
 from project_validator.ci.local_checks import entry_command
-from project_validator.core import Context, Detail, Result, repository_check
-from project_validator.facts import ActionStep, Command, Unknown
+from project_validator.core import Context, Detail, Result, Status, repository_check
+from project_validator.facts import ActionStep, Command, Facts, Unknown
+from project_validator.facts.exit_status import AFTER_MERGE, BY_HAND
 from project_validator.policy import lifted
 from project_validator.questions import unread
 
@@ -29,32 +30,55 @@ def does_nothing(step: str, words: tuple[str, ...] = ()) -> bool:
     return step in _DO_NOTHING or (len(words) == 1 and words[0] in _PLACEHOLDER["version_queries"])
 
 
-def _steps(context: Context, live: tuple[CiFile, ...]) -> tuple[list[tuple[str, bool]], tuple[str, ...]]:
-    """Each step the live CI runs, by program or action, with whether it does nothing; and what of it was not read."""
+def _when(advisory: str) -> str:
+    """Why a step runs only by hand or only after merge, one of the reasons of its `advisory`, else "": it runs before
+    merge."""
+    for part in advisory.split("; "):
+        if part.startswith((BY_HAND, AFTER_MERGE)):
+            return part
+    return ""
+
+
+def _in_live(paths: set[str], path: str, job: str) -> bool:
+    """Whether a fact of `path` in `job` is the live CI's: a GitHub Actions job is named after its workflow, also for
+    the steps of an action or of a workflow it calls, here or in another repository (`remote`); other providers' jobs
+    are their file's."""
+    return path in paths or job.partition(":")[0] in paths
+
+
+def _steps(
+    context: Context, live: tuple[CiFile, ...]
+) -> tuple[list[tuple[str, bool, str]], tuple[str, ...], list[str]]:
+    """Each step the live CI runs, by program or action, with whether it does nothing and why it runs only by hand or
+    after merge ("" when before merge); what of it was not read; and when each command whose program is not read
+    runs, as its job does (#917)."""
     paths = {ci_file.path for ci_file in live}
-
-    def in_live(path: str, job: str) -> bool:
-        # A GitHub Actions job is named after its workflow, also for the steps of an action or of a workflow it calls,
-        # here or in another repository (`remote`); other providers' jobs are their file's.
-        return path in paths or job.partition(":")[0] in paths
-
     facts = context.facts
-    hidden = [
-        found
-        for found in facts.of(Unknown)
-        if in_live(found.origin.path, found.job) and found.hides in ("jobs", "commands")
-    ]
+    ran = [found for found in facts.of(Command) if _in_live(paths, found.origin.path, found.job)]
+    # A program that is an expression not read (`${{ inputs.command }}`) is no known step.
+    known = [command for command in ran if "$" not in command.argv[0]]
     commands = [
-        (name, does_nothing(name, command.argv[1:]))
-        for command in facts.of(Command)
-        # A program that is an expression not read (`${{ inputs.command }}`) is no known step.
-        if command.argv and "$" not in command.argv[0] and in_live(command.origin.path, command.job)
+        (name, does_nothing(name, command.argv[1:]), _when(command.advisory))
+        for command in known
         for name in (PurePosixPath(command.argv[0]).name,)
     ]
-    actions = (
-        step.uses.partition("@")[0].lower() for step in facts.of(ActionStep) if step.job.partition(":")[0] in paths
+    unread_runs = [_when(command.advisory) for command in ran if "$" in command.argv[0]]
+    actions = [
+        (step.uses.partition("@")[0].lower(), _when(step.advisory))
+        for step in facts.of(ActionStep)
+        if step.job.partition(":")[0] in paths
+    ]
+    steps = commands + [(action, does_nothing(action), when) for action, when in actions]
+    return steps, _hidden(facts, paths), unread_runs
+
+
+def _hidden(facts: Facts, paths: set[str]) -> tuple[str, ...]:
+    """What of the live CI's jobs or commands was not read."""
+    return tuple(
+        unread(found)
+        for found in facts.of(Unknown)
+        if _in_live(paths, found.origin.path, found.job) and found.hides in ("jobs", "commands")
     )
-    return commands + [(action, does_nothing(action)) for action in actions], tuple(map(unread, hidden))
 
 
 def _no_live_ci(context: Context) -> Result:
@@ -82,16 +106,40 @@ def ci_present(context: Context) -> Result:
         return _no_live_ci(context)
     providers = ", ".join(dict.fromkeys(ci_file.provider.name for ci_file in live))
     paths = (Detail.whole(ci_file.path) for ci_file in live)
-    steps, unread_steps = _steps(context, live)
-    if all(nothing for _step, nothing in steps):
-        only = f", only {', '.join(sorted({step for step, _nothing in steps}))}" if steps else ""
+    steps, unread_steps, unread_runs = _steps(context, live)
+    if all(nothing for _step, nothing, _when in steps):
+        only = f", only {', '.join(sorted({step for step, _nothing, _when in steps}))}" if steps else ""
         placeholder = Result.failed(
             f"the CI ({providers}) runs no build, test or check step{only}: a placeholder is no CI", *paths
         )
         # A step not read may be one (docs/rules.md section 1, rule 2).
         asks = f"whether the CI ({providers}) runs a build, test or check step"
         return lifted(placeholder, unread_steps, asks, allow_unknown=context.options.allow_unknown)
-    return _proven(context, live, providers, paths)
+    timings = [when for _step, nothing, when in steps if not nothing] + unread_runs
+    return _timed(context, live, _proven(context, live, providers, tuple(paths)), timings, providers)
+
+
+def _timed(context: Context, live: tuple[CiFile, ...], found: Result, timings: list[str], providers: str) -> Result:
+    """`found`, unless every step that does something (`timings`, when each runs) runs only after merge or by hand
+    (`_late`)."""
+    if found.status is not Status.PASS or not all(timings):
+        return found
+    # A command not read runs when its job does; only jobs not read may run before merge.
+    paths_of = {ci_file.path for ci_file in live}
+    jobs = tuple(
+        unread(found) for found in context.facts.of(Unknown) if found.hides == "jobs" and found.origin.path in paths_of
+    )
+    asks = f"whether the CI ({providers}) runs before merge"
+    return lifted(_late(found, timings), jobs, asks, allow_unknown=context.options.allow_unknown)
+
+
+def _late(found: Result, timings: list[str]) -> Result:
+    """CI whose every step runs only after merge warns; only by hand, fails (docs/rules.md section 5, #917)."""
+    hint = "run CI on every pull request or push"
+    for when in timings:
+        if when.startswith(AFTER_MERGE):
+            return Result.warned(f"{found.message}, but {when}", *found.details, hint, cause="after-merge")
+    return Result.failed(f"{found.message}, but {timings[0]}", *found.details, hint, cause="by-hand")
 
 
 def _proven(context: Context, live: tuple[CiFile, ...], providers: str, paths: Iterable[Detail]) -> Result:

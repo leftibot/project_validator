@@ -56,6 +56,7 @@
       "origin": ".",
       "paths": [
         "CMakeLists.txt",
+        "conanfile.txt",
         "main.o",
         "third_party/json/json.hpp"
       ]
@@ -93,11 +94,24 @@
       "reader": "Fortran programs"
     },
     {
+      "kind": "ConfigurationFile",
+      "origin": "conanfile.txt",
+      "reader": "Conan recipe"
+    },
+    {
+      "development": [],
+      "direct": null,
+      "kind": "Declared",
+      "manager": "Conan",
+      "origin": "conanfile.txt"
+    },
+    {
       "build_system": "CMake",
       "directory": ".",
       "kind": "BuildTarget",
       "name": "bare",
       "origin": "CMakeLists.txt:3:1 (add_executable)",
+      "platform_sources": [],
       "requires": [
         []
       ],

@@ -155,7 +155,9 @@ class TreeTests(unittest.TestCase):
         tree = parse("a: \\\n  b \\\n  c\n\techo \\\n\t  done\n")
         rule, recipe = tree.nodes
         self.assertIsInstance(rule, Rule)
+        # AssertIsInstance above narrows nothing for mypy.
         self.assertEqual((rule.prerequisites, rule.span), (("b", "c"), Span(1, 1, 3, 4)))  # type: ignore[union-attr]
+        # The tree's second node is the recipe.
         self.assertEqual((recipe.text.split(), recipe.span.line), (["echo", "done"], 4))  # type: ignore[union-attr]
 
     def test_comments_and_blank_lines_are_not_nodes_and_other_lines_are_directives(self) -> None:

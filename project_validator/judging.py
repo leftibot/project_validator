@@ -6,7 +6,8 @@ out unless all skip, agreeing results are said once, otherwise each is labelled 
 
 from __future__ import annotations
 
-from collections.abc import Callable, Collection, Mapping
+import re
+from collections.abc import Callable, Collection, Iterable, Mapping
 from dataclasses import replace
 from functools import partial
 from pathlib import PurePosixPath
@@ -18,6 +19,7 @@ from project_validator.components import component_cache
 from project_validator.core import (
     Check,
     Context,
+    Detail,
     Histogram,
     Placed,
     Result,
@@ -36,11 +38,11 @@ from project_validator.facts.exit_status import BY_HAND
 from project_validator.facts.roles import AUXILIARY_UNITS
 from project_validator.facts.structure import SourceFile, Unit, host_built
 from project_validator.facts.tools import AFTER_MERGE, ON_LABEL, WEAKER, WEAKER_CAUSES, by_settings, handling
-from project_validator.policy import UNREAD, Judge, files, lifted, unknown
+from project_validator.policy import UNREAD, Judge, both, files, lifted, unknown
 from project_validator.questions import AdvisedTools, InertTools, LanguageAnswers, RanTools, UnitAnswer, UnreadSettings
 from project_validator.questions.compiled import uncompiled
 from project_validator.questions.reach import Reach, product_files, skipped_files, skipped_kind, skipped_why
-from project_validator.words import counted, folder
+from project_validator.words import counted, folder, together
 
 
 def labelled(results: Mapping[str, Result], weights: Mapping[str, float] | None = None) -> Result:
@@ -48,19 +50,43 @@ def labelled(results: Mapping[str, Result], weights: Mapping[str, float] | None 
     #877), as the mean of their histograms by `weights` (each subject's lines; the same when not given or all 0)."""
     status = max((result.status for result in results.values()), key=lambda status: status.severity)
     shares = _shares(tuple(results), weights or {})
+    # A message holds for each label (`Elixir and Elixir (tests only): 1 build output is committed`); an item, a
+    # detail or a note, is one, named once (#786).
+    messages = _joined((label, result.message) for label, result in results.items())
+    details = _joined(((label, detail) for label, result in results.items() for detail in result.details), item=True)
+    notes = _joined(((label, note) for label, result in results.items() for note in result.notes), item=True)
     return Result(
         status=status,
-        message="; ".join(_prefixed(label, result.message) for label, result in results.items()),
-        details=tuple(
-            reworded(_prefixed(label, detail), detail) for label, result in results.items() for detail in result.details
-        ),
+        message="; ".join(_prefixed(label, message) for label, message in messages),
+        details=tuple(reworded(_prefixed(label, detail), detail) for label, detail in details),
+        notes=tuple(reworded(_prefixed(label, note), note) for label, note in notes),
         **_folded(status, tuple((shares[label], result) for label, result in results.items())),
     )
 
 
+def _joined[T: str](items: Iterable[tuple[str, T]], *, item: bool = False) -> list[tuple[str, T]]:
+    """Each text once, under the labels of every subject giving it, where it first comes: a result names each item
+    once, with every language it concerns (docs/rules.md, G5, #786). An item is its text at its file and line."""
+    groups: dict[tuple[str, str | None, int | None], tuple[list[str], T]] = {}
+    for label, text in items:
+        place = (text.file, text.line) if isinstance(text, Detail) else (None, None)
+        groups.setdefault((str(text), *place), ([], text))[0].append(label)
+    return [(_together(labels, item=item), text) for labels, text in groups.values()]
+
+
+def _together(labels: list[str], *, item: bool) -> str:
+    """The labels in one, by language (#738), one language's places in their order (the root first); an `item` of
+    `Elixir` and `Elixir (tests only)` is Elixir's (#786)."""
+    kept = [label for label in labels if not (item and re.sub(r" \(.*", "", label) in set(labels) - {label})]
+    return together(sorted(kept, key=lambda label: re.split(r" in | \(", label)[0]))
+
+
 def _prefixed(label: str, text: str) -> str:
-    """`text` under `label`, unless its own places carry the label already (`CMake (tests only): ...`, #714)."""
-    return text if text.startswith((f"{label}: ", f"{label} (")) else f"{label}: {text}"
+    """`text` under `label`, unless its own places carry the label, or one of the names it joins, already
+    (`CMake (tests only): ...`, #714; `Elixir: ...` under `Elixir and Erlang`, #738)."""
+    names = (label, *re.split(r", | and ", label))
+    carried = tuple(f"{name}{mark}" for name in names for mark in (": ", " (", " and ", ", "))
+    return text if text.startswith(carried) else f"{label}: {text}"
 
 
 # The least share a language or unit weighs, in results as in the score (policy/score.toml `[weights]`).
@@ -105,18 +131,19 @@ def combined[K](
     label: Callable[[K, tuple[K, ...]], str],
     none: str,
     weights: Mapping[K, float] | None = None,
+    always: bool = False,
 ) -> Result:
     """One result for several subjects (see the module docstring); skipped with `none` when there are none.
 
-    `label` gets each subject and all kept subjects, to name it as far as it differs; `weights`, each subject's lines
-    (see `labelled`).
+    `label` gets each subject and all kept subjects, to name it as far as it differs, or `always` (#738); `weights`,
+    each subject's lines (see `labelled`).
     """
     if not results:
         return Result.skipped(none)
     if judged_ := {key: result for key, result in results.items() if result.status is not Status.SKIP}:
         results = judged_
     # Lines are no part of a result's equality (`Result.lines`): results the same but for them are not one.
-    if len({(result, result.histogram) for result in results.values()}) == 1:
+    if not always and len({(result, result.histogram) for result in results.values()}) == 1:
         return next(iter(results.values()))
     kept = tuple(results)
     named = {key: label(key, kept) for key in results}
@@ -168,31 +195,49 @@ def _product_judged(results: Mapping[Ecosystem, Result], facts: Facts) -> bool:
     )
 
 
-def by_ecosystem(results: Mapping[Ecosystem, Result]) -> Result:
-    """One result for several ecosystems, labelled where they differ; auxiliary-only results are always labelled."""
-    folded = combined(
-        results,
-        label=lambda ecosystem, _: _ecosystem_label(ecosystem, results[ecosystem]),
-        none="no recognised ecosystem in the project",
-    )
+def by_ecosystem(
+    results: Mapping[Ecosystem, Result], asked: Mapping[Ecosystem, frozenset[str]] | None = None
+) -> Result:
+    """One result for several ecosystems, labelled where they differ; auxiliary-only results are always labelled.
+
+    Given the languages each ecosystem is `asked` of, in a project of more than one language, the result is always
+    labelled, by those languages (docs/rules.md, G5, #738)."""
+    always = asked is not None
+
+    def label(ecosystem: Ecosystem, _: tuple[Ecosystem, ...]) -> str:
+        if asked is None:
+            return _ecosystem_label(ecosystem, results[ecosystem])
+        named = together(sorted(asked.get(ecosystem, frozenset()))) or ecosystem.label
+        return _named(named, _auxiliary_only(results[ecosystem]))
+
+    folded = combined(results, label=label, none="no recognised ecosystem in the project", always=always)
     judged_ = [ecosystem for ecosystem, result in results.items() if result.status is not Status.SKIP]
     if len(judged_) == 1 and _auxiliary_only(results[judged_[0]]) and folded.status is not Status.SKIP:
         folded = labelled({_ecosystem_label(judged_[0], results[judged_[0]]): folded})
     places = tuple(
-        replace(place, ecosystem=ecosystem.label)
+        found
         for ecosystem, result in results.items()
-        for place in result.places or (Placed(ecosystem="", unit="", result=result),)
+        for found in (
+            tuple(replace(place, ecosystem=ecosystem.label) for place in result.places)
+            or (Placed(ecosystem=ecosystem.label, unit="", result=result),)
+        )
     )
     return replace(folded, places=places)
 
 
 def check_each_ecosystem[Rules](
-    context: Context, rules: Mapping[Ecosystem, Rules], judge: Callable[[Rules, Context], Result]
+    context: Context,
+    rules: Mapping[Ecosystem, Rules],
+    judge: Callable[[Rules, Context], Result],
+    asks: Callable[[Ecosystem, Rules], frozenset[str]] = lambda ecosystem, _: ecosystem.languages,
 ) -> Result:
-    """Judge each ecosystem the project uses by its rules; the worst result wins (see `_companions`)."""
+    """Judge each ecosystem the project uses by its rules; the worst result wins (see `_companions`). In a project of
+    several languages, the result names those `asks` gives (docs/rules.md, G5, #738)."""
     used = ecosystems_for(context.structure.languages_and_formats, rules)
     results = {ecosystem: judge(rules[ecosystem], context) for ecosystem in used}
-    return _companions(by_ecosystem(results), results, context.facts)
+    languages = context.structure.languages
+    asked = {ecosystem: asks(ecosystem, rules[ecosystem]) & languages for ecosystem in used}
+    return _companions(by_ecosystem(results, asked if len(languages) > 1 else None), results, context.facts)
 
 
 # The checks auxiliary code is asked (`policy/score.toml`); for every other check it is neither judged nor scored.
@@ -620,12 +665,25 @@ def _set_on_part(
     paths = sorted(source.path for source in missing)
     more = len(paths) - _FILES_SHOWN
     said = (*paths[:_FILES_SHOWN], *([f"and {more} more"] if more > 0 else ()))
-    message = f"{result.message}{joined} a target compiles {counted(len(paths), 'file')} without the setting"
+    message = f"{result.message}{joined} {_compiling(answer, paths)} {counted(len(paths), 'file')} without the setting"
     failed = relined(result, lost(result.histogram, kept), status=Status.FAIL, message=message, causes=())
     return failed.with_details(*said, _UNSET), frozenset(paths)
 
 
+def _compiling(answer: UnitAnswer, paths: Iterable[str]) -> str:
+    """`app compiles`, `app and lib compile`, `4 targets compile`: the targets compiling `paths` without the setting
+    (#727), up to `_TARGETS_SHOWN` by name."""
+    shown = frozenset(paths)
+    targets = sorted({target for path, target in getattr(answer, "without", ()) if path in shown})
+    if not targets:
+        return "a target compiles"
+    if len(targets) > _TARGETS_SHOWN:
+        return f"{len(targets)} targets compile"
+    return f"{both(targets)} {'compiles' if len(targets) == 1 else 'compile'}"
+
+
 _FILES_SHOWN = 5
+_TARGETS_SHOWN = 3
 _COMPILE = "compile each in a CI build, or remove it"
 _LIST = "list each target's sources by name, or compile each file in a CI build"
 
@@ -674,7 +732,7 @@ def _merged(results: Mapping[_Place, Result]) -> dict[_Place, Result]:
     groups: dict[tuple[str, Result, tuple[str, ...]], list[str]] = {}
     for (language, unit, named), result in results.items():
         groups.setdefault((unit, result, named), []).append(language)
-    return {(" and ".join(languages), unit, named): result for (unit, result, named), languages in groups.items()}
+    return {(together(sorted(languages)), unit, named): result for (unit, result, named), languages in groups.items()}
 
 
 def _tools_ran(answer: object) -> tuple[str, ...]:
@@ -828,6 +886,7 @@ def _runner[A: UnitAnswer](
             context,
             by_ecosystem_,
             lambda judged_languages, found: judged(judged_languages, found, answers, judging, name),
+            asks=lambda _, judged_languages: judged_languages,
         )
 
     return run

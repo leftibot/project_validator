@@ -12,7 +12,9 @@ import unittest
 from pathlib import Path
 
 from project_validator.about import about
+from project_validator.about.discovery import discovery
 from project_validator.facts.tools import known_tools
+from project_validator.notes import notes_of
 from project_validator.plugins import discover
 from project_validator.questions.answers import answers
 from project_validator.runner import run_checks
@@ -37,6 +39,7 @@ def snapshots_of(fixture: Path) -> dict[str, dict[str, object]]:
             for report in reports
         },
         "about": [detail.as_dict() for detail in about(context)],
+        "notes": [note.as_dict() for note in notes_of(reports, discovery(context.facts))],
     }
     facts: dict[str, object] = {"facts": context.facts.as_dicts(), "map": context.structure.as_dict()}
     return {".json": behaviour, ".facts.json": facts}

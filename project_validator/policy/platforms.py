@@ -115,11 +115,11 @@ def _covered(answer: PlatformAnswer) -> Result:
         else f"{found}, whatever the OS"
     )
     summary += _uncounted(answer, operating_systems)
-    details = (*answer.notes, *answer.jobs)
     if shortfalls := _shortfalls(answer, operating_systems, toolchains):
         hint = f"add to the CI matrix, so that it runs on {_matrix(answer)}"
-        return Result.failed(f"CI covers {summary}; expected {', '.join(shortfalls)}", hint, *details)
-    return Result.passed(f"CI covers {summary}", *details)
+        failed = Result.failed(f"CI covers {summary}; expected {', '.join(shortfalls)}", hint, *answer.jobs)
+        return failed.noted(*answer.notes)
+    return Result.passed(f"CI covers {summary}", *answer.jobs).noted(*answer.notes)
 
 
 def _shortfall(platform: Platform, configurations: frozenset[BuildConfiguration]) -> str | None:
@@ -182,8 +182,8 @@ def _build_types(answer: PlatformAnswer) -> Result:
     each = f"{REQUIREMENT} on each OS and {answer.axis.noun} CI runs on"
     if not answer.platforms:
         message = f"no OS/{answer.axis.noun} combination found in what CI runs"
-        return Result.failed(
-            message, f"name the OS and the {answer.axis.noun} of each CI job, and {each}", *answer.notes
+        return Result.failed(message, f"name the OS and the {answer.axis.noun} of each CI job, and {each}").noted(
+            *answer.notes
         )
     sanitized = _sanitized(answer)
     notes = (*answer.notes, *_could_also(answer, sanitized))
@@ -193,7 +193,7 @@ def _build_types(answer: PlatformAnswer) -> Result:
     if shortfalls:
         do = "does" if len(shortfalls) == 1 else "do"
         message = f"{words.share(len(shortfalls), total, combination)} {do} not {REQUIREMENT}"
-        return Result.failed(message, *notes, *shortfalls, each)
+        return Result.failed(message, *shortfalls, each).noted(*notes)
     build = "builds" if total == 1 else "build"
     return _built(f"{words.every(total, combination)} {build} {DEBUG_AND_RELEASE}", sanitized, notes)
 
@@ -203,15 +203,14 @@ def _built(built: str, sanitized: dict[str, set[str]], notes: tuple[str, ...]) -
     if one_sided := _one_sided(sanitized):
         return Result.warned(
             f"{built}, but {'; '.join(one_sided)}",
-            *notes,
             "run each sanitizer in a Debug and in a Release build: optimization changes which bugs it can see",
             cause="core-only",
-        )
+        ).noted(*notes)
     if not sanitized:
-        return Result.passed(built, *notes)
+        return Result.passed(built).noted(*notes)
     names = sorted(map(_shown, sanitized))
     each = "each run" if len(names) > 1 else "run" if names == [UNNAMED] else "runs"
-    return Result.passed(f"{built}; {' and '.join(names)} {each} in Debug and Release builds", *notes)
+    return Result.passed(f"{built}; {' and '.join(names)} {each} in Debug and Release builds").noted(*notes)
 
 
 __all__ = ["judge_build_types", "judge_matrix"]

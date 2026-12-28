@@ -1,0 +1,14 @@
+# Copyright holders a source's first lines name (`tools/licenses.py`, #721). A line opening a comment with
+# "copyright" names one, unless its first word says it is licence prose ("copyright notice", "copyright holders").
+not_holders = ["and", "holder", "holders", "information", "law", "laws", "notice", "notices", "owner", "owners", "statement"]
+# The line after a copyright line that names no holder names one only when it reads as names (#721): each word
+# capitalised but these joining words, no digit (a date, a version), no `label:`, and none of `licence_words`.
+name_connectors = ["&", "and", "da", "de", "der", "di", "du", "la", "le", "of", "van", "von"]
+licence_words = ["licence", "license", "licensed"]
+# Words that name no one: a holder is the project's when it shares another word with a holder its root licence names.
+filler = [
+    "all", "and", "authors", "co", "contributors", "corp", "corporation", "developers", "inc", "llc", "ltd", "others",
+    "project", "reserved", "rights", "the",
+]
+# Authors of licence texts: a root licence's notice naming one (the GPL's) is the text's, not the project's holder.
+licence_authors = ["free software foundation"]

@@ -95,6 +95,21 @@ def disjuncts(condition: Condition) -> tuple[Applies, ...]:
     return tuple(found)
 
 
+def platforms_of(condition: Condition) -> frozenset[str]:
+    """The platforms some build `condition` holds in."""
+    return frozenset().union(*(applies.allowed("platforms") for applies in disjuncts(condition)))
+
+
+def platform_only(added: Iterable[tuple[str, Condition]]) -> tuple[tuple[str, frozenset[str]], ...]:
+    """The sources of those `added` (each with the condition it is added under) that only some platforms build, with
+    those platforms (#694)."""
+    platforms: dict[str, frozenset[str]] = {}
+    for source, condition in added:
+        platforms[source] = platforms.get(source, frozenset()) | platforms_of(condition)
+    every = frozenset(DIMENSIONS["platforms"])
+    return tuple((source, found) for source, found in platforms.items() if found != every)
+
+
 @dataclass(frozen=True, slots=True, kw_only=True)
 class CompilerOption(Fact):
     """A compiler or linker option a build file sets.
@@ -121,7 +136,7 @@ class BuildTarget(Fact):
     `unread`: the entries of its sources that name no file (a variable nothing read sets, a generator expression):
     any file may stand behind one. With none, and some `sources`, they are all it compiles; None when its reader
     does not say. `roots`: the folders of the top-level CMakeLists.txt files that define it: a configure of one
-    builds it."""
+    builds it. `platform_sources`: those of its sources only some platforms build, with those platforms (#694)."""
 
     build_system: str
     name: str
@@ -130,6 +145,7 @@ class BuildTarget(Fact):
     requires: tuple[frozenset[str], ...] = (frozenset(),)
     unread: tuple[str, ...] | None = None
     roots: tuple[str, ...] = ()
+    platform_sources: tuple[tuple[str, frozenset[str]], ...] = ()
 
     @property
     def settled(self) -> bool:

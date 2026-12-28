@@ -63,6 +63,16 @@ class CompilesNothingTests(unittest.TestCase):
         self.assertEqual(reasons["cmake --version"], "it only prints its version")
         self.assertEqual(reasons["g++ main.cpp"], "")
 
+    def test_a_command_of_no_ci_job_or_not_among_its_job_s_steps_is_judged_by_the_job_s_steps(self) -> None:
+        """Local automation's commands are of no CI job; a command not among its job's steps follows them all."""
+        facts = facts_with_steps(CPP, "echo 'int main() {}' > gen.cpp")
+        [made] = facts.of(Command)
+        missing = "no input it compiles is in the repository or made by an earlier step of its job: gen.cpp"
+        for job, reason in (("(local)", missing), (made.job, "")):
+            with self.subTest(job=job):
+                compile_line = Command(origin=made.origin, job=job, argv=("g++", "gen.cpp"), line="g++ gen.cpp")
+                self.assertEqual(checks_nothing(compile_line, facts), reason)
+
     def test_the_inputs_of_a_compile_line(self) -> None:
         for argv, inputs in (
             (("g++", "-o", "app", "-I", "include", "-x", "c++", "main.cpp", "-lfoo"), ("main.cpp",)),

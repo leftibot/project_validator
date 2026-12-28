@@ -46,6 +46,14 @@ ASAN = Flag("AddressSanitizer", rf"-fsanitize={_LIST.format('address')}|/fsaniti
 UBSAN = Flag("UndefinedBehaviorSanitizer", rf"-fsanitize={_LIST.format('undefined')}", hints=("sanitize",))
 TSAN = Flag("ThreadSanitizer", rf"-fsanitize={_LIST.format('thread')}", hints=("sanitize",))
 MSAN = Flag("MemorySanitizer", rf"-fsanitize={_LIST.format('memory')}", hints=("sanitize",))
+# Each sanitizer's name in results, by its `-fsanitize=` name.
+FLAG_NAMES = {
+    "address": ASAN.name,
+    "undefined": UBSAN.name,
+    "thread": TSAN.name,
+    "memory": MSAN.name,
+    "leak": "LeakSanitizer",
+}
 
 
 def _option_names(sanitizer: str) -> re.Pattern[str]:

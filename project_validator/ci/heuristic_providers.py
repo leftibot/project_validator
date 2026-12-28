@@ -25,10 +25,6 @@ BUILDKITE = CiProvider(
     badges=(pattern("Buildkite", r"badge\.buildkite\.com/"),),
     configured_elsewhere=True,
 )
-# decent_ci, a self-hosted CI: a machine set up for a repository tests the branches, releases and pull requests that
-# hold its files, `.decent_ci.yaml` and one per OS, OS release or distribution (its `lib/configuration.rb`). Its
-# files are recognised, not read (upstream #719).
-DECENT_CI = CiProvider(name="decent_ci", root_names=re.compile(r"\.decent_ci(?:-[\w.]+){0,2}\.yaml"))
 DRONE = CiProvider(
     name="Drone",
     files=(".drone.yml",),

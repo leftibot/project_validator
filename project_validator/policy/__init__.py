@@ -56,7 +56,7 @@ def lifted(result: Result, unknowns: Iterable[str], asks: str, *, allow_unknown:
     keeping what was found as its floor, unless unknowns are allowed (docs/rules.md section 1, rule 2)."""
     if result.status not in (Status.FAIL, Status.WARN) or allow_unknown or not (unread := tuple(unknowns)):
         return result
-    return replace(unknown(asks, unread, *result.details), floor=result.fill, share=result.share)
+    return replace(unknown(asks, unread, *result.details), floor=result.fill, share=result.share, notes=result.notes)
 
 
 def unread_action(detail: str) -> str:

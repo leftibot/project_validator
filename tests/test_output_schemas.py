@@ -29,7 +29,7 @@ SNAPSHOTS = Path(__file__).parent / "snapshots"
 # Each format's version and its schema's SHA-256 (canonical JSON). Changing a schema changes the format: bump its
 # version in `JSON_FORMATS`, note it in the changelog, then update the pin.
 PINNED = {
-    "results": ("11", "dd3f5f35c23a2a5a2ff623c5ce59f7773569e370ab1ae0518525e389800bec59"),
+    "results": ("12", "760117d33a8eb65a4d6abaae9e1829321679e183ff2e53565462feacd8431a24"),
     "facts": ("2", "28549fddb154a1fc97d6b0154f2f950d32f266bb8ed587209bc382c27a055b20"),
     "answers": ("2", "d880358f73fb00eaf261d126bcbca9c8f43a33c45291a20f342a6ddbe3a06ad6"),
     "map": ("1", "76e9aef1fb4149d7cd6ddbd086d20a8c6a4ae3a154067ecbc1fe5c15fadab21e"),
@@ -43,6 +43,7 @@ SNAPSHOT_PARTS = {
     ".json": {
         "answers": ("answers", "answers", False),
         "about": ("results", "about", True),
+        "notes": ("results", "note", True),
         "results": ("results", "snapshot-result", True),
     },
 }
@@ -87,7 +88,9 @@ class SchemaTests(unittest.TestCase):
         for name, version in JSON_FORMATS.items():
             with self.subTest(format=name):
                 properties = schemas.schema(name)["properties"]
+                # A schema is JSON, typed object.
                 self.assertEqual(properties["format"], {"const": name})  # type: ignore[index]
+                # A schema is JSON, typed object.
                 self.assertEqual(properties["version"], {"const": version})  # type: ignore[index]
                 self.assertEqual(PINNED[name], (version, _digest(name)), "bump the format's version, then the pin")
 
@@ -98,14 +101,17 @@ class SchemaTests(unittest.TestCase):
         )
 
     def test_the_enums_are_the_code_s_own(self) -> None:
+        # A schema is JSON, typed object.
         results: Mapping[str, Mapping[str, object]] = schemas.schema("results")["$defs"]  # type: ignore[assignment]
+        # A schema is JSON, typed object.
         answers: Mapping[str, Mapping[str, object]] = schemas.schema("answers")["$defs"]  # type: ignore[assignment]
         self.assertEqual(results["status"]["enum"], [status.value for status in Status])
         self.assertEqual(results["tier"]["enum"], [CORE, AUXILIARY, PROJECT])
         self.assertEqual(results["cause"]["enum"], list(CAUSES))
         self.assertEqual(answers["answer"]["enum"], [answer.value for answer in Answer])
+        # A schema is JSON, typed object.
         reports: Mapping[str, object] = schemas.schema("project-reports")["properties"]  # type: ignore[assignment]
-        row = reports["project-reports"]["items"]["properties"]  # type: ignore[index]
+        row = reports["project-reports"]["items"]["properties"]  # type: ignore[index]  # a schema is JSON, typed object
         self.assertEqual(row["kind"]["enum"], list(KINDS))
         self.assertEqual(row["size"]["enum"], ["", *(name for _, name in SIZES), LARGE])
 

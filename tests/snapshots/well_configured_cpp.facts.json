@@ -36,7 +36,7 @@
       "kind": "SourceFile",
       "language": "YAML",
       "license": "",
-      "lines": 10,
+      "lines": 12,
       "origin": ".github/workflows/ci-lint.yml",
       "role": "ci"
     },
@@ -114,6 +114,16 @@
       "ambiguous": false,
       "generator": "",
       "kind": "SourceFile",
+      "language": "JSON",
+      "license": "",
+      "lines": 5,
+      "origin": "renovate.json",
+      "role": "product"
+    },
+    {
+      "ambiguous": false,
+      "generator": "",
+      "kind": "SourceFile",
       "language": "CMake",
       "license": "",
       "lines": 2,
@@ -134,6 +144,7 @@
       ],
       "formats": [
         "CMake",
+        "JSON",
         "YAML"
       ],
       "kind": "Unit",
@@ -195,6 +206,16 @@
       "unread": null
     },
     {
+      "column": null,
+      "format": "JSON",
+      "kind": "DataFile",
+      "line": null,
+      "origin": "renovate.json",
+      "problem": null,
+      "role": "product",
+      "unread": null
+    },
+    {
       "kind": "RepositoryFiles",
       "origin": ".",
       "paths": [
@@ -211,9 +232,12 @@
         "README.md",
         "SECURITY.md",
         "cmake/Dependencies.cmake",
+        "conan.lock",
+        "conanfile.txt",
         "fuzz_test/CMakeLists.txt",
         "fuzz_test/corpus/seed",
         "fuzz_test/fuzz_tester.cpp",
+        "renovate.json",
         "test/CMakeLists.txt"
       ]
     },
@@ -377,6 +401,29 @@
     {
       "advisory": "",
       "argv": [
+        "osv-scanner",
+        "scan",
+        "source",
+        "-r",
+        "."
+      ],
+      "condition": null,
+      "directory": null,
+      "env": {},
+      "excluded": [],
+      "fed": null,
+      "included": [],
+      "job": ".github/workflows/ci-lint.yml:ci-lint",
+      "kind": "Command",
+      "line": "osv-scanner scan source -r .",
+      "origin": ".github/workflows/ci-lint.yml:10:9 (jobs.ci-lint.steps[4].run)",
+      "piped": [],
+      "requires": "",
+      "via": []
+    },
+    {
+      "advisory": "",
+      "argv": [
         "pipx",
         "run",
         "check-jsonschema",
@@ -393,7 +440,7 @@
       "job": ".github/workflows/ci-lint.yml:ci-lint",
       "kind": "Command",
       "line": "pipx run check-jsonschema --builtin-schema vendor.dependabot .github/dependabot.yml",
-      "origin": ".github/workflows/ci-lint.yml:10:9 (jobs.ci-lint.steps[4].run)",
+      "origin": ".github/workflows/ci-lint.yml:11:9 (jobs.ci-lint.steps[5].run)",
       "piped": [],
       "requires": "",
       "via": []
@@ -415,11 +462,59 @@
       "job": ".github/workflows/ci-lint.yml:ci-lint",
       "kind": "Command",
       "line": "pipx run check-jsonschema --builtin-schema vendor.dependabot .github/dependabot.yml",
-      "origin": ".github/workflows/ci-lint.yml:10:9 (jobs.ci-lint.steps[4].run)",
+      "origin": ".github/workflows/ci-lint.yml:11:9 (jobs.ci-lint.steps[5].run)",
       "piped": [],
       "requires": "",
       "via": [
-        ".github/workflows/ci-lint.yml:10:9 (jobs.ci-lint.steps[4].run)"
+        ".github/workflows/ci-lint.yml:11:9 (jobs.ci-lint.steps[5].run)"
+      ]
+    },
+    {
+      "advisory": "",
+      "argv": [
+        "pipx",
+        "run",
+        "check-jsonschema",
+        "--builtin-schema",
+        "vendor.renovate",
+        "renovate.json"
+      ],
+      "condition": null,
+      "directory": null,
+      "env": {},
+      "excluded": [],
+      "fed": null,
+      "included": [],
+      "job": ".github/workflows/ci-lint.yml:ci-lint",
+      "kind": "Command",
+      "line": "pipx run check-jsonschema --builtin-schema vendor.renovate renovate.json",
+      "origin": ".github/workflows/ci-lint.yml:12:9 (jobs.ci-lint.steps[6].run)",
+      "piped": [],
+      "requires": "",
+      "via": []
+    },
+    {
+      "advisory": "",
+      "argv": [
+        "check-jsonschema",
+        "--builtin-schema",
+        "vendor.renovate",
+        "renovate.json"
+      ],
+      "condition": null,
+      "directory": null,
+      "env": {},
+      "excluded": [],
+      "fed": null,
+      "included": [],
+      "job": ".github/workflows/ci-lint.yml:ci-lint",
+      "kind": "Command",
+      "line": "pipx run check-jsonschema --builtin-schema vendor.renovate renovate.json",
+      "origin": ".github/workflows/ci-lint.yml:12:9 (jobs.ci-lint.steps[6].run)",
+      "piped": [],
+      "requires": "",
+      "via": [
+        ".github/workflows/ci-lint.yml:12:9 (jobs.ci-lint.steps[6].run)"
       ]
     },
     {
@@ -4602,23 +4697,6 @@
       "reference": "actions/checkout@11d5960a326750d5838078e36cf38b85af677262"
     },
     {
-      "compilers": [],
-      "configurations": [],
-      "default_compiler": false,
-      "ecosystems": [
-        "JSON Schema"
-      ],
-      "fortran_compilers": [],
-      "heuristic": false,
-      "job": ".github/workflows/ci-lint.yml:ci-lint",
-      "kind": "Job",
-      "name": ".github/workflows/ci-lint.yml: ci-lint",
-      "origin": ".github/workflows/ci-lint.yml:3:3 (jobs.ci-lint)",
-      "os": "linux",
-      "services": [],
-      "toolchains": []
-    },
-    {
       "compilers": [
         "gcc"
       ],
@@ -5180,23 +5258,6 @@
       "toolchains": []
     },
     {
-      "compilers": [
-        "gcc"
-      ],
-      "configurations": [],
-      "default_compiler": true,
-      "ecosystems": [],
-      "fortran_compilers": [],
-      "heuristic": false,
-      "job": ".github/workflows/copy-paste-detection.yml:cpd",
-      "kind": "Job",
-      "name": ".github/workflows/copy-paste-detection.yml: cpd",
-      "origin": ".github/workflows/copy-paste-detection.yml:5:3 (jobs.cpd)",
-      "os": "linux",
-      "services": [],
-      "toolchains": []
-    },
-    {
       "kind": "ConfigurationFile",
       "origin": ".clang-format",
       "reader": "clang-format"
@@ -5282,6 +5343,7 @@
       "reader": "license files"
     },
     {
+      "based_on": "",
       "declaration": false,
       "kind": "LicenseFile",
       "licenses": [
@@ -5309,6 +5371,18 @@
     },
     {
       "kind": "ConfigurationFile",
+      "origin": "conanfile.txt",
+      "reader": "Conan recipe"
+    },
+    {
+      "development": [],
+      "direct": null,
+      "kind": "Declared",
+      "manager": "Conan",
+      "origin": "conanfile.txt"
+    },
+    {
+      "kind": "ConfigurationFile",
       "origin": "fuzz_test/CMakeLists.txt",
       "reader": "CMake"
     },
@@ -5316,6 +5390,28 @@
       "kind": "ConfigurationFile",
       "origin": "fuzz_test/CMakeLists.txt",
       "reader": "Fortran programs"
+    },
+    {
+      "kind": "ConfigurationFile",
+      "origin": "renovate.json",
+      "reader": "Renovate configuration"
+    },
+    {
+      "cooldown": "yes",
+      "directories": [
+        "."
+      ],
+      "ecosystem": "",
+      "enabled": true,
+      "kind": "Updates",
+      "off": [],
+      "on": [],
+      "only": [
+        "conan"
+      ],
+      "origin": "renovate.json",
+      "switched_off": "",
+      "updater": "Renovate"
     },
     {
       "kind": "ConfigurationFile",
@@ -5997,6 +6093,7 @@
       "kind": "BuildTarget",
       "name": "tests",
       "origin": "test/CMakeLists.txt:1:1 (add_executable)",
+      "platform_sources": [],
       "requires": [
         []
       ],
@@ -6014,6 +6111,7 @@
       "kind": "BuildTarget",
       "name": "fuzz_tester",
       "origin": "fuzz_test/CMakeLists.txt:1:1 (add_executable)",
+      "platform_sources": [],
       "requires": [
         []
       ],
@@ -6024,6 +6122,39 @@
         "fuzz_test/fuzz_tester.cpp"
       ],
       "unread": []
+    },
+    {
+      "advisory": "",
+      "excluded": [],
+      "heuristic": false,
+      "included": [],
+      "job": ".github/workflows/ci-lint.yml:ci-lint",
+      "kind": "ToolRun",
+      "languages": [
+        "C",
+        "C++"
+      ],
+      "names_rules": false,
+      "origin": ".github/workflows/ci-lint.yml:10:9 (jobs.ci-lint.steps[4].run)",
+      "paths": [
+        "."
+      ],
+      "provides": {
+        "audit": [
+          "runs"
+        ]
+      },
+      "reached": null,
+      "read": [],
+      "scope": [
+        "."
+      ],
+      "stops": [],
+      "tool": "osv-scanner",
+      "ungated": "",
+      "unlanded": "",
+      "unread": "",
+      "via": []
     },
     {
       "advisory": "",
@@ -11136,16 +11267,6 @@
       ],
       "jobs": [
         {
-          "compilers": [],
-          "configurations": [],
-          "ecosystems": [
-            "JSON Schema"
-          ],
-          "name": ".github/workflows/ci-lint.yml: ci-lint",
-          "os": "linux",
-          "toolchains": []
-        },
-        {
           "compilers": [
             "gcc"
           ],
@@ -11471,16 +11592,6 @@
           "name": ".github/workflows/codeql-analysis.yml: analyze",
           "os": "linux",
           "toolchains": []
-        },
-        {
-          "compilers": [
-            "gcc"
-          ],
-          "configurations": [],
-          "ecosystems": [],
-          "name": ".github/workflows/copy-paste-detection.yml: cpd",
-          "os": "linux",
-          "toolchains": []
         }
       ],
       "providers": [
@@ -11497,6 +11608,7 @@
         "CMakeLists.txt files"
       ],
       "Data": [
+        ".json files",
         ".yml files"
       ]
     },
@@ -11511,7 +11623,7 @@
             "role": "ci"
           }
         ],
-        "share": 0.5
+        "share": 0.4545
       },
       {
         "files": 4,
@@ -11538,7 +11650,7 @@
             "role": "test"
           }
         ],
-        "share": 0.4
+        "share": 0.3636
       },
       {
         "files": 1,
@@ -11550,11 +11662,24 @@
             "role": "test"
           }
         ],
-        "share": 0.1
+        "share": 0.0909
+      },
+      {
+        "files": 1,
+        "language": "JSON",
+        "places": [
+          {
+            "directory": ".",
+            "files": 1,
+            "role": "product"
+          }
+        ],
+        "share": 0.0909
       }
     ],
     "formats": [
       "CMake",
+      "JSON",
       "YAML"
     ],
     "languages": [
@@ -11568,6 +11693,7 @@
         "directory": ".",
         "formats": [
           "CMake",
+          "JSON",
           "YAML"
         ],
         "languages": [

@@ -368,7 +368,18 @@ class TestScriptTests(unittest.TestCase):
         )
 
     def test_the_file_a_command_runs(self) -> None:
-        for line, path in (("./tests/a.sh x", "tests/a.sh"), ("sh -x b.sh", "b.sh"), ("make", None), ("sh", None)):
+        for line, path in (
+            ("./tests/a.sh x", "tests/a.sh"),
+            ("sh -x b.sh", "b.sh"),
+            ("make", None),
+            ("sh", None),
+            # cmd.exe runs a batch file of the current folder by its bare name (#773), whatever its case.
+            ("build.cmd", "build.cmd"),
+            ("Build.CMD", "Build.CMD"),
+            ("test.bat", "test.bat"),
+            ("TEST.BAT", "TEST.BAT"),
+            ("run.sh", None),
+        ):
             with self.subTest(line=line):
                 self.assertEqual(script(command(line)), path)
         self.assertIsNone(script(Command(origin=Origin(path="ci.yml"), job="job", argv=(), line="")))

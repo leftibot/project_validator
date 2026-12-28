@@ -13,9 +13,10 @@ from project_validator.checks.compile_commands import compile_commands
 from project_validator.checks.compiler_extensions import compiler_extensions
 from project_validator.checks.compiler_warnings import compiler_warnings
 from project_validator.checks.hardening import hardening
+from project_validator.checks.sanitizers import sanitizers
 from project_validator.checks.static_analysis import static_analysis
 from project_validator.checks.warnings_as_errors import warnings_as_errors
-from project_validator.core import Placed, Result, Status
+from project_validator.core import Check, Placed, Result, Status
 from project_validator.facts.structure import host_built
 from tests.support import make_context, run_check, temp_project
 
@@ -84,3 +85,72 @@ class HostBuiltTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+def _rebuilt() -> tuple[Check, Check, Check]:
+    """ci-build-types, sanitizers and compiler-warnings, built again from their parts."""
+    from project_validator.facts.axes import handled
+    from project_validator.judging import answered_check
+    from project_validator.policy.platforms import judge_build_types
+    from project_validator.questions.platforms import platform_answers
+
+    build_types = answered_check(
+        name=ci_build_types.name,
+        description="",
+        languages=handled(compiled=True),
+        answers=platform_answers,
+        judge=judge_build_types,
+    )
+    return build_types, *_rebuilt_practices()
+
+
+def _rebuilt_practices() -> tuple[Check, Check]:
+    from project_validator.checks.compiler_warnings import _answers
+    from project_validator.checks.compiler_warnings import _judge as judge_warnings
+    from project_validator.checks.sanitizers import _judge as judge_sanitizers
+    from project_validator.facts.practices import handled
+    from project_validator.judging import answered_check
+    from project_validator.questions.sanitizers import sanitizer_answers
+
+    return (
+        answered_check(
+            name=sanitizers.name,
+            description="",
+            languages=handled(sanitizers.name),
+            answers=sanitizer_answers,
+            judge=judge_sanitizers,
+        ),
+        answered_check(
+            name=compiler_warnings.name,
+            description="",
+            languages=compiler_warnings.languages_from,
+            answers=_answers,
+            judge=judge_warnings,
+        ),
+    )
+
+
+class RunnerTests(unittest.TestCase):
+    def test_a_check_built_at_test_time_skips_hosted_code_judges_and_passes_its_name_on(self) -> None:
+        """`answered_check` builds each check's runner at import, where no mutant reaches it: built again here, it
+        skips code another build compiles only for a check of a native build, calls the judge, and passes its own
+        name on (sanitizers skips build-time Rust code by it), and names only the languages it judges (#738)."""
+        from tests.test_skipped_files import BUILD_TIME, MIXED_WORKSPACE
+
+        build_types, sanitizing, warning = _rebuilt()
+        cmake = {"CMakeLists.txt": "project(p CXX)\nadd_executable(p main.cpp)\n", "main.cpp": "int main() {}\n"}
+        hosted = "built by its R package build, not a C or C++ build of its own"
+        none = "no sanitizers found; enable AddressSanitizer, UndefinedBehaviorSanitizer"
+        for check, files, places in (
+            (build_types, R_PACKAGE, [(".", Status.SKIP, hosted)]),
+            (build_types, cmake, [(".", Status.FAIL, "no CI configuration found")]),
+            (sanitizing, R_PACKAGE, [(".", Status.FAIL, none)]),
+        ):
+            with self.subTest(check=check.name, files=sorted(files)):
+                found = run_check(check, files)
+                self.assertEqual([(at.unit, at.result.status, at.result.message) for at in found.places], places)
+        rust = run_check(sanitizing, MIXED_WORKSPACE)
+        skipped = {at.unit for at in rust.places if at.result.message.startswith(f"{BUILD_TIME}: ")}
+        self.assertEqual(skipped, {"helper", "mac", "w"})
+        jvm = {"build.gradle": "plugins { id 'java' }\n", "src/A.java": "class A {}\n", "src/B.groovy": "class B {}\n"}
+        self.assertTrue(run_check(warning, jvm).message.startswith("Java: "))

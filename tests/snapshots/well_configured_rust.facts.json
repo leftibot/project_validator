@@ -4656,23 +4656,6 @@
       "reference": "actions/checkout@11d5960a326750d5838078e36cf38b85af677262"
     },
     {
-      "compilers": [],
-      "configurations": [],
-      "default_compiler": false,
-      "ecosystems": [
-        "JSON Schema"
-      ],
-      "fortran_compilers": [],
-      "heuristic": false,
-      "job": ".github/workflows/ci-lint.yml:ci-lint",
-      "kind": "Job",
-      "name": ".github/workflows/ci-lint.yml: ci-lint",
-      "origin": ".github/workflows/ci-lint.yml:3:3 (jobs.ci-lint)",
-      "os": "linux",
-      "services": [],
-      "toolchains": []
-    },
-    {
       "compilers": [
         "gcc"
       ],
@@ -5132,36 +5115,6 @@
       "compilers": [],
       "configurations": [],
       "default_compiler": false,
-      "ecosystems": [],
-      "fortran_compilers": [],
-      "heuristic": false,
-      "job": ".github/workflows/codeql.yml:analyze",
-      "kind": "Job",
-      "name": ".github/workflows/codeql.yml: analyze",
-      "origin": ".github/workflows/codeql.yml:5:3 (jobs.analyze)",
-      "os": "linux",
-      "services": [],
-      "toolchains": []
-    },
-    {
-      "compilers": [],
-      "configurations": [],
-      "default_compiler": false,
-      "ecosystems": [],
-      "fortran_compilers": [],
-      "heuristic": false,
-      "job": ".github/workflows/copy-paste-detection.yml:copy-paste-detection",
-      "kind": "Job",
-      "name": ".github/workflows/copy-paste-detection.yml: copy-paste-detection",
-      "origin": ".github/workflows/copy-paste-detection.yml:2:3 (jobs.copy-paste-detection)",
-      "os": "linux",
-      "services": [],
-      "toolchains": []
-    },
-    {
-      "compilers": [],
-      "configurations": [],
-      "default_compiler": false,
       "ecosystems": [
         "Python"
       ],
@@ -5311,6 +5264,7 @@
       "kind": "BuildTarget",
       "name": "Cargo.toml",
       "origin": "Cargo.toml",
+      "platform_sources": [],
       "requires": [
         []
       ],
@@ -5392,6 +5346,7 @@
       "reader": "license files"
     },
     {
+      "based_on": "",
       "declaration": false,
       "kind": "LicenseFile",
       "licenses": [
@@ -5498,6 +5453,7 @@
       "kind": "BuildTarget",
       "name": "fuzz/Cargo.toml",
       "origin": "fuzz/Cargo.toml",
+      "platform_sources": [],
       "requires": [
         []
       ],
@@ -10685,16 +10641,6 @@
       ],
       "jobs": [
         {
-          "compilers": [],
-          "configurations": [],
-          "ecosystems": [
-            "JSON Schema"
-          ],
-          "name": ".github/workflows/ci-lint.yml: ci-lint",
-          "os": "linux",
-          "toolchains": []
-        },
-        {
           "compilers": [
             "gcc"
           ],
@@ -10933,22 +10879,6 @@
           "toolchains": [
             "Rust nightly"
           ]
-        },
-        {
-          "compilers": [],
-          "configurations": [],
-          "ecosystems": [],
-          "name": ".github/workflows/codeql.yml: analyze",
-          "os": "linux",
-          "toolchains": []
-        },
-        {
-          "compilers": [],
-          "configurations": [],
-          "ecosystems": [],
-          "name": ".github/workflows/copy-paste-detection.yml: copy-paste-detection",
-          "os": "linux",
-          "toolchains": []
         },
         {
           "compilers": [],

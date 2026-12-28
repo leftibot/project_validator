@@ -312,12 +312,14 @@ class OutputTests(unittest.TestCase):
                     container: php:8.4-cli
                     steps:
                       - run: composer install
+                      - run: vendor/bin/phpunit
                   windows:
                     runs-on: windows-latest
                     steps:
                       - uses: shivammathur/setup-php@v2
                         with:
                           php-version: "8.3"
+                      - run: vendor/bin/phpunit
                 """
         }
         self.assertIn("2 PHP versions (8.3, 8.4)", run_as(self, PLATFORM_MATRIX, files, PHP).message)

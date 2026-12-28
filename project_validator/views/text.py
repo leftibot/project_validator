@@ -12,6 +12,7 @@ from project_validator.views.common import (
     ABOUT_NOTE,
     ABOUT_TITLE,
     HOW_TO_READ_ON,
+    NOTES_TITLE,
     about_rows,
     ci_summary,
     dedupe,
@@ -58,6 +59,12 @@ def about_lines(analysis: Analysis) -> list[str]:
     return [f"{ABOUT_TITLE} ({ABOUT_NOTE}):", *(f"  {label}: {text}" for label, text in rows)] if rows else []
 
 
+def notes_lines(analysis: Analysis) -> list[str]:
+    """Every note (#686), each with its check and place; nothing when there is none."""
+    notes = analysis.notes
+    return [f"{NOTES_TITLE}:", *(f"  - {plain(note.describe())}" for note in notes)] if notes else []
+
+
 def report_lines(reports: list[Report]) -> list[str]:
     lines: list[str] = []
     for report in reports:
@@ -99,7 +106,9 @@ def render(analysis: Analysis, *, scored: bool = False) -> str:
     lines += ["", *report_lines(list(analysis.reports)), "", summary(analysis.reports), plain(HOW_TO_READ_ON)]
     if scored and analysis.score is not None:
         lines += ["", *score_lines(analysis.score)]
+    if notes := notes_lines(analysis):
+        lines += ["", *notes]
     return "\n".join(lines)
 
 
-__all__ = ["NEXT_STEPS", "about_lines", "detected_lines", "render", "report_lines", "score_lines"]
+__all__ = ["NEXT_STEPS", "about_lines", "detected_lines", "notes_lines", "render", "report_lines", "score_lines"]

@@ -238,7 +238,7 @@ class MonorepoCoverageTests(unittest.TestCase):
 
     def test_a_run_outside_the_project_covers_none_of_it(self) -> None:
         result = _coverage({**MIXED, **_workflow(("cd /tmp/other && gcovr --xml x", None))})
-        self.assertIn("C++: no branch coverage measurement found in what CI runs", result.message)
+        self.assertIn("C++ and Python: no branch coverage measurement found in what CI runs", result.message)
 
     def test_a_run_from_the_root_covers_every_unit(self) -> None:
         result = _coverage({**WORKSPACES, **_workflow(("npx c8 --check-coverage --branches 80 node --test", None))})
@@ -591,6 +591,22 @@ def _ecosystems(result: Result) -> set[str]:
     return {place.ecosystem for place in result.places}
 
 
+class LanguageNamedTests(unittest.TestCase):
+    """jsbeeb (#738): with more than one language, a result names its language, even when one is asked."""
+
+    def test_a_result_names_its_language_when_the_project_has_more_than_one(self) -> None:
+        files = {"package.json": "{}", "src/app.js": "const a = 1;\n", "tools/gen.py": "a = 1\n"}
+        self.assertTrue(_check("type-checking", files).message.startswith("Python: no type checker runs"))
+
+    def test_an_ecosystem_of_no_language_is_named_by_its_label(self) -> None:
+        files = {"CMakeLists.txt": "project(a C)\nadd_executable(a a.c)\n", "a.c": "int main(void) { return 0; }\n"}
+        result = _check("static-analysis", {**files, "tools/gen.py": "a = 1\n"})
+        self.assertIn("CMake", result.message.split(":")[0], result.message)
+
+    def test_a_project_of_one_language_is_not_labelled(self) -> None:
+        self.assertTrue(_check("type-checking", {"tools/gen.py": "a = 1\n"}).message.startswith("no type checker runs"))
+
+
 class AuxiliaryCodeTests(unittest.TestCase):
     """Code named by `--auxiliary` is judged, at half weight, and only by the checks auxiliary code is asked.
 
@@ -750,7 +766,7 @@ class AuxiliaryCodeTests(unittest.TestCase):
 
     def test_the_label_names_everything_that_named_the_code(self) -> None:
         result = _check("static-analysis", {**HELPER_SCRIPTS, "docs/conf.py": ""}, ("tooling", "docs"))
-        self.assertIn("; Python (auxiliary: docs, tooling): ", result.message)
+        self.assertIn(" and Python (auxiliary: docs, tooling): ", result.message)
 
     def test_auxiliary_code_beside_the_product_s_in_one_unit_has_its_own_place(self) -> None:
         """Kotlin named auxiliary beside Java, both JVM in the root: a place each, only Kotlin's auxiliary (#934)."""
@@ -759,7 +775,7 @@ class AuxiliaryCodeTests(unittest.TestCase):
         java, kotlin = (place for place in result.places if place.ecosystem == "JVM")
         self.assertEqual((java.auxiliary, kotlin.auxiliary), ((), ("kotlin",)))
         self.assertTrue(java.result.message.startswith("no static analyzer runs"), java.result.message)
-        self.assertIn("; Kotlin (auxiliary: kotlin): no static analyzer runs", result.message)
+        self.assertIn("Java and Kotlin (auxiliary: kotlin): no static analyzer runs", result.message)
         self.assertNotIn(REPEATED, "".join(kotlin.result.details))
 
     def test_a_run_in_the_scripts_directory_or_from_the_root_counts(self) -> None:

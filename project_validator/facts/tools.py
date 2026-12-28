@@ -37,10 +37,12 @@ from project_validator.facts.arguments import (
     before_separator,
     given_options,
     has_option,
+    lists_options,
     option_reason,
     option_values,
     positional,
     program,
+    program_names,
     starts_with,
     takes_value,
 )
@@ -437,8 +439,8 @@ def runs_nothing(command: Command) -> bool:
     return program(resolved(command)) in {*table["programs_that_do_nothing"], *table["programs_that_only_fail"]}
 
 
-# A program installed under its version (`clang-tidy-22`) is the program.
-_VERSION_SUFFIX = re.compile(r"-\d+$")
+# A program installed under its version (`clang-tidy-22`, `clang++-18.1`) is the program.
+_VERSION_SUFFIX = re.compile(r"-\d+(?:\.\d+)*$")
 
 
 def _inert(command: Command) -> str:
@@ -817,6 +819,8 @@ CODE_SCANNING = (
 ABOVE_THRESHOLD = "it fails only on findings at or above its failure threshold"
 # A test of an image that only builds it: the core of testing it, not the rest (docs/rules.md, Dockerfiles).
 BUILT_ONLY = "it only builds the image, and runs nothing in it"
+# A test run whose CI passes with some tests failing (decent_ci's `test_warn_limit`).
+TOLERATES_FAILURES = "it passes with some tests failing"
 # Each weaker way to run, with the row of `policy/causes.toml` it lands on (#931).
 WEAKER_CAUSES = {
     UNMAINTAINED: "weaker-tool",
@@ -826,6 +830,7 @@ WEAKER_CAUSES = {
     CODE_SCANNING: "alert-threshold",
     ABOVE_THRESHOLD: "alert-threshold",
     BUILT_ONLY: "core-only",
+    TOLERATES_FAILURES: "alert-threshold",
 }
 WEAKER = tuple(WEAKER_CAUSES)
 
@@ -868,7 +873,7 @@ def _global_value(argv: tuple[str, ...], option: str) -> bool:
     return takes_value(argv, option) if listed is None else option in listed
 
 
-def _variable(word: str) -> bool:
+def unexpanded(word: str) -> bool:
     """Whether a word is still a variable (see `_VARIABLE`)."""
     return _VARIABLE.search(word) is not None
 
@@ -928,7 +933,7 @@ def _judged_words(argv: tuple[str, ...], directory: str, listings: list[Listed])
     unknown_folder = _LONE_VARIABLE.fullmatch(directory) is not None
     for before, word in _candidates(argv):
         valued = takes_value(argv, before)
-        if _variable(word) and not _OUTSIDE.match(word):
+        if unexpanded(word) and not _OUTSIDE.match(word):
             listings.extend(_listing(valued, word, directory))
         elif not unknown_folder:
             yield before, word, valued
@@ -988,6 +993,12 @@ def _test_run_paths() -> tuple[tuple[str, ...], ...]:
     return tuple(tuple(found["program"]) for found in policy_tables.load("inert_commands")["test_run_paths"])
 
 
+@functools.cache
+def _path_arguments() -> frozenset[str]:
+    """Programs whose positional words are all paths (policy/inert_commands.toml's `path_arguments`, #757)."""
+    return frozenset(policy_tables.load("inert_commands")["path_arguments"]["programs"])
+
+
 def _launches(launcher: Command, command: Command) -> bool:
     """Whether `launcher` runs `command` (see `facts.expansion.launcher`)."""
     return (
@@ -1000,6 +1011,13 @@ def _launches(launcher: Command, command: Command) -> bool:
 def names_test_paths(command: Command) -> bool:
     """Whether `command` runs a test runner on the paths it names (`pytest tests/a`; see `_test_run_paths`)."""
     return any(_read_paths(resolved(command)))
+
+
+def _word_path(directory: str, word: str) -> str:
+    """The path a named word stands for, from `directory`: Go's `./...` is a folder and below, Bazel's `//...` the
+    whole workspace."""
+    base = word.removesuffix("/...")
+    return joined(directory, "." if set(base) <= {"/"} else base)
 
 
 def _read_paths(argv: tuple[str, ...]) -> Iterator[str]:
@@ -1017,10 +1035,15 @@ def path_words(argv: tuple[str, ...]) -> tuple[str, ...]:
     )
 
 
-def _builds(command: Command) -> bool:
-    """Whether `command` is a build, which writes files without naming them (policy/inert_commands.toml)."""
-    builds = policy_tables.load("inert_commands")["builds"]
-    return starts_with(resolved(command), *(tuple(found) for found in builds)) is not None
+def builds(command: Command) -> bool:
+    """Whether `command` is a build, which writes files without naming them (policy/inert_commands.toml): its program
+    also by a versioned or cross-compiling name (`g++-13`, `aarch64-linux-gnu-g++`, #773)."""
+    table = policy_tables.load("inert_commands")
+    argv = resolved(command)
+    name = _VERSION_SUFFIX.sub("", program(argv))
+    target = name.rpartition("-")[2]
+    named = (target if target in table["cross_compilers"] else name, *argv[1:])
+    return starts_with(named, *(tuple(found) for found in table["builds"])) is not None
 
 
 def build_trees(command: Command) -> Iterator[str]:
@@ -1065,7 +1088,7 @@ def _named_paths(command: Command) -> Iterator[str]:
     for word in (*resolved(command)[1:], *written_paths(command.line)):
         _, equals, value = word.partition("=")
         found = value if equals else word[2:] if word.startswith("-") and not word.startswith("--") else word
-        if found and not _variable(found):  # an option (`--verbose`) names no project path
+        if found and not unexpanded(found):  # an option (`--verbose`) names no project path
             yield joined(directory, found)
 
 
@@ -1137,30 +1160,69 @@ class _Sources:
         """
         directory = command.directory or "."
         found, missed = list[str](), list[str]()
+        doubts: list[tuple[str, str, str]] = []
         if program(argv := resolved(command)) in _PATHLESS:
             return Listed()
         listings = [] if command.fed is None else [listed(command.fed, directory) if command.fed else _UNFED]
+        paths_only = not _path_arguments().isdisjoint(program_names(argv))
         for before, word, valued in _judged_words(argv, directory, listings):
             if _OUTSIDE.match(word):  # outside the checkout: none of the project's files, where known (`_missing`)
                 missed.extend([word] if self._recorded(languages) else [])
                 continue
-            # Go's `./...`: a folder and below; Bazel's `//...`: the whole workspace.
-            base = word.removesuffix("/...")
-            path = joined(directory, "." if set(base) <= {"/"} else base)
+            path = _word_path(directory, word)
             if path in self.builds and self.of_path.get(path) not in languages:
                 return Listed()
+            if valued and self._doubted(argv, path):
+                doubts.append((before, word, path))
+                continue
             if self._holds(path, languages):
                 found.append(path)
-            elif self._missed(command.job, word, path, languages, before=before, valued=valued):
+            elif self._missed(command.job, word, path, languages, before=before, valued=valued, paths_only=paths_only):
                 missed.append(word)
+        listings += self._doubts(doubts, languages, found, sure=bool(found or listings))
         return replace(_with_listings(found, listings), missed=tuple(missed))
 
-    def _missed(self, job: str, word: str, path: str, languages: frozenset[str], *, before: str, valued: bool) -> bool:
-        """Whether a named word holding none of `languages`' files counts as missed."""
+    def _doubted(self, argv: tuple[str, ...], path: str) -> bool:
+        """Whether a repository path after a valued option of a program whose valued options are not listed may be
+        that option's value (docs/rules.md, 2026-12-19, #757): not when the options are listed or it is `.`."""
+        return self.tracked.known and not lists_options(argv) and path != "." and self.tracked.holds(path)
+
+    def _doubts(
+        self, doubts: list[tuple[str, str, str]], languages: frozenset[str], found: list[str], *, sure: bool
+    ) -> list[Listed]:
+        """The listings the doubted (option, word, path) give, settled by `_settled`."""
+        settled = (self._settled(before, word, path, languages, found, sure=sure) for before, word, path in doubts)
+        return [listing for listing in settled if listing is not None]
+
+    def _settled(
+        self, before: str, word: str, path: str, languages: frozenset[str], found: list[str], *, sure: bool
+    ) -> Listed | None:
+        """What a doubted `word` adds: it is a path, or option `before`'s value. Beside paths named for sure (`sure`),
+        that value leaves them alone: the word adds at most itself (`found` and it bound the unknown). Alone, the
+        value leaves the run all its code: at least the word, so unknown unless it holds all of it (None: the
+        word is a sure path, added to `found`)."""
+        unread = f"`{word}` or all its code: `{before}` may take it"
+        holds = self._holds(path, languages)
+        if sure:
+            return Listed(paths=(*found, path), unread=unread) if holds else None
+        if holds and self._covers(path, languages):
+            found.append(path)
+            return None
+        return Listed(unread=unread)
+
+    def _covers(self, path: str, languages: frozenset[str]) -> bool:
+        """Whether `path` holds every recorded file of `languages`."""
+        return all(within(file, path) for file, language in self.of_path.items() if language in languages)
+
+    def _missed(
+        self, job: str, word: str, path: str, languages: frozenset[str], *, before: str, valued: bool, paths_only: bool
+    ) -> bool:
+        """Whether a named word holding none of `languages`' files counts as missed. `paths_only`: the program's
+        positional words are all paths (`_path_arguments`)."""
         # A file the job writes is there when it runs (see `foreign`).
         return not self._written(job, word) and (
             # A path option's value (`mvn -pl gone-module`) names a path, even as a bare word.
-            not before or self._missing(valued, word, path, languages)
+            not before or self._missing(valued, word, path, languages, paths_only=paths_only)
         )
 
     def _written(self, job: str, word: str) -> bool:
@@ -1179,12 +1241,13 @@ class _Sources:
         """Whether files of any of `languages` are recorded, so that a path holding none of them is known."""
         return not languages.isdisjoint(self.languages.values())
 
-    def _missing(self, valued: bool, word: str, path: str, languages: frozenset[str]) -> bool:
+    def _missing(self, valued: bool, word: str, path: str, languages: frozenset[str], *, paths_only: bool) -> bool:
         """Whether a word is a path holding none of `languages`' files: a file of the repository, a word spelled as a
         path (`nothing/`, `/dev/null`) or with a project source suffix, or a path in one of the project's folders.
 
         Options and option values are skipped unless they have one of the languages' suffixes (`--check missing.py`).
-        A bare word (`app`) may be a module or target, so it is not counted.
+        A bare word (`app`) may be a module or target, so it is not counted, unless the program is `paths_only`: its
+        bare words are paths (#757).
         """
         if not self._recorded(languages):
             return False  # none of their source files is recorded (a docs site's Markdown), so nothing is known
@@ -1194,7 +1257,8 @@ class _Sources:
             return False
         if "node_modules" in PurePosixPath(path).parts:
             return False  # installed packages (a runner's entry point, `node ./node_modules/jest/bin/jest.js`)
-        return self._path_like(word, path, suffix)
+        bare = "/" not in word and not suffix and not _GLOB.search(word)
+        return (paths_only and bare and not valued) or self._path_like(word, path, suffix)
 
     def _path_like(self, word: str, path: str, suffix: str) -> bool:
         """Whether a word is spelled or found as a path of the project."""
@@ -1235,7 +1299,7 @@ class _Sources:
         Not judged: variables, bare words that may be test names, paths outside the project.
         """
         # An unresolved variable is not judged (upstream #476).
-        if _variable(word) or (command.directory is not None and command.directory.startswith("$")):
+        if unexpanded(word) or (command.directory is not None and command.directory.startswith("$")):
             return ""
         if word.startswith("/") or "://" in word:
             return _MISSING if word == "/dev/null" else ""
@@ -1256,10 +1320,10 @@ class _Sources:
         (`cmake -B build`), or it is a build, which may make any path but its inputs.
         """
         job = self.jobs.get(command.job, [])
-        before = job[: next((at for at, found in enumerate(job) if found is command), len(job))]
+        before = job[: next((at for at, found in enumerate(job) if found is command), None)]  # all, if not in it
         # A launcher of the command (`python -m pytest gone/`) makes nothing it names.
         earlier = [found for found in before if not _launches(found, command)]
-        if any(_builds(found) for found in earlier) and not self._read_by_builds(path):
+        if any(builds(found) for found in earlier) and not self._read_by_builds(path):
             return True
         made = (found for before in earlier for found in _named_paths(before) if not self.tracked.holds(found))
         return any(within(path, found) or within(found, path) for found in made)
@@ -1595,6 +1659,7 @@ __all__ = [
     "ON_LABEL",
     "REGEX",
     "RUNS",
+    "TOLERATES_FAILURES",
     "UNMAINTAINED",
     "WEAKER",
     "WEAKER_CAUSES",
@@ -1634,6 +1699,7 @@ __all__ = [
     "tool_runs",
     "tools_for",
     "undone",
+    "unexpanded",
     "unless_off",
     "unscoped",
     "when",

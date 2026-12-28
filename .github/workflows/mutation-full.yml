@@ -92,7 +92,10 @@ jobs:
 
       - name: Keep the verdicts for the next run
         if: always() && hashFiles('mutants/mutmut-stats.json') != ''
-        run: python tests/mutation_cache.py save mutation-cache
+        env:
+          # The commit the verdicts were made at: the next run tests again only what changed since (upstream #970).
+          COMMIT: ${{ github.sha }}
+        run: python tests/mutation_cache.py save mutation-cache "$COMMIT"
 
       - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         if: always() && hashFiles('mutation-cache/mutmut-stats.json') != ''

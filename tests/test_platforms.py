@@ -42,11 +42,13 @@ class PlatformDetectionTests(unittest.TestCase):
             with self.subTest(msystem=msystem):
                 self.assertEqual(detect_compilers(f"msystem: {msystem}"), [compiler])
 
-    def test_emscripten_is_clang(self) -> None:
-        """Emscripten's emcc is clang, not the runner's gcc."""
-        for text in ("uses: mymindstorm/setup-emsdk@v16", "emcmake cmake -B build", "CXX=em++", "emcc -O2 a.c"):
+    def test_emscripten_is_its_own_compiler(self) -> None:
+        """ChaiScript's WebAssembly job (#725): Emscripten, not the runner's gcc nor a native clang."""
+        self.assertEqual(detect_compilers("emcmake cmake -B build"), ["emscripten"])
+        for text in ("uses: mymindstorm/setup-emsdk@v16", "CXX=em++", "emcc -O2 a.c", "CC=emcc CXX=clang++"):
             with self.subTest(text=text):
-                self.assertEqual(detect_compilers(text), ["clang"])
+                self.assertIn("emscripten", detect_compilers(text))
+        self.assertEqual(detect_compilers("CC=emcc CXX=clang++"), ["clang", "emscripten"])
 
     def test_tools_named_after_compilers_are_not_compilers(self) -> None:
         self.assertEqual(detect_compilers("clang-format clang-tidy clangd gcovr llvm-cov"), [])

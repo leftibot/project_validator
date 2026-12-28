@@ -26,6 +26,32 @@ standard = [
 # distribution.
 tests = ["check", "distcheck", "recheck"]
 
+# The `-local` and `-hook` targets each standard target runs when Makefile.am defines them, in order (Automake's
+# manual, "Extending Automake rules", "Install", "The Types of Files Distributed"): `check` and `install` build `all`
+# first; `distclean` and `maintainer-clean` clean first; `distcheck` makes the distribution, then builds, checks,
+# installs, uninstalls and cleans it (#924). A bare `make` makes `all`.
+[hooks]
+all = ["all-local"]
+check = ["all-local", "check-local"]
+clean = ["clean-local"]
+dist = ["dist-hook"]
+dist-bzip2 = ["dist-hook"]
+dist-gzip = ["dist-hook"]
+dist-xz = ["dist-hook"]
+dist-zip = ["dist-hook"]
+dist-zstd = ["dist-hook"]
+distcheck = [
+  "dist-hook", "all-local", "check-local", "install-exec-local", "install-exec-hook", "install-data-local",
+  "install-data-hook", "installcheck-local", "uninstall-local", "uninstall-hook", "clean-local", "distclean-local",
+]
+distclean = ["clean-local", "distclean-local"]
+install = ["all-local", "install-exec-local", "install-exec-hook", "install-data-local", "install-data-hook"]
+install-strip = ["all-local", "install-exec-local", "install-exec-hook", "install-data-local", "install-data-hook"]
+installcheck = ["installcheck-local"]
+maintainer-clean = ["clean-local", "distclean-local", "maintainer-clean-local"]
+mostlyclean = ["mostlyclean-local"]
+uninstall = ["uninstall-local", "uninstall-hook"]
+
 # The compiler flag variables configure.ac and Makefile.am set (`CFLAGS`, `AM_CFLAGS`, `app_CFLAGS`), and the languages
 # each applies to.
 [flag_variables]

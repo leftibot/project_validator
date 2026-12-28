@@ -190,6 +190,7 @@ class ClaimConflictTests(unittest.TestCase):
         self.assertEqual(claim_conflicts(BUILT_IN), [])
 
     def _rejected(self, **claims: object) -> str:
+        # The test passes claims of any type.
         ecosystem = Ecosystem(label="Widget", languages=WIDGET, **claims)  # type: ignore[arg-type]
         with isolated_registry(), self.assertRaises(RegistryError) as raised:
             register(ecosystem)

@@ -264,9 +264,9 @@ Bars that are not flags:
   build compiles is read from its build files ([reading.md](reading.md#what-a-build-compiles)).
 - **A setting counts where the build applies it:** a practice setting (warnings, pedantic, warnings as errors,
   hardening, sanitizers and like compiler or lint settings) counts for the code it reaches through the build's own
-  scoping: the lines of a file a target compiles without it are absent, the rest keep its causes (#938); a
-  build-run analyzer set on some targets reaches only their files. Each build system's scoping is in
-  [reading.md](reading.md#where-a-build-applies-a-setting).
+  scoping: the lines of a file a target compiles without it are absent, the rest keep its causes (#938), and the
+  result names those targets (#727); a build-run analyzer set on some targets reaches only their files. Each build
+  system's scoping is in [reading.md](reading.md#where-a-build-applies-a-setting).
 - **Declarations** (`.d.ts`, `.pyi`) hold nothing that executes: `coverage` and `sanitizers` SKIP them, naming
   their files and lines. Type tests (tsd, `lab -Y`, Vitest typecheck, `*.test-d.ts`, mypy `stubtest`) count as
   their tests: `tests-run` asks a unit and language holding only declarations for them; beside tested code they
@@ -311,9 +311,15 @@ Bars that are not flags:
   checked (`if ! wait "$pid"`, `wait "$pid" ||`, or under `set -e`; go-github's per-module loops).
 - Without `set -e`, a command can fail CI only when nothing runs after it: the script's last command, or the last
   of an `if` or `case` branch whose compound commands end the script (#775).
-- A job that builds nothing is no platform the project is built on (`platform-matrix`, `ci-build-types`): it only
-  uses actions that run none of the project, formats code, lints the CI configuration (#745), or handles files and
-  publishes what another job built (`find`, `cp`, `gh release`; `policy/inert_commands.toml`).
+- A job is a platform the project is built on (`platform-matrix`, `ci-build-types`) only when it builds, compiles or
+  tests: a build or compiler (`builds` in `policy/inert_commands.toml`), a tool's test run, or an action that may
+  build. One that runs what is not read (a project script no command is read from, such as a Python one) may build. Any
+  other job builds nothing, whatever else it runs: formatting, analysis, linting, publishing (#773).
+- A cmake configure naming a preset (`--preset debug`) and no `-DCMAKE_BUILD_TYPE` builds the type the preset sets,
+  read from the project's CMakePresets.json; a preset it does not define (`conan-release`, which Conan writes) is
+  UNKNOWN (#767).
+- An Emscripten build (`emcc`, `em++`, `emcmake`, the emsdk action) is its own compiler and platform, `emscripten`,
+  judged like any other combination; CMake's `Clang` and code under `if(EMSCRIPTEN)` apply to it (#725).
 - A compiler a job names for Fortran alone (gfortran, ifx and ifort, flang) is its Fortran compiler only: C and
   C++ there are built with the compilers it names for them, else the runner's default (#777).
 
@@ -355,7 +361,8 @@ behaviour can't be known, given commands as inputs):
   or path narrow that to the languages they show.
 - The ground truth is labelled from the same cache.
 - Private ones stay UNKNOWN, saying why: no override, no tokens, no project-written claims.
-- `ci-present` passes if CI runs on push or pull request. `dependency-updates` is still judged.
+- `ci-present` passes if CI runs before merge (on push or pull request), as for gates: only after merge warns, only
+  by hand fails (#917). `dependency-updates` is still judged.
 
 **Outside configuration** (a parent POM, a Renovate preset from another repository, an ESLint shareable config,
 `tsconfig` `extends` from a package, a Gradle convention plugin): treated as outside workflows, fetched by `--fetch`
@@ -501,9 +508,10 @@ lost (#558). Switched off for product code, it is one like any other.
   does not matter. A toolchain that can't run a sanitizer (MSVC: no UBSan or TSan; MinGW; AVR, bare-metal) is never
   asked for it, and a note says so.
 - **Platform-only code** (sources the build files add under a platform condition): a sanitizer its toolchain supports
-  but no run reaches is missed (reach FAIL); reached, the rest is asked only where its toolchain supports it (WARN if
-  supported and not run); no sanitizer on its toolchain: SKIP for that code, saying so. `#ifdef` blocks in shared
-  files are judged with the shared code.
+  but no run reaches is missed (reach FAIL, its lines alone); reached, the rest is asked only where its toolchain
+  supports it (WARN if supported and not run); no sanitizer on its toolchain: SKIP for that code, saying so. Code only
+  another platform (FreeBSD, bare metal) builds, which no CI job runs on, is UNKNOWN: its toolchain is not known.
+  `#ifdef` blocks in shared files are judged with the shared code.
 - **`ci-build-types`:** core: every OS/compiler combination builds Debug and Release. Rest: each sanitizer that runs,
   runs in an unoptimized and in an optimized build, somewhere: each finds bugs the other misses. Optimized is read
   from the optimization flags where the build sets them, else the build type (Release, RelWithDebInfo, MinSizeRel).
@@ -773,3 +781,13 @@ None.
 - 2026-12-25: The failsafe measures code in lines and data in files, each against its own kind, named code together;
   a unit with none of the product's is measured against the repository's. Build files and notebooks' code cells are
   code; lock files, like generated code, are not counted. The report names each unit it makes product (#714).
+- 2026-12-27: decent_ci's files are read (#779; the user's decision of this date, replacing 2026-12-19's): each
+  `compilers` entry is a job on the OS its file's name gives (the shared file's on each OS whose file adds none, on an
+  OS not known when no OS file is there, with that OS file's settings over its own), running what decent_ci's code
+  runs for it, each line in its own `sh -c` (CMake configure, build and CTest; lcov with `coverage_warn_limit`;
+  cppcheck; a `custom_check`'s commands). Its tests pass with failures down to `test_warn_limit` (default 90%; a
+  value not a number is not read, so they are unknown), so they count but warn; cppcheck and custom checks fail only
+  on findings of type error.
+- 2026-12-27: `ci-present` reads when CI runs, as section 5 does for gates: CI whose every step runs only after merge
+  warns, only by hand fails (#917). A workflow run only on comments, issues or pull request activity that changes no
+  code runs by hand; a step that cannot fail keeps its reason and still runs when its workflow does.

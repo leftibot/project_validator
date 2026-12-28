@@ -764,23 +764,6 @@
       "reference": "actions/checkout@11d5960a326750d5838078e36cf38b85af677262"
     },
     {
-      "compilers": [],
-      "configurations": [],
-      "default_compiler": false,
-      "ecosystems": [
-        "JSON Schema"
-      ],
-      "fortran_compilers": [],
-      "heuristic": false,
-      "job": ".github/workflows/ci-lint.yml:ci-lint",
-      "kind": "Job",
-      "name": ".github/workflows/ci-lint.yml: ci-lint",
-      "origin": ".github/workflows/ci-lint.yml:3:3 (jobs.ci-lint)",
-      "os": "linux",
-      "services": [],
-      "toolchains": []
-    },
-    {
       "compilers": [
         "gcc"
       ],
@@ -832,23 +815,6 @@
       "toolchains": []
     },
     {
-      "compilers": [
-        "gcc"
-      ],
-      "configurations": [],
-      "default_compiler": true,
-      "ecosystems": [],
-      "fortran_compilers": [],
-      "heuristic": false,
-      "job": ".github/workflows/copy-paste-detection.yml:copy-paste-detection",
-      "kind": "Job",
-      "name": ".github/workflows/copy-paste-detection.yml: copy-paste-detection",
-      "origin": ".github/workflows/copy-paste-detection.yml:2:3 (jobs.copy-paste-detection)",
-      "os": "linux",
-      "services": [],
-      "toolchains": []
-    },
-    {
       "kind": "ConfigurationFile",
       "origin": ".github/dependabot.yml",
       "reader": "Dependabot configuration"
@@ -874,6 +840,7 @@
       "reader": "license files"
     },
     {
+      "based_on": "",
       "declaration": false,
       "kind": "LicenseFile",
       "licenses": [
@@ -1064,16 +1031,6 @@
       ],
       "jobs": [
         {
-          "compilers": [],
-          "configurations": [],
-          "ecosystems": [
-            "JSON Schema"
-          ],
-          "name": ".github/workflows/ci-lint.yml: ci-lint",
-          "os": "linux",
-          "toolchains": []
-        },
-        {
           "compilers": [
             "gcc"
           ],
@@ -1101,16 +1058,6 @@
           "ecosystems": [],
           "name": ".github/workflows/ci.yml: test (windows-latest)",
           "os": "windows",
-          "toolchains": []
-        },
-        {
-          "compilers": [
-            "gcc"
-          ],
-          "configurations": [],
-          "ecosystems": [],
-          "name": ".github/workflows/copy-paste-detection.yml: copy-paste-detection",
-          "os": "linux",
           "toolchains": []
         }
       ],

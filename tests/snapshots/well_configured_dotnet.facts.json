@@ -2145,23 +2145,6 @@
       "configurations": [],
       "default_compiler": false,
       "ecosystems": [
-        "JSON Schema"
-      ],
-      "fortran_compilers": [],
-      "heuristic": false,
-      "job": ".github/workflows/ci-lint.yml:ci-lint",
-      "kind": "Job",
-      "name": ".github/workflows/ci-lint.yml: ci-lint",
-      "origin": ".github/workflows/ci-lint.yml:3:3 (jobs.ci-lint)",
-      "os": "linux",
-      "services": [],
-      "toolchains": []
-    },
-    {
-      "compilers": [],
-      "configurations": [],
-      "default_compiler": false,
-      "ecosystems": [
         ".NET"
       ],
       "fortran_compilers": [],
@@ -2288,21 +2271,6 @@
           "version": "10.0.x"
         }
       ]
-    },
-    {
-      "compilers": [],
-      "configurations": [],
-      "default_compiler": false,
-      "ecosystems": [],
-      "fortran_compilers": [],
-      "heuristic": false,
-      "job": ".github/workflows/copy-paste-detection.yml:copy-paste-detection",
-      "kind": "Job",
-      "name": ".github/workflows/copy-paste-detection.yml: copy-paste-detection",
-      "origin": ".github/workflows/copy-paste-detection.yml:2:3 (jobs.copy-paste-detection)",
-      "os": "linux",
-      "services": [],
-      "toolchains": []
     },
     {
       "compilers": [],
@@ -2551,6 +2519,7 @@
       "reader": "license files"
     },
     {
+      "based_on": "",
       "declaration": false,
       "kind": "LicenseFile",
       "licenses": [
@@ -2617,6 +2586,7 @@
       "kind": "BuildTarget",
       "name": "fuzz/App.Fuzz/App.Fuzz.csproj",
       "origin": "fuzz/App.Fuzz/App.Fuzz.csproj",
+      "platform_sources": [],
       "requires": [
         []
       ],
@@ -2705,6 +2675,7 @@
       "kind": "BuildTarget",
       "name": "src/App/App.csproj",
       "origin": "src/App/App.csproj",
+      "platform_sources": [],
       "requires": [
         []
       ],
@@ -2815,6 +2786,7 @@
       "kind": "BuildTarget",
       "name": "tests/App.Tests/App.Tests.csproj",
       "origin": "tests/App.Tests/App.Tests.csproj",
+      "platform_sources": [],
       "requires": [
         []
       ],
@@ -5273,16 +5245,6 @@
           "compilers": [],
           "configurations": [],
           "ecosystems": [
-            "JSON Schema"
-          ],
-          "name": ".github/workflows/ci-lint.yml: ci-lint",
-          "os": "linux",
-          "toolchains": []
-        },
-        {
-          "compilers": [],
-          "configurations": [],
-          "ecosystems": [
             ".NET"
           ],
           "name": ".github/workflows/ci.yml: test (ubuntu-latest, 9.0.x)",
@@ -5350,14 +5312,6 @@
           "toolchains": [
             ".NET SDK 10.0.x"
           ]
-        },
-        {
-          "compilers": [],
-          "configurations": [],
-          "ecosystems": [],
-          "name": ".github/workflows/copy-paste-detection.yml: copy-paste-detection",
-          "os": "linux",
-          "toolchains": []
         },
         {
           "compilers": [],

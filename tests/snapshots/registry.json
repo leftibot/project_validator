@@ -3533,7 +3533,7 @@
     {
       "can": {
         "analysis": {
-          "checks": "cppcheck (CMAKE_CXX_CPPCHECK)"
+          "checks": "cppcheck --error-exitcode=1 (CMAKE_CXX_CPPCHECK)"
         }
       },
       "languages": [
@@ -3603,6 +3603,19 @@
         "Dart"
       ],
       "name": "custom_lint",
+      "reads": [],
+      "required": []
+    },
+    {
+      "can": {
+        "analysis": {
+          "checks": "cython-lint ."
+        }
+      },
+      "languages": [
+        "Cython"
+      ],
+      "name": "cython-lint",
       "reads": [],
       "required": []
     },
@@ -6256,6 +6269,20 @@
         }
       },
       "languages": [
+        "C",
+        "C++"
+      ],
+      "name": "osv-scanner",
+      "reads": [],
+      "required": []
+    },
+    {
+      "can": {
+        "audit": {
+          "runs": "osv-scanner"
+        }
+      },
+      "languages": [
         "C#",
         "F#"
       ],
@@ -8101,6 +8128,20 @@
       },
       "languages": [
         "Terraform"
+      ],
+      "name": "trivy",
+      "reads": [],
+      "required": []
+    },
+    {
+      "can": {
+        "audit": {
+          "runs": "trivy fs"
+        }
+      },
+      "languages": [
+        "C",
+        "C++"
       ],
       "name": "trivy",
       "reads": [],

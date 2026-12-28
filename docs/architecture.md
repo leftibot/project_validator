@@ -75,9 +75,8 @@ program and subcommand (`facts/arguments.py`), never by searching a line for a f
   has a role (`product`, `test`, `example`, `docs`, `tooling`, `benchmark`, `template`, `vendored`) from its directories
   (`facts/roles.py`, `facts/auxiliary.py`).
 - **Inert and advisory runs.** A command that checks nothing is an `InertRun`; one whose failure cannot fail CI is
-  advisory (`policy/inert_commands.toml`, `policy/placeholders.toml`). A job using only actions that run none of the
-  project's code (`policy/inert_actions.toml`), or running only formatters besides, builds nothing; one using only an
-  unread action is unknown.
+  advisory (`policy/inert_commands.toml`, `policy/placeholders.toml`). A job is a build platform only when it builds,
+  compiles or tests, or runs what is not read (#773); one using only an unread action is unknown.
 - **Reach.** A run records the paths it is given and those its settings exclude, so a question can say what share of the
   product's lines it reaches (`questions/reach.py`). Auxiliary code and an outside generator's output
   (`SourceFile.generator`) are not counted; the project's own generator's output is.
@@ -137,7 +136,9 @@ fact.origin)`), never parsed from its text.
 ## Views
 
 The views (`views/`) share their wording through `views/common.py`; "About the project" (`about/`) shows facts that are
-never judged. No view tells anything by colour alone. See [Usage](usage.md#what-you-see) and [the score](score.md).
+never judged. A check puts what changes no status and no score in `Result.notes`, not its details; `notes.py` lists
+them, with skipped checks and what the project could also use, at the end of every report (#686). No view tells
+anything by colour alone. See [Usage](usage.md#what-you-see) and [the score](score.md).
 
 ## Adding a check
 

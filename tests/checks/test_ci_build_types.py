@@ -84,11 +84,13 @@ class CiBuildTypesTests(unittest.TestCase):
         result = self._run({".github/workflows/ci.yml": "jobs: {}\n", **_HEURISTIC})
         self.assertEqual(result.message, "no OS/compiler combination found in what CI runs")
         self.assertEqual(
-            result.details,
+            (result.details, result.notes),
             (
-                "name the OS and the compiler of each CI job, and build Debug and Release on each OS and compiler CI "
-                "runs on",
-                _HEURISTIC_NOTE,
+                (
+                    "name the OS and the compiler of each CI job, and build Debug and Release on each OS and compiler "
+                    "CI runs on",
+                ),
+                (_HEURISTIC_NOTE,),
             ),
         )
 
@@ -98,7 +100,7 @@ class CiBuildTypesTests(unittest.TestCase):
             with self.subTest(status=status):
                 result = self._run({**_workflow(matrix, _CONFIGURE), **_HEURISTIC})
                 self.assertEqual(result.status, status)
-                self.assertEqual(result.details[0], _HEURISTIC_NOTE)
+                self.assertEqual(result.notes, (_HEURISTIC_NOTE,))
 
     def test_names_each_combination_that_could_run_a_sanitizer_ci_runs_elsewhere(self) -> None:
         matrix = {
@@ -114,8 +116,7 @@ class CiBuildTypesTests(unittest.TestCase):
             Result.passed(
                 "all 2 OS/compiler combinations build Debug and Release; ASan and UBSan each run in Debug and "
                 "Release builds",
-                "windows / clang could also build with ASan, UBSan, as CI does elsewhere",
-            ),
+            ).noted("windows / clang could also build with ASan, UBSan, as CI does elsewhere"),
         )
 
     def test_passes_with_debug_and_release_everywhere_and_sanitizers_in_both(self) -> None:
@@ -131,6 +132,46 @@ class CiBuildTypesTests(unittest.TestCase):
         self.assertEqual(result.status, Status.FAIL)
         self.assertEqual(result.message, "1 OS/compiler combination does not build Debug and Release")
         self.assertIn("linux / gcc: no build type specified", result.details)
+
+    def test_a_preset_not_read_leaves_the_build_type_unknown(self) -> None:
+        """OpenStudio's `cmake --preset conan-release`, a preset Conan writes (#767): it may set the build type."""
+        files = _workflow({"os": ["ubuntu-latest"]}, "cmake --preset conan-release")
+        result = self._run(files)
+        self.assertEqual(result.status, Status.UNKNOWN)
+        unread = "not read: the build type preset conan-release sets (`cmake --preset conan-release`)"
+        self.assertIn(unread, result.details)
+        allowed = run_in_every_layout(self, ci_build_types, files, options=Options(allow_unknown=True))
+        self.assertEqual(allowed.status, Status.FAIL)
+        self.assertIn("linux / gcc: no build type specified", allowed.details)
+
+    def test_a_checked_in_preset_s_build_type_is_read(self) -> None:
+        """A preset in the project's CMakePresets.json is read: its build type is known (#767)."""
+        presets = (
+            '{"version": 3, "configurePresets": ['
+            '{"name": "debug", "binaryDir": "b/d", "cacheVariables": {"CMAKE_BUILD_TYPE": "Debug"}},'
+            '{"name": "release", "binaryDir": "b/r", "cacheVariables": {"CMAKE_BUILD_TYPE": "Release"}}]}'
+        )
+        matrix = {"os": ["ubuntu-latest"], "preset": ["debug", "release"]}
+        files = {**_workflow(matrix, "cmake --preset ${{ matrix.preset }}"), "CMakePresets.json": presets}
+        result = self._run(files)
+        self.assertEqual(result.status, Status.PASS, result)
+        # Read, it sets no build type: none is built, which is known. So too with no cache variables, or only inherited.
+        for bare in (
+            '{"version": 3, "configurePresets": [{"name": "ci", "cacheVariables": {"X": "1"}}]}',
+            '{"version": 3, "configurePresets": [{"name": "ci", "generator": "Ninja", "binaryDir": "b"}]}',
+            '{"version": 3, "configurePresets": [{"name": "base", "hidden": true}, '
+            '{"name": "ci", "inherits": "base"}]}',
+        ):
+            files = {**_workflow({"os": ["ubuntu-latest"]}, "cmake --preset ci"), "CMakePresets.json": bare}
+            with self.subTest(presets=bare):
+                read = self._run(files)
+                self.assertEqual(read.status, Status.FAIL, read)
+                self.assertIn("linux / gcc: no build type specified", read.details)
+
+    def test_a_build_type_given_beside_a_preset_is_known(self) -> None:
+        matrix = {"os": ["ubuntu-latest"], "build_type": ["Debug", "Release"]}
+        files = _workflow(matrix, "cmake --preset=ci -DCMAKE_BUILD_TYPE=${{ matrix.build_type }}")
+        self.assertEqual(self._run(files).status, Status.PASS)
 
     def test_counts_the_combinations_that_do_not_build_both(self) -> None:
         matrix = {"os": ["ubuntu-latest", "macos-latest", "windows-latest"]}
@@ -185,7 +226,7 @@ class CiBuildTypesTests(unittest.TestCase):
             "1 OS/compiler combination builds Debug and Release, but ASan runs only in Debug builds; UBSan runs "
             "only in Debug builds",
         )
-        self.assertEqual(result.details[0], _HEURISTIC_NOTE)
+        self.assertEqual(result.notes, (_HEURISTIC_NOTE,))
 
     def test_every_combination_needs_both_build_types(self) -> None:
         matrix = {
@@ -215,8 +256,7 @@ class CiBuildTypesTests(unittest.TestCase):
             result,
             Result.passed(
                 "all 2 OS/compiler combinations build Debug and Release; ASan runs in Debug and Release builds",
-                "windows / clang could also build with ASan, as CI does elsewhere",
-            ),
+            ).noted("windows / clang could also build with ASan, as CI does elsewhere"),
         )
 
     def test_the_project_map_shows_each_job_s_sanitizers_as_judged(self) -> None:
@@ -241,7 +281,7 @@ class CiBuildTypesTests(unittest.TestCase):
         }
         files = {**_workflow(matrix, _MAINTAINER, _EXPORT), "CMakeLists.txt": _OPTIONS, "main.cpp": "int main() {}\n"}
         result = run_as(self, ci_build_types, files, CXX)
-        self.assertEqual(result.details, ("windows / clang could also build with ASan, as CI does elsewhere",))
+        self.assertEqual(result.notes, ("windows / clang could also build with ASan, as CI does elsewhere",))
 
     def test_each_job_is_configured_by_its_own_definitions(self) -> None:
         jobs = {
@@ -262,7 +302,7 @@ class CiBuildTypesTests(unittest.TestCase):
         }
         result = run_as(self, ci_build_types, files, CXX)
         self.assertEqual(result.status, Status.PASS)
-        self.assertIn("linux / gcc could also build with ASan, as CI does elsewhere", result.details)
+        self.assertIn("linux / gcc could also build with ASan, as CI does elsewhere", result.notes)
 
     def test_an_option_on_in_debug_builds_only_warns(self) -> None:
         options = (

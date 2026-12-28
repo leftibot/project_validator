@@ -9,7 +9,7 @@ import re
 from collections.abc import Collection, Iterable
 from dataclasses import dataclass
 
-GCC_LIKE = frozenset({"gcc", "clang", "appleclang", "intel", "flang"})
+GCC_LIKE = frozenset({"gcc", "clang", "appleclang", "intel", "flang", "emscripten"})
 MSVC = "msvc"
 
 

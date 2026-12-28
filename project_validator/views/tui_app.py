@@ -14,7 +14,15 @@ from textual.widgets.tree import TreeNode
 
 from project_validator.analysis import Analysis, analyse
 from project_validator.core import Check, Context, Progress, Status
-from project_validator.views.common import fact_kinds, grouped, is_skipped, language_views, unit_views, worst
+from project_validator.views.common import (
+    NOTES_TITLE,
+    fact_kinds,
+    grouped,
+    is_skipped,
+    language_views,
+    unit_views,
+    worst,
+)
 from project_validator.views.progress import STAGE_NAMES
 from project_validator.views.tui import (
     detected,
@@ -25,6 +33,7 @@ from project_validator.views.tui import (
     lost_entries,
     markup,
     next_steps,
+    notes_page,
     overview,
     report_page,
     status_markup,
@@ -61,6 +70,28 @@ class NavTree(Tree[Any]):
             node.collapse()
         elif node.parent is not None:
             self.move_cursor(node.parent)
+
+
+_UNREAD = "project"  # the tree's label until the analysis names the project
+
+
+class Pane(Static):
+    """The page shown beside the tree: the app's one, so a query by its type finds it."""
+
+
+def _add_views(root: TreeNode[Any], analysis: Analysis) -> None:
+    """The branches by language and by unit, each marked with its worst status."""
+    languages = root.add("By language", data=("detected", None))
+    for view in language_views(analysis):
+        mark = f"{status_markup(worst(result.status for result in view.results))} " if view.results else ""
+        languages.add_leaf(
+            f"{mark}{markup(view.language)} [dim]{markup(view.files)}[/]", data=("language", view.language)
+        )
+    found = unit_views(analysis)
+    units = root.add(f"By unit [dim]{len(found)}[/]", data=("detected", None))
+    for unit in found:
+        mark = f"{status_markup(worst(result.status for result in unit.results))} " if unit.results else ""
+        units.add_leaf(f"{mark}{markup(unit_label(unit))}", data=("unit", unit.unit))
 
 
 def _add_results(results: TreeNode[Any], analysis: Analysis) -> None:
@@ -130,15 +161,15 @@ class Validator(App[int]):
         yield Header()
         yield RichLog(id="loading", markup=True, wrap=True)
         with Horizontal(id="main"):
-            yield NavTree("project", id="nav")
+            yield NavTree(_UNREAD, id="nav")
             with VerticalScroll():
                 yield Input(placeholder="Search the facts…", id="search")
-                yield Static("", id="pane")
+                yield Pane(id="pane")
         yield Footer()
 
     def on_mount(self) -> None:
         self.query_one("#main").display = False
-        log = self.query_one("#loading", RichLog)
+        log = self.query_one(RichLog)
         log.write(f"[bold]Reading[/] {markup(self.context.project.root)}")
         self.run_worker(self._analyse, thread=True)
 
@@ -151,7 +182,7 @@ class Validator(App[int]):
 
     def _progress(self, event: Progress) -> None:
         # Not mutated: `#loading` is the app's one RichLog, and the type only says so to the type checker.
-        log = self.query_one("#loading", RichLog)  # pragma: no mutate
+        log = self.query_one(RichLog)
         if event.kind == "stage" and event.done:
             name = STAGE_NAMES.get(event.name, event.name)
             log.write(f"[green]✔[/] {markup(name)} [dim]{thousands(event.found, 'fact')}, {event.seconds:.2f} s[/]")
@@ -163,25 +194,16 @@ class Validator(App[int]):
         self.sub_title = analysis.score.summary() if analysis.score else analysis.display_name
         self.query_one("#loading").display = False
         self.query_one("#main").display = True
-        tree = self.query_one("#nav", Tree)
+        tree = self.query_one(NavTree)
         tree.root.set_label(analysis.display_name)
         tree.root.data = ("overview", None)
         tree.root.add_leaf("Overview", data=("overview", None))
         tree.root.add_leaf("What was detected", data=("detected", None))
         _add_results(tree.root.add("Results", data=("overview", None), expand=True), analysis)
-        languages = tree.root.add("By language", data=("detected", None))
-        for view in language_views(analysis):
-            mark = f"{status_markup(worst(result.status for result in view.results))} " if view.results else ""
-            languages.add_leaf(
-                f"{mark}{markup(view.language)} [dim]{markup(view.files)}[/]", data=("language", view.language)
-            )
-        found = unit_views(analysis)
-        unit_branch = tree.root.add(f"By unit [dim]{len(found)}[/]", data=("detected", None))
-        for unit in found:
-            mark = f"{status_markup(worst(result.status for result in unit.results))} " if unit.results else ""
-            unit_branch.add_leaf(f"{mark}{markup(unit_label(unit))}", data=("unit", unit.unit))
+        _add_views(tree.root, analysis)
         _add_jumps(tree.root.add("Where points are lost", data=("lost", None)), lost_entries(analysis), analysis)
         _add_jumps(tree.root.add("Next steps", data=("next", None)), step_entries(analysis), analysis)
+        tree.root.add_leaf(f"{NOTES_TITLE} [dim]{len(analysis.notes)}[/]", data=("notes", None))
         facts = tree.root.add(f"Facts [dim]{len(analysis.facts.all):,}[/]", data=("facts", None))
         for kind, count in fact_kinds(analysis):
             facts.add_leaf(f"{markup(kind)} [dim]{count:,}[/]", data=("facts", kind))
@@ -192,8 +214,8 @@ class Validator(App[int]):
     def _page(self, page: str, value: Any) -> None:
         if self.analysis is None:
             return
-        pane = self.query_one("#pane", Static)
-        search = self.query_one("#search", Input)
+        pane = self.query_one(Pane)
+        search = self.query_one(Input)
         if page == "facts":
             self.kind = value
             pane.update(facts_page(self.analysis, value, search.value))
@@ -209,6 +231,7 @@ class Validator(App[int]):
             "detected": detected,
             "lost": losses_page,
             "next": next_steps,
+            "notes": notes_page,
         }.get(page)
         pane.update(text(self.analysis) if text is not None else report_page(value))
 
@@ -218,19 +241,19 @@ class Validator(App[int]):
 
     def on_input_changed(self, event: Input.Changed) -> None:
         if self.analysis is not None:
-            self.query_one("#pane", Static).update(facts_page(self.analysis, self.kind, event.value))
+            self.query_one(Pane).update(facts_page(self.analysis, self.kind, event.value))
 
     def action_search(self) -> None:
-        search = self.query_one("#search", Input)
+        search = self.query_one(Input)
         search.add_class("shown")
         search.focus()
         if self.analysis is not None:
-            self.query_one("#pane", Static).update(facts_page(self.analysis, self.kind, search.value))
+            self.query_one(Pane).update(facts_page(self.analysis, self.kind, search.value))
 
     def action_help(self) -> None:
         self.push_screen(HelpScreen())
 
     def action_close_search(self) -> None:
-        search = self.query_one("#search", Input)
+        search = self.query_one(Input)
         search.remove_class("shown")
-        self.query_one("#nav", Tree).focus()
+        self.query_one(NavTree).focus()

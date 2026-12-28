@@ -31,13 +31,13 @@ def _gitlab_dependency_scanning(command: Command, _facts: Facts) -> Run | None:
 
 
 # The languages whose lockfiles each auditor reads. All read the common ones; pubspec.lock (Dart) only osv-scanner,
-# trivy and GitHub's dependency graph; mix.lock (Elixir) osv-scanner, trivy and snyk; sbt (Scala) snyk, GitLab and
-# GitHub; nothing reads rebar.lock.
+# trivy and GitHub's dependency graph; mix.lock (Elixir) osv-scanner, trivy and snyk; conan.lock (C and C++, #734)
+# osv-scanner and trivy; sbt (Scala) snyk, GitLab and GitHub; nothing reads rebar.lock.
 _LOCKFILE_LANGUAGES = frozenset(
     {"JavaScript", "TypeScript", "Python", "Go", "Rust", "Java", "Kotlin", "C#", "F#", "PHP", "Ruby", "Swift"}
 )
-OSV_SCANNER_LANGUAGES = _LOCKFILE_LANGUAGES | {"Dart", "Elixir"}
-TRIVY_LANGUAGES = _LOCKFILE_LANGUAGES | {"Dart", "Elixir"}
+OSV_SCANNER_LANGUAGES = _LOCKFILE_LANGUAGES | {"Dart", "Elixir", "C", "C++"}
+TRIVY_LANGUAGES = _LOCKFILE_LANGUAGES | {"Dart", "Elixir", "C", "C++"}
 SNYK_LANGUAGES = _LOCKFILE_LANGUAGES | {"Scala", "Elixir"}
 GITLAB_DEPENDENCY_SCANNING_LANGUAGES = _LOCKFILE_LANGUAGES | {"Scala"}
 DEPENDENCY_GRAPH_LANGUAGES = _LOCKFILE_LANGUAGES | {"Dart", "Scala"}

@@ -33,7 +33,7 @@ def _judged(
         practice=_FLAGS,
         answer=answer,
         compiled=compiled,
-        **fields,  # type: ignore[arg-type]
+        **fields,  # type: ignore[arg-type]  # the test passes fields of any type
     )
     return judge_warnings(given, allow_unknown=allow_unknown)
 
@@ -113,7 +113,7 @@ class OtherOutcomesTests(unittest.TestCase):
 
     def test_all_found_passes_with_the_notes(self) -> None:
         found = _judged("C++", _compiled(None, ("-Wall",), ()), answer=Answer.YES, notes=("a note",))
-        self.assertEqual(found, Result.passed("strict flags are enabled: -Wall", "a note"))
+        self.assertEqual(found, Result.passed("strict flags are enabled: -Wall").noted("a note"))
 
     def test_an_unknown_is_one_unless_allowed(self) -> None:
         unread = ("ci.yml: not read",)

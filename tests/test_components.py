@@ -15,7 +15,7 @@ class _Widget:
 
 def _plugin(name: str, *widgets: _Widget) -> types.ModuleType:
     module = types.ModuleType(name)
-    module.WIDGETS = widgets  # type: ignore[attr-defined]
+    module.WIDGETS = widgets  # type: ignore[attr-defined]  # a module made at run time declares no WIDGETS
     return module
 
 

@@ -106,6 +106,7 @@ class MigrationSafetyTests(unittest.TestCase):
 
     def test_what_could_not_be_read_makes_the_answer_unknown(self) -> None:
         def answer(**fields: object) -> ToolAnswer:
+            # The test passes fields of any type.
             return ToolAnswer(aspect=MIGRATIONS, language="SQL", level=LINTED, **fields)  # type: ignore[arg-type]
 
         # Unknown whether there are migrations (a source unread), or whether CI checks them (CI unread).

@@ -4,11 +4,13 @@ import unittest
 from collections.abc import Mapping
 
 from project_validator.checks.license import license_
-from project_validator.core import Result, Status
+from project_validator.core import Detail, Result, Status
+from project_validator.facts.licenses import LicenseFile
 from project_validator.policy.license import HINT, judge_license
 from project_validator.questions import Answer
-from project_validator.questions.license import LicenseAnswer, Mismatch
+from project_validator.questions.license import LicenseAnswer, Mismatch, license_answer
 from project_validator.questions.license import licenses as license_answers
+from project_validator.tools.licenses import _read, based_on, copyright_holders
 from tests.support import FIXTURES, fixture_files, make_context, temp_project
 
 MIT = (FIXTURES / "well_configured_cpp" / "LICENSE").read_text(encoding="utf-8")
@@ -172,6 +174,149 @@ TMUX = (
 )
 
 
+# The BSD conditions and disclaimer, with `{further}` between the last condition and the disclaimer.
+BSD = (
+    "Redistribution and use in source and binary forms, with or without modification, are permitted provided that "
+    "the following conditions are met:\n\n1. Redistributions of source code must retain the above copyright "
+    "notice.\n\n{advertising}{n}. Neither the name of the copyright holder nor the names of its contributors may be "
+    "used to endorse or promote products derived from this software without specific prior written permission."
+    '\n\n{further}THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS"\n'
+)
+ADVERTISING = (
+    "3. All advertising materials mentioning features or use of this software must display the following "
+    "acknowledgement: This product includes software developed by the organization.\n\n"
+)
+
+
+class FurtherConditionTests(unittest.TestCase):
+    """EnergyPlus (#789): a BSD text with a fourth condition is no BSD-3-Clause."""
+
+    def test_the_advertising_condition_makes_bsd_4_clause(self) -> None:
+        text = BSD.format(advertising=ADVERTISING, n=4, further="")
+        self.assertEqual(
+            _run({"LICENSE": text}), Result.passed("the project is licensed under BSD-4-Clause", "LICENSE")
+        )
+
+    def test_an_alternative_license_is_no_further_condition(self) -> None:
+        """#789: "Alternatively, ... the GPL" offers another license beside BSD-3-Clause; it adds no condition."""
+        alternative = (
+            "Alternatively, this software may be distributed under the terms of the GNU General Public License "
+            '("GPL") version 2 as published by the Free Software Foundation.\n\n'
+        )
+        text = BSD.format(advertising="", n=3, further=alternative)
+        self.assertEqual(based_on(text), "")
+        self.assertEqual(_run({"LICENSE": text}).status, Status.PASS)
+
+    def test_another_condition_is_a_license_based_on_bsd_3_clause(self) -> None:
+        further = '(4) Use of EnergyPlus(TM) Name. Licensee must refer to the software as "EnergyPlus version X".\n\n'
+        found = _run({"LICENSE.txt": BSD.format(advertising="", n=3, further=further)})
+        self.assertEqual(found.status, Status.WARN)
+        self.assertEqual(found.message, "LICENSE.txt holds a license based on BSD-3-Clause, with a further condition")
+        self.assertEqual(
+            found.details,
+            (
+                Detail.whole("LICENSE.txt"),
+                "a further condition makes it no standard license: drop it, or name it where users of the project look",
+            ),
+        )
+
+    def test_each_file_with_a_further_condition_is_named(self) -> None:
+        further = "(4) Licensee must refer to the software by its name.\n\n"
+        text = BSD.format(advertising="", n=3, further=further)
+        found = _run({"LICENSE.txt": text, "COPYING": text})
+        self.assertEqual(
+            found.message,
+            "; ".join(
+                f"{path} holds a license based on BSD-3-Clause, with a further condition"
+                for path in ("COPYING", "LICENSE.txt")
+            ),
+        )
+        self.assertEqual(found.details[:2], (Detail.whole("COPYING"), Detail.whole("LICENSE.txt")))
+
+    def test_only_a_bsd_3_clause_text_is_read_for_a_further_condition(self) -> None:
+        further = "4. Licensee must refer to the software by its name.\n\n"
+        self.assertEqual(based_on(BSD.format(advertising="", n=3, further=further)), "BSD-3-Clause")
+        self.assertEqual(based_on(BSD.format(advertising="", n=3, further="\n \n")), "")
+        self.assertEqual(
+            based_on("SPDX-License-Identifier: BSD-3-Clause\n" + BSD.format(advertising="", n=3, further=further)), ""
+        )
+        self.assertEqual(based_on(BSD.format(advertising=ADVERTISING, n=4, further=further)), "")
+        self.assertEqual(based_on(MIT), "")
+
+    def test_a_text_with_a_further_condition_holds_no_license_but_one_named_by_reuse_does(self) -> None:
+        text = BSD.format(advertising="", n=3, further="4. Licensee must refer to the software by its name.\n\n")
+        with temp_project({"LICENSE": text, "LICENSES/BSD-3-Clause.txt": text}) as root:
+            found = {
+                fact.origin.path: (fact.licenses, fact.based_on) for fact in make_context(root).facts.of(LicenseFile)
+            }
+        self.assertEqual(found["LICENSE"], (frozenset(), "BSD-3-Clause"))
+        self.assertEqual(found["LICENSES/BSD-3-Clause.txt"], (frozenset({"BSD-3-Clause"}), ""))
+
+    def test_the_three_conditions_alone_are_bsd_3_clause(self) -> None:
+        text = BSD.format(advertising="", n=3, further="")
+        self.assertEqual(
+            _run({"LICENSE": text}), Result.passed("the project is licensed under BSD-3-Clause", "LICENSE")
+        )
+
+
+class LicenseFileTests(unittest.TestCase):
+    def test_a_recognised_license_names_no_other(self) -> None:
+        """A license it holds is no license it names: only an unrecognised text is read for names."""
+        text = "SPDX-License-Identifier: MIT\n\nThis project is licensed under the Apache License 2.0.\n"
+        [found] = _read("LICENSE", text)
+        self.assertEqual((found.licenses, found.named), ({"MIT"}, frozenset()))
+
+
+class CopyrightHolderTests(unittest.TestCase):
+    """The holders a source's comment lines name (#721)."""
+
+    def test_years_marks_addresses_and_rights_are_no_part_of_the_holder(self) -> None:
+        head = (
+            "// Copyright (c) 2013-2017, Matt Godbolt <m@x.org>. All rights reserved.\n"
+            "# Copyright © 2009 - present by Jason Turner (jason@x.org)\n"
+            "/* COPYRIGHT 2020, https://example.org Some One */\n"
+            "-- Copyright 2021 Matt Godbolt\n"
+            "// Copyright 2022 Xavier Roe-X\n"
+        )
+        self.assertEqual(copyright_holders(head), ("Matt Godbolt", "Jason Turner", "Some One", "Xavier Roe-X"))
+
+    def test_licence_prose_and_code_name_no_holder(self) -> None:
+        head = (
+            " * copyright notice and this permission notice appear in all copies.\n"
+            " * Copyright holders may not be named.\n"
+            'const char* about = "Copyright Someone";\n'
+            "// the above copyright notice\n"
+        )
+        self.assertEqual(copyright_holders(head), ())
+
+    def test_a_holder_on_the_next_line_is_read(self) -> None:
+        self.assertEqual(
+            copyright_holders(" *  Copyright (C) 1998, 2009\n *\n *  Paul E. Jones <p@x.org>\n"), ("Paul E. Jones",)
+        )
+        for name in ("The Shop Authors", "University of Somewhere", "Some One and Other One", "Acme Corp."):
+            with self.subTest(name=name):
+                self.assertEqual(copyright_holders(f"// Copyright 2019\n// {name}\n"), (name.rstrip("."),))
+        self.assertEqual(copyright_holders("// Copyright 2009\n"), ())
+        self.assertEqual(copyright_holders("// Copyright 2009\n\n"), ())
+        # Only the next line that is not blank, and not when it is licence prose (#721).
+        for head in (
+            "// Copyright 2019\n// Licensed under the MIT license\n",
+            "// Copyright 2019\n//\n// SPDX-License-Identifier: MIT\n",
+            "# Copyright 2019\n#\n# This file is part of shop.\n",
+            "// Copyright 2019\n\nint main() {}\n// Some One\n",
+            # It must read as a holder: names, no sentence, label, licence name or date.
+            "/* Copyright (C) 2020\n * Author: Some One\n */\n",
+            "// Copyright 2019\n// Unless required by applicable law\n",
+            "// Copyright 2019\n// Redistribution and use in source\n",
+            "// Copyright 2019\n// Written by Some One\n",
+            "// Copyright 2019\n// MIT License\n",
+            "// Copyright 2019\n// GNU General Public License v2\n",
+            "// Copyright 2019\n// Created on 2020-01-01\n",
+        ):
+            with self.subTest(head=head):
+                self.assertEqual(copyright_holders(head), ())
+
+
 class ReadmeAndPrefaceTests(unittest.TestCase):
     """A license named only in the README warns; a standard text after a preface is recognised (upstream #595)."""
 
@@ -230,6 +375,31 @@ class ReadmeAndPrefaceTests(unittest.TestCase):
 
     def assert_licensed(self, files: Mapping[str, str], licenses: str, *paths: str) -> None:
         self.assertEqual(_run(files), Result.passed(f"the project is licensed under {licenses}", *paths))
+
+
+class ReadmeLinkTests(unittest.TestCase):
+    def test_a_root_readme_links_its_license_files_by_relative_path(self) -> None:
+        """A Markdown or HTML link to a license file, `./` and its anchor dropped; a link to anything else, to another
+        site, to the site's root or from a README below the root is none."""
+        from project_validator.facts import Origin
+        from project_validator.facts.licenses import LicenseLink
+        from project_validator.tools.licenses import _read_links
+
+        readme = (
+            "[a](./LICENSE#top) <a href='COPYING.md'>b</a> [c](README.md) [d](https://x.org/LICENSE) [e](/LICENSE)\n"
+        )
+        origin = Origin(path="README.md")
+        self.assertEqual(
+            list(_read_links("README.md", readme)),
+            [LicenseLink(origin=origin, target="LICENSE"), LicenseLink(origin=origin, target="COPYING.md")],
+        )
+        self.assertEqual(list(_read_links("docs/README.md", readme)), [])
+
+    def test_a_readme_states_a_license_by_its_first_word_s_identifier(self) -> None:
+        from project_validator.tools.licenses import _readme_licenses
+
+        self.assertEqual(_readme_licenses("Licensed under BSL-1.0, see LICENSE.\n"), frozenset({"BSL-1.0"}))
+        self.assertEqual(_readme_licenses("Released under these BSL-1.0 terms.\n"), frozenset())
 
 
 class DeclaredLicenseTests(unittest.TestCase):
@@ -317,6 +487,7 @@ class NearestLicenseTests(unittest.TestCase):
         [python] = license_answers("Python", facts).units
         self.assertEqual((javascript.answer, python.answer), (Answer.NO, Answer.YES))
         self.assertEqual(python.licenses(), frozenset({"MIT"}))
+        # `as_dict()` gives JSON-shaped values, typed object.
         self.assertEqual(javascript.as_dict()["mismatches"][0]["manifest"], "package.json")  # type: ignore[index]
 
 
@@ -347,6 +518,19 @@ class MonorepoLicenseTests(unittest.TestCase):
                 message = license_.run(make_context(root)).message
                 self.assertEqual(message, f"no license file at the root; 2 package license files ({names})")
 
+    def test_with_a_root_license_the_packages_are_not_listed(self) -> None:
+        mit = fixture_files("well_configured_go")["LICENSE"]
+        files = {
+            "Cargo.toml": '[workspace]\nmembers = ["a"]\n',
+            "a/Cargo.toml": '[package]\nname = "a"\n',
+            "a/src/lib.rs": "",
+            "a/LICENSE": mit,
+            "LICENSE": mit,
+        }
+        with temp_project(files) as root:
+            answer = license_answer(make_context(root).facts)
+        self.assertEqual((answer.language, answer.packages), ("", ()))
+
 
 class LicenseWordingTests(unittest.TestCase):
     """Each warning names every file and license it found, joined as said."""
@@ -354,6 +538,7 @@ class LicenseWordingTests(unittest.TestCase):
     MIT, APACHE = frozenset({"MIT"}), frozenset({"Apache-2.0", "BSD-3-Clause"})
 
     def _judged(self, **fields: object) -> Result:
+        # The test passes fields of any type.
         answer = LicenseAnswer(language="Python", answer=Answer.NO, **fields)  # type: ignore[arg-type]
         return judge_license(answer, allow_unknown=False)
 

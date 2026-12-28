@@ -139,6 +139,7 @@
       "kind": "BuildTarget",
       "name": "Cargo.toml",
       "origin": "Cargo.toml",
+      "platform_sources": [],
       "requires": [
         []
       ],

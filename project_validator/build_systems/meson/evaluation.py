@@ -110,8 +110,9 @@ class Observer(Protocol):
 
     def dependency(self, frame: Frame, name: str) -> None: ...
 
-    def built(self, frame: Frame, name: str, sources: tuple[str, ...], uses: tuple[str, ...]) -> None:
-        """A build target, its sources, and the declared dependencies (`declare_dependency`) it uses."""
+    def built(self, frame: Frame, name: str, sources: tuple[tuple[str, Condition], ...], uses: tuple[str, ...]) -> None:
+        """A build target, its sources (each with the condition it is added under), and the declared dependencies
+        (`declare_dependency`) it uses."""
 
     def declared(self, frame: Frame, name: str, uses: tuple[str, ...]) -> None:
         """A declared dependency, by a name of its own, and those it passes on."""
@@ -319,11 +320,14 @@ class Evaluation:
 
     def target(self, call: syntax.Call, frame: Frame) -> Choices:
         """A build target: its own arguments per language, link arguments, options, sources and dependencies."""
-        names = self.names(call, frame)
-        name = names[0] if names else None
+        positional = list(strings(self.positional(call, frame)))
+        name = positional[0][0] if positional else None
         if name:
-            listed = (*names[1:], *(text for text, _ in strings(self.keyword(call, "sources", frame))))
-            sources = tuple(posixpath.normpath(posixpath.join(frame.directory, text)) for text in listed)
+            listed = (*positional[1:], *strings(self.keyword(call, "sources", frame)))
+            sources = tuple(
+                (posixpath.normpath(posixpath.join(frame.directory, text)), both(frame.condition, when))
+                for text, when in listed
+            )
             self.observer.built(frame, name, sources, self._declared(call, frame))
         for keyword, value in call.arguments.keywords:
             if keyword in TARGET_ARGUMENTS or keyword == "link_args":

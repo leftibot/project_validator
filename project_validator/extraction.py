@@ -39,6 +39,7 @@ from project_validator.facts import (
     wellformed,
 )
 from project_validator.facts.suppressions import configured_off, suppressions
+from project_validator.tools import licenses as license_files
 
 if TYPE_CHECKING:
     from project_validator.core import Context, Project
@@ -103,6 +104,16 @@ def extract_facts(context: Context) -> Facts:
     found = _stage(context, "the units CI tests", lambda: structure.ci_test_units(project, found), before=found)
     found = _stage(context, "local automation", lambda: found + _local(context, found, expanders), before=found)
     found = _configured(context, found)
+    # After the license files, which the configuration readers read.
+    found = _stage(
+        context, "the copyright holders", lambda: found + license_files.other_holders(project, found), before=found
+    )
+    return _runs(context, found)
+
+
+def _runs(context: Context, found: Facts) -> Facts:
+    """The tests CI selects, what configuration turns off, the tool runs and the suppressions."""
+    project = context.project
     # Only tools of the project's languages and formats: another language's tool answers no question and would only
     # grow the facts.
     names = structure.project_languages(found) | structure.project_formats(found)

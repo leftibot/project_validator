@@ -7,4 +7,6 @@ jobs:
       - run: pipx run zizmor .github
       - uses: rhysd/actionlint@914e7df21a07ef503a81201c76d2b11c789d3fca # v1.7.12
       - run: gitleaks git --redact .
+      - run: osv-scanner scan source -r .
       - run: pipx run check-jsonschema --builtin-schema vendor.dependabot .github/dependabot.yml
+      - run: pipx run check-jsonschema --builtin-schema vendor.renovate renovate.json

@@ -59,6 +59,7 @@
         "compilers": [
           "appleclang",
           "clang",
+          "emscripten",
           "flang",
           "gcc",
           "intel"

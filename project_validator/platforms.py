@@ -24,12 +24,10 @@ COMPILERS = (
     # Not a cross compiler (`arm-linux-gnueabihf-gcc`) nor `gcc-multilib`, which clang jobs install.
     # MSYS2's MINGW64, MINGW32 and UCRT64 environments use gcc (CLANG64 uses clang).
     pattern("gcc", r"(?<![\w-])gcc\b(?!-multilib)|(?<![\w-])g\+\+(?!-multilib)|\bmingw|\bucrt64\b"),
-    # setup-cpp calls clang `llvm` (`compiler: llvm-19.1.1`). Emscripten's emcc is clang.
-    pattern(
-        "clang",
-        r"\bclang(?![-_]?(tidy|format|d|-apply-replacements)(?:\b|_))|\bllvm-\d|\bcompiler\W+llvm\b"
-        r"|\bemsdk\b|\bemcmake\b|\bemcc\b|(?<![\w-])em\+\+",
-    ),
+    # setup-cpp calls clang `llvm` (`compiler: llvm-19.1.1`).
+    pattern("clang", r"\bclang(?![-_]?(tidy|format|d|-apply-replacements)(?:\b|_))|\bllvm-\d|\bcompiler\W+llvm\b"),
+    # Emscripten's emcc is a clang for WebAssembly: its own compiler and platform (#725).
+    pattern("emscripten", r"\bemsdk\b|\bemcmake\b|\bemmake\b|\bemcc\b|(?<![\w-])em\+\+"),
     pattern("appleclang", r"\bapple-?clang\b"),
     # MSVC's compiler is `cl` when a build names it (`-DCMAKE_C_COMPILER=cl`, `CC=cl`).
     pattern("msvc", r"\bmsvc|visual studio|\bvs20\d\d\b|\bcl\.exe\b|\bvcvars|(?:_COMPILER|\bCC|\bCXX)(?::\w+)?=cl\b"),

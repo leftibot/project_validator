@@ -27,6 +27,7 @@ MANIFESTS = {
     "package.json": '{"name": "app", "dependencies": {"left-pad": "1.3.0"}}\n',
 }
 AUDITS = ("composer audit", "bundle audit check --update", "npm audit")
+LANGUAGES = ("PHP", "Ruby", "JavaScript")  # each manifest's: the scripts are of several, so results name it (#738)
 INSTALLED = ("vendor", "the installed gems", "node_modules")
 
 
@@ -34,16 +35,21 @@ class NoManifestTests(unittest.TestCase):
     def test_a_language_declaring_no_dependencies_has_none_to_audit(self) -> None:
         result = run_check(dependency_audit, SCRIPTS)
         self.assertEqual(result.status, Status.SKIP, said(result))
-        self.assertEqual(result.message, "no dependencies are declared, so there are none to audit")
+        self.assertEqual(
+            # C++ too: its dependencies are audited where Conan declares them (#734).
+            result.message,
+            "C++, JavaScript, PHP and Ruby: no dependencies are declared, so there are none to audit",
+        )
 
     def test_a_language_declaring_dependencies_is_asked_for_an_audit_alone(self) -> None:
-        for manifest, audit in zip(MANIFESTS, AUDITS, strict=True):
+        for manifest, audit, language in zip(MANIFESTS, AUDITS, LANGUAGES, strict=True):
             with self.subTest(manifest=manifest):
                 result = run_check(dependency_audit, {**SCRIPTS, manifest: MANIFESTS[manifest]})
                 self.assertEqual(result.status, Status.FAIL, said(result))
-                self.assertEqual(result.message, "no dependency vulnerability audit found in what CI runs")
+                self.assertEqual(result.message, f"{language}: no dependency vulnerability audit found in what CI runs")
                 self.assertEqual(
-                    [detail.partition(",")[0] for detail in result.details], [f"consider running in CI: {audit}"]
+                    [detail.partition(",")[0] for detail in result.details],
+                    [f"{language}: consider running in CI: {audit}"],
                 )
 
     def test_the_answer_says_where_nothing_is_declared(self) -> None:
@@ -77,12 +83,12 @@ class NoManifestTests(unittest.TestCase):
         files = {**SCRIPTS, "src/app.py": "print('x')\n", "pyproject.toml": "[project\n"}
         result = run_check(dependency_audit, files)
         self.assertEqual(result.status, Status.FAIL, said(result))
-        self.assertEqual(result.message, "no dependency vulnerability audit found in what CI runs")
+        self.assertEqual(result.message, "Python: no dependency vulnerability audit found in what CI runs")
 
     def test_nothing_is_installed_to_ignore_where_no_dependencies_are_declared(self) -> None:
         result = run_check(vcs_ignore, SCRIPTS)
         self.assertEqual(result.status, Status.PASS, said(result))
-        self.assertEqual(result.message, ".gitignore ignores /build")
+        self.assertEqual(result.message, "C++: .gitignore ignores /build")
 
     def test_what_a_manifest_installs_is_to_be_ignored(self) -> None:
         for manifest, installed in zip(MANIFESTS, INSTALLED, strict=True):

@@ -335,12 +335,13 @@ class GitHubTests(unittest.TestCase):
         self.assertEqual(_advisory({**PYTHON, **_workflow(step)}), {"ruff check": ""})
 
     def test_a_masked_command_in_a_scheduled_workflow_stays_masked(self) -> None:
-        """Running only after merge leaves a run a weaker gate; `|| true` leaves it none (#556)."""
+        """Running only after merge leaves a run a weaker gate; `|| true` leaves it none (#556), and says when it runs
+        (#917)."""
         scheduled = {"on": {"schedule": [{"cron": "0 3 * * 6"}]}}
         steps = [{"run": "ruff check . || true"}, {"run": "ruff format --check ."}]
         workflow = {"jobs": {"check": {"runs-on": "ubuntu-latest", "steps": steps}}}
         advisory = _advisory({**PYTHON, GITHUB_WORKFLOW: json.dumps({**scheduled, **workflow})})
-        self.assertEqual(advisory["ruff check"], "|| true")
+        self.assertEqual(advisory["ruff check"], "|| true; it runs only after merge (on: schedule)")
         self.assertTrue(advisory["ruff format"].startswith("it runs only after merge"), advisory)
 
     def test_continue_on_error_still_wins(self) -> None:

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import re
+from collections.abc import Iterable
 
 # A Markdown code span in the validator's wording: `|| true`.
 CODE = re.compile(r"`([^`\n]+)`")
@@ -45,4 +46,10 @@ def plain(text: str) -> str:
     return CODE.sub(r"\1", text)
 
 
-__all__ = ["CODE", "counted", "every", "folder", "plain", "share", "thousands"]
+def together(names: Iterable[str]) -> str:
+    """`C and C++`, `C, C++ and Fortran`: names in one label, each once (#738)."""
+    found = list(dict.fromkeys(names))
+    return f"{', '.join(found[:-1])} and {found[-1]}" if len(found) > 1 else next(iter(found), "")
+
+
+__all__ = ["CODE", "counted", "every", "folder", "plain", "share", "thousands", "together"]

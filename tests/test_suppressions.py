@@ -317,6 +317,11 @@ def _marked(source: str, marker: Marker) -> list[Suppressions]:
 
 
 class SuppressionTests(unittest.TestCase):
+    def test_vendored_code_s_suppressions_are_not_read(self) -> None:
+        """Vendored code has no lines (#712): its markers are none of the project's."""
+        files = {"app.py": "x = 1  # noqa: E501\n", "third_party/lib/b.py": "y = 2  # noqa: E501\n"}
+        self.assertEqual({path for path, _ in _suppressions(files)}, {"app.py"})
+
     def test_inline_suppressions_are_counted_per_file_and_tool_with_those_that_say_why(self) -> None:
         files = {
             "app.py": (
@@ -454,8 +459,14 @@ class SuppressionTests(unittest.TestCase):
         found = _marked("-- luacheck: ignore\nx = 1\n", marker)
         self.assertEqual([(fact.tool, fact.found, fact.blanket) for fact in found], [("luacheck", (), True)])
 
-    def test_only_the_products_code_counts(self) -> None:
-        self.assertEqual(_suppressions({"app.py": "", "tests/test_app.py": "import os  # noqa: F401\n"}), {})
+    def test_tests_count_and_test_data_does_not(self) -> None:
+        """Tests are judged as the product's code is (#712); test data is not the project's code."""
+        files = {
+            "app.py": "",
+            "tests/test_app.py": "import os  # noqa: F401\n",
+            "tests/fixtures/x.py": "import os  # noqa\n",
+        }
+        self.assertEqual({path for path, _ in _suppressions(files)}, {"tests/test_app.py"})
 
     def test_a_file_turned_off_whole(self) -> None:
         found = _suppressions({"app.py": "# mypy: ignore-errors\nx = 1\n", "index.ts": "/* eslint-disable */\n"})

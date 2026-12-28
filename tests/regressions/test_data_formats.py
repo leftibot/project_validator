@@ -164,7 +164,9 @@ class JsonSchemaAndOpenApiGapTests(unittest.TestCase):
 
     def test_a_schema_named_like_a_configuration_is_not_one(self) -> None:
         """A JSON Schema called tsconfig.json is not a TypeScript configuration (SchemaStore)."""
-        self.assertEqual(_run(type_checking, SCHEMA_STORE), STRICT_JSCONFIG)
+        # TypeScript beside the schemas' JavaScript: the result names its language (#738).
+        found = _run(type_checking, SCHEMA_STORE)
+        self.assertEqual((found.status, found.message), (Status.PASS, f"TypeScript: {STRICT_JSCONFIG.message}"))
 
 
 class ProtobufTests(unittest.TestCase):

@@ -6,9 +6,9 @@ A slot fills as far as its strongest tool is strong; the gate is in place only a
 scales with strength.
 A turned-off diagnostic weighs by kind, scope and whether a comment says why (`WEIGHTS`); turning everything off
 everywhere (`-*`, `ALL`, `-w`) leaves nothing. Allowed code suppressions (`breaches.allowed`) of bug-finding rules
-weigh `DENSITY` per thousand product lines of the tool's languages, at most `MOST_DENSITY`; one that breaches loses
-its file's lines instead (#932). Suppressing only rules that find no bugs weighs nothing. Each rule's comments weigh
-below `BELOW` times turning the rule off, per file and everywhere. A file suppressed whole weighs as a one-file
+weigh `DENSITY` per thousand lines of the tool's languages but test data, at most `MOST_DENSITY`; one that breaches
+loses its file's lines instead (#932). Suppressing only rules that find no bugs weighs nothing. Each rule's comments
+weigh below `BELOW` times turning the rule off, per file and everywhere. A file suppressed whole weighs as a one-file
 blanket. Numbers: `policy/strength.toml` (upstream #440).
 Rules wrong for test code, switched off only there, weigh nothing (`test_idioms`, #558).
 """
@@ -21,6 +21,7 @@ from dataclasses import dataclass
 from project_validator import policy_tables
 from project_validator.breaches import allowed, costs_lines
 from project_validator.facts import Facts
+from project_validator.facts.roles import fixture_data
 from project_validator.facts.structure import SourceFile
 from project_validator.facts.suppressions import BLANKET, FILE, GLOBAL, KEY, Disabled, Suppressions, finding_bugs
 from project_validator.facts.tools import known_tools
@@ -81,9 +82,10 @@ def _comments(facts: Facts) -> dict[tuple[str, str], dict[str, int]]:
 
 
 def _densities(facts: Facts) -> dict[str, float]:
-    """Each tool's code suppressions, weighed by density in its languages' product lines."""
+    """Each tool's code suppressions, weighed by density in the lines of its languages' code they are read in: all but
+    test data (`suppression_facts`, #712)."""
     languages = {tool.name: tool.languages for tool in known_tools()}
-    sources = [source for source in facts.of(SourceFile) if source.role == "product"]
+    sources = [source for source in facts.of(SourceFile) if not fixture_data(source.path)]
 
     def thousands(tool: str) -> float:
         lines = sum(source.lines for source in sources if source.language in languages.get(tool, frozenset()))

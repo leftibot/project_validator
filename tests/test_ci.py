@@ -13,8 +13,8 @@ from project_validator.ci import CiAnalysis, _matrix_text, find_ci_files
 from project_validator.core import Project
 from project_validator.ecosystems.model import setting_pattern, toolchain_patterns
 from project_validator.facts import CiJob, Command, Facts, Origin
-from project_validator.facts.formatting import FORMAT
 from project_validator.facts.jobs import Toolchain
+from project_validator.facts.testing import TEST
 from project_validator.facts.tools import Run, Tool
 from project_validator.plugins import discover
 from tests.support import CI_FILES, PROJECT_LAYOUTS, ci_jobs, github_job, layout_project, make_context, temp_project
@@ -104,6 +104,17 @@ class HeuristicJobsTests(unittest.TestCase):
         [job] = ci_jobs({".drone.yml": "os: osx\n"})
         self.assertEqual((job.compilers, job.default_compiler), (frozenset({"appleclang"}), True))
 
+    def test_words_a_job_prints_name_no_compiler(self) -> None:
+        """EnergyPlus's `code_integrity_checks` echoes "Clang Format" (#923); the compiler a command runs counts."""
+        [job] = ci_jobs(github_job("ubuntu-latest", 'echo "Clang Format"', "cmake -B build"))
+        self.assertEqual((job.compilers, job.default_compiler), (frozenset({"gcc"}), True))
+        for printed in ("printf 'gcc %s' x", ": msvc"):
+            with self.subTest(printed=printed):
+                [job] = ci_jobs(github_job("ubuntu-latest", printed, "cmake -B build"))
+                self.assertEqual((job.compilers, job.default_compiler), (frozenset({"gcc"}), True))
+        [job] = ci_jobs(github_job("ubuntu-latest", 'echo "Clang Format"', "CC=clang cmake -B build"))
+        self.assertEqual(job.compilers, frozenset({"clang"}))
+
     def test_unknown_operating_system(self) -> None:
         [job] = ci_jobs({".drone.yml": "script: make\n"})
         self.assertEqual((job.os, job.compilers), ("unknown", frozenset()))
@@ -172,8 +183,8 @@ class BuildingJobsTests(unittest.TestCase):
                 files = {".github/workflows/format.yml": workflow, "a.cpp": "int x;\n"}
                 self.assertEqual(ci_jobs(files), ())
 
-    def test_a_formatting_job_that_runs_anything_else_may_build(self) -> None:
-        for step in ("      - run: make\n", "      - uses: someone/builds-it@v1\n", "      - run: clang-tidy a.cpp\n"):
+    def test_a_formatting_job_that_builds_is_a_platform(self) -> None:
+        for step in ("      - run: make\n", "      - uses: someone/builds-it@v1\n"):
             with self.subTest(step=step):
                 files = {".github/workflows/format.yml": self.FORMAT + step, "a.cpp": "int x;\n"}
                 self.assertEqual(len(ci_jobs(files)), 1)
@@ -190,11 +201,61 @@ class BuildingJobsTests(unittest.TestCase):
                 files = {".github/workflows/lint.yml": workflow, "a.cpp": "int x;\n"}
                 self.assertEqual(ci_jobs(files), ())
 
-    def test_a_job_that_lints_the_ci_configuration_and_runs_anything_else_may_build(self) -> None:
-        for step in ("      - run: make\n", "      - run: clang-tidy a.cpp\n"):
-            with self.subTest(step=step):
-                files = {".github/workflows/lint.yml": self.LINT + step, "a.cpp": "int x;\n"}
-                self.assertEqual(len(ci_jobs(files)), 1)
+    def test_a_job_that_lints_the_ci_configuration_and_builds_is_a_platform(self) -> None:
+        files = {".github/workflows/lint.yml": self.LINT + "      - run: make\n", "a.cpp": "int x;\n"}
+        self.assertEqual(len(ci_jobs(files)), 1)
+
+    def test_a_job_that_neither_builds_nor_tests_is_no_platform(self) -> None:
+        """OpenStudio's jobs (#773): what a job is known to do decides, not a list of what builds nothing."""
+        analysis = ci_jobs({**github_job("ubuntu-latest", "clang-tidy a.cpp"), "a.cpp": "int x;\n"})
+        self.assertEqual(analysis, ())
+        for steps in (
+            ("git diff --name-only | grep -E '[.]cpp$' | xargs clang-format -i", '[ "$(git status -s | wc -l)" = 0 ]'),
+            ("sudo apt install cppcheck", "cppcheck --enable=all src 2>&1 | tee cppcheck.txt"),
+            ("curl -sL -o r.json https://example.com/r", "jq -r .assets r.json", "sha256sum *.tar.gz"),
+            ('aws s3 cp app.tar.gz "s3://bucket/$(basename app.tar.gz)"', "md5sum app.tar.gz"),
+        ):
+            with self.subTest(steps=steps):
+                self.assertEqual(ci_jobs({**github_job("ubuntu-latest", *steps), "a.cpp": "int x;\n"}), ())
+
+    # Steps a platform job runs: tests, what is not read, compilers and build tools (#773).
+    PLATFORM_STEPS: tuple[tuple[tuple[str, ...], dict[str, str]], ...] = (
+        (("python3 tools/build.py",), {}),
+        (("python3 tools/build.py",), {"tools/build.py": "print(1)\n"}),
+        (("./gone.sh",), {}),
+        (("gfortran -c a.f90",), {}),
+        # #773: a Windows script run by its bare name or a backslash path, and other build tools.
+        (("build.cmd",), {"build.cmd": "@echo off\nmsbuild app.sln\n"}),
+        (("xmake && xmake run test",), {}),
+        (("premake5 gmake2",), {}),
+        (("conan install . --build=missing",), {}),
+        (("vcpkg install",), {}),
+        (("sbtn test",), {}),
+        (("mill app.test",), {}),
+        (("scalac A.scala",), {}),
+        # A compiler by its versioned or cross-compiling name, and runs that build first.
+        (("g++-13 -c a.cpp",), {}),
+        (("clang++-18.1 -c a.cpp",), {}),
+        (("aarch64-linux-gnu-g++ -c a.cpp",), {}),
+        (("x86_64-w64-mingw32-gcc -c a.c",), {}),
+        # A hyphenated compiler that is no cross-compiler is built by its whole name.
+        (("flang-new -c a.f90",), {}),
+        (("cargo run --release",), {}),
+        (("cargo check --all-targets",), {}),
+        (("go run ./cmd/app",), {}),
+        (("dotnet run --project app",), {}),
+        (("python -m build",), {}),
+    )
+
+    def test_a_job_that_tests_or_runs_what_is_not_read_is_a_platform(self) -> None:
+        tests = ci_jobs({**github_job("ubuntu-latest", "ctest --test-dir build"), "a.cpp": "int x;\n"})
+        self.assertEqual(len(tests), 1)
+        for steps, files in self.PLATFORM_STEPS:
+            with self.subTest(steps=steps, files=files):
+                self.assertEqual(len(ci_jobs({**github_job("ubuntu-latest", *steps), **files, "a.cpp": "int x;\n"})), 1)
+        # PowerShell, the default shell of a Windows job, runs a script by a backslash path.
+        windows = {**github_job("windows-latest", ".\\build.ps1"), "build.ps1": "dotnet build\n", "a.cpp": "int x;\n"}
+        self.assertEqual(len(ci_jobs(windows)), 1)
 
     # ChaiScript's publishing job (#724): it downloads what another job built and publishes it.
     PUBLISH = (
@@ -224,17 +285,17 @@ class BuildingJobsTests(unittest.TestCase):
                 files = {".github/workflows/publish.yml": self.PUBLISH + step, "a.cpp": "int x;\n"}
                 self.assertEqual(len(ci_jobs(files)), 1)
 
-    def test_a_formatter_is_known_by_its_claim_on_the_project_s_facts(self) -> None:
+    def test_a_test_tool_is_known_by_its_claim_on_the_project_s_facts(self) -> None:
         seen: list[object] = []
 
         def claims(_command: Command, facts: Facts) -> Run | None:
             seen.append(facts)
-            return None
+            return Run(provides={})
 
-        formatter = Tool(name="f", languages=frozenset(), can={FORMAT: {}}, claims=claims)
-        files = {".github/workflows/format.yml": self.FORMAT, "a.cpp": "int x;\n"}
-        with mock.patch.object(ci, "known_tools", return_value=(formatter,)):
-            self.assertEqual(len(ci_jobs(files)), 1)  # clang-format is not this formatter's run
+        tester = Tool(name="t", languages=frozenset(), can={TEST: {}}, claims=claims)
+        files = {**github_job("ubuntu-latest", "t"), "a.cpp": "int x;\n"}
+        with mock.patch.object(ci, "known_tools", return_value=(tester,)):
+            self.assertEqual(len(ci_jobs(files)), 1)  # `t` is this tool's test run
         self.assertTrue(seen)
         self.assertTrue(all(isinstance(facts, Facts) for facts in seen))
 
@@ -260,7 +321,7 @@ class JobFactsTests(unittest.TestCase):
         for name, project in projects.items():
             for script in (f'MIN="$(sed q "$ROOT/{name}")"\n"$1" --version', f'test "$(cat {name})" = 3'):
                 with self.subTest(script=script):
-                    [job] = ci_jobs({**github_job("ubuntu-latest", script), **project})
+                    [job] = ci_jobs({**github_job("ubuntu-latest", script, "make"), **project})
                     self.assertEqual(job.toolchains, frozenset())
 
     def test_a_setting_gives_its_version_on_its_own_line(self) -> None:
@@ -268,9 +329,9 @@ class JobFactsTests(unittest.TestCase):
             with self.subTest(setting=setting):
                 others = (f"echo {setting}\n3 --version", f"tool --my{setting} 3", f"tool --{setting}s 3")
                 for line in (*others, f"tool --{setting}3"):
-                    [other] = ci_jobs(github_job("ubuntu-latest", line))
+                    [other] = ci_jobs(github_job("ubuntu-latest", line, "make"))
                     self.assertEqual(other.toolchains, frozenset(), line)
-                [beside] = ci_jobs(github_job("ubuntu-latest", f"tool --{setting} 3"))
+                [beside] = ci_jobs(github_job("ubuntu-latest", f"tool --{setting} 3", "make"))
                 self.assertEqual({toolchain.version for toolchain in beside.toolchains}, {"3"})
 
     def test_toolchain_patterns_keep_what_they_are_given(self) -> None:
@@ -312,7 +373,7 @@ class JobFactsTests(unittest.TestCase):
     def test_a_range_or_a_ref_after_a_setup_input_is_no_version(self) -> None:
         for line in ("tool --python-version '>=3'", "tool x/python-version@3", "tool python-version/3"):
             with self.subTest(line=line):
-                [job] = ci_jobs(github_job("ubuntu-latest", line))
+                [job] = ci_jobs(github_job("ubuntu-latest", line, "make"))
                 self.assertEqual(job.toolchains, frozenset())
 
     def test_the_runner_s_compiler_is_taken_only_in_a_project_that_compiles(self) -> None:

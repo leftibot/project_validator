@@ -20,7 +20,8 @@ from project_validator.facts import ActionStep, Command, Fact, Facts, Origin, Se
 from project_validator.facts.arguments import program
 from project_validator.facts.conditions import NOT
 from project_validator.facts.expansion import action_repository
-from project_validator.facts.scopes import Reached, applied, own_sources, unset_by
+from project_validator.facts.scopes import Reached, applied, own_sources, unset_by, without
+from project_validator.facts.scopes import unset as unset_files
 from project_validator.facts.settings import SettingsReader
 from project_validator.facts.tools import (
     NEW_FINDINGS_ONLY,
@@ -385,11 +386,11 @@ def met(practice: Practice, requirement: Requirement, facts: Facts, compiler: st
 
 def met_reaching(
     practice: Practice, requirement: Requirement, facts: Facts, compiler: str | None, at: Place | None = None
-) -> tuple[tuple[Evidence, ...], frozenset[str]]:
-    """Where a requirement is met, and the files at `at` that a target compiles without it (`scopes.unset`): none where
-    CI meets it. `at`: only commands and runs that reach that language's files in that unit (ground-truth rule,
-    2026-12-07: practice checks per unit, by reach), and settings the build applies to a target there (2026-12-11,
-    #938)."""
+) -> tuple[tuple[Evidence, ...], frozenset[str], frozenset[tuple[str, str]]]:
+    """Where a requirement is met, the files at `at` that a target compiles without it (`scopes.unset`), and those
+    targets (`scopes.without`, #727): none where CI meets it. `at`: only commands and runs that reach that language's
+    files in that unit (ground-truth rule, 2026-12-07: practice checks per unit, by reach), and settings the build
+    applies to a target there (2026-12-11, #938)."""
     commands = _ci_commands(requirement, facts, ci_texts(facts), at)
     runs = _ci_runs(requirement, facts, at)
     settings = (
@@ -400,11 +401,14 @@ def met_reaching(
     found = (evidence for evidence in requirement.found(facts, compiler) if _switched_on(evidence, facts))
     scoped = (*settings, *found)
     unset: frozenset[str] = frozenset()
+    targets: frozenset[tuple[str, str]] = frozenset()
     if at is not None:
         scoped = applied(scoped, lambda evidence: evidence.reached, at, facts)
-        unset = frozenset() if commands or runs else unset_by(scoped, lambda evidence: evidence.reached, at, facts)
+        if not commands and not runs:
+            unset = unset_by(scoped, lambda evidence: evidence.reached, at, facts, unset_files)
+            targets = unset_by(scoped, lambda evidence: evidence.reached, at, facts, without)
     evidence = tuple(dict.fromkeys((*commands, *runs, *(replace(each, reached=None) for each in scoped))))
-    return evidence, unset
+    return evidence, unset, targets
 
 
 def _ci_commands(requirement: Requirement, facts: Facts, texts: Texts, at: Place | None) -> tuple[Evidence, ...]:

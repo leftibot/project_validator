@@ -9,7 +9,7 @@ from types import MappingProxyType
 
 from project_validator.checks.coverage import coverage
 from project_validator.checks.static_analysis import static_analysis
-from project_validator.core import Check, Options, Placed, Result, Status
+from project_validator.core import Check, Detail, Options, Placed, Result, Status
 from project_validator.ecosystems.cpp import CXX
 from project_validator.ecosystems.python import PYTHON
 from project_validator.facts import Facts, Origin, Unknown
@@ -60,6 +60,49 @@ class ResultTests(unittest.TestCase):
             (folded.message, folded.details),
             (f"{message}; C++: clang-tidy runs", ("CMake (tests only): lint test/", "C++: a detail")),
         )
+
+    def test_a_text_several_subjects_give_is_named_once_with_all_of_them(self) -> None:
+        """EnergyPlus's committed binaries (#786): each named once, with every language it concerns."""
+        hint = "remove them from version control"
+        c = Result.failed("2 build outputs are committed", "bin/a.exe", "bin/b.dylib", hint)
+        fortran = Result.failed("1 build output is committed", "bin/a.exe", hint)
+        folded = labelled({"C": c, "C++": c, "Fortran": fortran})
+        self.assertEqual(
+            folded.message, "C and C++: 2 build outputs are committed; Fortran: 1 build output is committed"
+        )
+        self.assertEqual(
+            folded.details, ("C, C++ and Fortran: bin/a.exe", "C and C++: bin/b.dylib", f"C, C++ and Fortran: {hint}")
+        )
+
+    def test_a_message_naming_one_of_the_labels_names_is_not_labelled_again(self) -> None:
+        """#738: under `Elixir and Erlang`, a message its languages label already keeps its own labels."""
+        inner = "Elixir and Elixir (tests only): mix format runs; Erlang, Erlang (tests only): erlfmt runs"
+        folded = labelled({"Elixir and Erlang": Result.passed(inner), "Shell": Result.passed("shfmt runs")})
+        self.assertEqual(folded.message, f"{inner}; Shell: shfmt runs")
+        listed = "Erlang, Erlang (tests only): erlfmt runs"
+        self.assertEqual(labelled({"Elixir and Erlang": Result.passed(listed)}).message, listed)
+
+    def test_a_text_a_subject_gives_in_and_out_of_its_auxiliary_code_names_it_once(self) -> None:
+        """#786: an item is `Elixir`'s, never `Elixir and Elixir (tests only)`'s; a message holds for each."""
+        hint = "remove them from version control"
+        product = Result.failed("1 build output is committed", "bin/a.beam", hint)
+        tests = Result.failed("1 build output is committed", "test/b.beam", hint)
+        folded = labelled({"Elixir": product, "Elixir (tests only)": tests})
+        self.assertIn(f"Elixir: {hint}", folded.details)
+        # The message holds for each.
+        self.assertEqual(folded.message, "Elixir and Elixir (tests only): 1 build output is committed")
+
+    def test_one_text_at_two_places_is_two_items(self) -> None:
+        """#786: an item is its text at its place; the same text about another file is another item."""
+        c = Result.failed("1 file", Detail("no -Werror", file="a/CMakeLists.txt", line=3))
+        cpp = Result.failed("1 file", Detail("no -Werror", file="b/meson.build", line=9))
+        details = labelled({"C": c, "C++": cpp}).details
+        places = [(d.file, d.line) for d in details if isinstance(d, Detail)]
+        self.assertEqual(places, [("a/CMakeLists.txt", 3), ("b/meson.build", 9)])
+        self.assertEqual(details, ("C: no -Werror", "C++: no -Werror"))
+        same = labelled({"C": c, "C++": c}).details
+        self.assertEqual(same, ("C and C++: no -Werror",))
+        self.assertEqual([d.file for d in same if isinstance(d, Detail)], ["a/CMakeLists.txt"])
 
     def test_folding_keeps_each_language_s_lines(self) -> None:
         """Upstream #877: a FAIL that reaches part of its code keeps that part when folded beside another language."""
@@ -153,6 +196,9 @@ class UnknownRuleTests(unittest.TestCase):
         expected = unknown("whether it holds", ("ci.yml: not read",), "d")
         self.assertEqual((found.message, found.details), (expected.message, expected.details))
         self.assertEqual((found.floor, found.share), (self.FOUND.fill, 0.5))
+        # Its notes are kept (#686).
+        noted = lifted(self.FOUND.noted("n"), ("ci.yml: not read",), "whether it holds", allow_unknown=False)
+        self.assertEqual(noted.notes, ("n",))
 
     def _unsettled(self, given: Result) -> Result:
         """`given`, judged where a setting of clang-format's is in a file not read."""
@@ -598,6 +644,58 @@ class PlacesTests(unittest.TestCase):
             ),
         )
 
+    def test_one_judged_ecosystem_of_auxiliary_code_alone_is_labelled(self) -> None:
+        place = Placed(ecosystem="", unit="tools", result=Result.failed("bad"), auxiliary=("tools",))
+        auxiliary = Result(status=Status.FAIL, message="bad", places=(place,))
+        self.assertEqual(
+            by_ecosystem({CXX: auxiliary, PYTHON: Result.skipped("n/a")}).message, "C++ (auxiliary: tools): bad"
+        )
+        # Skipped as a whole, it says nothing of the auxiliary code.
+        skipped = Result(status=Status.SKIP, message="n/a", places=(replace(place, result=Result.skipped("n/a")),))
+        self.assertEqual(by_ecosystem({CXX: skipped, PYTHON: Result.skipped("n/a")}).status, Status.SKIP)
+        self.assertEqual(by_ecosystem({CXX: skipped, PYTHON: Result.skipped("n/a")}).message, "n/a")
+
+    def test_an_ecosystem_asked_of_no_language_is_named_by_its_label(self) -> None:
+        results = {CXX: Result.failed("bad"), PYTHON: Result.passed("ok")}
+        self.assertEqual(
+            by_ecosystem(results, asked={CXX: frozenset({"C", "C++"})}).message, "C and C++: bad; Python: ok"
+        )
+        self.assertEqual(by_ecosystem(results, asked={CXX: frozenset()}).message, "C++: bad; Python: ok")
+
+
+class LabelledNotesTests(unittest.TestCase):
+    def test_a_note_is_an_item_named_once_where_it_was_written(self) -> None:
+        """#786: a note of Elixir and of its tests is Elixir's, and keeps its file and line."""
+        from project_validator.judging import labelled
+
+        note = Detail("cannot read mix.exs", file="mix.exs", line=3)
+        results = {"Elixir": Result.passed("ok").noted(note), "Elixir (tests only)": Result.passed("ok").noted(note)}
+        [found] = labelled(results).notes
+        self.assertEqual(
+            (found, getattr(found, "file", None), getattr(found, "line", None)),
+            ("Elixir: cannot read mix.exs", "mix.exs", 3),
+        )
+
+
+class CompilingTests(unittest.TestCase):
+    def test_up_to_three_targets_compiling_the_files_are_named(self) -> None:
+        """#727: the targets compiling the paths without the setting; an answer that keeps none names no target."""
+        from types import SimpleNamespace
+
+        from project_validator.judging import _compiling
+
+        without = (("a.c", "app"), ("b.c", "lib"), ("c.c", "x"), ("d.c", "y"))
+        # An answer that is no unit answer keeps no target.
+        self.assertEqual(_compiling(object(), ["a.c"]), "a target compiles")  # type: ignore[arg-type]
+        cases = (
+            (["a.c"], "app compiles"),
+            (["a.c", "b.c", "c.c"], "app, lib and x compile"),
+            (["a.c", "b.c", "c.c", "d.c"], "4 targets compile"),
+        )
+        for paths, said in cases:
+            with self.subTest(paths=paths):
+                self.assertEqual(_compiling(SimpleNamespace(without=without), paths), said)
+
 
 PRODUCT = MappingProxyType(
     {
@@ -742,3 +840,23 @@ class NotEnforcedTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class MergedPlaceTests(unittest.TestCase):
+    def test_languages_with_one_result_are_named_in_order(self) -> None:
+        """#738: one order everywhere, whatever order the results come in."""
+        from project_validator.judging import _merged
+
+        result = Result.failed("no static analyzer runs")
+        merged = _merged({("CMake", ".", ()): result, ("C", ".", ()): result, ("C++", ".", ()): result})
+        self.assertEqual(list(merged), [("C, C++ and CMake", ".", ())])
+
+    def test_labels_giving_one_text_are_named_in_order(self) -> None:
+        """#738: as for places, the labels of one message keep one order."""
+        from project_validator.judging import _joined
+
+        joined = _joined([("CMake", "no static analyzer runs"), ("C", "no static analyzer runs"), ("C++", "x")])
+        self.assertEqual(joined, [("C and CMake", "no static analyzer runs"), ("C++", "x")])
+        # By language only: one language's places keep their order, the root first.
+        places = _joined([("TOML in the root", "1 file parses"), ("TOML in fuzz (tests only)", "1 file parses")])
+        self.assertEqual(places, [("TOML in the root and TOML in fuzz (tests only)", "1 file parses")])

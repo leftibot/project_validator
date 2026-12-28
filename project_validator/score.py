@@ -79,8 +79,19 @@ if TYPE_CHECKING:
 # 50 pre-commit.ci and the Scala Steward action, which cannot wait, warn as updaters without a cooldown (#888); 51 a
 # test filter not read is unknown, and a test file no run naming paths selects fails tests-run (#889); 52 a suppression
 # marker inside a string literal is none (#969); 53 each role is judged as the table of section 3 says: tests and named
-# code beside the product and the site's code in places of their own, and the failsafe (#714).
-SCORE_VERSION = "53"
+# code beside the product and the site's code in places of their own, and the failsafe (#714); 54 inline suppressions in
+# examples, tooling and tests are judged, test data's are not (#712); 55 cppcheck without a non-zero --error-exitcode
+# cannot fail CI (#781); 56 a word an unlisted program's option may take leaves its reach unknown, and a bare word
+# naming nothing is no path of a tool given only paths (#757); 57 words a command prints name no compiler (#923); 58 a
+# job is a platform only when it builds or tests (#773); 59 Emscripten is its own compiler and platform (#725); 60 a
+# `--preset` configure builds the build type its preset gives, one not read is unknown (#767); 61 a job's own clone of
+# the change is the project (#771); 62 a BSD text with a further condition is no BSD-3-Clause (#789); 63 Bazel's
+# platform configs follow the command line too (#916); 64 Automake's standard targets run their -local and -hook targets
+# (#924); 65 dependency-audit is asked of C and C++ dependencies Conan declares, read from a committed conan.lock
+# (#734); 66 sanitizers judges code only some platforms build by the CI jobs on those platforms (#694); 67 decent_ci's
+# builds are jobs, its tolerated tests warn, and a share not read leaves them unknown (#779); 68 CI that runs only after
+# merge makes ci-present WARN, only by hand FAIL (#917); 69 Cython is recognised, judged by cython-lint (#925).
+SCORE_VERSION = "69"
 # Digest of the scored policy files (`policy_tables.SCORED`): a test fails if they change without a new SCORE_VERSION
 # and prints the new digest.
 POLICY_DIGEST = "ab11595e56a7a4da"

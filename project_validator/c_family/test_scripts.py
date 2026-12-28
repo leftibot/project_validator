@@ -48,7 +48,9 @@ def script(command: Command) -> str | None:
         return None
     program = words[0]
     if posixpath.basename(program) not in INTERPRETERS:
-        return joined(command.directory, program) if "/" in program else None
+        # cmd.exe runs a batch file from the current folder by its bare name (`build.cmd`; #773).
+        local = "/" in program or program.lower().endswith((".cmd", ".bat"))
+        return joined(command.directory, program) if local else None
     valued = _VALUED.get(posixpath.basename(program), frozenset())
     takes_value = False  # pragma: no mutate (only whether it is true counts)
     for word in words[1:]:

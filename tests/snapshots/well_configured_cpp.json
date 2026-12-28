@@ -33,6 +33,17 @@
     {
       "data": {
         "declared": [
+          "conanfile.txt"
+        ],
+        "locked": []
+      },
+      "group": "Dependencies",
+      "subject": "Conan",
+      "text": "declared in conanfile.txt; no lockfile"
+    },
+    {
+      "data": {
+        "declared": [
           "cmake/Dependencies.cmake"
         ],
         "locked": []
@@ -63,6 +74,9 @@
           "cmakelint",
           "cppcheck"
         ],
+        "audit": [
+          "osv-scanner"
+        ],
         "copy-paste": [
           "PMD CPD"
         ],
@@ -90,7 +104,7 @@
       },
       "group": "Tools",
       "subject": "CI",
-      "text": "format: clang-format, gersemi; analysis: clang-tidy, cmakelint, cppcheck; test: ctest; coverage: gcc -fcondition-coverage, gcovr; mutation: Mull; security: CodeQL, semgrep; function-length: clang-tidy's readability-function-size; copy-paste: PMD CPD"
+      "text": "format: clang-format, gersemi; analysis: clang-tidy, cmakelint, cppcheck; test: ctest; coverage: gcc -fcondition-coverage, gcovr; mutation: Mull; security: CodeQL, semgrep; audit: osv-scanner; function-length: clang-tidy's readability-function-size; copy-paste: PMD CPD"
     },
     {
       "data": {
@@ -103,7 +117,7 @@
           "push"
         ],
         "forks": true,
-        "jobs": 24,
+        "jobs": 22,
         "oses": [
           "linux",
           "macos",
@@ -112,31 +126,7 @@
       },
       "group": "CI",
       "subject": "the CI",
-      "text": "runs on pull_request, push; pull requests from forks run it; 24 jobs on 3 OSes (linux, macos, windows) and 2 architectures (arm64, x64)"
-    },
-    {
-      "data": {
-        "how": "typos (or codespell)"
-      },
-      "group": "You could also use",
-      "subject": "spelling in code and comments",
-      "text": "typos (or codespell): finds misspelt identifiers, comments and strings, which ordinary linters skip"
-    },
-    {
-      "data": {
-        "how": "reuse lint"
-      },
-      "group": "You could also use",
-      "subject": "licence and copyright headers",
-      "text": "reuse lint: every file says its licence and copyright, so reusing a file keeps its terms"
-    },
-    {
-      "data": {
-        "how": "gitlint (or commitlint)"
-      },
-      "group": "You could also use",
-      "subject": "commit message lint",
-      "text": "gitlint (or commitlint): commit messages follow one convention, which changelog and release tools rely on"
+      "text": "runs on pull_request, push; pull requests from forks run it; 22 jobs on 3 OSes (linux, macos, windows) and 2 architectures (arm64, x64)"
     },
     {
       "data": {
@@ -235,7 +225,7 @@
             "committed": [],
             "inside": 0,
             "language": "C++",
-            "tracked": 17,
+            "tracked": 20,
             "unit": "."
           }
         ]
@@ -813,15 +803,37 @@
         "apart": [
           {
             "advisory": {},
-            "answer": "impossible",
+            "answer": "yes",
             "defined": {},
-            "known": {},
+            "known": {
+              "osv-scanner": {
+                "can": {
+                  "runs": "osv-scanner"
+                },
+                "needs_definition": false,
+                "required": false
+              },
+              "trivy": {
+                "can": {
+                  "runs": "trivy fs"
+                },
+                "needs_definition": false,
+                "required": false
+              }
+            },
             "language": "C++",
             "level": "runs",
             "named": [
               "only in test code"
             ],
-            "runs": {},
+            "runs": {
+              "osv-scanner": {
+                "levels": [
+                  "runs"
+                ],
+                "read": []
+              }
+            },
             "unit": ".",
             "unknown_definitions": [],
             "unknowns": []
@@ -832,12 +844,34 @@
         "units": [
           {
             "advisory": {},
-            "answer": "impossible",
+            "answer": "yes",
             "defined": {},
-            "known": {},
+            "known": {
+              "osv-scanner": {
+                "can": {
+                  "runs": "osv-scanner"
+                },
+                "needs_definition": false,
+                "required": false
+              },
+              "trivy": {
+                "can": {
+                  "runs": "trivy fs"
+                },
+                "needs_definition": false,
+                "required": false
+              }
+            },
             "language": "C++",
             "level": "runs",
-            "runs": {},
+            "runs": {
+              "osv-scanner": {
+                "levels": [
+                  "runs"
+                ],
+                "read": []
+              }
+            },
             "unit": ".",
             "unknown_definitions": [],
             "unknowns": []
@@ -853,6 +887,10 @@
           {
             "answer": "yes",
             "declared": [
+              {
+                "manager": "Conan",
+                "manifest": "conanfile.txt"
+              },
               {
                 "manager": "FetchContent",
                 "manifest": "cmake/Dependencies.cmake"
@@ -877,11 +915,23 @@
         "language": "C++",
         "units": [
           {
-            "answer": "impossible",
+            "answer": "yes",
             "declared": [
+              "Conan",
               "FetchContent"
             ],
-            "found": [],
+            "found": [
+              {
+                "by": [
+                  "Renovate"
+                ],
+                "directory": ".",
+                "paths": [
+                  "conanfile.txt"
+                ],
+                "subject": "Conan"
+              }
+            ],
             "language": "C++",
             "unit": ".",
             "unknowns": []
@@ -1721,6 +1771,7 @@
             "named": [
               "only in test code"
             ],
+            "platform_code": [],
             "practice": "sanitizers",
             "unit": ".",
             "unknowns": []
@@ -1748,6 +1799,7 @@
               }
             ],
             "language": "C++",
+            "platform_code": [],
             "practice": "sanitizers",
             "unit": ".",
             "unknowns": []
@@ -2025,7 +2077,7 @@
               },
               "cppcheck": {
                 "can": {
-                  "checks": "cppcheck (CMAKE_CXX_CPPCHECK)"
+                  "checks": "cppcheck --error-exitcode=1 (CMAKE_CXX_CPPCHECK)"
                 },
                 "needs_definition": false,
                 "required": false
@@ -2090,7 +2142,7 @@
               },
               "cppcheck": {
                 "can": {
-                  "checks": "cppcheck (CMAKE_CXX_CPPCHECK)"
+                  "checks": "cppcheck --error-exitcode=1 (CMAKE_CXX_CPPCHECK)"
                 },
                 "needs_definition": false,
                 "required": false
@@ -2674,6 +2726,27 @@
       },
       {
         "auxiliary": {},
+        "language": "JSON",
+        "units": [
+          {
+            "answer": "yes",
+            "checked_by": [
+              "check-jsonschema"
+            ],
+            "language": "JSON",
+            "parsed": [
+              "renovate.json"
+            ],
+            "problems": [],
+            "test_data": [],
+            "test_problems": [],
+            "unit": ".",
+            "unread": {}
+          }
+        ]
+      },
+      {
+        "auxiliary": {},
         "language": "YAML",
         "units": [
           {
@@ -2697,6 +2770,88 @@
       }
     ]
   },
+  "notes": [
+    {
+      "check": "file-soundness",
+      "ecosystem": "",
+      "file": null,
+      "line": null,
+      "text": "the project holds no binary or asset files (images, PDFs, fonts, media, archives)",
+      "unit": null
+    },
+    {
+      "check": "link-check",
+      "ecosystem": "",
+      "file": null,
+      "line": null,
+      "text": "not applicable to C++",
+      "unit": null
+    },
+    {
+      "check": "migration-safety",
+      "ecosystem": "",
+      "file": null,
+      "line": null,
+      "text": "not applicable to C++",
+      "unit": null
+    },
+    {
+      "check": "schema-compatibility",
+      "ecosystem": "",
+      "file": null,
+      "line": null,
+      "text": "not applicable to C++",
+      "unit": null
+    },
+    {
+      "check": "schema-declared",
+      "ecosystem": "",
+      "file": null,
+      "line": null,
+      "text": "not applicable to C++",
+      "unit": null
+    },
+    {
+      "check": "schema-examples",
+      "ecosystem": "",
+      "file": null,
+      "line": null,
+      "text": "not applicable to C++",
+      "unit": null
+    },
+    {
+      "check": "type-checking",
+      "ecosystem": "",
+      "file": null,
+      "line": null,
+      "text": "not applicable to C++",
+      "unit": null
+    },
+    {
+      "check": "",
+      "ecosystem": "",
+      "file": null,
+      "line": null,
+      "text": "You could also use (spelling in code and comments): typos (or codespell): finds misspelt identifiers, comments and strings, which ordinary linters skip",
+      "unit": null
+    },
+    {
+      "check": "",
+      "ecosystem": "",
+      "file": null,
+      "line": null,
+      "text": "You could also use (licence and copyright headers): reuse lint: every file says its licence and copyright, so reusing a file keeps its terms",
+      "unit": null
+    },
+    {
+      "check": "",
+      "ecosystem": "",
+      "file": null,
+      "line": null,
+      "text": "You could also use (commit message lint): gitlint (or commitlint): commit messages follow one convention, which changelog and release tools rely on",
+      "unit": null
+    }
+  ],
   "results": {
     "action-pinning": {
       "details": [],
@@ -2765,24 +2920,25 @@
     },
     "data-wellformed": {
       "details": [],
-      "message": "5 YAML files parse, and CI reads them with GitHub Actions, check-jsonschema",
+      "message": "JSON: 1 JSON file parses, and CI checks it with check-jsonschema; YAML: 5 YAML files parse, and CI reads them with GitHub Actions, check-jsonschema",
       "status": "PASS"
     },
     "dependency-audit": {
       "details": [],
-      "message": "not applicable to C++",
-      "status": "SKIP"
+      "message": "CI audits the dependencies with osv-scanner",
+      "status": "PASS"
     },
     "dependency-management": {
       "details": [],
-      "message": "dependencies are declared in cmake/Dependencies.cmake (FetchContent)",
+      "message": "dependencies are declared in cmake/Dependencies.cmake, conanfile.txt (Conan, FetchContent)",
       "status": "PASS"
     },
     "dependency-updates": {
       "details": [
-        ".github/dependabot.yml"
+        "GitHub Actions and packages: .github/dependabot.yml",
+        "GitHub Actions and packages: renovate.json"
       ],
-      "message": "the references are updated by Dependabot (github-actions)",
+      "message": "packages: the dependencies are updated by Renovate; GitHub Actions: the references are updated by Dependabot (github-actions)",
       "status": "PASS"
     },
     "file-soundness": {
@@ -2863,8 +3019,7 @@
         ".github/workflows/ci.yml: test (windows-latest, msvc, Debug, ON): windows / msvc",
         ".github/workflows/ci.yml: test (windows-latest, msvc, Debug, OFF): windows / msvc",
         ".github/workflows/ci.yml: format: linux / gcc (runner default)",
-        ".github/workflows/codeql-analysis.yml: analyze: linux / gcc (runner default)",
-        ".github/workflows/copy-paste-detection.yml: cpd: linux / gcc (runner default)"
+        ".github/workflows/codeql-analysis.yml: analyze: linux / gcc (runner default)"
       ],
       "message": "CI covers 3 OSes (linux, macos, windows), 3 compilers (clang, gcc, msvc), 5 combinations",
       "status": "PASS"
@@ -2896,7 +3051,7 @@
     },
     "schema-validation": {
       "details": [],
-      "message": "CI validates all 2 files with a published schema",
+      "message": "CI validates all 3 files with a published schema",
       "status": "PASS"
     },
     "secret-scanning": {

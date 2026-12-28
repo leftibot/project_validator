@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import functools
+import posixpath
 import re
 from collections.abc import Iterator, Mapping
 from itertools import pairwise
@@ -29,13 +30,18 @@ def program(argv: tuple[str, ...]) -> str:
     return name
 
 
+def program_names(argv: tuple[str, ...]) -> tuple[str, ...]:
+    """The names `argv`'s program goes by: a scoped npm package's full and short name (`@biomejs/biome`, `biome`)."""
+    name = program(argv)
+    return (name, posixpath.basename(name)) if name.startswith("@") else (name,)
+
+
 def starts_with(argv: tuple[str, ...], *prefixes: tuple[str, ...]) -> tuple[str, ...] | None:
     """The first of `prefixes` (program name, then subcommands: `("cargo", "test")`) that `argv` starts with, or None.
 
     A scoped npm package matches by full or short name: `@biomejs/biome` is `biome` too.
     """
-    name = program(argv)
-    names = (name, name.rpartition("/")[2]) if name.startswith("@") else (name,)
+    names = program_names(argv)
     return next(
         (prefix for prefix in prefixes if prefix and prefix[0] in names and argv[1 : len(prefix)] == prefix[1:]), None
     )
@@ -125,6 +131,21 @@ def _valued_options() -> Mapping[str, frozenset[str]]:
     return {name: frozenset(options) for name, options in table.items()}
 
 
+def _listed(argv: tuple[str, ...]) -> frozenset[str] | None:
+    """The program's valued options (`_valued_options`): its subcommand's (`cargo test`) if listed, else its own."""
+    # The subcommand is the first word after the program's own flags and `+toolchain` (`cargo +nightly clippy`).
+    command = next((word for word in argv[1:] if not word.startswith(("-", "+"))), None)
+    table = _valued_options()
+    keys = [f"{name} {command}" for name in program_names(argv) if command is not None] + list(program_names(argv))
+    return next((table[key] for key in keys if key in table), None)
+
+
+def lists_options(argv: tuple[str, ...]) -> bool:
+    """Whether the program's valued options are listed (`_listed`): which words follow its options as values is then
+    known (#757)."""
+    return _listed(argv) is not None
+
+
 def takes_value(argv: tuple[str, ...], before: str) -> bool:
     """Whether the word after option `before` is its value (upstream #574).
 
@@ -133,12 +154,16 @@ def takes_value(argv: tuple[str, ...], before: str) -> bool:
     """
     if not before.startswith("-") or "=" in before:
         return False
-    name = program(argv)
-    options = _valued_options().get(name)
+    options = _listed(argv)
     if options is None or before in options:
         return True
+    table = policy_tables.load("inert_commands")
+    names = program_names(argv)
+    single_dash = any(name in table["single_dash_long_options"]["programs"] for name in names)
+    if single_dash and f"-{before}" in options:  # `-style` is `--style`
+        return True
     # An unambiguous prefix of a long option is that option, where the program's parser says so.
-    abbreviates = name in policy_tables.load("inert_commands")["abbreviated_options"]["programs"]
+    abbreviates = any(name in table["abbreviated_options"]["programs"] for name in names)
     return abbreviates and before.startswith("--") and any(found.startswith(before) for found in options)
 
 
@@ -148,9 +173,11 @@ __all__ = [
     "before_separator",
     "given_options",
     "has_option",
+    "lists_options",
     "option_values",
     "positional",
     "program",
+    "program_names",
     "short_flags",
     "starts_with",
     "takes_value",

@@ -29,6 +29,7 @@ from project_validator.facts import (
 )
 from project_validator.facts.exit_status import BY_HAND, ERREXIT, STRICT, Shell, only_fails, shell_of
 from project_validator.facts.expansion import (
+    CHANGE_REF,
     ELSEWHERE,
     OUTSIDE,
     Action,
@@ -978,10 +979,10 @@ def _at_root(fact: Command, moved: tuple[str, ...]) -> Command:
 
 def _conversational(document: Mapping[object, object]) -> str:
     """Why no step can fail a push or pull request when the workflow runs only on comments, issues, or pull request
-    activity that changes no code, else ""."""
+    activity that changes no code, else "": someone acts, so it runs by hand (#917)."""
     names, triggers = _triggers(document), _on(document)
     quiet = names and all(name in _CONVERSATION_EVENTS or _codeless(name, triggers) for name in names)
-    return f"on: {', '.join(names)}" if quiet else ""
+    return f"{BY_HAND} (on: {', '.join(names)})" if quiet else ""
 
 
 def _computed_directory(origin: Origin, directory: str | None) -> Iterator[Unknown]:
@@ -1084,10 +1085,6 @@ def _jobs_facts(
 # Why a job run on pull_request_target alone checks no change, and what checks it out: `actions/checkout` with `ref:`
 # the head sha, head ref or a pull request ref, a `git fetch` of one, or `gh pr checkout` of one (rules §5).
 WITHOUT_CHANGE = "it runs on pull_request_target without the pull request's code"
-_CHANGE_REF = re.compile(
-    r"github\.event\.pull_request\.(?:head\.(?:sha|ref)|merge_commit_sha)|github\.head_ref"
-    r"|\bpull/(?:\$\{\{[^}]*\}\}|[\w.-]+)/(?:head|merge)\b"
-)
 _GH_PR_CHECKOUT = re.compile(r"\bgh\s+pr\s+checkout\s+[^\s;&|-]")
 
 
@@ -1095,8 +1092,8 @@ def _fetches_change(step: Mapping[object, object]) -> bool:
     """Whether a step checks out the pull request's code (see `WITHOUT_CHANGE`)."""
     given, run = step.get("with"), step.get("run")
     if str(step.get("uses")).startswith("actions/checkout@") and isinstance(given, Mapping):
-        return bool(_CHANGE_REF.search(str(given.get("ref"))))
-    fetched = isinstance(run, str) and "git fetch" in run and bool(_CHANGE_REF.search(run))
+        return bool(CHANGE_REF.search(str(given.get("ref"))))
+    fetched = isinstance(run, str) and "git fetch" in run and bool(CHANGE_REF.search(run))
     return fetched or (isinstance(run, str) and bool(_GH_PR_CHECKOUT.search(run)))
 
 

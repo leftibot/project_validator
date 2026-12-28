@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import posixpath
+from collections.abc import Callable
 from itertools import takewhile
 from pathlib import Path
 
@@ -74,6 +75,14 @@ def cmake_configures(argv: tuple[str, ...]) -> bool:
     """Whether a cmake command configures a build tree, and so reads the CMake files."""
     excluded = ("--build", "--install", "-E", "-P", "--open", "--help", "--version")
     return program(argv) == "cmake" and not has_option(argv, *excluded)
+
+
+def unread_preset(argv: tuple[str, ...]) -> str | None:
+    """The configure preset a cmake configure may take its build type from, when it gives none itself: presets are
+    not read, so its build type is not known (docs/rules.md, G2, #767)."""
+    if not cmake_configures(argv) or "CMAKE_BUILD_TYPE" in definitions(argv):
+        return None
+    return next(iter(option_values(argv, "--preset")), None)
 
 
 # The options of a cmake configure whose value may be the next word.
@@ -174,12 +183,20 @@ def cmake_declared_languages(path: str, text: str) -> frozenset[str]:
     return frozenset(languages)
 
 
+def _preset_build_types(command: Command, read: Callable[[str], str | None]) -> frozenset[str]:
+    """A `cmake --preset` configure's build type, from the presets files (`presets.preset_build_types`)."""
+    from project_validator.build_systems.cmake.presets import preset_build_types  # presets reads configures
+
+    return preset_build_types(command, read)
+
+
 CMAKE = BuildSystem(
     name="CMake",
     files=("CMakeLists.txt",),
     declared_languages=cmake_declared_languages,
     is_build_tree=is_cmake_build_tree,
     build_types=cmake_build_types,
+    configured_build_types=_preset_build_types,
     compiler_evidence=cmake_compiler_evidence,
 )
 
