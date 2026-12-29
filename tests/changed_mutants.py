@@ -141,9 +141,11 @@ def git(*arguments: str, root: Path | None = None) -> str:
 
 
 def git_diff(revisions: str, root: Path) -> str:
-    """The diff of `revisions` at `root`, without context lines, so every hunk line is changed."""
+    """The diff of `revisions` at `root`, without context lines, so every hunk line is changed. Renames are followed,
+    and the pathspec takes every Python file so a module moved into the package keeps its old side: only its changed
+    lines count, not the whole file."""
     options = ("--no-color", "--no-ext-diff", "--no-textconv", "--no-relative", "--src-prefix=a/", "--dst-prefix=b/")
-    return git("diff", "-U0", *options, revisions, "--", f"{PACKAGE}/*.py", f"{PACKAGE}/**/*.py", root=root)
+    return git("diff", "-U0", "--find-renames", *options, revisions, "--", "*.py", root=root)
 
 
 def _print(patterns: Iterable[str]) -> None:

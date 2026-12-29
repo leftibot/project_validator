@@ -255,6 +255,20 @@ class MainTests(unittest.TestCase):
         self.assertEqual(done.returncode, 0, done.stderr)
         self.assertEqual(done.stdout, "emptyproof.mod.x_top*\nemptyproof.mod.xǁKlassǁmethod*\n")
 
+    def test_a_module_moved_into_the_package_selects_only_its_changed_functions(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            old, new = Path(tmp) / "old_name", Path(tmp) / "emptyproof"
+            old.mkdir()
+            (old / "mod.py").write_text(SOURCE, encoding="utf-8")
+            git = ("git", "-c", "user.name=t", "-c", "user.email=t@t", "-C", tmp)
+            for step in (("init", "-q"), ("add", "-A"), ("commit", "-q", "-m", "base")):
+                self.assertEqual(_run(*git, *step).returncode, 0)
+            self.assertEqual(_run(*git, "mv", "old_name", "emptyproof").returncode, 0)
+            (new / "mod.py").write_text(SOURCE.replace("return x + 1", "return x + 2"), encoding="utf-8")
+            done = _script("HEAD", cwd=tmp)
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertEqual(done.stdout, "emptyproof.mod.x_top*\n")
+
     def test_a_bad_revision_fails(self) -> None:
         done = _script("no-such-revision...HEAD")
         self.assertNotEqual(done.returncode, 0)
