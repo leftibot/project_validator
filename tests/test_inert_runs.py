@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import dataclasses
 import json
 import unittest
 from collections.abc import Mapping
@@ -14,9 +15,9 @@ from project_validator.core import Check, Result, Status
 from project_validator.facts import Command, Facts, Unknown
 from project_validator.facts.analysis import ANALYSIS, CHECKS
 from project_validator.facts.repository import RepositoryFiles
-from project_validator.facts.tools import InertRun, ToolRun, known_tools, tool_runs
+from project_validator.facts.tools import InertRun, ToolRun, build_trees, known_tools, tool_runs
 from project_validator.questions.tooling import ToolAnswer, aspect_answers
-from tests.support import GITHUB_WORKFLOW, make_context, product_result, said, temp_project
+from tests.support import GITHUB_WORKFLOW, command, make_context, product_result, said, temp_project
 
 PYTHON = {"pyproject.toml": "[project]\nname = 'app'\n", "src/app.py": "x = 1\n"}
 
@@ -391,6 +392,21 @@ class PathsThatHoldNothingTests(unittest.TestCase):
 
 
 _MADE = "no path it names is in the repository or made by an earlier step of its job"
+
+
+class BuildTreesOutsideTests(unittest.TestCase):
+    def test_a_configure_outside_the_project_makes_a_tree_only_from_the_checkout(self) -> None:
+        """Upstream #770: `cd /srv/build && cmake "$GITHUB_WORKSPACE"` builds the project there."""
+        for line, trees in (
+            ('cmake "$GITHUB_WORKSPACE"', ["/srv/build"]),
+            ('cmake -S "$GITHUB_WORKSPACE"', ["/srv/build"]),
+            ('cmake "$GITHUB_WORKSPACE" -B out', ["/srv/build/out"]),
+            # A bare `-B`, which cmake rejects, names no tree: it builds where it runs.
+            ('cmake "$GITHUB_WORKSPACE" -B', ["/srv/build"]),
+            ("cmake ..", []),
+        ):
+            with self.subTest(line=line):
+                self.assertEqual(list(build_trees(dataclasses.replace(command(line), directory="/srv/build"))), trees)
 
 
 class TestPathsNothingMakesTests(unittest.TestCase):

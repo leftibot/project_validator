@@ -1075,11 +1075,10 @@ _MESON_SETUP_WITH_VALUE = frozenset(policy_tables.load("command_lines")["meson_s
 
 def _configures_the_checkout(argv: tuple[str, ...]) -> bool:
     """Whether a cmake command configures the project's checkout where it runs: its source is the checkout
-    (`cmake "$GITHUB_WORKSPACE"`, `-S "$GITHUB_WORKSPACE"`) and it names no other build tree."""
+    (`cmake "$GITHUB_WORKSPACE"`, `-S "$GITHUB_WORKSPACE"`). Only asked when it names no build tree."""
     from project_validator.facts.expansion import WORKSPACES  # expansion imports this module's users
 
-    named = any(word.startswith("-B") for word in argv)
-    return not named and any(word.removesuffix("/") in WORKSPACES for word in argv[1:])
+    return any(word.removesuffix("/") in WORKSPACES for word in argv[1:])
 
 
 def _named_paths(command: Command) -> Iterator[str]:
