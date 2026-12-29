@@ -10,7 +10,8 @@ output directories are build trees.
 from __future__ import annotations
 
 import posixpath
-from collections.abc import Callable, Iterator
+from collections.abc import Iterator
+from functools import partial
 from pathlib import Path
 from typing import cast
 
@@ -153,22 +154,18 @@ def _options(path: str, rule: Rule) -> Iterator[BuildUse | CompilerOption]:
 BAZEL_BUILD_FILES = SettingsReader(name=BAZEL_NAME, files=("BUILD", "BUILD.bazel"), read=_read_build_file)
 
 
-def _tests_of(language: str) -> Callable[[Facts], Iterator[str]]:
+def _tests_of(language: str, facts: Facts) -> Iterator[str]:
     """The BUILD files defining a test rule of `language`, by its sources, else by its kind."""
+    from emptyproof.facts.structure import SourceFile  # structure reads the profiles, which define runners
 
-    def found(facts: Facts) -> Iterator[str]:
-        from emptyproof.facts.structure import SourceFile  # structure reads the profiles, which define runners
-
-        languages = {source.path: source.language for source in facts.of(SourceFile) if source.language}
-        for setting in facts.where(Setting, tool=BAZEL_NAME):
-            if not setting.key.startswith("test."):
-                continue
-            kind, *sources = cast(tuple[str, ...], setting.value)
-            tested_languages = frozenset(languages[source] for source in sources if source in languages)
-            if language in (tested_languages or _KIND_LANGUAGES.get(kind, frozenset())):
-                yield setting.path
-
-    return found
+    languages = {source.path: source.language for source in facts.of(SourceFile) if source.language}
+    for setting in facts.where(Setting, tool=BAZEL_NAME):
+        if not setting.key.startswith("test."):
+            continue
+        kind, *sources = cast(tuple[str, ...], setting.value)  # pragma: no mutate (a cast does nothing at run time)
+        tested_languages = frozenset(languages[source] for source in sources if source in languages)
+        if language in (tested_languages or _KIND_LANGUAGES.get(kind, frozenset())):
+            yield setting.path
 
 
 def _bazel_test(command: Command, _facts: Facts) -> Run | None:
@@ -184,7 +181,7 @@ BAZEL_TEST = tuple(
         how="bazel test",
         runs=_bazel_test,
         tests=Definition(
-            found=_tests_of(language),
+            found=partial(_tests_of, language),
             default=False,
             describe="tests defined by Bazel test rules (cc_test, swift_test, sh_test, …) in BUILD files",
         ),

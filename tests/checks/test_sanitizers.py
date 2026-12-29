@@ -44,6 +44,7 @@ from tests.support import (
     run_as,
     run_in_layout,
     temp_project,
+    workflow_steps,
 )
 
 BOTH = Result.passed("sanitizers are enabled: AddressSanitizer, UndefinedBehaviorSanitizer")
@@ -125,7 +126,14 @@ class CAndCxxSanitizersTests(unittest.TestCase):
         )
         self.assertEqual(_cmake(self, build).status, Status.FAIL)
         self.assertEqual(_cmake(self, build, github_job("ubuntu-latest", "cmake -B b -DENABLE_SANITIZERS=ON")), BOTH)
-        self.assertEqual(_cmake(self, build.replace('"" OFF', '"" ON')), BOTH)
+        on = build.replace('"" OFF', '"" ON')
+        self.assertEqual(_cmake(self, on), BOTH)
+        off_in_ci = github_job("ubuntu-latest", "cmake -B b -DENABLE_SANITIZERS=OFF")
+        self.assertEqual(_cmake(self, on, off_in_ci).status, Status.FAIL)
+
+    def test_behind_a_cache_variable_that_is_no_option_counts(self) -> None:
+        build = 'set(SAN OFF CACHE BOOL "")\nif(SAN)\n  add_compile_options(-fsanitize=address,undefined)\nendif()\n'
+        self.assertEqual(_cmake(self, build), BOTH)
 
     def test_what_is_behind_an_option_no_ci_build_sets_is_named(self) -> None:
         """OpenStudio (upstream #772): the result names what is there, and the definition that would build it."""
@@ -933,6 +941,13 @@ class FuzzedTests(unittest.TestCase):
             result = sanitizers.run(make_context(root))
         statuses = {place.ecosystem: place.result.status for place in result.places}
         self.assertEqual((statuses.get("C"), statuses.get("C++")), (Status.FAIL, Status.WARN))
+
+    def test_a_runner_given_no_sanitizer_uses_address(self) -> None:
+        result = _cmake(self, "", {**workflow_steps({"uses": self._RUN.partition("@")[0]}), **self._TARGET})
+        self.assertEqual(result.message, "missing sanitizers: UndefinedBehaviorSanitizer")
+
+    def test_a_runner_with_no_fuzz_target_checks_nothing(self) -> None:
+        self.assertEqual(_cmake(self, "", workflow_steps({"uses": self._RUN})).status, Status.FAIL)
 
     def test_the_tests_under_sanitizers_too_pass(self) -> None:
         self.assertEqual(

@@ -44,15 +44,13 @@ def _untested(oldest: str | None, tested: Iterable[str]) -> str | None:
     return None if covered else oldest
 
 
-def _tested(languages: Iterable[str], axis: ToolchainAxis, facts: Facts) -> frozenset[str]:
-    """The toolchains (versions, compilers) CI runs `languages` with."""
+def _tested(languages: tuple[str, ...], axis: ToolchainAxis, facts: Facts) -> frozenset[str]:
+    """The toolchains (versions, compilers) CI runs `languages` with: the same for every language of their axis."""
     from emptyproof.questions.platforms import platform_answer
 
-    found: set[str] = set()
-    for language in languages:
-        if answer := platform_answer(language, facts):
-            found |= {toolchain for (_os, toolchain), _configurations in answer.platforms}
-    return frozenset(found)
+    answer = platform_answer(languages[0], facts)
+    platforms = answer.platforms if answer else ()  # pragma: no mutate (with an axis there is always an answer)
+    return frozenset(toolchain for (_os, toolchain), _configurations in platforms)
 
 
 def _product_languages(facts: Facts) -> set[str]:

@@ -218,6 +218,10 @@ class TestLanguageTests(unittest.TestCase):
         with temp_project({"MODULE.bazel": "", **files}) as root:
             self.assertEqual(make_context(root).facts.of(Unknown), ())
 
+    def test_another_tool_s_test_settings_are_no_test_rule(self) -> None:
+        files = {"a.cc": "", "BUILD": 'cc_test(name = "t")\n', "deno.json": '{"test": {"include": []}}'}
+        self.assertEqual(self._root(files, "C++"), (("BUILD",), ()))
+
     def test_labels_say_no_language(self) -> None:
         for label in (":gen", "//lib:gen", "@other//:gen"):
             with self.subTest(label=label):

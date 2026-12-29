@@ -15,6 +15,7 @@ from __future__ import annotations
 import re
 from collections.abc import Iterator, Mapping
 from dataclasses import replace
+from functools import partial
 from pathlib import PurePosixPath
 
 from emptyproof import policy_tables
@@ -179,22 +180,18 @@ _FUZZ_SANITIZERS = {name: _SHORT[name] for name in (ASAN.name, UBSAN.name)}
 FUZZED = "fuzz targets"
 
 
-def _fuzzed(flag: Flag) -> Found:
+def _fuzzed(flag: Flag, facts: Facts, _compiler: str | None) -> Iterator[Evidence]:
     """ClusterFuzzLite or CIFuzz running the fuzzers under the sanitizer, where they can fail a change."""
     from emptyproof.c_family.fuzzing import C_FUZZ_TARGETS
     from emptyproof.questions.fuzzing import FUZZING_RUNNERS
 
     wanted = _FUZZ_SANITIZERS[flag.name]
-
-    def found(facts: Facts, _compiler: str | None) -> Iterator[Evidence]:
-        # Only the languages the fuzz targets are written in: the fuzzers reach nothing else.
-        languages = frozenset(test.language for test in facts.of(TestFile) if test.kind == C_FUZZ_TARGETS.name)
-        for step in facts.of(ActionStep) if languages else ():
-            runner = FUZZING_RUNNERS.get(step.uses.partition("@")[0])
-            if runner and not step.advisory and step.inputs.get("sanitizer", _FUZZ_DEFAULT).strip() == wanted:
-                yield Evidence(f"CI ({step.origin.path}: {runner})", shown=f"{runner} {FUZZED}", languages=languages)
-
-    return found
+    # Only the languages the fuzz targets are written in: the fuzzers reach nothing else.
+    languages = frozenset(test.language for test in facts.of(TestFile) if test.kind == C_FUZZ_TARGETS.name)
+    for step in facts.of(ActionStep) if languages else ():
+        runner = FUZZING_RUNNERS.get(step.uses.partition("@")[0])
+        if runner and not step.advisory and step.inputs.get("sanitizer", _FUZZ_DEFAULT).strip() == wanted:
+            yield Evidence(f"CI ({step.origin.path}: {runner})", shown=f"{runner} {FUZZED}", languages=languages)
 
 
 def threaded(facts: Facts, at: Place | None) -> bool:
@@ -231,7 +228,7 @@ def _also(flag: Flag) -> tuple[Found, ...]:
     targets (TSan and MSan have neither), and for ASan valgrind's memcheck."""
     if flag in (TSAN, MSAN):
         return _settings(flag)
-    return (*_settings(flag), _images(flag), _fuzzed(flag), *((_valgrind,) if flag is ASAN else ()))
+    return (*_settings(flag), _images(flag), partial(_fuzzed, flag), *((_valgrind,) if flag is ASAN else ()))
 
 
 def _requirement(flag: Flag) -> Requirement:

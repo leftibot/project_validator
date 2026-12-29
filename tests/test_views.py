@@ -1390,7 +1390,7 @@ class TuiPageTests(unittest.TestCase):
         self.assertEqual(tui.markup("[bold]x"), r"\[bold]x")
 
     def test_without_textual_the_option_says_how_to_get_it(self) -> None:
-        with mock.patch.object(tui, "available", return_value=False):
+        with mock.patch.object(tui, "available", return_value=False), mock.patch.object(tui, "build_app"):
             code, _, errors = run_cli("--tui", str(FIXTURES / "bare_python"))
         self.assertEqual(code, EXIT_USAGE)
         self.assertEqual(errors, "emptyproof: error: --tui needs textual: pip install emptyproof[tui]\n")

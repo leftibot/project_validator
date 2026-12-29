@@ -104,6 +104,28 @@ class GithubScriptTests(unittest.TestCase):
         [command] = [command for command in facts.of(Command) if not command.via]
         self.assertEqual(command.requires, "the script fails the step when the program fails")
 
+    def test_a_script_s_commands_keep_what_the_step_says(self) -> None:
+        """Folder, `if:`, `continue-on-error` and `env:`; only an unchecked call requires anything."""
+        script = "await exec.exec('git', ['status'])\nspawnSync('git', ['diff'])"
+        step = {
+            "if": "github.event_name == 'push'",
+            "continue-on-error": True,
+            "uses": "actions/github-script@v7",
+            "with": {"script": script, "working-directory": "sub"},
+            "env": {"CI_MODE": "full"},
+        }
+        found = [
+            (command.argv[1], command.directory, command.condition, command.advisory, command.env, command.requires)
+            for command in project_facts(workflow_steps(step)).of(Command)
+        ]
+        said = ("sub", "github.event_name == 'push'", "continue-on-error", {"CI_MODE": "full"})
+        unchecked = "the script fails the step when the program fails"
+        self.assertEqual(found, [("status", *said, ""), ("diff", *said, unchecked)])
+
+    def test_a_computed_call_is_unknown_without_a_version_too(self) -> None:
+        facts = project_facts(github_action("actions/github-script", script="await exec.exec(tool, [])"))
+        self.assertEqual([unknown.subject for unknown in facts.of(Unknown)], ["the action actions/github-script"])
+
 
 class SetupActionTests(unittest.TestCase):
     def test_setup_actions_run_nothing_of_the_project(self) -> None:

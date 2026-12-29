@@ -504,7 +504,7 @@ def _cmake_options(facts: Facts) -> dict[str, bool]:
     return {
         setting.name: bool(constant(setting.value))
         for setting in facts.of(BuildSetting)
-        if setting.build_system == "CMake" and setting.origin.at[:1] == ("option",)
+        if setting.build_system == "CMake" and setting.origin.at == ("option",)
     }
 
 
