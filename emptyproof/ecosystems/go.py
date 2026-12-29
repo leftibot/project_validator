@@ -78,6 +78,7 @@ GO_MODULES = BuildSystem(
     languages=GO_LANGUAGE,
     members=_go_work_members,
     standalone=standalone_package,
+    sources=(".go",),
 )
 
 GOLANGCI_CONFIG_FILES = (".golangci.yml", ".golangci.yaml", ".golangci.toml", ".golangci.json")

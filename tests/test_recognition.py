@@ -17,7 +17,7 @@ from emptyproof.ecosystems import (
     isolated_registry,
     register,
 )
-from emptyproof.facts.structure import SourceFile, Unit
+from emptyproof.facts.structure import BuildFile, SourceFile, Unit
 from emptyproof.project_map import ProjectStructure
 from tests.support import FORMAT_ECOSYSTEM, make_context, temp_project
 
@@ -74,6 +74,26 @@ class BuildFileTests(unittest.TestCase):
             self.assertEqual(structure.recognised_by, {"Widget": ("build directory App.wproj",)})
             # The build directory's own files are not reported as unrecognised.
             self.assertEqual(structure.unrecognised_suffixes, ())
+
+
+def _build_files(files: Mapping[str, str]) -> list[tuple[str, str]]:
+    with temp_project(files) as root:
+        return sorted((found.origin.path, found.build_system) for found in make_context(root).facts.of(BuildFile))
+
+
+class BuildFileFactTests(unittest.TestCase):
+    def test_a_file_another_build_system_generates_beside_it_shows_no_build(self) -> None:
+        """erlang.mk writes the rebar.config in its own folder; the build files after it still show."""
+        files = {"sub/erlang.mk": "", "sub/rebar.config": "", "tools/CMakeLists.txt": "", "tools/main.c": ""}
+        self.assertEqual(_build_files(files), [("sub/erlang.mk", "erlang.mk"), ("tools/CMakeLists.txt", "CMake")])
+
+    def test_a_build_directory_is_one_build_file_however_many_files_it_holds(self) -> None:
+        files = {"App.xcodeproj/project.pbxproj": "", "App.xcodeproj/xcshareddata/a.xcscheme": ""}
+        self.assertEqual(_build_files(files), [("App.xcodeproj/", "Xcode")])
+
+    def test_a_file_s_other_build_systems_still_show_when_one_is_left_out(self) -> None:
+        """A go.mod with no Go code is not Go's (#980), but it is still in the Xcode project around it."""
+        self.assertEqual(_build_files({"App.xcodeproj/go.mod": "module x\n"}), [("App.xcodeproj/", "Xcode")])
 
 
 class SuffixTests(unittest.TestCase):

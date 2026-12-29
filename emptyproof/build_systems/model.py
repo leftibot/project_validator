@@ -41,6 +41,8 @@ class BuildSystem:
       None: every such file is.
     - `deferring`: its build file below another build system's belongs to that unit (a makefile in a CMake project's
       tests/).
+    - `sources`: suffixes of the code it builds; a build file with none in its directory or below builds nothing (a
+      Hugo Module's go.mod), so it is not this build system's. Empty: any build file is.
     """
 
     name: str
@@ -59,6 +61,7 @@ class BuildSystem:
     generates: tuple[str, ...] = ()
     recognised: Callable[[str, str], bool] | None = None
     deferring: bool = False
+    sources: tuple[str, ...] = ()
 
 
 def standalone_package(_text: str) -> bool:

@@ -16,7 +16,8 @@ from emptyproof.checks.tests_run import tests_run
 from emptyproof.checks.vcs_ignore import vcs_ignore
 from emptyproof.core import Check, Result, Status
 from emptyproof.ecosystems.go import GO
-from tests.support import GITHUB_WORKFLOW, ci, run_as
+from emptyproof.facts.structure import BuildFile
+from tests.support import GITHUB_WORKFLOW, ci, make_context, run_as, temp_project
 
 TEST_FILE = {"app_test.go": 'package app\n\nimport "testing"\n\nfunc TestAdd(t *testing.T) { t.Helper() }\n'}
 FUNLEN_CONFIG = {".golangci.yml": "linters:\n  enable:\n    - funlen\n"}
@@ -216,3 +217,30 @@ class GosecExclusionTests(unittest.TestCase):
         self.assertFalse(_drops_all({"linters": ["gosec"], "text": "G104"}, "gosec", sources))
         self.assertFalse(_drops_all({"linters": ["errcheck"]}, "gosec", sources))
         self.assertFalse(_drops_all({"linters": ["gosec"], "path": "("}, "gosec", sources))
+
+
+_HUGO_MODULE = {
+    "hugo.toml": 'baseURL = "https://example.org/"\ntitle = "x"\n',
+    "content/_index.md": "# Hi\n",
+    "layouts/index.html": "<html></html>\n",
+    "go.mod": "module example.org/site\n\ngo 1.22\n\nrequire github.com/found-empty/theme v0.1.0\n",
+    "go.sum": "github.com/found-empty/theme v0.1.0 h1:x=\n",
+}
+
+
+class GoCodeTests(unittest.TestCase):
+    def test_a_module_with_no_go_code_is_no_go_project(self) -> None:
+        """Upstream #980: a Hugo Module's go.mod and go.sum name the site's dependencies, and build no Go."""
+        for files, go in ((_HUGO_MODULE, False), ({**_HUGO_MODULE, "tools/gen.go": "package main\n"}, True)):
+            with self.subTest(go=go), temp_project(files) as root:
+                structure = make_context(root).structure
+                self.assertEqual("Go modules" in structure.build_systems, go)
+                self.assertEqual("Go" in structure.languages, go)
+
+    def test_a_module_below_with_no_go_code_is_not_go_beside_one_with_code(self) -> None:
+        """Upstream #980: the code a go.mod needs is in its own directory or below, not anywhere in the project."""
+        files = {"go.mod": "module example.org/app\n", "main.go": "package main\n"}
+        files |= {f"site/{name}": text for name, text in _HUGO_MODULE.items()}
+        with temp_project(files) as root:
+            found = make_context(root).facts.of(BuildFile)
+        self.assertEqual(sorted(fact.origin.path for fact in found if fact.build_system == "Go modules"), ["go.mod"])
