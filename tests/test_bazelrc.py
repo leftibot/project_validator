@@ -88,6 +88,27 @@ class BazelrcTests(unittest.TestCase):
                 facts = _facts({".bazelrc": CATCH2_RC, **github_job(runner, "bazel build //...")})
                 self.assertEqual(_expanded(facts), [("bazel", "--ignore_all_rc_files", "build", *expected, "//...")])
 
+    def test_the_config_of_the_hosts_os_is_expanded_where_it_is_enabled(self) -> None:
+        """Upstream #927: Bazel expands it in place of the flag, so a later rc option still wins."""
+        for flag in ("--enable_platform_specific_config", "--enable_platform_specific_config=true"):
+            with self.subTest(flag=flag):
+                rc = f"build {flag}\nbuild -c dbg\nbuild:linux -c opt\n"
+                facts = _facts({".bazelrc": rc, **github_job("ubuntu-latest", "bazel build //...")})
+                [expanded] = _expanded(facts)
+                self.assertEqual(expanded[3:], (flag, "-c", "opt", "-c", "dbg", "//..."))
+                [command] = (command for command in facts.of(Command) if "--ignore_all_rc_files" in command.argv)
+                # Bazel sets build_types; only other ecosystems leave it None.
+                self.assertEqual(BAZEL.build_types(command), {"debug"})  # type: ignore[misc]
+
+    def test_what_follows_a_double_dash_is_the_program_s_not_bazel_s(self) -> None:
+        """#927: after `--` the words are the program's arguments: no config is expanded there, nor enabled."""
+        on = "--enable_platform_specific_config"
+        rc = "build -c opt\nbuild:x --copt=-Werror\nbuild:linux -c dbg\n"
+        facts = _facts({".bazelrc": rc, **github_job("ubuntu-latest", f"bazel run //app -- --config=x {on}")})
+        self.assertEqual(
+            _expanded(facts), [("bazel", "--ignore_all_rc_files", "run", "-c", "opt", "//app", "--", "--config=x", on)]
+        )
+
     def test_the_config_of_the_hosts_os_applies_only_while_it_is_enabled(self) -> None:
         for disabled in ("build --enable_platform_specific_config=false", "build --noenable_platform_specific_config"):
             with self.subTest(disabled=disabled):
@@ -104,7 +125,7 @@ class BazelrcTests(unittest.TestCase):
             {".bazelrc": rc, **github_job("windows-latest", "bazel build --enable_platform_specific_config //...")}
         )
         [expanded] = _expanded(facts)
-        self.assertEqual(expanded[-3:], ("--copt=/WX", "--enable_platform_specific_config", "//..."))
+        self.assertEqual(expanded[-3:], ("--enable_platform_specific_config", "--copt=/WX", "//..."))
         off = "bazel build --noenable_platform_specific_config //..."
         [expanded] = _expanded(_facts({".bazelrc": CATCH2_RC, **github_job("windows-latest", off)}))
         self.assertNotIn("--copt=/WX", expanded)

@@ -13,7 +13,7 @@ A command the rc files give nothing is left alone.
 from __future__ import annotations
 
 import posixpath
-from collections.abc import Iterator, Mapping
+from collections.abc import Iterator, Mapping, Sequence
 from pathlib import PurePosixPath
 
 from emptyproof.build_systems.bazel.build import WORKSPACE_FILES, bazel_command
@@ -160,13 +160,19 @@ def _written(start: list[str], rest: tuple[str, ...], sections: _Sections, origi
     options = _expanded(
         [option for name in commands for option in sections.get(name, [])], commands, sections, frozenset()
     )
-    given = _expanded(list(rest), commands, sections, frozenset())
+    # What follows `--` is the program's arguments, never Bazel's options (#927).
+    ends = rest.index("--") if "--" in rest else len(rest)
+    given = _expanded(list(rest[:ends]), commands, sections, frozenset())
 
-    def invocation(brought: list[str]) -> Invocation:
-        words = (*start, *options, *brought, *given)
+    def invocation(brought: Sequence[str] = ()) -> Invocation:
+        words = (*start, *options, *given)
+        if brought:
+            words = _in_place(words, brought)
+        words = (*words, *rest[ends:])
         return Invocation(argv=words, line=command_line(words), origin=origin)
 
-    # The command line comes after the rc files: the last occurrence decides (#916).
+    # The command line comes after the rc files: the last occurrence decides (#916), and the host's config is expanded
+    # where it is (#927).
     if _platform_specific([*options, *given]):
         return [
             Only(
@@ -175,9 +181,16 @@ def _written(start: list[str], rest: tuple[str, ...], sections: _Sections, origi
             )
             for platform, config in _PLATFORM_CONFIGS.items()
         ]
-    if not options and given == list(rest):
+    if not options and given == list(rest[:ends]):
         return None
-    return [invocation([])]
+    return [invocation()]
+
+
+def _in_place(words: tuple[str, ...], brought: Sequence[str]) -> tuple[str, ...]:
+    """`words` with the host's config `brought` after the `--enable_platform_specific_config` that decides it: Bazel
+    expands the config there, as `--config=` would be, so a later option still wins (#927)."""
+    at = max(index for index, word in enumerate(words) if word.partition("=")[0] == _PLATFORM_SPECIFIC)
+    return (*words[: at + 1], *brought, *words[at + 1 :])
 
 
 def _bazelrc(command: Command, context: Context) -> list[Expansion] | None:

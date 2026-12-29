@@ -103,8 +103,9 @@ if TYPE_CHECKING:
 # packages and EnforceCodeStyleInBuild count only where the build fails on their findings (#964); 78 a
 # `.cargo/config.toml` below the root is read (#968); 79 `cargo -C sub` runs in sub (#967); 80 a command not read
 # where CI runs only late may be a step, so ci-present's placeholder is unknown (#973); 81 Meson's `files()` names a
-# target's sources (#976).
-SCORE_VERSION = "81"
+# target's sources (#976); 82 Bazel's host config is expanded where `--enable_platform_specific_config` is, so a
+# later option wins (#927).
+SCORE_VERSION = "82"
 # Digest of the scored policy files (`policy_tables.SCORED`): a test fails if they change without a new SCORE_VERSION
 # and prints the new digest.
 POLICY_DIGEST = "79fac74ffe180881"
