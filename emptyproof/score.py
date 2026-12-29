@@ -102,8 +102,9 @@ if TYPE_CHECKING:
 # build` reads its services' Dockerfiles (#913); 76 a bare `./gradlew` runs its defaultTasks (#966); 77 .NET analyzer
 # packages and EnforceCodeStyleInBuild count only where the build fails on their findings (#964); 78 a
 # `.cargo/config.toml` below the root is read (#968); 79 `cargo -C sub` runs in sub (#967); 80 a command not read
-# where CI runs only late may be a step, so ci-present's placeholder is unknown (#973).
-SCORE_VERSION = "80"
+# where CI runs only late may be a step, so ci-present's placeholder is unknown (#973); 81 Meson's `files()` names a
+# target's sources (#976).
+SCORE_VERSION = "81"
 # Digest of the scored policy files (`policy_tables.SCORED`): a test fails if they change without a new SCORE_VERSION
 # and prints the new digest.
 POLICY_DIGEST = "79fac74ffe180881"

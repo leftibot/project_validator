@@ -525,6 +525,21 @@ class ScopeTests(unittest.TestCase):
         unnamed = _facts("project('p', 'cpp')", "executable(sources: 'a.cpp')")
         self.assertEqual([fact for fact in unnamed if isinstance(fact, BuildTarget)], [])
 
+    def test_files_gives_paths_from_the_directory_that_calls_it(self) -> None:
+        """Upstream #976: `files()` names sources from its own file's directory, wherever a target uses them."""
+        found = _facts(
+            "project('p', 'cpp')",
+            "executable('app', files('main.cpp', 'util.cpp'))",
+            "subdir('lib')",
+            "executable('tool', 'tool.cpp', sources: lib_sources)",
+            **{"lib/meson.build": _lines("lib_sources = files('a.cpp')", "library('lib', lib_sources, 'b.cpp')")},
+        )
+        targets = {fact.name: fact.sources for fact in found if isinstance(fact, BuildTarget)}
+        self.assertEqual(
+            targets,
+            {"app": ("main.cpp", "util.cpp"), "lib": ("lib/a.cpp", "lib/b.cpp"), "tool": ("tool.cpp", "lib/a.cpp")},
+        )
+
     def test_a_target_each_branch_builds_keeps_the_sources_of_both(self) -> None:
         found = _facts(
             "project('p', 'cpp')",

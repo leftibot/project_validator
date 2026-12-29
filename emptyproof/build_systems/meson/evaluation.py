@@ -33,6 +33,7 @@ from emptyproof.build_systems.meson.values import (
     TRUE,
     Choices,
     Dictionary,
+    File,
     Object,
     Symbol,
     Truth,
@@ -323,11 +324,8 @@ class Evaluation:
         positional = list(strings(self.positional(call, frame)))
         name = positional[0][0] if positional else None
         if name:
-            listed = (*positional[1:], *strings(self.keyword(call, "sources", frame)))
-            sources = tuple(
-                (posixpath.normpath(posixpath.join(frame.directory, text)), both(frame.condition, when))
-                for text, when in listed
-            )
+            given = [*self.positional(call, frame)[1:], *self.keyword(call, "sources", frame)]
+            sources = tuple((path, both(frame.condition, when)) for path, when in _paths(given, frame.directory))
             self.observer.built(frame, name, sources, self._declared(call, frame))
         for keyword, value in call.arguments.keywords:
             if keyword in TARGET_ARGUMENTS or keyword == "link_args":
@@ -338,6 +336,17 @@ class Evaluation:
             elif keyword == "override_options":
                 self._options(self.value(value, frame), frame, call.name, name, default=False)
         return single(Object("target", name or ""))
+
+    def files_named(self, call: syntax.Call, frame: Frame) -> Choices:
+        """`files('a.cpp')`: each file, from the directory of the file calling it."""
+        arguments = self.positional(
+            call,
+            frame,  # pragma: no mutate (its arguments are paths, which name no call that needs the frame)
+        )
+        named = strings(arguments)
+        return single(
+            array((File(posixpath.normpath(posixpath.join(frame.directory, text))), when) for text, when in named)
+        )
 
     def test(self, _call: syntax.Call, frame: Frame) -> Choices:
         self.observer.test(frame)
@@ -400,6 +409,16 @@ class Evaluation:
         return single(TRUE if names and names[0] in self.variables else FALSE)
 
 
+def _paths(given: Choices, directory: str) -> Iterator[tuple[str, Condition]]:
+    """The source paths among a target's arguments, from the project's root: a string names a path from the target's
+    `directory`, a `files()` file one from where it was called."""
+    for value, when in elements(given):
+        if isinstance(value, File):
+            yield value.path, when
+        elif isinstance(value, str):
+            yield posixpath.normpath(posixpath.join(directory, value)), when
+
+
 _ARGUMENTS = (
     "add_project_arguments",
     "add_global_arguments",
@@ -412,6 +431,7 @@ _FUNCTIONS: Mapping[str, Callable[[Evaluation, syntax.Call, Frame], Choices]] = 
     **dict.fromkeys(TARGETS, Evaluation.target),
     "test": Evaluation.test,
     "subdir": Evaluation.subdir,
+    "files": Evaluation.files_named,
     "get_option": Evaluation.get_option,
     "option": Evaluation.option,
     "run_target": Evaluation.run_target,

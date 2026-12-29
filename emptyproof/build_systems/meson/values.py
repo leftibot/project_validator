@@ -57,6 +57,13 @@ class Compiler:
 
 
 @dataclass(frozen=True, slots=True)
+class File:
+    """A file `files()` names: its path from the project's root, as Meson resolves it where `files()` is called."""
+
+    path: str
+
+
+@dataclass(frozen=True, slots=True)
 class Object:
     """Another object (a target, a program, `meson`, `host_machine`), by what made it."""
 
@@ -64,7 +71,7 @@ class Object:
     name: str = ""
 
 
-type Value = str | int | Truth | Symbol | Unknown | Array | Dictionary | Compiler | Object
+type Value = str | int | Truth | Symbol | Unknown | Array | Dictionary | Compiler | File | Object
 type Choices = conditions.Choices[Value]
 
 TRUE, FALSE = Truth(ALWAYS), Truth(NEVER)
@@ -112,6 +119,7 @@ __all__ = [
     "Choices",
     "Compiler",
     "Dictionary",
+    "File",
     "Object",
     "Symbol",
     "Truth",
