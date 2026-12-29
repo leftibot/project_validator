@@ -100,7 +100,7 @@ Recognised by {suffixes} sources.
 
 
 def _files(module: str, label: str, suffixes: Sequence[str]) -> dict[str, str]:
-    constant = re.sub(r"\W", "_", module).upper()
+    constant = module.upper()  # `scaffold` allows only [a-z0-9_] in a module name
     listed = ", ".join(f"`{suffix}`" for suffix in suffixes)
     mapping = "{" + ", ".join(f'"{suffix}": "{label}"' for suffix in suffixes) + "}"
     package = f"emptyproof/ecosystems/{module}"

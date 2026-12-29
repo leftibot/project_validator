@@ -83,7 +83,7 @@ def runs_in_browser(facts: Facts) -> bool:
     from emptyproof.facts.structure import SourceFile  # structure imports the profiles
 
     found = facts.settings(TARGETS)
-    said = {setting.key for setting in found if setting.key != "script" and role(setting.path) == "product"}
+    said = {setting.key for setting in found if role(setting.path) == "product"}
     product = {source.path for source in facts.of(SourceFile) if source.role == "product"}
     loaded = any(
         product.intersection(_scripts(setting.path, str(setting.value))) for setting in found if setting.key == "script"

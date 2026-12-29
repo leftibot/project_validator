@@ -113,15 +113,15 @@ class _Renderer:
     # --- the sections
 
     def header(self, analysis: Analysis) -> None:
-        title = self.text.assemble(("emptyproof ", "bold"), (analysis.validator, "dim"))
+        title = self.text.assemble(("emptyproof ", BOLD), (analysis.validator, DIM))
         top = self.text.assemble((analysis.display_name, f"bold {ACCENT}"))
         if analysis.git.commit:
-            top.append(f"  {branch_label(analysis.git)} @ {analysis.git.commit[:10]}", style="dim")
+            top.append(f"  {branch_label(analysis.git)} @ {analysis.git.commit[:10]}", style=DIM)
         body: list[Any] = [top]
         if analysis.score is not None:
             body.append(self._score_line(analysis.score))
-        body.append(self.text(summary(analysis.reports), style="dim"))
-        body.append(self.text(plain(HOW_TO_READ_ON), style="dim"))
+        body.append(self.text(summary(analysis.reports), style=DIM))
+        body.append(self.text(plain(HOW_TO_READ_ON), style=DIM))
         group = self.rich["console"].Group(*body)
         self.print(self.rich["panel"].Panel(group, title=title, title_align="left", border_style=ACCENT))
 

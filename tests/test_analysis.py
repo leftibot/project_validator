@@ -3,6 +3,7 @@ and progress while it works."""
 
 from __future__ import annotations
 
+import dataclasses
 import itertools
 import json
 import shutil
@@ -223,6 +224,16 @@ class AnalysisTests(unittest.TestCase):
             },
         )
         json.dumps(data)
+
+    def test_the_json_names_the_project_rounds_the_time_and_holds_the_structure_and_score(self) -> None:
+        analysis = dataclasses.replace(_analysis(MIXED), seconds=1.23456)
+        data = analysis.as_dict()
+        self.assertEqual(data["project"], {"name": analysis.name, "path": str(analysis.project)})
+        self.assertEqual(data["seconds"], 1.235)
+        assert analysis.structure is not None and analysis.score is not None  # noqa: S101 - narrows for mypy
+        self.assertEqual((data["structure"], data["score"]), (analysis.structure.as_dict(), analysis.score.as_dict()))
+        bare = dataclasses.replace(analysis, structure=None, score=None).as_dict()
+        self.assertEqual((bare["structure"], bare["score"]), (None, None))
 
 
 # Every extraction stage, in order.

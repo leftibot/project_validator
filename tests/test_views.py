@@ -31,6 +31,7 @@ from emptyproof.views import common, html, text, tui
 from emptyproof.views import console as console_view
 from emptyproof.views.common import NOTES_TITLE, LanguageResult, LanguageView, UnitView, language_views
 from emptyproof.views.progress import ProgressView
+from emptyproof.words import plain
 from tests.support import FIXTURES, checks_named, json_output, make_context, requires_rich, temp_project
 from tests.test_cli import run_cli
 from tests.test_navigation import GIT
@@ -722,6 +723,28 @@ class ConsoleTests(unittest.TestCase):
         self.assertRegex(output, r"\d+% +\S+ +\d+ of \d+ gates in place")
         self.assertNotIn("Level", output)
 
+    def test_the_header_names_the_validator_the_project_and_its_commit_in_colour(self) -> None:
+        git = Git(commit="0123456789abcdef", branch="main", web="https://github.com/o/r")
+        analysis = dataclasses.replace(self.bare, validator="1.2.3", git=git, score=None)
+        stream = io.StringIO()
+        # A legacy Windows console draws square corners; the header is pinned as a VT terminal draws it.
+        with (
+            mock.patch.dict("os.environ", {"TERM": "xterm", "NO_COLOR": ""}),
+            mock.patch("rich.console.detect_legacy_windows", return_value=False),
+        ):
+            console_view.render(analysis, stream, width=80)
+        output = stream.getvalue()
+        cyan, off = "\x1b[36m", "\x1b[0m"
+        self.assertEqual(
+            output[: output.index("╯") + 1],
+            f"{cyan}╭─{off}{cyan} {off}\x1b[1;36memptyproof {off}\x1b[2;36m1.2.3{off}{cyan} {off}{cyan}{'─' * 58}{off}"
+            f"{cyan}─╮{off}\n"
+            f"{cyan}│{off} \x1b[1;36mo/r{off}\x1b[2m  main @ 0123456789{off}{' ' * 55}{cyan}│{off}\n"
+            f"{cyan}│{off} \x1b[2mno checks were run{off}{' ' * 59}{cyan}│{off}\n"
+            f"{cyan}│{off} \x1b[2m{plain(common.HOW_TO_READ_ON)}{off}  {cyan}│{off}\n"
+            f"{cyan}╰{'─' * 78}╯",
+        )
+
     def _steps(self, found: Score, *, verbose: bool = False, width: int = 60) -> str:
         """The console report's next steps of `found`, in colour."""
         stream = io.StringIO()
@@ -928,6 +951,32 @@ class ConsoleTests(unittest.TestCase):
             self.assertFalse(console_view.available())
             with self.assertRaisesRegex(console_view.ConsoleError, "rich is not available"):
                 console_view.render(_analysis(), io.StringIO())
+
+
+class HtmlRunTests(unittest.TestCase):
+    def test_the_run_section_shows_each_stage_s_share_the_version_and_the_options(self) -> None:
+        stages = (Stage(name="a", seconds=0.1, found=1), Stage(name="b", seconds=0.2, found=3))
+        options = {"exclude": [], "max_file_size": 5, "local_checks": None}
+        analysis = dataclasses.replace(_analysis(), validator="1.2.3", stages=stages, options=options)
+        self.assertIn(
+            '<section class="wrap" id="run"><h2>How it was read</h2><div class="grid two">'
+            '<div class="card"><h3>Extraction stages</h3><div class="stages">'
+            f'<div class="stage"><div>a</div>{html.bar(25.0)}<div class="n">1</div></div>'
+            f'<div class="stage"><div>b</div>{html.bar(75.0)}<div class="n">3</div></div></div>'
+            f'<p class="muted" style="margin-bottom:0">{html.e(common.reading(analysis))}; facts found by each stage.'
+            '</p></div><div class="card"><h3>Run</h3><table><caption class="sr-only">Run</caption><tbody>'
+            "<tr><td>Validator</td><td>emptyproof 1.2.3</td></tr>"
+            f"<tr><td>Checks</td><td>{html.e(common.summary(analysis.reports))}</td></tr>"
+            "<tr><td><code>exclude</code></td><td>-</td></tr><tr><td><code>max_file_size</code></td><td>5</td></tr>"
+            "<tr><td><code>local_checks</code></td><td>-</td></tr></tbody></table></div></div></section>",
+            html.render(analysis),
+        )
+
+    def test_stages_that_found_nothing_show_empty_bars(self) -> None:
+        analysis = dataclasses.replace(_analysis(), stages=(Stage(name="a", seconds=0.1, found=0),))
+        self.assertIn(
+            f'<div class="stage"><div>a</div>{html.bar(0.0)}<div class="n">0</div></div>', html.render(analysis)
+        )
 
 
 class HtmlTests(unittest.TestCase):
@@ -1344,7 +1393,7 @@ class TuiPageTests(unittest.TestCase):
         with mock.patch.object(tui, "available", return_value=False):
             code, _, errors = run_cli("--tui", str(FIXTURES / "bare_python"))
         self.assertEqual(code, EXIT_USAGE)
-        self.assertIn("pip install emptyproof[tui]", errors)
+        self.assertEqual(errors, "emptyproof: error: --tui needs textual: pip install emptyproof[tui]\n")
 
 
 @contextlib.asynccontextmanager
@@ -1598,8 +1647,10 @@ class TuiAppTests(unittest.TestCase):
     def test_its_exit_code_is_the_app_s_or_0(self) -> None:
         app = mock.Mock()
         app.run.return_value = None
-        with mock.patch.object(tui, "build_app", return_value=app):
-            self.assertEqual(tui.run(make_context(FIXTURES / "bare_python"), ()), 0)
+        context, checks = make_context(FIXTURES / "bare_python"), discover().checks[:1]
+        with mock.patch.object(tui, "build_app", return_value=app) as built:
+            self.assertEqual(tui.run(context, checks), 0)
+        built.assert_called_once_with(context, checks)
 
 
 class CliTests(unittest.TestCase):

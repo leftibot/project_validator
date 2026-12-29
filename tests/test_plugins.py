@@ -65,6 +65,13 @@ class DiscoverTests(unittest.TestCase):
         self.assertIn("readme", [c.name for c in plugins.checks])
         self.assertIn("Example CI", [p.name for p in plugins.providers])
 
+    def test_plugins_of_one_name_in_two_directories_are_two_modules(self) -> None:
+        files = {f"{folder}/p.py": PLUGIN.replace('"readme"', f'"readme-{folder}"') for folder in ("one", "two")}
+        with temp_project(files) as root:
+            found = {c.name: c for c in discover([root / "one", root / "two"]).checks}
+        one, two = found["readme-one"], found["readme-two"]
+        self.assertNotEqual(one.run.__module__, two.run.__module__)
+
     def test_rejects_a_duplicate_check_name(self) -> None:
         with temp_project({"a.py": PLUGIN, "b.py": PLUGIN}) as directory, self.assertRaises(PluginError) as raised:
             discover([directory])

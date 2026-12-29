@@ -808,9 +808,9 @@ def _facts(analysis: Analysis) -> str:
 
 
 def _run(analysis: Analysis) -> str:
-    total = sum(stage.found for stage in analysis.stages) or 1
+    total = sum(stage.found for stage in analysis.stages)
     stages = "".join(
-        f'<div class="stage"><div>{e(stage.name)}</div>{bar(100.0 * stage.found / total)}'
+        f'<div class="stage"><div>{e(stage.name)}</div>{bar(100.0 * stage.found / total if total else 0.0)}'
         f'<div class="n">{stage.found:,}</div></div>'
         for stage in analysis.stages
     )

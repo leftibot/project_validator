@@ -34,8 +34,9 @@ def _package_modules(package: ModuleType) -> Iterator[ModuleType]:
 
 def _load_file(path: Path) -> ModuleType:
     spec = importlib.util.spec_from_file_location(f"emptyproof_plugin_{path.stem}_{abs(hash(path))}", path)
-    if spec is None or spec.loader is None:
-        raise PluginError(f"cannot load plugin {path}")
+    # For mypy: `discover` loads only .py files, which always get a spec with a loader.
+    if spec is None or spec.loader is None:  # pragma: no mutate (discover passes only .py files)
+        raise PluginError(f"cannot load plugin {path}")  # pragma: no mutate (unreachable from discover)
     module = importlib.util.module_from_spec(spec)
     try:
         spec.loader.exec_module(module)

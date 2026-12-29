@@ -146,9 +146,11 @@ class _Judge:
         """The language of a suffixless script, by its shebang."""
         if PurePosixPath(path).suffix:
             return None
+        from emptyproof.ecosystems.shell import SHELL
         from emptyproof.tools.shell_scripts import SHELLS, interpreter
 
-        return "Shell" if interpreter(self.project.read_head(path, 160)) in SHELLS else None
+        head = self.project.read_head(path, 160)  # pragma: no mutate (a cap on what is read: any shebang fits)
+        return SHELL if interpreter(head) in SHELLS else None
 
     def _binary(self, path: str) -> bool:
         if PurePosixPath(path).suffix.lower() not in _BINARIES:

@@ -176,6 +176,11 @@ class PlaceholderTests(unittest.TestCase):
             with self.subTest(name):
                 self.assertEqual(_run(files).status, Status.FAIL)
 
+    def test_a_bin_folder_of_shell_scripts_beside_a_go_module_is_no_output(self) -> None:
+        """Suffixless scripts are known by their shebang: a shell script is a source, not a build's output."""
+        go = {"go.mod": "module example.com/x\n", "main.go": "package main\n"}
+        self.assertEqual(_run({**go, "bin/deploy": "#!/bin/sh\necho deploy\n"}).status, Status.PASS)
+
 
 class SourceTreeTests(unittest.TestCase):
     def test_an_output_folder_inside_a_source_tree_is_the_code_s_own_folder(self) -> None:
