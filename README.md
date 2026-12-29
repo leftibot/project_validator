@@ -52,7 +52,7 @@ Also at [found-empty.github.io/emptyproof](https://found-empty.github.io/emptypr
   [the ecosystem pages](docs/ecosystems),
   [Project reports](project_reports/README.md).
 - Changing it: [CONTRIBUTING.md](CONTRIBUTING.md), [the architecture](docs/architecture.md),
-  [Writing a plugin](docs/plugins.md).
+  [Writing a plugin](docs/plugins.md), [the library API](docs/api.md).
 
 ## Stability
 

@@ -23,7 +23,7 @@ from collections.abc import Callable, Mapping, Sequence
 from pathlib import Path
 
 from emptyproof.addresses import checks_url
-from emptyproof.cli import versioned
+from emptyproof.api import versioned
 from emptyproof.core import Status
 from emptyproof.score import SCORE_VERSION, floor_percent
 from emptyproof.views.html import Slot, bar, e, losses_table, pill, ring, slot_place, steps_table, table

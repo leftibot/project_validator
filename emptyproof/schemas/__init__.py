@@ -1,5 +1,5 @@
 """JSON Schemas (Draft 2020-12) for the validator's JSON outputs (upstream #467), one self-contained schema per
-`emptyproof.cli.JSON_FORMATS` entry (`results.schema.json`). A format change bumps its `version` and schema
+`emptyproof.api.JSON_FORMATS` entry (`results.schema.json`). A format change bumps its `version` and schema
 together. Shipped for consumers; the validator never reads them."""
 
 from __future__ import annotations

@@ -1398,13 +1398,11 @@ class NoxTests(unittest.TestCase):
             unknowns({"noxfile.py": "def broken(:\n"}, "nox"),
             [("the nox sessions", "noxfile.py does not parse: invalid syntax (line 1)")],
         )
-        self.assertEqual(
-            unknowns({"noxfile.py": NOXFILE}, "nox -k lint"),
-            [("the nox sessions", "the sessions -k or -t chooses are not read")],
-        )
-        self.assertEqual(
-            unknowns({"noxfile.py": NOXFILE}, "nox --tags=lint"), unknowns({"noxfile.py": NOXFILE}, "nox -t lint")
-        )
+        for option in ("-k lint", "-t lint", "--tags=lint"):
+            self.assertEqual(
+                unknowns({"noxfile.py": NOXFILE}, f"nox {option}"),
+                [("the nox sessions", "the sessions -k or -t chooses are not read")],
+            )
         self.assertEqual(unknowns({}, "nox -s lint"), [("the nox sessions", "no noxfile.py is found")])
 
     def test_a_run_behind_an_environment_guard_counts_only_where_ci_meets_it(self) -> None:

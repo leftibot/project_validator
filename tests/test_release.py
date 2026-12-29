@@ -13,7 +13,8 @@ from pathlib import Path
 import yaml
 
 import emptyproof
-from emptyproof.cli import JSON_FORMATS, main
+from emptyproof.api import JSON_FORMATS
+from emptyproof.cli import main
 from tests import release_check
 from tests.support import temp_project
 

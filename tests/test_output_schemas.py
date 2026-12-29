@@ -16,7 +16,8 @@ from typing import Any
 from jsonschema import Draft202012Validator
 
 from emptyproof import schemas
-from emptyproof.cli import JSON_FORMATS, main
+from emptyproof.api import JSON_FORMATS
+from emptyproof.cli import main
 from emptyproof.core import Status
 from emptyproof.losses import CAUSES
 from emptyproof.questions import Answer

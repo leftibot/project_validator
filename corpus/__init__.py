@@ -30,7 +30,7 @@ from collections.abc import Iterable
 from dataclasses import dataclass
 from pathlib import Path
 
-from emptyproof.cli import report_dicts
+from emptyproof.api import report_dicts
 from emptyproof.core import Context, Options, Project
 from emptyproof.plugins import discover
 from emptyproof.runner import Report, run_checks

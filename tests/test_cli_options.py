@@ -14,7 +14,8 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from emptyproof.cli import _options, _parser, main
+from emptyproof.api import options_of
+from emptyproof.cli import _analyse_options, _parser, main
 from emptyproof.core import DEFAULT_MAX_FILE_SIZE, Options
 from emptyproof.views import console
 from tests.support import FIXTURES, earlier_score, json_output
@@ -68,23 +69,42 @@ class ParserDefaultsTests(unittest.TestCase):
                 self.assertEqual(getattr(arguments, name), value)
 
     def test_the_defaults_make_the_default_options(self) -> None:
-        self.assertEqual(_options(_parser().parse_args([])), Options())
+        self.assertEqual(options_of(_analyse_options(_parser().parse_args([]))), Options())
 
     def test_each_check_option_reaches_the_options(self) -> None:
         arguments = _parser().parse_args(
             [
                 *("--max-file-size", "2"),
-                *("--allow-official-tags", "--allow-unknown"),
+                *("--allow-official-tags", "--allow-unknown", "--fetch"),
+                *("--local-checks", "check.sh"),
             ]
         )
         self.assertEqual(
-            _options(arguments),
+            options_of(_analyse_options(arguments)),
             Options(
                 max_file_size=2 * 1024 * 1024,
                 allow_official_tags=True,
                 allow_unknown=True,
+                local_checks="check.sh",
+                fetch=True,
             ),
         )
+
+    def test_a_usage_error_is_written_to_stderr(self) -> None:
+        code, output, errors = _run("--only", "nothing", ".")
+        self.assertEqual((code, output), (2, ""))
+        self.assertTrue(errors.startswith("usage: emptyproof"), errors)
+        self.assertIn("unknown check: nothing", errors)
+
+    def test_a_redirected_report_is_written_as_utf_8(self) -> None:
+        piped = io.TextIOWrapper(io.BytesIO(), encoding="cp1252")
+        with contextlib.redirect_stdout(piped):
+            main(["--list"])
+        self.assertEqual(piped.encoding, "utf-8")
+        terminal = io.TextIOWrapper(io.BytesIO(), encoding="cp1252")
+        with mock.patch.object(terminal, "isatty", return_value=True), contextlib.redirect_stdout(terminal):
+            main(["--list"])
+        self.assertEqual(terminal.encoding, "cp1252")
 
     def test_repeatable_options_accumulate(self) -> None:
         arguments = _parser().parse_args(
