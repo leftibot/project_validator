@@ -5,8 +5,8 @@ from __future__ import annotations
 import re
 import unittest
 
-from project_validator.facts.failing import fails
-from project_validator.facts.shell import (
+from emptyproof.facts.failing import fails
+from emptyproof.facts.shell import (
     CMD,
     POWERSHELL,
     ShellCommand,
@@ -17,9 +17,9 @@ from project_validator.facts.shell import (
     split_script,
     written_paths,
 )
-from project_validator.facts.shell_syntax import parse
-from project_validator.limits import SHELL_NESTING
-from project_validator.parsing import Span
+from emptyproof.facts.shell_syntax import parse
+from emptyproof.limits import SHELL_NESTING
+from emptyproof.parsing import Span
 
 MAKE_VARIABLE = re.compile(r"\$(?:\([^()]*\)|\{[^{}]*\}|[^({$\s])")
 
@@ -362,8 +362,8 @@ class PartlyReadTests(unittest.TestCase):
     """What the parser cannot follow is noted, never unknown, and what it read is used."""
 
     def test_a_script_read_in_part_is_noted_not_unknown(self) -> None:
-        from project_validator.facts import Command, Origin, PartlyRead, Unknown
-        from project_validator.facts.expansion import script_facts
+        from emptyproof.facts import Command, Origin, PartlyRead, Unknown
+        from emptyproof.facts.expansion import script_facts
 
         origin = Origin(path=".github/workflows/ci.yml", at=("jobs", "test", "steps", 0, "run"))
         facts = list(script_facts('make\necho "open\nctest\n', job="test", origin=origin))
@@ -376,8 +376,8 @@ class PartlyReadTests(unittest.TestCase):
 
     def test_a_script_nothing_can_be_read_from_is_unknown(self) -> None:
         """When the parser learns nothing from a script, what it runs is unknown."""
-        from project_validator.facts import Command, Origin, PartlyRead, Unknown
-        from project_validator.facts.expansion import script_facts
+        from emptyproof.facts import Command, Origin, PartlyRead, Unknown
+        from emptyproof.facts.expansion import script_facts
 
         facts = list(script_facts("fi\ndone\n", job="test", origin=Origin(path="ci.sh")))
         self.assertFalse([fact for fact in facts if isinstance(fact, (Command, PartlyRead))])

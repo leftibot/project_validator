@@ -8,15 +8,15 @@ from __future__ import annotations
 import unittest
 from collections.abc import Callable, Sequence
 
-from project_validator import policy_tables
-from project_validator.checks.coverage import coverage
-from project_validator.checks.function_limits import function_limits
-from project_validator.core import Status
-from project_validator.facts import Command, Facts, Origin, Setting, Unknown
-from project_validator.facts import coverage as coverage_facts
-from project_validator.facts import limits as limit_facts
-from project_validator.facts.tools import Run, Tool, ToolRun
-from project_validator.tools.coverage import _gcovr, _lcov
+from emptyproof import policy_tables
+from emptyproof.checks.coverage import coverage
+from emptyproof.checks.function_limits import function_limits
+from emptyproof.core import Status
+from emptyproof.facts import Command, Facts, Origin, Setting, Unknown
+from emptyproof.facts import coverage as coverage_facts
+from emptyproof.facts import limits as limit_facts
+from emptyproof.facts.tools import Run, Tool, ToolRun
+from emptyproof.tools.coverage import _gcovr, _lcov
 from tests.support import checked_with_steps, command, facts_with_steps, said
 
 PYTHON = {"pyproject.toml": "[project]\nname = 'shop'\n", "src/shop.py": "x = 1\n", "tests/test_shop.py": ""}

@@ -18,19 +18,20 @@ from pathlib import Path
 from typing import Any, ClassVar
 from unittest import mock
 
-from project_validator.addresses import check_id
-from project_validator.analysis import Analysis, Git, Stage, analyse
-from project_validator.cli import EXIT_FAILURE, EXIT_USAGE
-from project_validator.core import Check, ExtractionError, Placed, Progress, Result, Status
-from project_validator.facts import Origin
-from project_validator.facts.jobs import Job
-from project_validator.plugins import discover
-from project_validator.runner import Report
-from project_validator.score import Score, score
-from project_validator.views import common, html, text, tui
-from project_validator.views import console as console_view
-from project_validator.views.common import NOTES_TITLE, LanguageResult, LanguageView, UnitView, language_views
-from project_validator.views.progress import ProgressView
+from emptyproof.addresses import check_id
+from emptyproof.analysis import Analysis, Git, Stage, analyse
+from emptyproof.cli import EXIT_FAILURE, EXIT_USAGE
+from emptyproof.core import Check, ExtractionError, Placed, Progress, Result, Status
+from emptyproof.facts import Origin
+from emptyproof.facts.jobs import Job
+from emptyproof.plugins import discover
+from emptyproof.runner import Report
+from emptyproof.score import Score, score
+from emptyproof.views import common, html, text, tui
+from emptyproof.views import console as console_view
+from emptyproof.views.common import NOTES_TITLE, LanguageResult, LanguageView, UnitView, language_views
+from emptyproof.views.progress import ProgressView
+from emptyproof.words import plain
 from tests.support import FIXTURES, checks_named, json_output, make_context, requires_rich, temp_project
 from tests.test_cli import run_cli
 from tests.test_navigation import GIT
@@ -221,7 +222,7 @@ class CommonTests(unittest.TestCase):
         self.assertEqual([heading for heading, _ in common.score_parts(score([]))], ["language"])
 
     def test_a_place_is_named_by_language_unit_and_what_named_it_auxiliary(self) -> None:
-        from project_validator.core import Placed
+        from emptyproof.core import Placed
 
         self.assertEqual(common.place_label(Placed(ecosystem="C++", unit=".", result=Result.passed(""))), "C++")
         place = Placed(ecosystem="Python", unit="tools", result=Result.passed(""), auxiliary=("tooling",))
@@ -239,7 +240,7 @@ class CommonTests(unittest.TestCase):
         self.assertEqual((common.credit(0.42), common.credit(3.9)), ("0.4", "3"))
 
     def test_a_detached_checkout_says_so(self) -> None:
-        from project_validator.analysis import Git
+        from emptyproof.analysis import Git
 
         self.assertEqual(common.branch_label(Git(branch="HEAD")), "detached")
         self.assertEqual(common.branch_label(Git(branch="main")), "main")
@@ -255,7 +256,7 @@ class CommonTests(unittest.TestCase):
         self.assertRegex(common.reading(left_out), r"\d facts; 2 paths git ignores left out$")
 
     def test_the_facts_read_are_counted(self) -> None:
-        from project_validator.facts import Facts, Origin, PartlyRead
+        from emptyproof.facts import Facts, Origin, PartlyRead
 
         noted = PartlyRead(origin=Origin(path="ci.sh"), subject="a command", reason="No closing quotation")
         said = [common.reading(dataclasses.replace(_analysis(), facts=Facts((noted,) * n))) for n in (1, 1000)]
@@ -264,7 +265,7 @@ class CommonTests(unittest.TestCase):
 
     def test_what_was_read_only_in_part_is_said_and_listed(self) -> None:
         """A script the parser follows only in part is noted where the report says what was read, not judged."""
-        from project_validator.facts import Facts, Origin, PartlyRead
+        from emptyproof.facts import Facts, Origin, PartlyRead
 
         noted = PartlyRead(origin=Origin(path="ci.sh"), subject="the command 'echo \"x'", reason="No closing quotation")
         analysis = _analysis()
@@ -275,7 +276,7 @@ class CommonTests(unittest.TestCase):
         )
 
     def test_code_named_auxiliary_is_judged_so(self) -> None:
-        from project_validator.analysis import RoleSummary
+        from emptyproof.analysis import RoleSummary
 
         found = RoleSummary(
             role="tooling",
@@ -297,7 +298,7 @@ class CommonTests(unittest.TestCase):
         self.assertEqual(common.role_judgement(tests), "judged as auxiliary code (tests are, automatically)")
 
     def test_code_named_in_part_is_judged_the_product_but_for_those_parts(self) -> None:
-        from project_validator.analysis import RoleSummary
+        from emptyproof.analysis import RoleSummary
 
         several = RoleSummary(
             role="example",
@@ -414,7 +415,7 @@ class TerminalPageTextTests(unittest.TestCase):
     ALL = LanguageResult(check="licensing", status=Status.FAIL, message="no licence", place="", unit="tools")
 
     def test_a_language_page(self) -> None:
-        from project_validator.project_map import Place
+        from emptyproof.project_map import Place
 
         view = LanguageView(
             language="Python",
@@ -543,8 +544,8 @@ class TextTests(unittest.TestCase):
         self.assertNotIn("By unit:", text.render(_analysis(), scored=True))
 
     def test_repeated_details_are_said_once(self) -> None:
-        from project_validator.core import Check
-        from project_validator.runner import Report
+        from emptyproof.core import Check
+        from emptyproof.runner import Report
 
         report = Report(
             check=Check(name="c", description="", run=lambda _: Result.passed("")),
@@ -633,7 +634,7 @@ DETECTED_PAGE = """\
   tests: tests/ (1 file, C++)
     [dim]judged as auxiliary code (tests are, automatically)[/]
   tooling: scripts/ (1 file, Python)
-    [dim]judged as the product; naming "scripts" under \\[auxiliary] in .project_validator.toml would judge it as \
+    [dim]judged as the product; naming "scripts" under \\[auxiliary] in .emptyproof.toml would judge it as \
 auxiliary[/]
   vendored code: third_party/ (1 file, C)
     [dim]other projects' code: never judged[/]
@@ -716,11 +717,33 @@ class ConsoleTests(unittest.TestCase):
 
     def test_the_report_has_a_header_detection_results_and_score(self) -> None:
         output = self._render(_analysis())
-        for expected in ("project_validator", "What was detected", "Recognised by", "Code: tests", "Build", "Score"):
+        for expected in ("emptyproof", "What was detected", "Recognised by", "Code: tests", "Build", "Score"):
             with self.subTest(expected=expected):
                 self.assertIn(expected, output)
         self.assertRegex(output, r"\d+% +\S+ +\d+ of \d+ gates in place")
         self.assertNotIn("Level", output)
+
+    def test_the_header_names_the_validator_the_project_and_its_commit_in_colour(self) -> None:
+        git = Git(commit="0123456789abcdef", branch="main", web="https://github.com/o/r")
+        analysis = dataclasses.replace(self.bare, validator="1.2.3", git=git, score=None)
+        stream = io.StringIO()
+        # A legacy Windows console draws square corners; the header is pinned as a VT terminal draws it.
+        with (
+            mock.patch.dict("os.environ", {"TERM": "xterm", "NO_COLOR": ""}),
+            mock.patch("rich.console.detect_legacy_windows", return_value=False),
+        ):
+            console_view.render(analysis, stream, width=80)
+        output = stream.getvalue()
+        cyan, off = "\x1b[36m", "\x1b[0m"
+        self.assertEqual(
+            output[: output.index("╯") + 1],
+            f"{cyan}╭─{off}{cyan} {off}\x1b[1;36memptyproof {off}\x1b[2;36m1.2.3{off}{cyan} {off}{cyan}{'─' * 58}{off}"
+            f"{cyan}─╮{off}\n"
+            f"{cyan}│{off} \x1b[1;36mo/r{off}\x1b[2m  main @ 0123456789{off}{' ' * 55}{cyan}│{off}\n"
+            f"{cyan}│{off} \x1b[2mno checks were run{off}{' ' * 59}{cyan}│{off}\n"
+            f"{cyan}│{off} \x1b[2m{plain(common.HOW_TO_READ_ON)}{off}  {cyan}│{off}\n"
+            f"{cyan}╰{'─' * 78}╯",
+        )
 
     def _steps(self, found: Score, *, verbose: bool = False, width: int = 60) -> str:
         """The console report's next steps of `found`, in colour."""
@@ -912,7 +935,7 @@ class ConsoleTests(unittest.TestCase):
         self.assertEqual(styles, ["bold green", "green", "yellow", "red"])
 
     def test_a_checkout_shows_its_branch_and_commit_and_unknown_suffixes_are_listed(self) -> None:
-        from project_validator.analysis import Git
+        from emptyproof.analysis import Git
 
         analysis = _analysis({**MIXED, "data/a.zyx": "", "data/b.zyx": ""})
         output = self._render(dataclasses.replace(analysis, git=Git(commit="c" * 40, branch="main")))
@@ -928,6 +951,32 @@ class ConsoleTests(unittest.TestCase):
             self.assertFalse(console_view.available())
             with self.assertRaisesRegex(console_view.ConsoleError, "rich is not available"):
                 console_view.render(_analysis(), io.StringIO())
+
+
+class HtmlRunTests(unittest.TestCase):
+    def test_the_run_section_shows_each_stage_s_share_the_version_and_the_options(self) -> None:
+        stages = (Stage(name="a", seconds=0.1, found=1), Stage(name="b", seconds=0.2, found=3))
+        options = {"exclude": [], "max_file_size": 5, "local_checks": None}
+        analysis = dataclasses.replace(_analysis(), validator="1.2.3", stages=stages, options=options)
+        self.assertIn(
+            '<section class="wrap" id="run"><h2>How it was read</h2><div class="grid two">'
+            '<div class="card"><h3>Extraction stages</h3><div class="stages">'
+            f'<div class="stage"><div>a</div>{html.bar(25.0)}<div class="n">1</div></div>'
+            f'<div class="stage"><div>b</div>{html.bar(75.0)}<div class="n">3</div></div></div>'
+            f'<p class="muted" style="margin-bottom:0">{html.e(common.reading(analysis))}; facts found by each stage.'
+            '</p></div><div class="card"><h3>Run</h3><table><caption class="sr-only">Run</caption><tbody>'
+            "<tr><td>Validator</td><td>emptyproof 1.2.3</td></tr>"
+            f"<tr><td>Checks</td><td>{html.e(common.summary(analysis.reports))}</td></tr>"
+            "<tr><td><code>exclude</code></td><td>-</td></tr><tr><td><code>max_file_size</code></td><td>5</td></tr>"
+            "<tr><td><code>local_checks</code></td><td>-</td></tr></tbody></table></div></div></section>",
+            html.render(analysis),
+        )
+
+    def test_stages_that_found_nothing_show_empty_bars(self) -> None:
+        analysis = dataclasses.replace(_analysis(), stages=(Stage(name="a", seconds=0.1, found=0),))
+        self.assertIn(
+            f'<div class="stage"><div>a</div>{html.bar(0.0)}<div class="n">0</div></div>', html.render(analysis)
+        )
 
 
 class HtmlTests(unittest.TestCase):
@@ -1036,7 +1085,7 @@ class HtmlTests(unittest.TestCase):
 
     def test_the_score_and_the_roles_are_explained(self) -> None:
         self.assertIn("100% means every quality gate", self.document)
-        self.assertIn("under [auxiliary] in .project_validator.toml would judge it as auxiliary", self.document)
+        self.assertIn("under [auxiliary] in .emptyproof.toml would judge it as auxiliary", self.document)
         self.assertIn("examples included", self.document)
 
     def test_a_unit_s_auxiliary_code_has_its_own_ids_and_matrix_column(self) -> None:
@@ -1126,7 +1175,7 @@ class HtmlTests(unittest.TestCase):
         self.assertIn(f'<a href="{url}"><strong>C++</strong></a>', self.document)
 
     def test_a_checkout_links_its_files_and_commit(self) -> None:
-        from project_validator.analysis import Git
+        from emptyproof.analysis import Git
 
         git = Git(commit="a" * 40, branch="main", web="https://github.com/o/r")
         analysis = dataclasses.replace(self.analysis, git=git)
@@ -1257,7 +1306,7 @@ class ProgressViewTests(unittest.TestCase):
 
     def test_without_rich_it_shows_nothing(self) -> None:
         stream = io.StringIO()
-        with mock.patch("project_validator.views.progress.available", return_value=False), ProgressView(stream) as view:
+        with mock.patch("emptyproof.views.progress.available", return_value=False), ProgressView(stream) as view:
             view(Progress(kind="stage", name="x", done=True))
         self.assertEqual(stream.getvalue(), "")
 
@@ -1341,10 +1390,10 @@ class TuiPageTests(unittest.TestCase):
         self.assertEqual(tui.markup("[bold]x"), r"\[bold]x")
 
     def test_without_textual_the_option_says_how_to_get_it(self) -> None:
-        with mock.patch.object(tui, "available", return_value=False):
+        with mock.patch.object(tui, "available", return_value=False), mock.patch.object(tui, "build_app"):
             code, _, errors = run_cli("--tui", str(FIXTURES / "bare_python"))
         self.assertEqual(code, EXIT_USAGE)
-        self.assertIn("pip install project_validator[tui]", errors)
+        self.assertEqual(errors, "emptyproof: error: --tui needs textual: pip install emptyproof[tui]\n")
 
 
 @contextlib.asynccontextmanager
@@ -1443,7 +1492,7 @@ async def _loading_log() -> tuple[list[str], list[bool], bool, str]:
             progress(event)
         return found
 
-    with temp_project(MIXED) as root, mock.patch("project_validator.views.tui_app.analyse", reported):
+    with temp_project(MIXED) as root, mock.patch("emptyproof.views.tui_app.analyse", reported):
         app = tui.build_app(make_context(root), discover().checks)
         async with app.run_test() as pilot:
             for _ in range(100):
@@ -1493,7 +1542,7 @@ async def _lone_tree(*keys: str, show_root: bool = True) -> Any:
     """A navigation tree of its root alone, expanded, after the keys are pressed."""
     from textual.app import App, ComposeResult
 
-    from project_validator.views.tui_app import NavTree
+    from emptyproof.views.tui_app import NavTree
 
     class _One(App[None]):
         def compose(self) -> ComposeResult:
@@ -1514,7 +1563,7 @@ async def _results_without_skipped() -> list[str]:
     """The results branches of a run in which every check applied."""
     from textual.widgets import Tree
 
-    from project_validator.views.tui_app import _add_results
+    from emptyproof.views.tui_app import _add_results
 
     analysis = _analysis()
     applied = dataclasses.replace(analysis, reports=tuple(r for r in analysis.reports if not common.is_skipped(r)))
@@ -1551,7 +1600,7 @@ class TuiAppTests(unittest.TestCase):
         """The help screen (upstream #467) lists every key the app and its tree are bound to."""
         from textual.binding import Binding
 
-        from project_validator.views.tui_app import NavTree, Validator
+        from emptyproof.views.tui_app import NavTree, Validator
 
         shown, text, after = asyncio.run(_help_screen())
         self.assertEqual((shown, after), ("HelpScreen", "Screen"))
@@ -1598,8 +1647,10 @@ class TuiAppTests(unittest.TestCase):
     def test_its_exit_code_is_the_app_s_or_0(self) -> None:
         app = mock.Mock()
         app.run.return_value = None
-        with mock.patch.object(tui, "build_app", return_value=app):
-            self.assertEqual(tui.run(make_context(FIXTURES / "bare_python"), ()), 0)
+        context, checks = make_context(FIXTURES / "bare_python"), discover().checks[:1]
+        with mock.patch.object(tui, "build_app", return_value=app) as built:
+            self.assertEqual(tui.run(context, checks), 0)
+        built.assert_called_once_with(context, checks)
 
 
 class CliTests(unittest.TestCase):
@@ -1629,7 +1680,7 @@ class CliTests(unittest.TestCase):
     def test_progress_is_shown_on_a_terminal_s_stderr_only(self) -> None:
         from argparse import Namespace
 
-        from project_validator.cli import _progress
+        from emptyproof.cli import _progress
 
         shown = Namespace(tui=False, color="auto")
         with mock.patch("sys.stderr") as stderr:
@@ -1689,7 +1740,7 @@ class AboutRowTests(unittest.TestCase):
     """An unjudged row names its subject only when it adds to its group (upstream #549): `CI`, not `CI (the CI)`."""
 
     def _rows(self, *details: tuple[str, str]) -> list[tuple[str, str]]:
-        from project_validator.about.detail import Detail
+        from emptyproof.about.detail import Detail
 
         found = tuple(Detail(group=group, subject=subject, text="t") for group, subject in details)
         return common.about_rows(dataclasses.replace(_analysis(), about=found))
@@ -1764,7 +1815,7 @@ async def _shown(files: dict[str, str]) -> Any:
     """The app after it shows a project of `files`: its tree, title, panes and the analysis shown."""
     from textual.widgets import Static, Tree
 
-    from project_validator.views.tui_app import Validator
+    from emptyproof.views.tui_app import Validator
 
     with temp_project(files) as root:
         app = Validator(make_context(root), discover().checks)
@@ -1805,8 +1856,8 @@ class TuiShownTests(unittest.TestCase):
         silent = LanguageView(language="Typst", files="1 file (10%)", places=(), results=())
         found = language_views
         with (
-            mock.patch("project_validator.views.tui_app.language_views", lambda analysis: [*found(analysis), silent]),
-            mock.patch("project_validator.views.tui_app.fact_kinds", return_value=[("SourceFile", 12345)]),
+            mock.patch("emptyproof.views.tui_app.language_views", lambda analysis: [*found(analysis), silent]),
+            mock.patch("emptyproof.views.tui_app.fact_kinds", return_value=[("SourceFile", 12345)]),
         ):
             analysis, title, nodes, leaves, shown, pane = asyncio.run(_shown(MIXED))
         self.assertIsNotNone(analysis)
@@ -1833,7 +1884,7 @@ class TuiShownTests(unittest.TestCase):
         )
 
     def test_without_a_score_the_title_is_the_project_and_unjudged_units_are_unmarked(self) -> None:
-        from project_validator.views import tui_app
+        from emptyproof.views import tui_app
 
         def unscored(*args: Any, **kwargs: Any) -> Any:
             return dataclasses.replace(analyse(*args, **kwargs), score=None)
@@ -1851,7 +1902,7 @@ async def _paged(files: dict[str, str]) -> list[str]:
     """The pane as the user opens "Where points are lost", searches, opens a kind of fact, then clears the search."""
     from textual.widgets import Input
 
-    from project_validator.views.tui_app import NavTree, Pane, Validator
+    from emptyproof.views.tui_app import NavTree, Pane, Validator
 
     with temp_project(files) as root:
         app = Validator(make_context(root), discover().checks)
@@ -1876,7 +1927,7 @@ async def _paged(files: dict[str, str]) -> list[str]:
 @requires_textual
 class TuiNavigationTests(unittest.TestCase):
     def test_each_page_is_the_one_selected_and_a_kind_of_fact_stays_while_searching(self) -> None:
-        from project_validator.views import tui_app
+        from emptyproof.views import tui_app
 
         def facts(analysis: Any, kind: str | None, search: str = "") -> str:
             return f"facts of {kind} matching {search!r}"

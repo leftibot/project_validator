@@ -3,9 +3,9 @@ from __future__ import annotations
 import unittest
 from unittest import mock
 
-from project_validator.facts import conditions
-from project_validator.facts.build import Applies, disjuncts, platform_only, platforms_of
-from project_validator.facts.conditions import (
+from emptyproof.facts import conditions
+from emptyproof.facts.build import Applies, disjuncts, platform_only, platforms_of
+from emptyproof.facts.conditions import (
     ALWAYS,
     DIMENSIONS,
     NEVER,

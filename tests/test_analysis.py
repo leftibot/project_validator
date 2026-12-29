@@ -3,6 +3,7 @@ and progress while it works."""
 
 from __future__ import annotations
 
+import dataclasses
 import itertools
 import json
 import shutil
@@ -11,11 +12,11 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from project_validator.analysis import Analysis, Progress, RoleSummary, analyse, file_url, git_of
-from project_validator.core import Context, Options, Project
-from project_validator.named import read_named
-from project_validator.plugins import discover
-from project_validator.views import common
+from emptyproof.analysis import Analysis, Progress, RoleSummary, analyse, file_url, git_of
+from emptyproof.core import Context, Options, Project
+from emptyproof.named import read_named
+from emptyproof.plugins import discover
+from emptyproof.views import common
 from tests.support import FIXTURES, make_context, temp_project
 from tests.test_project import git
 
@@ -58,7 +59,7 @@ class AnalysisTests(unittest.TestCase):
         with temp_project({"pyproject.toml": "[project]\nname = 'app'\n", ".gitignore": "debug.log\n"}) as root:
             git(root, "init", "-q")
             (root / "debug.log").write_text("x\n")
-            with mock.patch("project_validator.analysis.time", clock):
+            with mock.patch("emptyproof.analysis.time", clock):
                 analysis = analyse(make_context(root), discover().checks)
         self.assertEqual(analysis.ignored, ("debug.log",))
         # The clock ticks one second a reading: the run took as many as it read the clock after starting.
@@ -99,7 +100,7 @@ class AnalysisTests(unittest.TestCase):
 
     def test_a_role_summary_s_data_names_each_part(self) -> None:
         """The JSON report's roles: what is auxiliary, by what, and the part named, the rest to name (#714)."""
-        whole = _named_roles({**MIXED, ".project_validator.toml": '[auxiliary]\n"examples" = "x"\n'})["example"]
+        whole = _named_roles({**MIXED, ".emptyproof.toml": '[auxiliary]\n"examples" = "x"\n'})["example"]
         self.assertEqual(
             whole.as_dict(),
             {
@@ -108,13 +109,13 @@ class AnalysisTests(unittest.TestCase):
                 "files": 1,
                 "languages": ["C++"],
                 "auxiliary": True,
-                "named": ".project_validator.toml names it",
+                "named": ".emptyproof.toml names it",
                 "part": [],
                 "kept": False,
                 "suggestion": None,
             },
         )
-        part = _named_roles({**MIXED, "demo/d.cpp": "", ".project_validator.toml": '[auxiliary]\n"examples" = "x"\n'})
+        part = _named_roles({**MIXED, "demo/d.cpp": "", ".emptyproof.toml": '[auxiliary]\n"examples" = "x"\n'})
         found = part["example"].as_dict()
         self.assertEqual((found["auxiliary"], found["part"], found["named"]), (False, ["examples"], whole.named))
         product = part["product"].as_dict()
@@ -137,11 +138,11 @@ class AnalysisTests(unittest.TestCase):
         self.assertEqual((tooling.auxiliary, tooling.kept, tooling.suggestion), (False, True, None))
 
     def test_a_role_suggests_the_repository_file_entry_that_judges_it_as_auxiliary(self) -> None:
-        """Section 3 (#714): code is named auxiliary in .project_validator.toml; tests are auxiliary already."""
+        """Section 3 (#714): code is named auxiliary in .emptyproof.toml; tests are auxiliary already."""
         roles = {summary.role: summary for summary in _analysis(MIXED).roles}
         self.assertEqual(
             roles["example"].suggestion,
-            f'naming "{roles["example"].directories[0]}" under [auxiliary] in .project_validator.toml',
+            f'naming "{roles["example"].directories[0]}" under [auxiliary] in .emptyproof.toml',
         )
         self.assertTrue(roles["test"].auxiliary)
         self.assertIsNone(roles["test"].suggestion)
@@ -149,29 +150,29 @@ class AnalysisTests(unittest.TestCase):
         self.assertIsNone(roles["vendored"].suggestion)
 
     def test_a_role_the_repository_file_names_is_auxiliary_by_it(self) -> None:
-        """#714: code named under [auxiliary] in .project_validator.toml is judged so, and says by what."""
-        roles = _named_roles({**MIXED, ".project_validator.toml": '[auxiliary]\n"examples" = "demonstrations"\n'})
+        """#714: code named under [auxiliary] in .emptyproof.toml is judged so, and says by what."""
+        roles = _named_roles({**MIXED, ".emptyproof.toml": '[auxiliary]\n"examples" = "demonstrations"\n'})
         self.assertTrue(roles["example"].auxiliary)
         self.assertIsNone(roles["example"].suggestion)
-        self.assertEqual(roles["example"].named, ".project_validator.toml names it")
+        self.assertEqual(roles["example"].named, ".emptyproof.toml names it")
         judged = common.role_judgement(roles["example"])
-        self.assertEqual(judged, "judged as auxiliary code (.project_validator.toml names it)")
+        self.assertEqual(judged, "judged as auxiliary code (.emptyproof.toml names it)")
 
     def test_a_role_named_in_part_suggests_only_the_rest(self) -> None:
         """Naming part of a role's code leaves the role product: the card names the part, and suggests only the rest."""
-        part = _named_roles({**MIXED, "demo/d.cpp": "", ".project_validator.toml": '[auxiliary]\n"examples" = "x"\n'})
+        part = _named_roles({**MIXED, "demo/d.cpp": "", ".emptyproof.toml": '[auxiliary]\n"examples" = "x"\n'})
         self.assertFalse(part["example"].auxiliary)
-        self.assertEqual(part["example"].suggestion, 'naming "demo" under [auxiliary] in .project_validator.toml')
+        self.assertEqual(part["example"].suggestion, 'naming "demo" under [auxiliary] in .emptyproof.toml')
         self.assertEqual(
             common.role_judgement(part["example"]),
-            'judged as the product but for "examples" (.project_validator.toml names it); naming "demo" under'
-            " [auxiliary] in .project_validator.toml would judge the rest as auxiliary",
+            'judged as the product but for "examples" (.emptyproof.toml names it); naming "demo" under'
+            " [auxiliary] in .emptyproof.toml would judge the rest as auxiliary",
         )
 
     def test_named_code_the_failsafe_keeps_product_suggests_nothing(self) -> None:
         """Naming it is done: the card says the failsafe keeps it product."""
         kept = {"CMakeLists.txt": "project(app CXX)\n", "src/main.cpp": "int a;\n", "examples/demo.cpp": "x;\n"}
-        roles = _named_roles({**kept, ".project_validator.toml": '[auxiliary]\n"examples" = "x"\n'})
+        roles = _named_roles({**kept, ".emptyproof.toml": '[auxiliary]\n"examples" = "x"\n'})
         self.assertFalse(roles["example"].auxiliary)
         self.assertIsNone(roles["example"].suggestion)
         self.assertEqual(
@@ -197,7 +198,7 @@ class AnalysisTests(unittest.TestCase):
         with temp_project({"CMakeLists.txt": ""}) as root:
             context = make_context(root)
             context._extracted = None
-            from project_validator.core import ExtractionError
+            from emptyproof.core import ExtractionError
 
             context._extracted = ExtractionError("the CI configuration", ValueError("broken"))
             analysis = analyse(context, discover().checks)
@@ -223,6 +224,16 @@ class AnalysisTests(unittest.TestCase):
             },
         )
         json.dumps(data)
+
+    def test_the_json_names_the_project_rounds_the_time_and_holds_the_structure_and_score(self) -> None:
+        analysis = dataclasses.replace(_analysis(MIXED), seconds=1.23456)
+        data = analysis.as_dict()
+        self.assertEqual(data["project"], {"name": analysis.name, "path": str(analysis.project)})
+        self.assertEqual(data["seconds"], 1.235)
+        assert analysis.structure is not None and analysis.score is not None  # noqa: S101 - narrows for mypy
+        self.assertEqual((data["structure"], data["score"]), (analysis.structure.as_dict(), analysis.score.as_dict()))
+        bare = dataclasses.replace(analysis, structure=None, score=None).as_dict()
+        self.assertEqual((bare["structure"], bare["score"]), (None, None))
 
 
 # Every extraction stage, in order.
@@ -320,7 +331,7 @@ class GitTests(unittest.TestCase):
             self.assertIsNone(git_of(root).commit)
 
     def test_https_remotes_and_the_fixture_name(self) -> None:
-        from project_validator.analysis import web_url
+        from emptyproof.analysis import web_url
 
         self.assertEqual(web_url("https://github.com/o/r.git"), "https://github.com/o/r")
         self.assertEqual(web_url("https://gitlab.com/g/p"), "https://gitlab.com/g/p")

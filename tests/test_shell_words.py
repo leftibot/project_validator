@@ -6,13 +6,13 @@ import json
 import unittest
 from pathlib import Path
 
-from project_validator.facts import Command, Unknown
-from project_validator.facts.local import LocalRun
-from project_validator.facts.shell import ShellSyntaxError, command_line, quoted, split_words
-from project_validator.parsing import ParseError
+from emptyproof.facts import Command, Unknown
+from emptyproof.facts.local import LocalRun
+from emptyproof.facts.shell import ShellSyntaxError, command_line, quoted, split_words
+from emptyproof.parsing import ParseError
 from tests.support import GITHUB_WORKFLOW, make_context, temp_project
 
-PACKAGE = Path(__file__).parent.parent / "project_validator"
+PACKAGE = Path(__file__).parent.parent / "emptyproof"
 
 
 class WordsTests(unittest.TestCase):

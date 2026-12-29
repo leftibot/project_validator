@@ -4,10 +4,10 @@ from __future__ import annotations
 
 import unittest
 
-from project_validator.checks.license import license_ as license_check
-from project_validator.checks.schema_validation import schema_validation
-from project_validator.core import Result, Status
-from project_validator.ecosystems.tabular_data import TABULAR_DATA_ECOSYSTEM
+from emptyproof.checks.license import license_ as license_check
+from emptyproof.checks.schema_validation import schema_validation
+from emptyproof.core import Result, Status
+from emptyproof.ecosystems.tabular_data import TABULAR_DATA_ECOSYSTEM
 from tests.layouts.tabular_data import COUNTRIES, DATAPACKAGE
 from tests.support import LayoutTestCase, ci, github_action, make_context, temp_project, uses
 
@@ -111,7 +111,7 @@ class TabularDataTests(LayoutTestCase, layout=LAYOUT):
 
 class LicenseTests(unittest.TestCase):
     def test_several_licenses_are_an_or_expression(self) -> None:
-        from project_validator.ecosystems.tabular_data import _data_package_licenses
+        from emptyproof.ecosystems.tabular_data import _data_package_licenses
 
         text = '{"licenses": [{"name": "MIT"}, {"name": "Apache-2.0"}, {"path": "x"}, 5]}'
         self.assertEqual(_data_package_licenses(text), "MIT OR Apache-2.0")

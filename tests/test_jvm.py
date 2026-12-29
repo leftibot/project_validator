@@ -6,14 +6,14 @@ import re
 import unittest
 from dataclasses import replace
 
-from project_validator.core import Check, Options, Result, Status
-from project_validator.ecosystems.jvm import GRADLE_PACKAGES, JVM, MAVEN_PACKAGES, Wiring, coverage_limits
-from project_validator.ecosystems.jvm.tools import _jvm_coverage
-from project_validator.facts import Command, Facts, Setting, Unknown
-from project_validator.facts.coverage import Granularity, reported
-from project_validator.facts.settings import settings, xml_root
-from project_validator.facts.tools import Run, ToolRun
-from project_validator.questions.practices import warning_answers
+from emptyproof.core import Check, Options, Result, Status
+from emptyproof.ecosystems.jvm import GRADLE_PACKAGES, JVM, MAVEN_PACKAGES, Wiring, coverage_limits
+from emptyproof.ecosystems.jvm.tools import _jvm_coverage
+from emptyproof.facts import Command, Facts, Setting, Unknown
+from emptyproof.facts.coverage import Granularity, reported
+from emptyproof.facts.settings import settings, xml_root
+from emptyproof.facts.tools import Run, ToolRun
+from emptyproof.questions.practices import warning_answers
 from tests.support import (
     GITHUB_WORKFLOW,
     checks_named,
@@ -1060,15 +1060,15 @@ class GradleDefaultTasksTests(unittest.TestCase):
     KTS = 'defaultTasks("build")\n'
 
     def _expanded(self, files: dict[str, str], line: str, directory: str | None = None) -> object:
-        from project_validator.ecosystems.jvm import _gradle_default_tasks
+        from emptyproof.ecosystems.jvm import _gradle_default_tasks
         from tests.support import command
 
         with temp_project(files) as root:
             return _gradle_default_tasks(replace(command(line), directory=directory), make_context(root))
 
     def test_the_tasks_come_from_the_script_where_gradle_runs(self) -> None:
-        from project_validator.facts import Origin
-        from project_validator.facts.expansion import Invocation
+        from emptyproof.facts import Origin
+        from emptyproof.facts.expansion import Invocation
 
         for files, line, directory, script in (
             ({"build.gradle.kts": self.KTS}, "./gradlew", None, "build.gradle.kts"),

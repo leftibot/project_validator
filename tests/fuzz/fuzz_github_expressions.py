@@ -8,7 +8,7 @@ import sys
 import atheris
 
 with atheris.instrument_imports():
-    from project_validator.ci.github_expressions import Known, evaluate, rendered
+    from emptyproof.ci.github_expressions import Known, evaluate, rendered
 
 KNOWN = Known(os="linux", matrix={"os": "ubuntu-latest", "python": "3.14"}, env={"CI": "true"})
 

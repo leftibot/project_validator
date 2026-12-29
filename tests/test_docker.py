@@ -5,27 +5,27 @@ from __future__ import annotations
 import unittest
 from dataclasses import replace
 
-from project_validator.checks.compiler_warnings import compiler_warnings
-from project_validator.checks.data_wellformed import data_wellformed
-from project_validator.checks.dependency_audit import dependency_audit
-from project_validator.checks.security_scanning import security_scanning
-from project_validator.checks.static_analysis import static_analysis
-from project_validator.checks.tests_run import tests_run
-from project_validator.checks.vcs_ignore import vcs_ignore
-from project_validator.checks.warnings_as_errors import warnings_as_errors
-from project_validator.core import Detail, Result, Status
-from project_validator.ecosystems import claim_conflicts
-from project_validator.ecosystems.docker import DOCKER
-from project_validator.ecosystems.docker.dockerfile import DOCKERFILE_PARSER, Flag, Heredoc, Instruction, instructions
-from project_validator.ecosystems.docker.files import dockerfiles
-from project_validator.ecosystems.docker.strict import lacking
-from project_validator.ecosystems.docker.testing import DEVCONTAINERS_CI
-from project_validator.ecosystems.model import Ecosystem
-from project_validator.facts.tools import ABOVE_THRESHOLD
-from project_validator.facts.wellformed import ParseError
-from project_validator.parsing import Span
-from project_validator.policy.docker_ignore import HINT as DOCKER_IGNORE_HINT
-from project_validator.questions.docker_ignore import docker_ignore_answers
+from emptyproof.checks.compiler_warnings import compiler_warnings
+from emptyproof.checks.data_wellformed import data_wellformed
+from emptyproof.checks.dependency_audit import dependency_audit
+from emptyproof.checks.security_scanning import security_scanning
+from emptyproof.checks.static_analysis import static_analysis
+from emptyproof.checks.tests_run import tests_run
+from emptyproof.checks.vcs_ignore import vcs_ignore
+from emptyproof.checks.warnings_as_errors import warnings_as_errors
+from emptyproof.core import Detail, Result, Status
+from emptyproof.ecosystems import claim_conflicts
+from emptyproof.ecosystems.docker import DOCKER
+from emptyproof.ecosystems.docker.dockerfile import DOCKERFILE_PARSER, Flag, Heredoc, Instruction, instructions
+from emptyproof.ecosystems.docker.files import dockerfiles
+from emptyproof.ecosystems.docker.strict import lacking
+from emptyproof.ecosystems.docker.testing import DEVCONTAINERS_CI
+from emptyproof.ecosystems.model import Ecosystem
+from emptyproof.facts.tools import ABOVE_THRESHOLD
+from emptyproof.facts.wellformed import ParseError
+from emptyproof.parsing import Span
+from emptyproof.policy.docker_ignore import HINT as DOCKER_IGNORE_HINT
+from emptyproof.questions.docker_ignore import docker_ignore_answers
 from tests.support import (
     LayoutTestCase,
     ci,

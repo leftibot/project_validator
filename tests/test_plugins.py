@@ -5,11 +5,11 @@ import pkgutil
 import unittest
 from pathlib import Path
 
-from project_validator import checks
-from project_validator.core import Check, Result, Status, check, repository_check
-from project_validator.ecosystems import BUILT_IN, applies_to, isolated_registry, registered
-from project_validator.plugins import PluginError, Plugins, discover
-from project_validator.runner import run_check
+from emptyproof import checks
+from emptyproof.core import Check, Result, Status, check, repository_check
+from emptyproof.ecosystems import BUILT_IN, applies_to, isolated_registry, registered
+from emptyproof.plugins import PluginError, Plugins, discover
+from emptyproof.runner import run_check
 from tests.support import ECOSYSTEM_PLUGIN, make_context, temp_project
 
 CHECK_MODULES = tuple(sorted(info.name for info in pkgutil.iter_modules(checks.__path__)))
@@ -17,8 +17,8 @@ CHECK_TESTS = Path(__file__).parent / "checks"
 KEBAB_CASE = r"^[a-z0-9]+(?:-[a-z0-9]+)*$"
 
 PLUGIN = """
-from project_validator.ci import CiProvider
-from project_validator.core import Result, check
+from emptyproof.ci import CiProvider
+from emptyproof.core import Result, check
 
 EXAMPLE_CI = CiProvider(name="Example CI", files=("example-ci.yml",))
 
@@ -64,6 +64,13 @@ class DiscoverTests(unittest.TestCase):
             plugins = discover([directory])
         self.assertIn("readme", [c.name for c in plugins.checks])
         self.assertIn("Example CI", [p.name for p in plugins.providers])
+
+    def test_plugins_of_one_name_in_two_directories_are_two_modules(self) -> None:
+        files = {f"{folder}/p.py": PLUGIN.replace('"readme"', f'"readme-{folder}"') for folder in ("one", "two")}
+        with temp_project(files) as root:
+            found = {c.name: c for c in discover([root / "one", root / "two"]).checks}
+        one, two = found["readme-one"], found["readme-two"]
+        self.assertNotEqual(one.run.__module__, two.run.__module__)
 
     def test_rejects_a_duplicate_check_name(self) -> None:
         with temp_project({"a.py": PLUGIN, "b.py": PLUGIN}) as directory, self.assertRaises(PluginError) as raised:

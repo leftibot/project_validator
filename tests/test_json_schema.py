@@ -5,11 +5,11 @@ from __future__ import annotations
 import json
 import unittest
 
-from project_validator.checks.code_formatting import code_formatting
-from project_validator.checks.schema_compatibility import schema_compatibility
-from project_validator.checks.schema_validation import schema_validation
-from project_validator.core import Result, Status
-from project_validator.ecosystems.json_schema import JSON_SCHEMA_ECOSYSTEM
+from emptyproof.checks.code_formatting import code_formatting
+from emptyproof.checks.schema_compatibility import schema_compatibility
+from emptyproof.checks.schema_validation import schema_validation
+from emptyproof.core import Result, Status
+from emptyproof.ecosystems.json_schema import JSON_SCHEMA_ECOSYSTEM
 from tests.layouts.json_schema import CATALOG, SCHEMA
 from tests.support import (
     GITHUB_WORKFLOW,

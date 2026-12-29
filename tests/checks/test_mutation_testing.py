@@ -2,18 +2,18 @@ from __future__ import annotations
 
 import unittest
 
-from project_validator.checks.mutation_testing import mutation_testing
-from project_validator.core import Options, Result, Status
-from project_validator.ecosystems.cpp import CXX
-from project_validator.ecosystems.dotnet import DOTNET
-from project_validator.ecosystems.go import GO
-from project_validator.ecosystems.javascript import JAVASCRIPT_ECOSYSTEM
-from project_validator.ecosystems.jvm import JVM
-from project_validator.ecosystems.php import PHP
-from project_validator.ecosystems.python import PYTHON
-from project_validator.ecosystems.ruby import RUBY
-from project_validator.ecosystems.rust import RUST
-from project_validator.ecosystems.swift import SWIFT
+from emptyproof.checks.mutation_testing import mutation_testing
+from emptyproof.core import Options, Result, Status
+from emptyproof.ecosystems.cpp import CXX
+from emptyproof.ecosystems.dotnet import DOTNET
+from emptyproof.ecosystems.go import GO
+from emptyproof.ecosystems.javascript import JAVASCRIPT_ECOSYSTEM
+from emptyproof.ecosystems.jvm import JVM
+from emptyproof.ecosystems.php import PHP
+from emptyproof.ecosystems.python import PYTHON
+from emptyproof.ecosystems.ruby import RUBY
+from emptyproof.ecosystems.rust import RUST
+from emptyproof.ecosystems.swift import SWIFT
 from tests.support import (
     FIXTURES,
     UNSTRUCTURED_CI_FILES,

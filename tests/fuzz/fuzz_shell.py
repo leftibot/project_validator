@@ -8,7 +8,7 @@ import sys
 import atheris
 
 with atheris.instrument_imports():
-    from project_validator.facts.shell import POWERSHELL, split_script
+    from emptyproof.facts.shell import POWERSHELL, split_script
 
 
 def TestOneInput(data: bytes) -> None:

@@ -3,12 +3,12 @@ from __future__ import annotations
 import json
 import unittest
 
-from project_validator.checks.hardening import hardening
-from project_validator.core import Result, Status
-from project_validator.ecosystems import C_FAMILY
-from project_validator.ecosystems.c import C
-from project_validator.ecosystems.cpp import CXX
-from project_validator.ecosystems.rust import RUST
+from emptyproof.checks.hardening import hardening
+from emptyproof.core import Result, Status
+from emptyproof.ecosystems import C_FAMILY
+from emptyproof.ecosystems.c import C
+from emptyproof.ecosystems.cpp import CXX
+from emptyproof.ecosystems.rust import RUST
 from tests.support import (
     BARE_PROJECT,
     CI_FILES,

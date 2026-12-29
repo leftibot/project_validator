@@ -7,10 +7,10 @@ import json
 import unittest
 from collections.abc import Mapping
 
-from project_validator.checks.static_analysis import static_analysis
-from project_validator.ci.github_actions import workflow_facts
-from project_validator.core import Status
-from project_validator.facts import Command, Unknown
+from emptyproof.checks.static_analysis import static_analysis
+from emptyproof.ci.github_actions import workflow_facts
+from emptyproof.core import Status
+from emptyproof.facts import Command, Unknown
 from tests.support import ci_jobs, make_context, run_check, temp_project
 
 OWN = {"uses": "actions/checkout@v4"}

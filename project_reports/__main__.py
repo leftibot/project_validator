@@ -18,16 +18,16 @@ from collections.abc import Callable, Mapping, Sequence
 from datetime import UTC, datetime
 from pathlib import Path
 
+from emptyproof.losses import in_points
+from emptyproof.score import SCORE_VERSION, UNREAD_GATE, where
 from project_reports import MANIFEST, Entry, ManifestError, by_name, entries, parse, reference_names
 from project_reports.evaluation import evaluate, failed, fetch, remote_head, write
 from project_reports.history import changed_since, record
 from project_reports.rules import Repository, changed, duplicates, github_repository, problems, token
-from project_validator.losses import in_points
-from project_validator.score import SCORE_VERSION, UNREAD_GATE, where
 
 PREVIEW_MARKER = "<!-- project-reports-preview -->"
 PREVIEW_STEPS = 5
-DEFAULT_CACHE = Path(tempfile.gettempdir()) / "project_validator-project-reports"
+DEFAULT_CACHE = Path(tempfile.gettempdir()) / "emptyproof-project-reports"
 
 
 def _parser() -> argparse.ArgumentParser:

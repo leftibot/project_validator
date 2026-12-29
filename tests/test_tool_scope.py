@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import unittest
 
-from project_validator.facts.tools import ToolRun, path_words
+from emptyproof.facts.tools import ToolRun, path_words
 from tests.support import github_job, make_context, temp_project
 
 PROJECT = {"pyproject.toml": "[project]\nname = 'app'\n", "src/app.py": "", "tests/test_app.py": ""}

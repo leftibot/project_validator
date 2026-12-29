@@ -8,16 +8,16 @@ import json
 import unittest
 from collections.abc import Mapping
 
-from project_validator.checks.committed_artifacts import committed_artifacts
-from project_validator.checks.data_wellformed import data_wellformed
-from project_validator.checks.schema_declared import schema_declared
-from project_validator.checks.static_analysis import static_analysis
-from project_validator.checks.tests_run import tests_run
-from project_validator.core import Status
-from project_validator.facts.jobs import Job
-from project_validator.facts.roles import fixture_data, role
-from project_validator.project_map import ProjectStructure
-from project_validator.questions.testing import tests
+from emptyproof.checks.committed_artifacts import committed_artifacts
+from emptyproof.checks.data_wellformed import data_wellformed
+from emptyproof.checks.schema_declared import schema_declared
+from emptyproof.checks.static_analysis import static_analysis
+from emptyproof.checks.tests_run import tests_run
+from emptyproof.core import Status
+from emptyproof.facts.jobs import Job
+from emptyproof.facts.roles import fixture_data, role
+from emptyproof.project_map import ProjectStructure
+from emptyproof.questions.testing import tests
 from tests.layouts.openapi import OPENAPI
 from tests.layouts.xml_schemas import XSD
 from tests.support import GITHUB_WORKFLOW, ci_jobs, github_job, github_steps, make_context, run_check, temp_project

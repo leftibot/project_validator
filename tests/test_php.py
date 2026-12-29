@@ -5,9 +5,9 @@ from __future__ import annotations
 import json
 import unittest
 
-from project_validator.core import Result, Status
-from project_validator.ecosystems.php import COMPOSER_PACKAGES, PHP, VENDOR
-from project_validator.facts import Command, Facts, Unknown
+from emptyproof.core import Result, Status
+from emptyproof.ecosystems.php import COMPOSER_PACKAGES, PHP, VENDOR
+from emptyproof.facts import Command, Facts, Unknown
 from tests.support import (
     GITHUB_WORKFLOW,
     checks_named,

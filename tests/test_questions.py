@@ -9,18 +9,18 @@ from dataclasses import replace
 from typing import cast
 from unittest import mock
 
-from project_validator.checks.coverage import coverage
-from project_validator.components import forget
-from project_validator.core import Result, Status
-from project_validator.ecosystems import isolated_registry, register
-from project_validator.facts import Command, Facts, Origin, Unknown, tools
-from project_validator.facts.coverage import COVERAGE, Granularity, Rung, coverage_tool, measured, reported, rung_of
-from project_validator.facts.jobs import Job, Toolchain
-from project_validator.facts.structure import Unit
-from project_validator.facts.testing import TestedThrough
-from project_validator.facts.tools import InertRun, Run, Tool, ToolRun
-from project_validator.policy.coverage import judge_coverage, required_coverage
-from project_validator.questions import (
+from emptyproof.checks.coverage import coverage
+from emptyproof.components import forget
+from emptyproof.core import Result, Status
+from emptyproof.ecosystems import isolated_registry, register
+from emptyproof.facts import Command, Facts, Origin, Unknown, tools
+from emptyproof.facts.coverage import COVERAGE, Granularity, Rung, coverage_tool, measured, reported, rung_of
+from emptyproof.facts.jobs import Job, Toolchain
+from emptyproof.facts.structure import Unit
+from emptyproof.facts.testing import TestedThrough
+from emptyproof.facts.tools import InertRun, Run, Tool, ToolRun
+from emptyproof.policy.coverage import judge_coverage, required_coverage
+from emptyproof.questions import (
     FORMATS,
     LANGUAGES,
     Answer,
@@ -30,11 +30,11 @@ from project_validator.questions import (
     unknowns_for,
     unread_commands,
 )
-from project_validator.questions.answers import answers
-from project_validator.questions.coverage import coverage_answer
-from project_validator.questions.platforms import platform_answer
-from project_validator.questions.testing import _bound
-from project_validator.questions.tooling import ToolAnswer
+from emptyproof.questions.answers import answers
+from emptyproof.questions.coverage import coverage_answer
+from emptyproof.questions.platforms import platform_answer
+from emptyproof.questions.testing import _bound
+from emptyproof.questions.tooling import ToolAnswer
 from tests.support import FORMAT_ECOSYSTEM, calls, github_job, make_context, temp_project
 
 ORIGIN = Origin(path="ci.yml", at=("jobs", "test"))
@@ -409,8 +409,8 @@ def _known_tools(*tools: Tool) -> Iterator[None]:
     forget()
     try:
         with (
-            mock.patch("project_validator.questions.coverage.known_tools", return_value=tools),
-            mock.patch("project_validator.facts.tools.known_tools", return_value=tools),
+            mock.patch("emptyproof.questions.coverage.known_tools", return_value=tools),
+            mock.patch("emptyproof.facts.tools.known_tools", return_value=tools),
         ):
             yield
     finally:

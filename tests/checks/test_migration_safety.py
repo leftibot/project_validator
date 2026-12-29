@@ -6,15 +6,15 @@ from __future__ import annotations
 
 import unittest
 
-from project_validator.checks.migration_safety import migration_safety
-from project_validator.checks.static_analysis import static_analysis
-from project_validator.core import Result, Status
-from project_validator.facts.migrations import LINTED, MIGRATIONS, is_migration
-from project_validator.policy import unknown
-from project_validator.policy.migrations import judge_migration_safety
-from project_validator.questions import Answer
-from project_validator.questions.tooling import KnownTool, ToolAnswer
-from project_validator.runner import run_check
+from emptyproof.checks.migration_safety import migration_safety
+from emptyproof.checks.static_analysis import static_analysis
+from emptyproof.core import Result, Status
+from emptyproof.facts.migrations import LINTED, MIGRATIONS, is_migration
+from emptyproof.policy import unknown
+from emptyproof.policy.migrations import judge_migration_safety
+from emptyproof.questions import Answer
+from emptyproof.questions.tooling import KnownTool, ToolAnswer
+from emptyproof.runner import run_check
 from tests.support import ci, github_action, make_context, run_in_layout, temp_project
 
 CHECKED = "CI checks the 1 migration file for unsafe changes with {}"

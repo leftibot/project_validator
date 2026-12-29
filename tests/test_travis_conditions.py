@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import unittest
 
-from project_validator.ci.travis_conditions import holds
+from emptyproof.ci.travis_conditions import holds
 
 RUN = {"type": "push", "branch": "release-1", "tag": "", "fork": "false"}
 

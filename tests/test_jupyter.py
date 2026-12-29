@@ -5,14 +5,14 @@ from __future__ import annotations
 import json
 import unittest
 
-from project_validator.checks.code_formatting import code_formatting
-from project_validator.checks.data_wellformed import data_wellformed
-from project_validator.checks.static_analysis import static_analysis
-from project_validator.checks.tests_run import tests_run
-from project_validator.checks.vcs_ignore import vcs_ignore
-from project_validator.core import Result, Status
-from project_validator.ecosystems.jupyter import JUPYTER_ECOSYSTEM, NOTEBOOK_PARSER, code_cell_lines
-from project_validator.facts.wellformed import ParseError
+from emptyproof.checks.code_formatting import code_formatting
+from emptyproof.checks.data_wellformed import data_wellformed
+from emptyproof.checks.static_analysis import static_analysis
+from emptyproof.checks.tests_run import tests_run
+from emptyproof.checks.vcs_ignore import vcs_ignore
+from emptyproof.core import Result, Status
+from emptyproof.ecosystems.jupyter import JUPYTER_ECOSYSTEM, NOTEBOOK_PARSER, code_cell_lines
+from emptyproof.facts.wellformed import ParseError
 from tests.layouts.jupyter import PRICES, notebook
 from tests.support import LayoutTestCase, ci, make_context, temp_project, uses
 

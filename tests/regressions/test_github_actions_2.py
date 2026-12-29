@@ -8,16 +8,16 @@ import json
 import unittest
 from collections.abc import Mapping
 
-from project_validator.checks.action_pinning import action_pinning
-from project_validator.checks.ci_lint import ci_lint
-from project_validator.checks.code_formatting import code_formatting
-from project_validator.checks.compiler_warnings import compiler_warnings
-from project_validator.checks.platform_matrix import platform_matrix
-from project_validator.checks.static_analysis import static_analysis
-from project_validator.checks.tests_run import tests_run
-from project_validator.checks.warnings_as_errors import warnings_as_errors
-from project_validator.core import Check, Result, Status
-from project_validator.facts import CiJob
+from emptyproof.checks.action_pinning import action_pinning
+from emptyproof.checks.ci_lint import ci_lint
+from emptyproof.checks.code_formatting import code_formatting
+from emptyproof.checks.compiler_warnings import compiler_warnings
+from emptyproof.checks.platform_matrix import platform_matrix
+from emptyproof.checks.static_analysis import static_analysis
+from emptyproof.checks.tests_run import tests_run
+from emptyproof.checks.warnings_as_errors import warnings_as_errors
+from emptyproof.core import Check, Result, Status
+from emptyproof.facts import CiJob
 from tests.support import GITHUB_WORKFLOW, ci_jobs, make_context, run_check, temp_project
 
 SHA = "17d859ba0a6af9ffcaac5c70608fed36ed33e32a"

@@ -3,8 +3,8 @@ from __future__ import annotations
 import unittest
 from unittest import mock
 
-from project_validator import yaml_support
-from project_validator.parsing import Span
+from emptyproof import yaml_support
+from emptyproof.parsing import Span
 
 
 class YamlSupportTests(unittest.TestCase):
@@ -107,7 +107,7 @@ class TaggedTests(unittest.TestCase):
         """Called directly: the loader builds its constructors once, so a run's first test alone would reach them."""
         import yaml
 
-        from project_validator.yaml_support import _tagged
+        from emptyproof.yaml_support import _tagged
 
         loader = mock.Mock()
         construct = _tagged("!")

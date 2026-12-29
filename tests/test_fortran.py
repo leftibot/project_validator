@@ -5,22 +5,22 @@ from __future__ import annotations
 import json
 import unittest
 
-from project_validator.build_systems.cmake.build import cmake_declared_languages
-from project_validator.checks.ci_build_types import ci_build_types
-from project_validator.checks.code_formatting import code_formatting
-from project_validator.checks.committed_artifacts import committed_artifacts
-from project_validator.checks.compiler_extensions import compiler_extensions
-from project_validator.checks.compiler_warnings import compiler_warnings
-from project_validator.checks.hardening import hardening
-from project_validator.checks.platform_matrix import platform_matrix
-from project_validator.checks.static_analysis import static_analysis
-from project_validator.checks.tests_run import tests_run
-from project_validator.checks.warnings_as_errors import warnings_as_errors
-from project_validator.core import Check, Result, Status
-from project_validator.ecosystems import C_AND_CXX
-from project_validator.ecosystems.fortran import FORTRAN_ECOSYSTEM, FPM_SETTINGS, ci_compilers, fpm_build_types
-from project_validator.facts import Setting
-from project_validator.facts.outputs import known_build_outputs
+from emptyproof.build_systems.cmake.build import cmake_declared_languages
+from emptyproof.checks.ci_build_types import ci_build_types
+from emptyproof.checks.code_formatting import code_formatting
+from emptyproof.checks.committed_artifacts import committed_artifacts
+from emptyproof.checks.compiler_extensions import compiler_extensions
+from emptyproof.checks.compiler_warnings import compiler_warnings
+from emptyproof.checks.hardening import hardening
+from emptyproof.checks.platform_matrix import platform_matrix
+from emptyproof.checks.static_analysis import static_analysis
+from emptyproof.checks.tests_run import tests_run
+from emptyproof.checks.warnings_as_errors import warnings_as_errors
+from emptyproof.core import Check, Result, Status
+from emptyproof.ecosystems import C_AND_CXX
+from emptyproof.ecosystems.fortran import FORTRAN_ECOSYSTEM, FPM_SETTINGS, ci_compilers, fpm_build_types
+from emptyproof.facts import Setting
+from emptyproof.facts.outputs import known_build_outputs
 from tests.support import (
     GITHUB_WORKFLOW,
     ci,

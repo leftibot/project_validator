@@ -30,7 +30,7 @@ from corpus import (
     unexpected,
     unexplained,
 )
-from project_validator.words import counted, share
+from emptyproof.words import counted, share
 
 
 def _shard(text: str) -> tuple[int, int]:

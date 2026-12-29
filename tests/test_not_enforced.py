@@ -7,13 +7,13 @@ from __future__ import annotations
 import json
 import unittest
 
-from project_validator.checks.ci_lint import ci_lint
-from project_validator.checks.code_formatting import code_formatting
-from project_validator.checks.copy_paste_detection import copy_paste_detection
-from project_validator.checks.secret_scanning import secret_scanning
-from project_validator.checks.static_analysis import static_analysis
-from project_validator.core import Check, Result, Status
-from project_validator.plugins import discover
+from emptyproof.checks.ci_lint import ci_lint
+from emptyproof.checks.code_formatting import code_formatting
+from emptyproof.checks.copy_paste_detection import copy_paste_detection
+from emptyproof.checks.secret_scanning import secret_scanning
+from emptyproof.checks.static_analysis import static_analysis
+from emptyproof.core import Check, Result, Status
+from emptyproof.plugins import discover
 from tests.support import GITHUB_WORKFLOW, make_context, temp_project
 
 PYTHON = {"pyproject.toml": "[project]\nname = 'app'\n", "src/app/__init__.py": "x = 1\n"}

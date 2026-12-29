@@ -7,13 +7,13 @@ import unittest
 from collections.abc import Mapping
 from unittest import mock
 
-from project_validator.checks.data_wellformed import data_wellformed
-from project_validator.components import add_plugin_modules
-from project_validator.core import Project, Status
-from project_validator.ecosystems import isolated_registry, register
-from project_validator.facts import Origin
-from project_validator.facts.wellformed import DataFile, ParseError, Parser, data_file_facts, parsed_formats
-from project_validator.runner import run_check
+from emptyproof.checks.data_wellformed import data_wellformed
+from emptyproof.components import add_plugin_modules
+from emptyproof.core import Project, Status
+from emptyproof.ecosystems import isolated_registry, register
+from emptyproof.facts import Origin
+from emptyproof.facts.wellformed import DataFile, ParseError, Parser, data_file_facts, parsed_formats
+from emptyproof.runner import run_check
 from tests.support import FORMAT_ECOSYSTEM, make_context, temp_project
 
 

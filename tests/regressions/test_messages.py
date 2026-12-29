@@ -9,17 +9,17 @@ import re
 import unittest
 from collections.abc import Mapping
 
-from project_validator.checks.action_pinning import action_pinning
-from project_validator.checks.code_formatting import code_formatting
-from project_validator.checks.compiler_extensions import compiler_extensions
-from project_validator.checks.compiler_warnings import compiler_warnings
-from project_validator.checks.data_wellformed import data_wellformed
-from project_validator.checks.function_limits import function_limits
-from project_validator.checks.security_scanning import security_scanning
-from project_validator.checks.static_analysis import static_analysis
-from project_validator.checks.tests_run import tests_run
-from project_validator.checks.vcs_ignore import vcs_ignore
-from project_validator.core import Check, Status
+from emptyproof.checks.action_pinning import action_pinning
+from emptyproof.checks.code_formatting import code_formatting
+from emptyproof.checks.compiler_extensions import compiler_extensions
+from emptyproof.checks.compiler_warnings import compiler_warnings
+from emptyproof.checks.data_wellformed import data_wellformed
+from emptyproof.checks.function_limits import function_limits
+from emptyproof.checks.security_scanning import security_scanning
+from emptyproof.checks.static_analysis import static_analysis
+from emptyproof.checks.tests_run import tests_run
+from emptyproof.checks.vcs_ignore import vcs_ignore
+from emptyproof.core import Check, Status
 from tests.support import GITHUB_WORKFLOW, github_job, github_steps, run_check
 
 RUNS = github_job  # a GitHub workflow with one job that runs the steps given

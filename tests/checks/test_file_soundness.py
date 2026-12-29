@@ -5,8 +5,8 @@ from __future__ import annotations
 import unittest
 from collections.abc import Mapping
 
-from project_validator.checks.file_soundness import file_soundness
-from project_validator.core import Options, Result, Status
+from emptyproof.checks.file_soundness import file_soundness
+from emptyproof.core import Options, Result, Status
 from tests.support import github_job, make_context, temp_project
 
 

@@ -4,9 +4,9 @@ from __future__ import annotations
 
 import unittest
 
-from project_validator.build_systems.cmake.conditions import Operand, Variables, condition
-from project_validator.build_systems.cmake.generator_expressions import generated, test
-from project_validator.build_systems.cmake.syntax import (
+from emptyproof.build_systems.cmake.conditions import Operand, Variables, condition
+from emptyproof.build_systems.cmake.generator_expressions import generated, test
+from emptyproof.build_systems.cmake.syntax import (
     Argument,
     Block,
     CMakeSyntaxError,
@@ -15,9 +15,9 @@ from project_validator.build_systems.cmake.syntax import (
     Node,
     parse,
 )
-from project_validator.build_systems.cmake.values import Item, Lookup, Value, by_argument, elements, expanded
-from project_validator.facts.conditions import ALWAYS, NEVER, Condition, both, either, negated, only, requiring
-from project_validator.parsing import Span
+from emptyproof.build_systems.cmake.values import Item, Lookup, Value, by_argument, elements, expanded
+from emptyproof.facts.conditions import ALWAYS, NEVER, Condition, both, either, negated, only, requiring
+from emptyproof.parsing import Span
 
 MSVC = only("compilers", ["msvc"])
 GCC = only("compilers", ["gcc"])

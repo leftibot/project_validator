@@ -4,11 +4,11 @@ from __future__ import annotations
 
 import unittest
 
-from project_validator.checks.security_scanning import security_scanning
-from project_validator.checks.static_analysis import static_analysis
-from project_validator.checks.tests_run import tests_run
-from project_validator.core import Result, Status
-from project_validator.ecosystems.github_action import GITHUB_ACTION_ECOSYSTEM
+from emptyproof.checks.security_scanning import security_scanning
+from emptyproof.checks.static_analysis import static_analysis
+from emptyproof.checks.tests_run import tests_run
+from emptyproof.core import Result, Status
+from emptyproof.ecosystems.github_action import GITHUB_ACTION_ECOSYSTEM
 from tests.layouts.github_action import ACTION
 from tests.support import (
     GITHUB_WORKFLOW,

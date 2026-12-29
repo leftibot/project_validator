@@ -15,8 +15,8 @@ import urllib.request
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
 
+from emptyproof.ecosystems import BUILT_IN
 from project_reports import _NAME, KINDS, Entry
-from project_validator.ecosystems import BUILT_IN
 
 MOST_KB = 2_000_000  # GitHub's `size`, in KiB: the whole history; a shallow clone is much smaller
 # The OSI-approved licences GitHub detects, by SPDX identifier.
@@ -88,7 +88,7 @@ def github_repository(name: str, token: str | None = None) -> Repository:  # pra
     """What the GitHub API says about `name`."""
     request = urllib.request.Request(
         f"https://api.github.com/repos/{name}",
-        headers={"Accept": "application/vnd.github+json", "User-Agent": "project_validator-project-reports"}
+        headers={"Accept": "application/vnd.github+json", "User-Agent": "emptyproof-project-reports"}
         | ({"Authorization": f"Bearer {token}"} if token else {}),
     )
     try:

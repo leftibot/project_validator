@@ -23,8 +23,8 @@ python -m corpus record out/head --shard 2/4  # one CI shard
 ```
 
 `record` exits 1 when a project crashes extraction or an ecosystem it stands for is not detected, unless the manifest
-names open issues against it. Checkouts are shallow clones in `$PROJECT_VALIDATOR_CORPUS`, else
-`~/.cache/project_validator/corpus` (`--cache DIR`), about 9 GB; a manifest with `history = true` (`reference.toml`)
+names open issues against it. Checkouts are shallow clones in `$EMPTYPROOF_CORPUS`, else
+`~/.cache/emptyproof/corpus` (`--cache DIR`), about 9 GB; a manifest with `history = true` (`reference.toml`)
 fetches its projects with their history and tags, as a clone has them. `--jobs N` validates N projects at once
 (default 4); `--manifest FILE` reads another manifest.
 

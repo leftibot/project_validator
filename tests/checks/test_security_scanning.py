@@ -4,13 +4,13 @@ import json
 import unittest
 from collections.abc import Mapping
 
-from project_validator.checks.security_scanning import security_scanning
-from project_validator.core import Result, Status
-from project_validator.facts import Facts
-from project_validator.facts.security import SCANS, SECURITY
-from project_validator.policy.security import judge_security
-from project_validator.questions.tooling import tool_answer
-from project_validator.tools.scanners import SEMGREP_LANGUAGES, multi_language_scanners
+from emptyproof.checks.security_scanning import security_scanning
+from emptyproof.core import Result, Status
+from emptyproof.facts import Facts
+from emptyproof.facts.security import SCANS, SECURITY
+from emptyproof.policy.security import judge_security
+from emptyproof.questions.tooling import tool_answer
+from emptyproof.tools.scanners import SEMGREP_LANGUAGES, multi_language_scanners
 from tests.layouts.model import ProjectLayout
 from tests.support import (
     BARE_PROJECT,
@@ -310,7 +310,7 @@ class SecurityLintTests(unittest.TestCase):
                 self.assertEqual(checked_with_steps(security_scanning, files, "cargo build").status, status)
 
     def test_a_crate_is_the_deepest_cargo_package_not_another_build_s_target(self) -> None:
-        from project_validator.ecosystems.rust.lints import crate_of
+        from emptyproof.ecosystems.rust.lints import crate_of
         from tests.support import project_facts
 
         files = {

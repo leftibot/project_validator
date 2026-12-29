@@ -5,11 +5,11 @@ from __future__ import annotations
 import unittest
 from unittest import mock
 
-from project_validator.build_systems import meson
-from project_validator.build_systems.meson import evaluation, syntax
-from project_validator.build_systems.meson.build import meson_build_types, meson_declared_languages
-from project_validator.build_systems.meson.operations import binary, equal, indexed, method, text_of, written
-from project_validator.build_systems.meson.values import (
+from emptyproof.build_systems import meson
+from emptyproof.build_systems.meson import evaluation, syntax
+from emptyproof.build_systems.meson.build import meson_build_types, meson_declared_languages
+from emptyproof.build_systems.meson.operations import binary, equal, indexed, method, text_of, written
+from emptyproof.build_systems.meson.values import (
     FALSE,
     TRUE,
     Array,
@@ -23,10 +23,10 @@ from project_validator.build_systems.meson.values import (
     single,
     truth,
 )
-from project_validator.facts import Command, Fact, PartlyRead, Setting
-from project_validator.facts import Unknown as UnknownFact
-from project_validator.facts.build import Applies, BuildSetting, BuildTarget, BuildUse, CompilerOption
-from project_validator.facts.conditions import ALWAYS, DIMENSIONS, NEVER, both, negated, only, requiring
+from emptyproof.facts import Command, Fact, PartlyRead, Setting
+from emptyproof.facts import Unknown as UnknownFact
+from emptyproof.facts.build import Applies, BuildSetting, BuildTarget, BuildUse, CompilerOption
+from emptyproof.facts.conditions import ALWAYS, DIMENSIONS, NEVER, both, negated, only, requiring
 from tests.support import command, github_job, make_context, temp_project
 
 ANY = Applies()

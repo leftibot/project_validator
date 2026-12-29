@@ -15,26 +15,26 @@ from typing import Any
 
 from jsonschema import Draft202012Validator
 
+from emptyproof import schemas
+from emptyproof.cli import JSON_FORMATS, main
+from emptyproof.core import Status
+from emptyproof.losses import CAUSES
+from emptyproof.questions import Answer
+from emptyproof.score import AUXILIARY, CORE, PROJECT
 from project_reports import KINDS
 from project_reports.site import LARGE, SIZES
-from project_validator import schemas
-from project_validator.cli import JSON_FORMATS, main
-from project_validator.core import Status
-from project_validator.losses import CAUSES
-from project_validator.questions import Answer
-from project_validator.score import AUXILIARY, CORE, PROJECT
 from tests.support import FIXTURES, earlier_score
 
 SNAPSHOTS = Path(__file__).parent / "snapshots"
 # Each format's version and its schema's SHA-256 (canonical JSON). Changing a schema changes the format: bump its
 # version in `JSON_FORMATS`, note it in the changelog, then update the pin.
 PINNED = {
-    "results": ("12", "760117d33a8eb65a4d6abaae9e1829321679e183ff2e53565462feacd8431a24"),
-    "facts": ("2", "28549fddb154a1fc97d6b0154f2f950d32f266bb8ed587209bc382c27a055b20"),
-    "answers": ("2", "d880358f73fb00eaf261d126bcbca9c8f43a33c45291a20f342a6ddbe3a06ad6"),
-    "map": ("1", "76e9aef1fb4149d7cd6ddbd086d20a8c6a4ae3a154067ecbc1fe5c15fadab21e"),
-    "checks": ("1", "c361b310b62052d351153e8482177555df2c1ed1a8b406d75e781790f36f9ac5"),
-    "support-matrix": ("1", "4c8230e4cb8bd63b2a07d0bba50ac8af969c9ea3b4ddb9f57f02aaf16ffeffe2"),
+    "results": ("12", "03e1536578181640b6423ebb618971ab1e115731d5df6859ccec2681c482c598"),
+    "facts": ("2", "f355451963d0c45c29910bd4e338d582b0ddd885d613502b1cdcdfbe9b919c79"),
+    "answers": ("2", "d9c34496760eff907a93106bfd4fb37c1b91c2834c6f04118b93a98f54e2c893"),
+    "map": ("1", "948c665a690d4bdfaa7ee31871feb726f591f63ffee09f57c72bbc653b8f0e01"),
+    "checks": ("1", "ed6edb997191987f1d3d5cc210591cd533061950e69a2dd008bb706010ed789d"),
+    "support-matrix": ("1", "2bde7f8bcab43d427175efe1b27cb15c08c2b89eec0a381d57bebc4e3c48235b"),
     "project-reports": ("1", "d227659d641b1e47902a02c54b60982e28c588ad7020d53dfef3488d7464bf12"),
 }
 # Per snapshot file: the definition it follows, and whether it holds one item per key (results, by check).
@@ -96,9 +96,7 @@ class SchemaTests(unittest.TestCase):
 
     def test_the_schemas_ship_with_the_package(self) -> None:
         pyproject = tomllib.loads((Path(__file__).parent.parent / "pyproject.toml").read_text(encoding="utf-8"))
-        self.assertEqual(
-            pyproject["tool"]["setuptools"]["package-data"]["project_validator.schemas"], ["*.schema.json"]
-        )
+        self.assertEqual(pyproject["tool"]["setuptools"]["package-data"]["emptyproof.schemas"], ["*.schema.json"])
 
     def test_the_enums_are_the_code_s_own(self) -> None:
         # A schema is JSON, typed object.

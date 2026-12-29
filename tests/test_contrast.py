@@ -9,7 +9,7 @@ import re
 import unittest
 from pathlib import Path
 
-THEME = Path(__file__).resolve().parent.parent / "project_validator" / "views" / "assets" / "theme.css"
+THEME = Path(__file__).resolve().parent.parent / "emptyproof" / "views" / "assets" / "theme.css"
 NORMAL_TEXT = 4.5
 STATUSES = ("pass", "warn", "fail", "error", "skip")
 # Each text colour on each surface; each status on its soft background; text and links in `.why`; text on the accent.

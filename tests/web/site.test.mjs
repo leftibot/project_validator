@@ -1,4 +1,4 @@
-// The documentation site's script (project_validator/views/assets/site.js) in jsdom, on an index of project reports laid
+// The documentation site's script (emptyproof/views/assets/site.js) in jsdom, on an index of project reports laid
 // out as project_reports/site.py writes it: the tabs filter, the columns sort, and the address keeps both.
 import assert from "node:assert/strict";
 import { test } from "node:test";
@@ -24,7 +24,7 @@ const INDEX = `<!DOCTYPE html><html><body>
 /** The index at `search`, the site's script run; its rows' names in order, and those shown. */
 function opened(search = "", html = INDEX) {
   const dom = page(html, `https://example.com/project-reports/index.html${search}`);
-  run(dom.getInternalVMContext(), "project_validator/views/assets/site.js");
+  run(dom.getInternalVMContext(), "emptyproof/views/assets/site.js");
   const { window } = dom;
   const document = window.document;
   const rows = () => [...document.querySelectorAll("tbody tr")];

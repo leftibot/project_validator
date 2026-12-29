@@ -4,9 +4,9 @@ from __future__ import annotations
 
 import unittest
 
-from project_validator.facts import Origin
-from project_validator.facts.pins import PinnedTool, _command, exact, pins
-from project_validator.tools.pins import _package_json, _pre_commit, _requirements
+from emptyproof.facts import Origin
+from emptyproof.facts.pins import PinnedTool, _command, exact, pins
+from emptyproof.tools.pins import _package_json, _pre_commit, _requirements
 from tests.support import github_job, project_facts
 
 

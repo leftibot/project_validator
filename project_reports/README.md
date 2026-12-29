@@ -10,13 +10,13 @@ site](https://found-empty.github.io/emptyproof/project-reports/)
 - an index, sortable by any column and filtered by language, kind and size (the product's lines: small under 10,000,
   medium under 100,000, large above);
 - a badge per project;
-- `data/latest.json`, every project's numbers ([schema](../project_validator/schemas/project-reports.schema.json)).
+- `data/latest.json`, every project's numbers ([schema](../emptyproof/schemas/project-reports.schema.json)).
 
 They are not a competition: the index has no rank, and each change shown is the project's own since its last report.
 
 ## Badge
 
-Each project's page shows its badge's Markdown, `![project_validator score](https://img.shields.io/endpoint?url=...)`,
+Each project's page shows its badge's Markdown, `![emptyproof score](https://img.shields.io/endpoint?url=...)`,
 with the endpoint
 
 ```text

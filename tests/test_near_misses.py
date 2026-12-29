@@ -7,30 +7,30 @@ import unittest
 from collections.abc import Mapping
 from dataclasses import replace
 
-from project_validator.ci.github_actions import _own
-from project_validator.ci.github_expressions import Known, evaluate
-from project_validator.ecosystems.beam import MIX_FORMAT
-from project_validator.ecosystems.clojure import CLJFMT
-from project_validator.ecosystems.dotnet.tools import _security_analysis
-from project_validator.ecosystems.go import _excluded_everywhere
-from project_validator.ecosystems.javascript.analysis import tsconfig_read
-from project_validator.ecosystems.julia import _bounded
-from project_validator.ecosystems.jvm import Wiring, _wired
-from project_validator.ecosystems.python.hatch import _environments, _script
-from project_validator.ecosystems.python.tox import _toml_tables
-from project_validator.ecosystems.ruby.tools import _read_simplecov_settings
-from project_validator.ecosystems.rust import cargo_argv
-from project_validator.facts import Command, ConfigurationFile, Facts, Origin, Setting
-from project_validator.facts.dependencies import Locked
-from project_validator.facts.exit_status import ERREXIT
-from project_validator.facts.expansion import script_facts
-from project_validator.facts.formatting import FORMAT, Enforcement, _keeps, flagged
-from project_validator.facts.manifests import Unreadable
-from project_validator.facts.structure import SourceFile
-from project_validator.facts.tools import Run, defined_by
-from project_validator.tools.audits import _gitlab_dependency_scanning
-from project_validator.tools.coverage import _GCOVR, _named
-from project_validator.tools.scanners import multi_language_scanners
+from emptyproof.ci.github_actions import _own
+from emptyproof.ci.github_expressions import Known, evaluate
+from emptyproof.ecosystems.beam import MIX_FORMAT
+from emptyproof.ecosystems.clojure import CLJFMT
+from emptyproof.ecosystems.dotnet.tools import _security_analysis
+from emptyproof.ecosystems.go import _excluded_everywhere
+from emptyproof.ecosystems.javascript.analysis import tsconfig_read
+from emptyproof.ecosystems.julia import _bounded
+from emptyproof.ecosystems.jvm import Wiring, _wired
+from emptyproof.ecosystems.python.hatch import _environments, _script
+from emptyproof.ecosystems.python.tox import _toml_tables
+from emptyproof.ecosystems.ruby.tools import _read_simplecov_settings
+from emptyproof.ecosystems.rust import cargo_argv
+from emptyproof.facts import Command, ConfigurationFile, Facts, Origin, Setting
+from emptyproof.facts.dependencies import Locked
+from emptyproof.facts.exit_status import ERREXIT
+from emptyproof.facts.expansion import script_facts
+from emptyproof.facts.formatting import FORMAT, Enforcement, _keeps, flagged
+from emptyproof.facts.manifests import Unreadable
+from emptyproof.facts.structure import SourceFile
+from emptyproof.facts.tools import Run, defined_by
+from emptyproof.tools.audits import _gitlab_dependency_scanning
+from emptyproof.tools.coverage import _GCOVR, _named
+from emptyproof.tools.scanners import multi_language_scanners
 from tests.support import command
 
 CHECKS = {FORMAT: frozenset({str(Enforcement.CHECK)})}
@@ -474,8 +474,8 @@ if __name__ == "__main__":
 class CargoDirectoryTests(unittest.TestCase):
     def test_cargo_moved_with_c_runs_there(self) -> None:
         """`cargo -C b clippy` reaches `b/`, as `cd b && cargo clippy` does (#967)."""
-        from project_validator.checks.static_analysis import static_analysis
-        from project_validator.core import Status
+        from emptyproof.checks.static_analysis import static_analysis
+        from emptyproof.core import Status
         from tests.support import checked_with_steps, run_check, workflow_steps
 
         workspace = {

@@ -6,23 +6,23 @@ import json
 import unittest
 from dataclasses import replace
 
-from project_validator.checks.code_formatting import code_formatting
-from project_validator.checks.committed_artifacts import committed_artifacts
-from project_validator.checks.compiler_warnings import compiler_warnings
-from project_validator.checks.coverage import coverage
-from project_validator.checks.dependency_audit import dependency_audit
-from project_validator.checks.dependency_management import dependency_management
-from project_validator.checks.function_limits import function_limits
-from project_validator.checks.license import license_
-from project_validator.checks.platform_matrix import platform_matrix
-from project_validator.checks.security_scanning import security_scanning
-from project_validator.checks.static_analysis import static_analysis
-from project_validator.checks.tests_run import tests_run
-from project_validator.checks.type_checking import type_checking
-from project_validator.checks.vcs_ignore import vcs_ignore
-from project_validator.checks.warnings_as_errors import warnings_as_errors
-from project_validator.core import Check, Result, Status
-from project_validator.ecosystems.javascript import (
+from emptyproof.checks.code_formatting import code_formatting
+from emptyproof.checks.committed_artifacts import committed_artifacts
+from emptyproof.checks.compiler_warnings import compiler_warnings
+from emptyproof.checks.coverage import coverage
+from emptyproof.checks.dependency_audit import dependency_audit
+from emptyproof.checks.dependency_management import dependency_management
+from emptyproof.checks.function_limits import function_limits
+from emptyproof.checks.license import license_
+from emptyproof.checks.platform_matrix import platform_matrix
+from emptyproof.checks.security_scanning import security_scanning
+from emptyproof.checks.static_analysis import static_analysis
+from emptyproof.checks.tests_run import tests_run
+from emptyproof.checks.type_checking import type_checking
+from emptyproof.checks.vcs_ignore import vcs_ignore
+from emptyproof.checks.warnings_as_errors import warnings_as_errors
+from emptyproof.core import Check, Result, Status
+from emptyproof.ecosystems.javascript import (
     JAVASCRIPT_ECOSYSTEM,
     JS_PACKAGE_MANAGER,
     NODE_MODULES,
@@ -30,10 +30,10 @@ from project_validator.ecosystems.javascript import (
     _instrumenter,
     _typecheck_patterns,
 )
-from project_validator.facts import Command, Facts, Origin, Setting, Unknown
-from project_validator.facts.coverage import Granularity, reported
-from project_validator.facts.local import LOCAL
-from project_validator.facts.tools import ToolRun
+from emptyproof.facts import Command, Facts, Origin, Setting, Unknown
+from emptyproof.facts.coverage import Granularity, reported
+from emptyproof.facts.local import LOCAL
+from emptyproof.facts.tools import ToolRun
 from tests.support import (
     GITHUB_WORKFLOW,
     checked_with_steps,

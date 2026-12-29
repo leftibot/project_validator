@@ -7,8 +7,8 @@ import re
 import unittest
 from collections.abc import Mapping
 
-from project_validator import policy_tables
-from project_validator.facts.suppressions import (
+from emptyproof import policy_tables
+from emptyproof.facts.suppressions import (
     BLANKET,
     FILE,
     GLOBAL,
@@ -562,7 +562,7 @@ class InStringsTests(unittest.TestCase):
     def test_matches_are_looked_for_past_each_literal(self) -> None:
         """A match in a literal is looked past one character; one at or after its end counts; an empty match moves on
         a character (#969)."""
-        from project_validator.facts.suppressions import _outside
+        from emptyproof.facts.suppressions import _outside
 
         def starts(pattern: str, text: str, literals: tuple[tuple[int, int], ...]) -> list[int]:
             return [found.start() for found in _outside(re.compile(pattern), text, literals)]
@@ -575,7 +575,7 @@ class InStringsTests(unittest.TestCase):
         self.assertEqual(starts("x*", "ab", ((0, 1),)), [1, 2])
 
     def test_a_template_with_a_substitution_is_no_plain_string(self) -> None:
-        from project_validator.facts.suppressions import string_values
+        from emptyproof.facts.suppressions import string_values
 
         text = "a = `./${x}.js`; b = './plugin.js'\n"
         self.assertEqual(list(string_values(text, "JavaScript")), ["./plugin.js"])

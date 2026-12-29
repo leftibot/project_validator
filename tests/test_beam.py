@@ -5,21 +5,21 @@ from __future__ import annotations
 import unittest
 from unittest import mock
 
-from project_validator.checks.code_formatting import code_formatting
-from project_validator.checks.committed_artifacts import committed_artifacts
-from project_validator.checks.compiler_warnings import compiler_warnings
-from project_validator.checks.coverage import coverage
-from project_validator.checks.dependency_audit import dependency_audit
-from project_validator.checks.dependency_management import dependency_management
-from project_validator.checks.platform_matrix import platform_matrix
-from project_validator.checks.security_scanning import security_scanning
-from project_validator.checks.static_analysis import static_analysis
-from project_validator.checks.tests_run import tests_run
-from project_validator.checks.type_checking import type_checking
-from project_validator.checks.vcs_ignore import vcs_ignore
-from project_validator.checks.warnings_as_errors import warnings_as_errors
-from project_validator.core import Check, Result, Status
-from project_validator.ecosystems.beam import BEAM, mix_aliases, mix_tasks, rebar3_tasks
+from emptyproof.checks.code_formatting import code_formatting
+from emptyproof.checks.committed_artifacts import committed_artifacts
+from emptyproof.checks.compiler_warnings import compiler_warnings
+from emptyproof.checks.coverage import coverage
+from emptyproof.checks.dependency_audit import dependency_audit
+from emptyproof.checks.dependency_management import dependency_management
+from emptyproof.checks.platform_matrix import platform_matrix
+from emptyproof.checks.security_scanning import security_scanning
+from emptyproof.checks.static_analysis import static_analysis
+from emptyproof.checks.tests_run import tests_run
+from emptyproof.checks.type_checking import type_checking
+from emptyproof.checks.vcs_ignore import vcs_ignore
+from emptyproof.checks.warnings_as_errors import warnings_as_errors
+from emptyproof.core import Check, Result, Status
+from emptyproof.ecosystems.beam import BEAM, mix_aliases, mix_tasks, rebar3_tasks
 from tests.support import GITHUB_WORKFLOW, ci, github_steps, make_context, run_in_layout, temp_project, uses
 
 MIX = "Mix Elixir"

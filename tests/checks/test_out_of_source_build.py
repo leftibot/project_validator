@@ -6,14 +6,14 @@ from __future__ import annotations
 
 import unittest
 
-from project_validator.c_family.layout import _on
-from project_validator.checks.compile_commands import compile_commands
-from project_validator.checks.out_of_source_build import out_of_source_build
-from project_validator.checks.top_level_guard import top_level_guard
-from project_validator.core import Result, Status
-from project_validator.ecosystems import C_FAMILY
-from project_validator.facts import Facts
-from project_validator.facts.practices import Evidence
+from emptyproof.c_family.layout import _on
+from emptyproof.checks.compile_commands import compile_commands
+from emptyproof.checks.out_of_source_build import out_of_source_build
+from emptyproof.checks.top_level_guard import top_level_guard
+from emptyproof.core import Result, Status
+from emptyproof.ecosystems import C_FAMILY
+from emptyproof.facts import Facts
+from emptyproof.facts.practices import Evidence
 from tests.support import (
     BARE_PROJECT,
     CMAKE_PROJECT,

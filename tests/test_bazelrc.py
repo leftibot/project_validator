@@ -5,10 +5,10 @@ from __future__ import annotations
 import json
 import unittest
 
-from project_validator.build_systems.bazel.build import BAZEL
-from project_validator.checks.warnings_as_errors import warnings_as_errors
-from project_validator.core import Status
-from project_validator.facts import Command, Facts, PartlyRead
+from emptyproof.build_systems.bazel.build import BAZEL
+from emptyproof.checks.warnings_as_errors import warnings_as_errors
+from emptyproof.core import Status
+from emptyproof.facts import Command, Facts, PartlyRead
 from tests.support import GITHUB_WORKFLOW, github_job, make_context, temp_project
 
 CXX = {"MODULE.bazel": 'module(name = "app")\n', "BUILD.bazel": 'cc_test(name = "t", srcs = ["t.cc"])\n', "t.cc": ""}

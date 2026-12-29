@@ -5,17 +5,17 @@ import unittest
 from collections.abc import Mapping
 from typing import ClassVar
 
-from project_validator.checks.dependency_audit import dependency_audit
-from project_validator.core import Options, Result, Status
-from project_validator.ecosystems import Ecosystem
-from project_validator.ecosystems.go import GO
-from project_validator.ecosystems.python import PYTHON
-from project_validator.ecosystems.rust import RUST
-from project_validator.facts import Facts
-from project_validator.facts.audit import AUDIT, RUNS
-from project_validator.policy.audit import judge_audit
-from project_validator.questions.audit import audit_answer
-from project_validator.questions.tooling import tool_answer
+from emptyproof.checks.dependency_audit import dependency_audit
+from emptyproof.core import Options, Result, Status
+from emptyproof.ecosystems import Ecosystem
+from emptyproof.ecosystems.go import GO
+from emptyproof.ecosystems.python import PYTHON
+from emptyproof.ecosystems.rust import RUST
+from emptyproof.facts import Facts
+from emptyproof.facts.audit import AUDIT, RUNS
+from emptyproof.policy.audit import judge_audit
+from emptyproof.questions.audit import audit_answer
+from emptyproof.questions.tooling import tool_answer
 from tests.support import (
     CI_FILES,
     GITHUB_WORKFLOW,

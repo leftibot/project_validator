@@ -9,13 +9,13 @@ import json
 import unittest
 from collections.abc import Mapping
 
-from project_validator.checks.ci_build_types import ci_build_types
-from project_validator.checks.coverage import coverage
-from project_validator.checks.hardening import hardening
-from project_validator.checks.tests_run import tests_run
-from project_validator.checks.warnings_as_errors import warnings_as_errors
-from project_validator.core import Status
-from project_validator.facts import Command, Facts, PartlyRead, Unknown, resolved
+from emptyproof.checks.ci_build_types import ci_build_types
+from emptyproof.checks.coverage import coverage
+from emptyproof.checks.hardening import hardening
+from emptyproof.checks.tests_run import tests_run
+from emptyproof.checks.warnings_as_errors import warnings_as_errors
+from emptyproof.core import Status
+from emptyproof.facts import Command, Facts, PartlyRead, Unknown, resolved
 from tests.support import GITHUB_WORKFLOW, github_job, github_steps, make_context, run_in_layout, temp_project
 
 CI = "ubuntu-latest"

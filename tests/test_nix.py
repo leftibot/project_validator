@@ -6,16 +6,16 @@ import unittest
 from collections.abc import Mapping
 from types import MappingProxyType
 
-from project_validator.checks.code_formatting import code_formatting
-from project_validator.checks.compiler_warnings import compiler_warnings
-from project_validator.checks.platform_matrix import platform_matrix
-from project_validator.checks.static_analysis import static_analysis
-from project_validator.checks.tests_run import tests_run
-from project_validator.checks.vcs_ignore import vcs_ignore
-from project_validator.checks.warnings_as_errors import warnings_as_errors
-from project_validator.core import Check, Result, Status
-from project_validator.ecosystems.nix import NIX_ECOSYSTEM
-from project_validator.facts import Unknown
+from emptyproof.checks.code_formatting import code_formatting
+from emptyproof.checks.compiler_warnings import compiler_warnings
+from emptyproof.checks.platform_matrix import platform_matrix
+from emptyproof.checks.static_analysis import static_analysis
+from emptyproof.checks.tests_run import tests_run
+from emptyproof.checks.vcs_ignore import vcs_ignore
+from emptyproof.checks.warnings_as_errors import warnings_as_errors
+from emptyproof.core import Check, Result, Status
+from emptyproof.ecosystems.nix import NIX_ECOSYSTEM
+from emptyproof.facts import Unknown
 from tests.support import (
     GITHUB_WORKFLOW,
     ci,

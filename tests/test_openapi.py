@@ -4,10 +4,10 @@ from __future__ import annotations
 
 import unittest
 
-from project_validator.checks.schema_validation import schema_validation
-from project_validator.checks.static_analysis import static_analysis
-from project_validator.core import Result, Status
-from project_validator.ecosystems.openapi import API_ECOSYSTEM
+from emptyproof.checks.schema_validation import schema_validation
+from emptyproof.checks.static_analysis import static_analysis
+from emptyproof.core import Result, Status
+from emptyproof.ecosystems.openapi import API_ECOSYSTEM
 from tests.layouts.openapi import ASYNCAPI, OPENAPI
 from tests.support import LayoutTestCase, ci, github_action, make_context, temp_project, uses
 
@@ -83,7 +83,7 @@ class DescriptionTests(unittest.TestCase):
     """What a description declares, read at test time (its readers are made at import, #913)."""
 
     def test_the_specification_and_info_version(self) -> None:
-        from project_validator.ecosystems.openapi import _read_description
+        from emptyproof.ecosystems.openapi import _read_description
 
         read = _read_description("openapi", "swagger")
         swagger = read('swagger: "2.0"\ninfo:\n  version: 1.2.3\n')

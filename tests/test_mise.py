@@ -4,10 +4,10 @@ from __future__ import annotations
 
 import unittest
 
-from project_validator.build_systems.mise import _body, _task
-from project_validator.build_systems.mise import _run as run_task
-from project_validator.facts import Origin
-from project_validator.facts.expansion import Script
+from emptyproof.build_systems.mise import _body, _task
+from emptyproof.build_systems.mise import _run as run_task
+from emptyproof.facts import Origin
+from emptyproof.facts.expansion import Script
 from tests.support import run_through
 
 # CPM.cmake's mise.toml, shortened, plus other task forms: a command list, a directory, a file task.

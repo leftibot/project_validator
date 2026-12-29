@@ -90,8 +90,8 @@ class FingerprintTests(unittest.TestCase):
 
     def test_a_target_s_modules_are_those_it_imports(self) -> None:
         modules = self.fingerprint.imported_modules(FUZZ_DIRECTORY / "fuzz_json.py")
-        self.assertIn("project_validator/text.py", modules)
-        self.assertNotIn("project_validator/build_systems/cmake/__init__.py", modules)
+        self.assertIn("emptyproof/text.py", modules)
+        self.assertNotIn("emptyproof/build_systems/cmake/__init__.py", modules)
         self.assertEqual(modules, sorted(modules))
 
     def test_the_digest_follows_the_contents_and_names_of_the_files(self) -> None:

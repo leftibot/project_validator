@@ -10,26 +10,26 @@ import unittest
 from dataclasses import replace
 from typing import ClassVar
 
-from project_validator.build_configurations import UNNAMED
-from project_validator.c_family.sanitizers import ASAN, TSAN_HINT, _configured, _settings, threaded
-from project_validator.checks.sanitizers import _beside, sanitizers
-from project_validator.core import Options, Result, Status
-from project_validator.ecosystems import C_FAMILY
-from project_validator.ecosystems.go import GO, cgo
-from project_validator.ecosystems.rust import RUST
-from project_validator.facts import Facts, Origin, Setting
-from project_validator.facts.build import BuildUse
-from project_validator.facts.practices import Evidence
-from project_validator.facts.structure import Unit
-from project_validator.facts.tools import reports_only
-from project_validator.questions.sanitizers import (
+from emptyproof.build_configurations import UNNAMED
+from emptyproof.c_family.sanitizers import ASAN, MSAN, TSAN, TSAN_HINT, UBSAN, _also, _configured, _settings, threaded
+from emptyproof.checks.sanitizers import _beside, sanitizers
+from emptyproof.core import Options, Result, Status
+from emptyproof.ecosystems import C_FAMILY
+from emptyproof.ecosystems.go import GO, cgo
+from emptyproof.ecosystems.rust import RUST
+from emptyproof.facts import Facts, Origin, Setting
+from emptyproof.facts.build import BuildUse
+from emptyproof.facts.practices import Evidence
+from emptyproof.facts.structure import Unit
+from emptyproof.facts.tools import reports_only
+from emptyproof.questions.sanitizers import (
     PlatformCode,
     _supported,
     platform_code,
     sanitizer_answers,
     sanitizer_names,
 )
-from project_validator.runner import run_check
+from emptyproof.runner import run_check
 from tests.support import (
     BARE_PROJECT,
     WELL_CONFIGURED,
@@ -44,6 +44,7 @@ from tests.support import (
     run_as,
     run_in_layout,
     temp_project,
+    workflow_steps,
 )
 
 BOTH = Result.passed("sanitizers are enabled: AddressSanitizer, UndefinedBehaviorSanitizer")
@@ -67,7 +68,7 @@ class SanitizersTests(unittest.TestCase):
 
 
 class SanitizerSettingsTests(unittest.TestCase):
-    """`_configured` and `_settings` run when their module loads, before any test: called here, for ASan."""
+    """`_configured`, `_settings` and `_also` run when their module loads, before any test: called here."""
 
     def test_the_command_line_settings_that_turn_it_on(self) -> None:
         configured = re.compile("|".join(_configured(ASAN)))
@@ -98,6 +99,18 @@ class SanitizerSettingsTests(unittest.TestCase):
         [found] = _settings(ASAN)
         self.assertEqual(list(found(facts, None)), [Evidence("CMakeLists.txt", option), Evidence("meson.build")])
 
+    def test_what_else_meets_each_sanitizer(self) -> None:
+        """Fuzz targets for ASan and UBSan, and valgrind for ASan alone."""
+        fuzz = [{"uses": FuzzedTests.RUN, "with": {"sanitizer": name}} for name in ("address", "undefined")]
+        facts = project_facts({**workflow_steps(*fuzz, "valgrind --error-exitcode=1 ./app"), **FuzzedTests.TARGET})
+        shown = {
+            flag.name: [evidence.shown for found in _also(flag) for evidence in found(facts, None)]
+            for flag in (ASAN, UBSAN, TSAN, MSAN)
+        }
+        fuzzed = "ClusterFuzzLite fuzz targets"
+        expected = {ASAN.name: [fuzzed, "valgrind memcheck"], UBSAN.name: [fuzzed], TSAN.name: [], MSAN.name: []}
+        self.assertEqual(shown, expected)
+
 
 class CAndCxxSanitizersTests(unittest.TestCase):
     def test_the_well_configured_project_passes_and_the_bare_one_fails(self) -> None:
@@ -125,7 +138,14 @@ class CAndCxxSanitizersTests(unittest.TestCase):
         )
         self.assertEqual(_cmake(self, build).status, Status.FAIL)
         self.assertEqual(_cmake(self, build, github_job("ubuntu-latest", "cmake -B b -DENABLE_SANITIZERS=ON")), BOTH)
-        self.assertEqual(_cmake(self, build.replace('"" OFF', '"" ON')), BOTH)
+        on = build.replace('"" OFF', '"" ON')
+        self.assertEqual(_cmake(self, on), BOTH)
+        off_in_ci = github_job("ubuntu-latest", "cmake -B b -DENABLE_SANITIZERS=OFF")
+        self.assertEqual(_cmake(self, on, off_in_ci).status, Status.FAIL)
+
+    def test_behind_a_cache_variable_that_is_no_option_counts(self) -> None:
+        build = 'set(SAN OFF CACHE BOOL "")\nif(SAN)\n  add_compile_options(-fsanitize=address,undefined)\nendif()\n'
+        self.assertEqual(_cmake(self, build), BOTH)
 
     def test_what_is_behind_an_option_no_ci_build_sets_is_named(self) -> None:
         """OpenStudio (upstream #772): the result names what is there, and the definition that would build it."""
@@ -869,26 +889,26 @@ class ValgrindTests(unittest.TestCase):
 class FuzzedTests(unittest.TestCase):
     """Ground-truth rule 8: fuzzers run under ASan and UBSan before merge warn: only what the fuzz targets reach."""
 
-    _RUN = "google/clusterfuzzlite/actions/run_fuzzers@v1"
+    RUN = "google/clusterfuzzlite/actions/run_fuzzers@v1"
 
-    _TARGET: ClassVar[dict[str, str]] = {
+    TARGET: ClassVar[dict[str, str]] = {
         "fuzz/json.cpp": 'extern "C" int LLVMFuzzerTestOneInput(const char*, unsigned long) { return 0; }\n'
     }
 
     def _fuzzed(self, *sanitizers: str, build: str = "") -> Result:
-        steps = [{"uses": self._RUN, "with": {"sanitizer": found}} for found in sanitizers]
+        steps = [{"uses": self.RUN, "with": {"sanitizer": found}} for found in sanitizers]
         workflow = {"on": "pull_request", "jobs": {"fuzz": {"runs-on": "ubuntu-latest", "steps": steps}}}
-        ci = {".github/workflows/fuzz.yml": json.dumps(workflow), **self._TARGET}
+        ci = {".github/workflows/fuzz.yml": json.dumps(workflow), **self.TARGET}
         return _cmake(self, build, ci)
 
     def test_sanitizers_only_in_fuzzing_beside_a_job_not_read_is_unknown(self) -> None:
         """The job may run the tests under them (docs/rules.md section 1, rule 2)."""
-        steps = [{"uses": self._RUN, "with": {"sanitizer": found}} for found in ("address", "undefined")]
+        steps = [{"uses": self.RUN, "with": {"sanitizer": found}} for found in ("address", "undefined")]
         jobs = {
             "fuzz": {"runs-on": "ubuntu-latest", "steps": steps},
             "other": {"runs-on": "ubuntu-latest", "steps": [{"run": "${{ inputs.tests }}"}]},
         }
-        ci = {".github/workflows/fuzz.yml": json.dumps({"on": "pull_request", "jobs": jobs}), **self._TARGET}
+        ci = {".github/workflows/fuzz.yml": json.dumps({"on": "pull_request", "jobs": jobs}), **self.TARGET}
         result = _cmake(self, "", ci)
         self.assertEqual(result.status, Status.UNKNOWN)
         self.assertTrue(result.message.startswith("whether sanitizers run beyond the ClusterFuzzLite fuzz targets"))
@@ -907,11 +927,11 @@ class FuzzedTests(unittest.TestCase):
     def test_each_runner_of_the_fuzz_targets_is_named(self) -> None:
         cifuzz = "google/oss-fuzz/infra/cifuzz/actions/run_fuzzers@master"
         steps = [
-            {"uses": self._RUN, "with": {"sanitizer": "address"}},
+            {"uses": self.RUN, "with": {"sanitizer": "address"}},
             {"uses": cifuzz, "with": {"sanitizer": "undefined"}},
         ]
         workflow = {"on": "pull_request", "jobs": {"fuzz": {"runs-on": "ubuntu-latest", "steps": steps}}}
-        result = _cmake(self, "", {".github/workflows/fuzz.yml": json.dumps(workflow), **self._TARGET})
+        result = _cmake(self, "", {".github/workflows/fuzz.yml": json.dumps(workflow), **self.TARGET})
         runners = "ClusterFuzzLite fuzz targets and CIFuzz fuzz targets"
         self.assertEqual(result.message, f"sanitizers run only in the {runners}: only what they reach is checked")
 
@@ -919,20 +939,27 @@ class FuzzedTests(unittest.TestCase):
         workflow = {
             "on": "pull_request",
             "jobs": {
-                "fuzz": {"runs-on": "ubuntu-latest", "steps": [{"uses": self._RUN, "with": {"sanitizer": "address"}}]}
+                "fuzz": {"runs-on": "ubuntu-latest", "steps": [{"uses": self.RUN, "with": {"sanitizer": "address"}}]}
             },
         }
         files = {
             "CMakeLists.txt": "project(p LANGUAGES C CXX)\nadd_executable(m main.c)\nadd_library(l lib.cpp)\n",
             "lib.cpp": "int one() { return 1; }\n",
             "main.c": "int main(void) { return 0; }\n",
-            **self._TARGET,
+            **self.TARGET,
         }
         files[".github/workflows/fuzz.yml"] = json.dumps(workflow)
         with temp_project(files) as root:
             result = sanitizers.run(make_context(root))
         statuses = {place.ecosystem: place.result.status for place in result.places}
         self.assertEqual((statuses.get("C"), statuses.get("C++")), (Status.FAIL, Status.WARN))
+
+    def test_a_runner_given_no_sanitizer_uses_address(self) -> None:
+        result = _cmake(self, "", {**workflow_steps({"uses": self.RUN.partition("@")[0]}), **self.TARGET})
+        self.assertEqual(result.message, "missing sanitizers: UndefinedBehaviorSanitizer")
+
+    def test_a_runner_with_no_fuzz_target_checks_nothing(self) -> None:
+        self.assertEqual(_cmake(self, "", workflow_steps({"uses": self.RUN})).status, Status.FAIL)
 
     def test_the_tests_under_sanitizers_too_pass(self) -> None:
         self.assertEqual(

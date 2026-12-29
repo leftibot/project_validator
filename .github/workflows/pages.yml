@@ -16,8 +16,8 @@ on:
       - web/**
       - docs/**
       - "*.md"
-      - project_validator/checks_page.py
-      - project_validator/views/assets/**
+      - emptyproof/checks_page.py
+      - emptyproof/views/assets/**
   workflow_call:
   workflow_dispatch:
 

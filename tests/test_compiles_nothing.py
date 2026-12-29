@@ -5,12 +5,12 @@ from __future__ import annotations
 
 import unittest
 
-from project_validator.checks.compiler_warnings import compiler_warnings
-from project_validator.checks.sanitizers import sanitizers
-from project_validator.checks.warnings_as_errors import warnings_as_errors
-from project_validator.core import Check, Status
-from project_validator.facts import Command
-from project_validator.facts.tools import _compiler_inputs, checks_nothing
+from emptyproof.checks.compiler_warnings import compiler_warnings
+from emptyproof.checks.sanitizers import sanitizers
+from emptyproof.checks.warnings_as_errors import warnings_as_errors
+from emptyproof.core import Check, Status
+from emptyproof.facts import Command
+from emptyproof.facts.tools import _compiler_inputs, checks_nothing
 from tests.support import facts_with_steps, github_job, make_context, temp_project
 
 CPP = {

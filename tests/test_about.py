@@ -10,10 +10,10 @@ from collections.abc import Mapping
 from pathlib import Path
 from typing import ClassVar
 
-from project_validator.about import Detail, about
-from project_validator.about.discovery import discovery
-from project_validator.analysis import analyse
-from project_validator.views import html, text
+from emptyproof.about import Detail, about
+from emptyproof.about.discovery import discovery
+from emptyproof.analysis import analyse
+from emptyproof.views import html, text
 from tests.support import github_job, json_output, make_context, temp_project
 from tests.test_cli import run_cli
 
@@ -349,7 +349,7 @@ class OtherHoldersTest(unittest.TestCase):
             found.text,
             "4 files name a copyright holder the license does not: src/sha1/sha1.cpp (Paul E. Jones), "
             "src/win32/wepoll.c (Bert Belder), src/win32/win_getopt.h (Todd C. Miller) and 1 more; if they are "
-            "another project's code, name them vendored in .project_validator.toml",
+            "another project's code, name them vendored in .emptyproof.toml",
         )
         self.assertEqual(found.data["files"], sorted(self.HEADERS))
 
@@ -362,7 +362,7 @@ class OtherHoldersTest(unittest.TestCase):
         self.assertEqual(
             found.text,
             "1 file names a copyright holder the license does not: src/a.cpp (Jane Roe, Rob Poe); if it is another "
-            "project's code, name it vendored in .project_validator.toml",
+            "project's code, name it vendored in .emptyproof.toml",
         )
         self.assertEqual(found.data, {"files": ["src/a.cpp"], "holders": {"src/a.cpp": ["Jane Roe", "Rob Poe"]}})
 

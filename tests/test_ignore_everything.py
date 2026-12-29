@@ -8,12 +8,12 @@ from __future__ import annotations
 
 import unittest
 
-from project_validator.checks.code_formatting import code_formatting
-from project_validator.checks.copy_paste_detection import copy_paste_detection
-from project_validator.checks.static_analysis import static_analysis
-from project_validator.checks.type_checking import type_checking
-from project_validator.core import Status
-from project_validator.facts.tools import InertRun, ToolRun
+from emptyproof.checks.code_formatting import code_formatting
+from emptyproof.checks.copy_paste_detection import copy_paste_detection
+from emptyproof.checks.static_analysis import static_analysis
+from emptyproof.checks.type_checking import type_checking
+from emptyproof.core import Status
+from emptyproof.facts.tools import InertRun, ToolRun
 from tests.support import checked_with_steps, facts_with_steps, said
 
 JS = {"package.json": '{"name": "koa"}', "lib/application.js": "module.exports = 1\n"}

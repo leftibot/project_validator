@@ -5,12 +5,12 @@ from __future__ import annotations
 import unittest
 from dataclasses import replace
 
-from project_validator.core import Detail, Status
-from project_validator.facts.practices import Practice, Wording
-from project_validator.policy import unknown
-from project_validator.policy.practices import _lacked, judge_settings, judge_warnings
-from project_validator.questions import Answer
-from project_validator.questions.practices import Compiled, PracticeAnswer
+from emptyproof.core import Detail, Status
+from emptyproof.facts.practices import Practice, Wording
+from emptyproof.policy import unknown
+from emptyproof.policy.practices import _lacked, judge_settings, judge_warnings
+from emptyproof.questions import Answer
+from emptyproof.questions.practices import Compiled, PracticeAnswer
 
 FLAGS = Practice(
     name="flags", languages=frozenset({"C"}), requirements=lambda _facts, _compiler: (), words=Wording(kind="flags")

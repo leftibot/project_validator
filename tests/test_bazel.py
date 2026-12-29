@@ -4,13 +4,13 @@ from __future__ import annotations
 
 import unittest
 
-from project_validator.build_systems.bazel.build import BAZEL
-from project_validator.checks.ci_build_types import ci_build_types
-from project_validator.checks.tests_run import tests_run
-from project_validator.core import Result, Status
-from project_validator.facts import PartlyRead, Setting, Unknown
-from project_validator.facts.build import BuildUse, CompilerOption
-from project_validator.questions.testing import tests
+from emptyproof.build_systems.bazel.build import BAZEL
+from emptyproof.checks.ci_build_types import ci_build_types
+from emptyproof.checks.tests_run import tests_run
+from emptyproof.core import Result, Status
+from emptyproof.facts import PartlyRead, Setting, Unknown
+from emptyproof.facts.build import BuildUse, CompilerOption
+from emptyproof.questions.testing import tests
 from tests.support import command, github_job, make_context, temp_project
 
 # googletest's and Catch2's: a module, a BUILD file with a library and its test.
@@ -217,6 +217,10 @@ class TestLanguageTests(unittest.TestCase):
         self.assertEqual(self._root(files, "C"), ((), ()))
         with temp_project({"MODULE.bazel": "", **files}) as root:
             self.assertEqual(make_context(root).facts.of(Unknown), ())
+
+    def test_another_tool_s_test_settings_are_no_test_rule(self) -> None:
+        files = {"a.cc": "", "BUILD": 'cc_test(name = "t")\n', "deno.json": '{"test": {"include": []}}'}
+        self.assertEqual(self._root(files, "C++"), (("BUILD",), ()))
 
     def test_labels_say_no_language(self) -> None:
         for label in (":gen", "//lib:gen", "@other//:gen"):

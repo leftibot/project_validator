@@ -6,45 +6,45 @@ from __future__ import annotations
 import json
 import unittest
 
-from project_validator.build_systems.make import VARIABLE, _make_targets
-from project_validator.ci import CiFile, _heuristic_facts, gitlab, pre_commit_ci
-from project_validator.ci.travis import TRAVIS_CI
-from project_validator.ecosystems import emacs_lisp, ocaml, zig
-from project_validator.ecosystems.beam import _bracketed
-from project_validator.ecosystems.dotnet.tools import _coverlet, _read_run_settings
-from project_validator.ecosystems.haskell.options import ghc_options
-from project_validator.ecosystems.javascript import _in_workspaces, _named_config
-from project_validator.ecosystems.jvm.analysis import _read_checkstyle
-from project_validator.ecosystems.perl import _read_actions
-from project_validator.ecosystems.php.tools import _read_phpmd
-from project_validator.ecosystems.python.tox import _env_scripts
-from project_validator.ecosystems.r import _renv_project
-from project_validator.ecosystems.ruby.tools import _read_rake_tasks, _read_simplecov_settings
-from project_validator.ecosystems.shell.tools import _read_pester
-from project_validator.facts import CiJob, Command, Facts, Origin, Setting, Unknown
-from project_validator.facts.analysis import analysed, type_checked
-from project_validator.facts.audit import audited
-from project_validator.facts.build import Applies, CompilerOption
-from project_validator.facts.coverage import Granularity, measured, reported
-from project_validator.facts.dependencies import Application
-from project_validator.facts.exit_status import POSIX
-from project_validator.facts.expansion import Script
-from project_validator.facts.fuzzing import fuzzed
-from project_validator.facts.limits import limited
-from project_validator.facts.links import links_checked
-from project_validator.facts.migrations import migrations_linted
-from project_validator.facts.mutation import mutated
-from project_validator.facts.schema import compatibility_checked, examples_checked, validated
-from project_validator.facts.security import scanned
-from project_validator.facts.testing import tested
-from project_validator.parsing import Span
-from project_validator.tools.pre_commit import _read_hooks
+from emptyproof.build_systems.make import VARIABLE, _make_targets
+from emptyproof.ci import CiFile, _heuristic_facts, gitlab, pre_commit_ci
+from emptyproof.ci.travis import TRAVIS_CI
+from emptyproof.ecosystems import emacs_lisp, ocaml, zig
+from emptyproof.ecosystems.beam import _bracketed
+from emptyproof.ecosystems.dotnet.tools import _coverlet, _read_run_settings
+from emptyproof.ecosystems.haskell.options import ghc_options
+from emptyproof.ecosystems.javascript import _in_workspaces, _named_config
+from emptyproof.ecosystems.jvm.analysis import _read_checkstyle
+from emptyproof.ecosystems.perl import _read_actions
+from emptyproof.ecosystems.php.tools import _read_phpmd
+from emptyproof.ecosystems.python.tox import _env_scripts
+from emptyproof.ecosystems.r import _renv_project
+from emptyproof.ecosystems.ruby.tools import _read_rake_tasks, _read_simplecov_settings
+from emptyproof.ecosystems.shell.tools import _read_pester
+from emptyproof.facts import CiJob, Command, Facts, Origin, Setting, Unknown
+from emptyproof.facts.analysis import analysed, type_checked
+from emptyproof.facts.audit import audited
+from emptyproof.facts.build import Applies, CompilerOption
+from emptyproof.facts.coverage import Granularity, measured, reported
+from emptyproof.facts.dependencies import Application
+from emptyproof.facts.exit_status import POSIX
+from emptyproof.facts.expansion import Script
+from emptyproof.facts.fuzzing import fuzzed
+from emptyproof.facts.limits import limited
+from emptyproof.facts.links import links_checked
+from emptyproof.facts.migrations import migrations_linted
+from emptyproof.facts.mutation import mutated
+from emptyproof.facts.schema import compatibility_checked, examples_checked, validated
+from emptyproof.facts.security import scanned
+from emptyproof.facts.testing import tested
+from emptyproof.parsing import Span
+from emptyproof.tools.pre_commit import _read_hooks
 from tests.support import command, github_job, make_context, temp_project
 
 
 class TestSelectionFactTests(unittest.TestCase):
     def test_the_facts_hold_what_selects_no_test_and_the_packages_that_load_tests(self) -> None:
-        from project_validator.facts.testing import LoadsTests, NoTestSelected
+        from emptyproof.facts.testing import LoadsTests, NoTestSelected
 
         files = {"pkg/__init__.py": "def load_tests(loader, tests, pattern):\n    return tests\n"}
         with temp_project({**files, **github_job("ubuntu-latest", "mvn -DskipTests package")}) as root:

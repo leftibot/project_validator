@@ -4,15 +4,15 @@ from __future__ import annotations
 
 import unittest
 
-from project_validator.core import Result, Status
-from project_validator.facts import StepReference
-from project_validator.policy.ci_lint import judge_ci_lint
-from project_validator.policy.pinning import judge_pinning
-from project_validator.policy.secrets import judge_secret_scanning
-from project_validator.questions import Answer
-from project_validator.questions.ci_lint import ci_lint_answer
-from project_validator.questions.pinning import BRANCH, TAG, UNPINNED, pinning, pinning_answer
-from project_validator.questions.secrets import secret_scanning_answer
+from emptyproof.core import Result, Status
+from emptyproof.facts import StepReference
+from emptyproof.policy.ci_lint import judge_ci_lint
+from emptyproof.policy.pinning import judge_pinning
+from emptyproof.policy.secrets import judge_secret_scanning
+from emptyproof.questions import Answer
+from emptyproof.questions.ci_lint import ci_lint_answer
+from emptyproof.questions.pinning import BRANCH, TAG, UNPINNED, pinning, pinning_answer
+from emptyproof.questions.secrets import secret_scanning_answer
 from tests.support import CI_FILES, GITHUB_WORKFLOW, github_steps, make_context, temp_project
 
 COMMIT = "11d5960a326750d5838078e36cf38b85af677262"

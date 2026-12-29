@@ -8,28 +8,28 @@ import uuid
 from dataclasses import dataclass, replace
 from unittest import mock
 
-from project_validator.build_systems import cmake
-from project_validator.build_systems.cmake import evaluation
-from project_validator.build_systems.cmake.commands import _no_op
-from project_validator.build_systems.cmake.evaluation import first_searched
-from project_validator.build_systems.cmake.presets import (
+from emptyproof.build_systems import cmake
+from emptyproof.build_systems.cmake import evaluation
+from emptyproof.build_systems.cmake.commands import _no_op
+from emptyproof.build_systems.cmake.evaluation import first_searched
+from emptyproof.build_systems.cmake.presets import (
     ConfigurePreset,
     preset_build_types,
     preset_facts,
     whole_build_settings,
 )
-from project_validator.build_systems.cmake.values import Item
-from project_validator.build_systems.model import own_build_files
-from project_validator.checks.tests_run import tests_run
-from project_validator.core import Result, Status
-from project_validator.facts import Command, Fact, Facts, Origin, PartlyRead, Setting, Unknown, conditions
-from project_validator.facts.build import Applies, BuildSetting, BuildTarget, BuildUse, CompilerOption
-from project_validator.facts.conditions import DIMENSIONS, either, requiring
-from project_validator.facts.dependencies import Declared
-from project_validator.facts.testing import NativeModule
-from project_validator.limits import CMAKE_NESTING
-from project_validator.parsing import Span
-from project_validator.runner import run_check
+from emptyproof.build_systems.cmake.values import Item
+from emptyproof.build_systems.model import own_build_files
+from emptyproof.checks.tests_run import tests_run
+from emptyproof.core import Result, Status
+from emptyproof.facts import Command, Fact, Facts, Origin, PartlyRead, Setting, Unknown, conditions
+from emptyproof.facts.build import Applies, BuildSetting, BuildTarget, BuildUse, CompilerOption
+from emptyproof.facts.conditions import DIMENSIONS, either, requiring
+from emptyproof.facts.dependencies import Declared
+from emptyproof.facts.testing import NativeModule
+from emptyproof.limits import CMAKE_NESTING
+from emptyproof.parsing import Span
+from emptyproof.runner import run_check
 from tests.support import build_setting, github_job, make_context, project_facts, temp_project
 from tests.support import command as ci_command
 

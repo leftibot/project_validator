@@ -9,7 +9,7 @@ import unittest
 from collections.abc import Mapping
 from typing import ClassVar
 
-from project_validator.ci.gitlab_rules import RUNS, after_merge, job_requirement
+from emptyproof.ci.gitlab_rules import RUNS, after_merge, job_requirement
 
 VARIABLES = {"COVERAGE": "true", "EMPTY": ""}
 

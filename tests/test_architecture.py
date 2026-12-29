@@ -10,8 +10,8 @@ import unittest
 from collections import defaultdict
 from pathlib import Path
 
-from project_validator import ecosystems, policy_tables
-from project_validator.ecosystems import BUILT_IN, PROFILES, Ecosystem, languages_of
+from emptyproof import ecosystems, policy_tables
+from emptyproof.ecosystems import BUILT_IN, PROFILES, Ecosystem, languages_of
 from tests import layouts as tests_layouts
 from tests.support import FIXTURES, PACKAGE, package_modules
 
@@ -32,14 +32,14 @@ REGEX_READERS = {
 REGEX_IMPORTS = frozenset(
     {
         "re",
-        "project_validator.text.pattern",
-        "project_validator.text.matching_names",
+        "emptyproof.text.pattern",
+        "emptyproof.text.matching_names",
     }
 )
 # Reads of other objects' private attributes in tests (ruff's SLF001); may only fall (#608).
 PRIVATE_ACCESSES_IN_TESTS = 46
 PROFILE_MODULES = frozenset(
-    f"project_validator.ecosystems.{module.name}"
+    f"emptyproof.ecosystems.{module.name}"
     for module in pkgutil.iter_modules(ecosystems.__path__)
     if module.name != "model"
 )
@@ -193,7 +193,7 @@ def _import_fresh(module: str) -> None:
     """Import `module` as if nothing of the package were imported yet, then put the original modules back."""
     saved = dict(sys.modules)
     try:
-        for name in [name for name in sys.modules if name.split(".")[0] == "project_validator"]:
+        for name in [name for name in sys.modules if name.split(".")[0] == "emptyproof"]:
             del sys.modules[name]
         importlib.import_module(module)
     finally:
@@ -214,7 +214,7 @@ class ArchitectureTests(unittest.TestCase):
         for path in sorted(CHECKS.glob("*.py")):
             with self.subTest(check=path.stem):
                 text = path.read_text(encoding="utf-8")
-                self.assertNotIn("project_validator.ecosystems.C_FAMILY", _imported_modules(path))
+                self.assertNotIn("emptyproof.ecosystems.C_FAMILY", _imported_modules(path))
                 self.assertNotRegex(text, r"languages=(?:frozenset\(\s*)?[{\[(]")
                 self.assertEqual([language for language in languages if f'"{language}"' in text], [])
 
@@ -276,14 +276,14 @@ class ProfileTests(unittest.TestCase):
 
     def test_each_profile_module_defines_one_ecosystem(self) -> None:
         for name in sorted(PROFILES):
-            module = importlib.import_module(f"project_validator.ecosystems.{name}")
+            module = importlib.import_module(f"emptyproof.ecosystems.{name}")
             with self.subTest(profile=name):
                 found = {id(value) for value in vars(module).values() if isinstance(value, Ecosystem)}
                 self.assertEqual(found, {id(PROFILES[name])})
 
     def test_every_profile_is_built_in(self) -> None:
         self.assertEqual(set(BUILT_IN), set(PROFILES.values()))
-        self.assertEqual({f"project_validator.ecosystems.{name}" for name in PROFILES}, PROFILE_MODULES)
+        self.assertEqual({f"emptyproof.ecosystems.{name}" for name in PROFILES}, PROFILE_MODULES)
 
     def test_every_profile_has_test_layouts(self) -> None:
         layouts = {module.name for module in pkgutil.iter_modules(tests_layouts.__path__)} - {"model"}

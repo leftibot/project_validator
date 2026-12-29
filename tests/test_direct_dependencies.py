@@ -6,13 +6,13 @@ from __future__ import annotations
 import json
 import unittest
 
-from project_validator.c_family.dependencies import _vcpkg_dependencies
-from project_validator.ecosystems.go import _go_requirements
-from project_validator.ecosystems.php import _composer_dependencies
-from project_validator.ecosystems.python import _pyproject_dependencies, _requirements_dependencies
-from project_validator.ecosystems.ruby import _gemfile_dependencies, _gemspec_dependencies
-from project_validator.ecosystems.rust import _cargo_dependencies
-from project_validator.facts.dependencies import Dependencies
+from emptyproof.c_family.dependencies import _vcpkg_dependencies
+from emptyproof.ecosystems.go import _go_requirements
+from emptyproof.ecosystems.php import _composer_dependencies
+from emptyproof.ecosystems.python import _pyproject_dependencies, _requirements_dependencies
+from emptyproof.ecosystems.ruby import _gemfile_dependencies, _gemspec_dependencies
+from emptyproof.ecosystems.rust import _cargo_dependencies
+from emptyproof.facts.dependencies import Dependencies
 
 
 def _sorted(found: Dependencies) -> tuple[list[str], list[str]]:

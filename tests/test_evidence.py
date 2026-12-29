@@ -2,8 +2,8 @@ from __future__ import annotations
 
 import unittest
 
-from project_validator.evidence import json_value
-from project_validator.facts.manifests import Unreadable
+from emptyproof.evidence import json_value
+from emptyproof.facts.manifests import Unreadable
 from tests.support import make_context, temp_project
 
 

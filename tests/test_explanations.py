@@ -5,9 +5,9 @@ from __future__ import annotations
 import unittest
 from dataclasses import replace
 
-from project_validator.cli import EXIT_SUCCESS, EXIT_USAGE
-from project_validator.explanations import CATEGORIES, WHY, Explanation, category, explain
-from project_validator.plugins import discover
+from emptyproof.cli import EXIT_SUCCESS, EXIT_USAGE
+from emptyproof.explanations import CATEGORIES, WHY, Explanation, category, explain
+from emptyproof.plugins import discover
 from tests.test_cli import run_cli
 
 

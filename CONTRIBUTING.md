@@ -8,7 +8,7 @@ How the validator is built: [docs/architecture.md](docs/architecture.md).
 
 ```sh
 python3 -W error -m unittest                                 # the tests
-python3 -m project_validator --strict --exclude tests/fixtures . # the validator on itself
+python3 -m emptyproof --strict --exclude tests/fixtures . # the validator on itself
 ```
 
 CI runs the tests with pytest in a random order (`pip install --require-hashes -r .github/requirements/test.txt`, then
@@ -20,7 +20,7 @@ CI runs the tests with pytest in a random order (`pip install --require-hashes -
 | `formatting` | `ruff format --check --diff .` |
 | `typing` | `mypy` |
 | `copy-paste-detection` | `npx --yes jscpd@4.3.0` |
-| `function-limits` | `lizard --length 30 --warnings_only project_validator tests` |
+| `function-limits` | `lizard --length 30 --warnings_only emptyproof tests` |
 | coverage | `coverage run --branch -m unittest && coverage report` (fails below 95% branch coverage) |
 | `mutation testing` | `mapfile -t p < <(python tests/changed_mutants.py origin/main...HEAD) && mutmut run "${p[@]}"`: the functions a pull request changes |
 | `javascript` | `npm ci`, then `npm run format`, `npm run lint`, `npm run typecheck`, `npm test` (`web/` and `views/assets`) |
@@ -46,12 +46,12 @@ ecosystem](docs/plugins.md#adding-an-ecosystem).
 
 ## Changelog fragments
 
-A pull request that changes `project_validator/` adds a fragment, or carries the `no-changelog` label:
+A pull request that changes `emptyproof/` adds a fragment, or carries the `no-changelog` label:
 [changelog.d/README.md](changelog.d/README.md).
 
 ## Releasing
 
-1. Set `__version__` in `project_validator/__init__.py`.
+1. Set `__version__` in `emptyproof/__init__.py`.
 2. Run `python -m tests.changelog assemble <version>`, which moves the fragments into the version's section of
    [CHANGELOG.md](CHANGELOG.md). Review and merge.
 3. Push the tag `v<version>`. The release workflow runs the full CI on it, checks that tag, version and changelog

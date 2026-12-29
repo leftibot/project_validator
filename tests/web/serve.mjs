@@ -8,7 +8,7 @@ import { ROOT } from "./checkout.mjs";
 const TYPES = { ".html": "text/html", ".js": "text/javascript", ".mjs": "text/javascript", ".css": "text/css" };
 
 // The files the site copies beside the page from the package (tests/build_site.py): theme.css and theme.js.
-const ASSETS = path.join(ROOT, "project_validator", "views", "assets");
+const ASSETS = path.join(ROOT, "emptyproof", "views", "assets");
 
 /** The file a request names, or the package's asset the site puts there. */
 function located(pathname) {

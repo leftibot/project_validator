@@ -8,12 +8,12 @@ import json
 import unittest
 from collections.abc import Mapping
 
-from project_validator.checks.code_formatting import code_formatting
-from project_validator.checks.static_analysis import static_analysis
-from project_validator.core import Status
-from project_validator.facts import Command
-from project_validator.policy_tables import load
-from project_validator.tools.reviewdog import REVIEWDOG_ACTIONS, advisory
+from emptyproof.checks.code_formatting import code_formatting
+from emptyproof.checks.static_analysis import static_analysis
+from emptyproof.core import Status
+from emptyproof.facts import Command
+from emptyproof.policy_tables import load
+from emptyproof.tools.reviewdog import REVIEWDOG_ACTIONS, advisory
 from tests.support import GITHUB_WORKFLOW, claimed_by_a_known_tool, make_context, temp_project
 
 GO = {"go.mod": "module example.com/a\n\ngo 1.22\n", "main.go": "package main\n\nfunc main() {}\n"}

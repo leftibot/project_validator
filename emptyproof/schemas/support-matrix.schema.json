@@ -1,0 +1,47 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/found-empty/emptyproof/main/emptyproof/schemas/support-matrix.schema.json",
+  "title": "emptyproof --support-matrix --format json",
+  "description": "Every check against every ecosystem, with the tools each recognises.",
+  "type": "object",
+  "properties": {
+    "format": { "const": "support-matrix" },
+    "version": { "const": "1" },
+    "support-matrix": {
+      "type": "object",
+      "properties": {
+        "ecosystems": { "$ref": "#/$defs/strings" },
+        "rows": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "check": { "type": "string" },
+              "description": { "type": "string" },
+              "cells": {
+                "description": "By ecosystem: the tools recognised, or null where the check does not apply.",
+                "type": "object",
+                "additionalProperties": { "anyOf": [{ "$ref": "#/$defs/strings" }, { "type": "null" }] }
+              }
+            },
+            "required": ["check", "description", "cells"],
+            "additionalProperties": false
+          }
+        },
+        "everywhere": { "$ref": "#/$defs/strings" },
+        "shared": {
+          "description": "By check, the tools of several ecosystems and the ecosystems each fills.",
+          "type": "object",
+          "additionalProperties": { "type": "object", "additionalProperties": { "$ref": "#/$defs/strings" } }
+        }
+      },
+      "required": ["ecosystems", "rows", "everywhere", "shared"],
+      "additionalProperties": false
+    }
+  },
+  "required": ["format", "version", "support-matrix"],
+  "additionalProperties": false,
+  "$defs": {
+    "strings": { "type": "array", "items": { "type": "string" } }
+  }
+}

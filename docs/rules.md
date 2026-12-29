@@ -231,7 +231,7 @@ Bars that are not flags:
   collection (pytest `norecursedirs`, Jest `testPathIgnorePatterns`, Vitest `exclude`) on every platform CI runs
   are test data. The report
   lists each such path and the setting that excluded it.
-- **The repository file,** `.project_validator.toml` at the root, holds the auxiliary, test-data and vendored names,
+- **The repository file,** `.emptyproof.toml` at the root, holds the auxiliary, test-data and vendored names,
   each with its reason (for vendored, the upstream). Vendored code is not judged and still counts as committed
   third-party code for `dependency-management`. Files or directories, exact paths, no wildcards (a wildcard silently
   exempts product code). The report and ledger list every entry.
@@ -653,7 +653,7 @@ None.
 - 2026-12-08 (A): `ci-current` on an unproven outside CI service is UNKNOWN (an error unless `--allow-unknown`).
 - 2026-12-08 (A): An unproven outside service as the only CI makes `ci-present` UNKNOWN (was PASS).
 - 2026-12-08 (A): PowerShell with `Stop` but no `Set-StrictMode` is WARN (core without the rest).
-- 2026-12-08: The repository file is `.project_validator.toml`: `[auxiliary]` and `[test-data]`, path = reason.
+- 2026-12-08: The repository file is `.emptyproof.toml`: `[auxiliary]` and `[test-data]`, path = reason.
 - 2026-12-08: Docs-site code isn't asked `tests-run` or `coverage` (SKIP); a SKIP names what it saw when worth a look.
 - 2026-12-08: Python warnings reach is any CI run of the code; code nothing runs is missed (FAIL), like code nothing
   compiles.

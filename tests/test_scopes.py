@@ -6,9 +6,9 @@ from __future__ import annotations
 import re
 import unittest
 
-from project_validator.facts import Facts, Origin, as_dict
-from project_validator.facts.build import BuildTarget
-from project_validator.facts.scopes import (
+from emptyproof.facts import Facts, Origin, as_dict
+from emptyproof.facts.build import BuildTarget
+from emptyproof.facts.scopes import (
     Reached,
     applied,
     covering,
@@ -19,8 +19,8 @@ from project_validator.facts.scopes import (
     unset_by,
     without,
 )
-from project_validator.facts.structure import SourceFile, Unit
-from project_validator.facts.tools import ToolRun
+from emptyproof.facts.structure import SourceFile, Unit
+from emptyproof.facts.tools import ToolRun
 
 AT = ("C++", ".")
 
@@ -180,7 +180,7 @@ if __name__ == "__main__":
 class PackageReachTests(unittest.TestCase):
     def test_a_workspace_s_profile_reaches_the_packages_below_it(self) -> None:
         """`below` (a workspace's `[profile]`) reaches the members too; a manifest's lints its own package (#913)."""
-        from project_validator.ecosystems.rust.lints import package_reach
+        from emptyproof.ecosystems.rust.lints import package_reach
         from tests.support import project_facts
 
         facts = project_facts(

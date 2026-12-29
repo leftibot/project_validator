@@ -1,13 +1,13 @@
 {
-  "name": "project-validator-web",
+  "name": "emptyproof-web",
   "private": true,
   "description": "The JavaScript of the validator's browser page and HTML report: its tools and tests",
   "license": "Unlicense",
   "scripts": {
-    "format": "prettier --check \"web/*.js\" \"project_validator/views/assets/*.js\" \"tests/web/*.{mjs,cjs}\" \"*.mjs\" \"project_validator/schemas/*.json\"",
+    "format": "prettier --check \"web/*.js\" \"emptyproof/views/assets/*.js\" \"tests/web/*.{mjs,cjs}\" \"*.mjs\" \"emptyproof/schemas/*.json\"",
     "lint": "eslint --max-warnings 0 .",
     "typecheck": "tsc -p tsconfig.json && tsc -p tsconfig.worker.json",
-    "test": "c8 --check-coverage --branches 100 --lines 100 --all --include \"web/*.js\" --include \"project_validator/views/assets/*.js\" node --test \"tests/web/*.test.mjs\"",
+    "test": "c8 --check-coverage --branches 100 --lines 100 --all --include \"web/*.js\" --include \"emptyproof/views/assets/*.js\" node --test \"tests/web/*.test.mjs\"",
     "test:browsers": "playwright test",
     "fuzz": "jazzer tests/web/repository.fuzz.cjs tests/fuzz/corpus/repository --sync -- -max_total_time=60",
     "mutate": "stryker run --incremental"

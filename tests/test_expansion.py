@@ -7,12 +7,12 @@ import unittest
 from dataclasses import replace
 from typing import ClassVar
 
-from project_validator.build_systems.make import Makefile, make_goals, parse_makefile
-from project_validator.facts import HIDES_NO_GATE, ActionStep, Command, Facts, Origin, Unknown, as_dict, resolved
-from project_validator.facts.arguments import given_options, option_reason, positional
-from project_validator.facts.conditions import ALWAYS
-from project_validator.facts.exit_status import AFTER_MERGE, BY_HAND, ON_LABEL
-from project_validator.facts.expansion import (
+from emptyproof.build_systems.make import Makefile, make_goals, parse_makefile
+from emptyproof.facts import HIDES_NO_GATE, ActionStep, Command, Facts, Origin, Unknown, as_dict, resolved
+from emptyproof.facts.arguments import given_options, option_reason, positional
+from emptyproof.facts.conditions import ALWAYS
+from emptyproof.facts.exit_status import AFTER_MERGE, BY_HAND, ON_LABEL
+from emptyproof.facts.expansion import (
     UNSET,
     UNSETTLED,
     CommandExpander,
@@ -25,10 +25,10 @@ from project_validator.facts.expansion import (
     script_facts,
     variable,
 )
-from project_validator.facts.paths import outermost_first
-from project_validator.facts.tools import REGEX, ToolRun
-from project_validator.parsing import Span
-from project_validator.text import braces
+from emptyproof.facts.paths import outermost_first
+from emptyproof.facts.tools import REGEX, ToolRun
+from emptyproof.parsing import Span
+from emptyproof.text import braces
 from tests.support import GITHUB_WORKFLOW, github_job, github_steps, make_context, project_facts, temp_project
 from tests.support import command as shell_command
 
@@ -1203,7 +1203,7 @@ class ToxTests(unittest.TestCase):
         (#714)."""
         import configparser
 
-        from project_validator.ecosystems.python.tox import _holds, _ini_envs
+        from emptyproof.ecosystems.python.tox import _holds, _ini_envs
 
         def parsed(ini: str) -> configparser.ConfigParser:
             parser = configparser.ConfigParser(interpolation=None)
@@ -1401,6 +1401,9 @@ class NoxTests(unittest.TestCase):
         self.assertEqual(
             unknowns({"noxfile.py": NOXFILE}, "nox -k lint"),
             [("the nox sessions", "the sessions -k or -t chooses are not read")],
+        )
+        self.assertEqual(
+            unknowns({"noxfile.py": NOXFILE}, "nox --tags=lint"), unknowns({"noxfile.py": NOXFILE}, "nox -t lint")
         )
         self.assertEqual(unknowns({}, "nox -s lint"), [("the nox sessions", "no noxfile.py is found")])
 

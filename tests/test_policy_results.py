@@ -6,22 +6,22 @@ import unittest
 from dataclasses import replace
 from typing import Any
 
-from project_validator.core import Result
-from project_validator.facts.analysis import CHECKS, TYPE_CHECK, Strictness
-from project_validator.policy import unknown
-from project_validator.policy.analysis import judge_analysis, judge_type_checking
-from project_validator.policy.ci_lint import judge_ci_lint
-from project_validator.policy.declaration import judge_schema_declared
-from project_validator.policy.license import judge_license
-from project_validator.policy.limits import judge_limits
-from project_validator.policy.testing import judge_tests
-from project_validator.policy.updates import judge_reused
-from project_validator.questions import Answer
-from project_validator.questions.ci_lint import CiLintAnswer, ProviderLinting
-from project_validator.questions.declaration import DeclarationAnswer
-from project_validator.questions.license import LicenseAnswer
-from project_validator.questions.tooling import KnownTool, Ran, ToolAnswer
-from project_validator.questions.updates import Configured, ReusedAnswer
+from emptyproof.core import Result
+from emptyproof.facts.analysis import CHECKS, TYPE_CHECK, Strictness
+from emptyproof.policy import unknown
+from emptyproof.policy.analysis import judge_analysis, judge_type_checking
+from emptyproof.policy.ci_lint import judge_ci_lint
+from emptyproof.policy.declaration import judge_schema_declared
+from emptyproof.policy.license import judge_license
+from emptyproof.policy.limits import judge_limits
+from emptyproof.policy.testing import judge_tests
+from emptyproof.policy.updates import judge_reused
+from emptyproof.questions import Answer
+from emptyproof.questions.ci_lint import CiLintAnswer, ProviderLinting
+from emptyproof.questions.declaration import DeclarationAnswer
+from emptyproof.questions.license import LicenseAnswer
+from emptyproof.questions.tooling import KnownTool, Ran, ToolAnswer
+from emptyproof.questions.updates import Configured, ReusedAnswer
 
 NOTED = "test data, not judged: t/x.json: no $schema"
 

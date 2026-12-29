@@ -4,9 +4,9 @@ from __future__ import annotations
 
 import unittest
 
-from project_validator.ecosystems.docker.tools import HADOLINT_ACTION
-from project_validator.facts import Command, Facts, Origin
-from project_validator.facts.tools import Run, Tool, combined, defined_by
+from emptyproof.ecosystems.docker.tools import HADOLINT_ACTION
+from emptyproof.facts import Command, Facts, Origin
+from emptyproof.facts.tools import Run, Tool, combined, defined_by
 
 _COMMAND = Command(origin=Origin(path="ci.yml"), job="lint", argv=("lint", "."), line="lint .")
 _FACTS = Facts()

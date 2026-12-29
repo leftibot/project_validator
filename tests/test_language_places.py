@@ -7,11 +7,11 @@ import io
 import json
 import unittest
 
-from project_validator.analysis import Analysis, Git, analyse, folder_url
-from project_validator.plugins import discover
-from project_validator.project_map import LanguageFiles, Place
-from project_validator.views import common, html, text, tui
-from project_validator.views import console as console_view
+from emptyproof.analysis import Analysis, Git, analyse, folder_url
+from emptyproof.plugins import discover
+from emptyproof.project_map import LanguageFiles, Place
+from emptyproof.views import common, html, text, tui
+from emptyproof.views import console as console_view
 from tests.support import make_context, requires_rich, temp_project
 
 FILES = {

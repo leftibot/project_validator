@@ -9,11 +9,11 @@ import unittest
 from collections.abc import Callable, Iterator
 from dataclasses import replace
 
-import project_validator.policy as policy_package
-from project_validator.core import Result, Status
-from project_validator.policy.tooling import required
-from project_validator.questions import Answer
-from project_validator.questions.tooling import KnownTool, Ran, ToolAnswer
+import emptyproof.policy as policy_package
+from emptyproof.core import Result, Status
+from emptyproof.policy.tooling import required
+from emptyproof.questions import Answer
+from emptyproof.questions.tooling import KnownTool, Ran, ToolAnswer
 
 
 def _module_judges() -> Iterator[tuple[str, Callable[..., object]]]:

@@ -13,15 +13,15 @@ import unittest
 from typing import ClassVar
 from unittest import mock
 
+from emptyproof import grid
+from emptyproof.addresses import SITE, check_id, checks_url, loss_id
+from emptyproof.analysis import Analysis, Git, analyse
+from emptyproof.core import Detail, Placed, Result
+from emptyproof.plugins import discover
+from emptyproof.runner import Report
+from emptyproof.score import NextStep, Score
+from emptyproof.views import html, tui
 from project_reports import site
-from project_validator import grid
-from project_validator.addresses import SITE, check_id, checks_url, loss_id
-from project_validator.analysis import Analysis, Git, analyse
-from project_validator.core import Detail, Placed, Result
-from project_validator.plugins import discover
-from project_validator.runner import Report
-from project_validator.score import NextStep, Score
-from project_validator.views import html, tui
 from tests import build_site
 from tests.support import make_context, temp_project
 from tests.test_grid import cxx, language_check, linked, placed_report, universal

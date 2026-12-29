@@ -6,11 +6,11 @@ import json
 import unittest
 from collections.abc import Mapping
 
-from project_validator.checks.platform_matrix import platform_matrix
-from project_validator.core import Result, Status
-from project_validator.ecosystems.javascript.browsers import BROWSER_ENGINES, engine, runs_in_browser
-from project_validator.facts import Origin
-from project_validator.facts.jobs import Job
+from emptyproof.checks.platform_matrix import platform_matrix
+from emptyproof.core import Result, Status
+from emptyproof.ecosystems.javascript.browsers import BROWSER_ENGINES, engine, runs_in_browser
+from emptyproof.facts import Origin
+from emptyproof.facts.jobs import Job
 from tests.support import make_context, temp_project
 
 PAGE = {

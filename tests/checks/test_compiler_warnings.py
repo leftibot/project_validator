@@ -4,17 +4,17 @@ import json
 import unittest
 from typing import ClassVar
 
-from project_validator.checks.compiler_warnings import compiler_warnings
-from project_validator.core import Options, Result, Status
-from project_validator.ecosystems import C_FAMILY
-from project_validator.ecosystems.cpp import CXX
-from project_validator.ecosystems.python import PYTHON
-from project_validator.ecosystems.rust import RUST
-from project_validator.facts import Facts, Origin
-from project_validator.facts.build import Applies, CompilerOption
-from project_validator.facts.flags import build_options
-from project_validator.questions.practices import warning_answers
-from project_validator.tools.toolchains import Flag
+from emptyproof.checks.compiler_warnings import compiler_warnings
+from emptyproof.core import Options, Result, Status
+from emptyproof.ecosystems import C_FAMILY
+from emptyproof.ecosystems.cpp import CXX
+from emptyproof.ecosystems.python import PYTHON
+from emptyproof.ecosystems.rust import RUST
+from emptyproof.facts import Facts, Origin
+from emptyproof.facts.build import Applies, CompilerOption
+from emptyproof.facts.flags import build_options
+from emptyproof.questions.practices import warning_answers
+from emptyproof.tools.toolchains import Flag
 from tests.support import (
     BARE_PROJECT,
     GITHUB_WORKFLOW,

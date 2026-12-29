@@ -9,7 +9,7 @@ import sys
 import atheris
 
 with atheris.instrument_imports():
-    from project_validator.text import JsonSyntaxError, check_json
+    from emptyproof.text import JsonSyntaxError, check_json
 
 
 def _reject(name: str) -> object:

@@ -5,11 +5,11 @@ from __future__ import annotations
 
 import unittest
 
-from project_validator.ci.local_checks import LOCAL_CHECKS, entry_command, local_check_files
-from project_validator.core import Check, Options, Status
-from project_validator.facts import CiJob, Unknown
-from project_validator.plugins import discover
-from project_validator.runner import run_check
+from emptyproof.ci.local_checks import LOCAL_CHECKS, entry_command, local_check_files
+from emptyproof.core import Check, Options, Status
+from emptyproof.facts import CiJob, Unknown
+from emptyproof.plugins import discover
+from emptyproof.runner import run_check
 from tests.support import make_context, temp_project
 from tests.test_cli import run_cli
 

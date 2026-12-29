@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import unittest
 
-from project_validator.facts import CiConfiguration, CiJob, Command, Facts
+from emptyproof.facts import CiConfiguration, CiJob, Command, Facts
 from tests.support import config_facts
 
 

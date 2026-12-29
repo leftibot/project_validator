@@ -6,12 +6,12 @@ from __future__ import annotations
 import json
 import unittest
 
-from project_validator.checks.coverage import coverage
-from project_validator.core import Options, Status
-from project_validator.facts import Command
-from project_validator.facts.expansion import runner_values
-from project_validator.facts.jobs import Job
-from project_validator.facts.shell import ShellCommand, split_script
+from emptyproof.checks.coverage import coverage
+from emptyproof.core import Options, Status
+from emptyproof.facts import Command
+from emptyproof.facts.expansion import runner_values
+from emptyproof.facts.jobs import Job
+from emptyproof.facts.shell import ShellCommand, split_script
 from tests.support import GITHUB_WORKFLOW, ci_jobs, facts_with_steps, make_context, temp_project
 
 _GO = {

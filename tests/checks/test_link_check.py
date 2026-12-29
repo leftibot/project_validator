@@ -4,10 +4,10 @@ from __future__ import annotations
 
 import unittest
 
-from project_validator.checks.link_check import link_check
-from project_validator.core import Result, Status
-from project_validator.facts.links import LINKS
-from project_validator.runner import run_check
+from emptyproof.checks.link_check import link_check
+from emptyproof.core import Result, Status
+from emptyproof.facts.links import LINKS
+from emptyproof.runner import run_check
 from tests.layouts.documentation import BOOK, MKDOCS, PAGES
 from tests.support import ci, github_action, make_context, run_in_layout, temp_project
 

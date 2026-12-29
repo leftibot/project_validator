@@ -5,7 +5,7 @@ from __future__ import annotations
 import re
 import unittest
 
-from project_validator.facts.outputs import BuildOutput, directory_output, outputs_of
+from emptyproof.facts.outputs import BuildOutput, directory_output, outputs_of
 
 
 def _output(name: str, *build_systems: str, language: str = "L") -> BuildOutput:
@@ -49,15 +49,15 @@ class OutputFactoryTests(unittest.TestCase):
     """The outputs ecosystems make at import, made again at test time for mutation testing (#913)."""
 
     def test_a_directory_output_has_every_part(self) -> None:
-        from project_validator.facts.outputs import directories, ignored_at_top_level
+        from emptyproof.facts.outputs import directories, ignored_at_top_level
 
         found = directory_output("a.b", languages=frozenset({"C"}), build_systems=frozenset({"Make"}))
         expected = (frozenset({"C"}), frozenset({"Make"}), ignored_at_top_level(re.escape("a.b")), directories("a.b"))
         self.assertEqual((found.languages, found.build_systems, found.globs, found.paths), expected)
 
     def test_clojure_and_dbt_directories(self) -> None:
-        from project_validator.ecosystems.clojure import CLOJURE, _directory
-        from project_validator.ecosystems.sql import DBT, SQL_LANGUAGE, _dbt_output
+        from emptyproof.ecosystems.clojure import CLOJURE, _directory
+        from emptyproof.ecosystems.sql import DBT, SQL_LANGUAGE, _dbt_output
 
         written = frozenset({"Leiningen"})
         self.assertEqual(

@@ -8,10 +8,10 @@ from __future__ import annotations
 
 import unittest
 
-from project_validator.core import Status
-from project_validator.ecosystems import PROFILES, Ecosystem, applies_to
-from project_validator.plugins import discover
-from project_validator.runner import run_checks
+from emptyproof.core import Status
+from emptyproof.ecosystems import PROFILES, Ecosystem, applies_to
+from emptyproof.plugins import discover
+from emptyproof.runner import run_checks
 from tests.support import CONTENT_CHECKS, FIXTURES, best, make_context
 
 # Ecosystem (the profile's module name) -> (a project following all its practices, one following none).

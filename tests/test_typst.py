@@ -4,11 +4,11 @@ from __future__ import annotations
 
 import unittest
 
-from project_validator.checks.code_formatting import code_formatting
-from project_validator.checks.compiler_warnings import compiler_warnings
-from project_validator.checks.tests_run import tests_run
-from project_validator.core import Check, Result, Status
-from project_validator.ecosystems.typst import TYPST_ECOSYSTEM
+from emptyproof.checks.code_formatting import code_formatting
+from emptyproof.checks.compiler_warnings import compiler_warnings
+from emptyproof.checks.tests_run import tests_run
+from emptyproof.core import Check, Result, Status
+from emptyproof.ecosystems.typst import TYPST_ECOSYSTEM
 from tests.layouts.typst import DOCUMENT
 from tests.support import ci, make_context, run_as, run_in_layout, temp_project, uses
 

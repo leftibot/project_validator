@@ -4,13 +4,13 @@ from __future__ import annotations
 
 import unittest
 
-from project_validator.build_systems.meson.syntax import MesonSyntaxError
-from project_validator.build_systems.meson.syntax import parse as parse_meson
-from project_validator.ecosystems.docker.dockerfile import parse as parse_dockerfile
-from project_validator.ecosystems.haskell.cabal import CabalSyntaxError
-from project_validator.ecosystems.haskell.cabal import parse as parse_cabal
-from project_validator.facts.wellformed import ParseError
-from project_validator.text import JsonSyntaxError, check_json
+from emptyproof.build_systems.meson.syntax import MesonSyntaxError
+from emptyproof.build_systems.meson.syntax import parse as parse_meson
+from emptyproof.ecosystems.docker.dockerfile import parse as parse_dockerfile
+from emptyproof.ecosystems.haskell.cabal import CabalSyntaxError
+from emptyproof.ecosystems.haskell.cabal import parse as parse_cabal
+from emptyproof.facts.wellformed import ParseError
+from emptyproof.text import JsonSyntaxError, check_json
 
 
 def _json_error(text: str) -> tuple[str, int | None, int | None]:

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import unittest
 
-from project_validator.ci.github_expression_syntax import (
+from emptyproof.ci.github_expression_syntax import (
     Call,
     Comparison,
     ExpressionSyntaxError,
@@ -15,8 +15,8 @@ from project_validator.ci.github_expression_syntax import (
     Reference,
     parse,
 )
-from project_validator.limits import GITHUB_EXPRESSION_NESTING
-from project_validator.parsing import ParseError, Span
+from emptyproof.limits import GITHUB_EXPRESSION_NESTING
+from emptyproof.parsing import ParseError, Span
 
 
 def _shape(node: object) -> object:

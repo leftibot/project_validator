@@ -4,16 +4,16 @@ from __future__ import annotations
 
 import unittest
 
-import project_validator.checks  # noqa: F401 - registers every profile's practices
-from project_validator.checks.compiler_warnings import compiler_warnings
-from project_validator.core import Result, Status
-from project_validator.facts import Facts
-from project_validator.facts.practices import Evidence, Practice, PracticeName, Wording, kept_defaults, known_practices
-from project_validator.facts.scopes import Reached
-from project_validator.policy import unknown
-from project_validator.policy.practices import CORES, judge_warnings
-from project_validator.questions import Answer
-from project_validator.questions.practices import Compiled, PracticeAnswer
+import emptyproof.checks  # noqa: F401 - registers every profile's practices
+from emptyproof.checks.compiler_warnings import compiler_warnings
+from emptyproof.core import Result, Status
+from emptyproof.facts import Facts
+from emptyproof.facts.practices import Evidence, Practice, PracticeName, Wording, kept_defaults, known_practices
+from emptyproof.facts.scopes import Reached
+from emptyproof.policy import unknown
+from emptyproof.policy.practices import CORES, judge_warnings
+from emptyproof.questions import Answer
+from emptyproof.questions.practices import Compiled, PracticeAnswer
 from tests.support import c_family_layouts_built_with, run_in_every_layout
 
 _FLAGS = Practice(

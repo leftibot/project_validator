@@ -8,16 +8,16 @@ from __future__ import annotations
 
 import unittest
 
-from project_validator.checks.ci_build_types import ci_build_types
-from project_validator.checks.compile_commands import compile_commands
-from project_validator.checks.compiler_extensions import compiler_extensions
-from project_validator.checks.compiler_warnings import compiler_warnings
-from project_validator.checks.hardening import hardening
-from project_validator.checks.sanitizers import sanitizers
-from project_validator.checks.static_analysis import static_analysis
-from project_validator.checks.warnings_as_errors import warnings_as_errors
-from project_validator.core import Check, Placed, Result, Status
-from project_validator.facts.structure import host_built
+from emptyproof.checks.ci_build_types import ci_build_types
+from emptyproof.checks.compile_commands import compile_commands
+from emptyproof.checks.compiler_extensions import compiler_extensions
+from emptyproof.checks.compiler_warnings import compiler_warnings
+from emptyproof.checks.hardening import hardening
+from emptyproof.checks.sanitizers import sanitizers
+from emptyproof.checks.static_analysis import static_analysis
+from emptyproof.checks.warnings_as_errors import warnings_as_errors
+from emptyproof.core import Check, Placed, Result, Status
+from emptyproof.facts.structure import host_built
 from tests.support import make_context, run_check, temp_project
 
 WORKFLOW = """\
@@ -89,10 +89,10 @@ if __name__ == "__main__":
 
 def _rebuilt() -> tuple[Check, Check, Check]:
     """ci-build-types, sanitizers and compiler-warnings, built again from their parts."""
-    from project_validator.facts.axes import handled
-    from project_validator.judging import answered_check
-    from project_validator.policy.platforms import judge_build_types
-    from project_validator.questions.platforms import platform_answers
+    from emptyproof.facts.axes import handled
+    from emptyproof.judging import answered_check
+    from emptyproof.policy.platforms import judge_build_types
+    from emptyproof.questions.platforms import platform_answers
 
     build_types = answered_check(
         name=ci_build_types.name,
@@ -105,12 +105,12 @@ def _rebuilt() -> tuple[Check, Check, Check]:
 
 
 def _rebuilt_practices() -> tuple[Check, Check]:
-    from project_validator.checks.compiler_warnings import _answers
-    from project_validator.checks.compiler_warnings import _judge as judge_warnings
-    from project_validator.checks.sanitizers import _judge as judge_sanitizers
-    from project_validator.facts.practices import handled
-    from project_validator.judging import answered_check
-    from project_validator.questions.sanitizers import sanitizer_answers
+    from emptyproof.checks.compiler_warnings import _answers
+    from emptyproof.checks.compiler_warnings import _judge as judge_warnings
+    from emptyproof.checks.sanitizers import _judge as judge_sanitizers
+    from emptyproof.facts.practices import handled
+    from emptyproof.judging import answered_check
+    from emptyproof.questions.sanitizers import sanitizer_answers
 
     return (
         answered_check(

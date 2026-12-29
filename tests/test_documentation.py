@@ -6,9 +6,9 @@ import re
 import unittest
 from pathlib import Path
 
-from project_validator.core import CAUSES
-from project_validator.ecosystems import PROFILES, applies_to, isolated_registry, registered
-from project_validator.plugins import discover
+from emptyproof.core import CAUSES
+from emptyproof.ecosystems import PROFILES, applies_to, isolated_registry, registered
+from emptyproof.plugins import discover
 from tests.support import temp_project
 
 ROOT = Path(__file__).parent.parent
@@ -17,10 +17,10 @@ PLUGINS = ROOT / "docs" / "plugins.md"
 ECOSYSTEM_PAGES = ROOT / "docs" / "ecosystems"
 CHECK_ROW = re.compile(r"^\| `(?P<check>[a-z0-9-]+)` \|", re.MULTILINE)
 CHECK_HEADING = re.compile(r"^## `(?P<check>[a-z0-9-]+)`$", re.MULTILINE)
-# A `*.py` or `*.toml` file, or a path under `project_validator/`, not inside a URL.
-NAMED_PATH = re.compile(r"(?<![\w./:-])((?:[\w.-]+/)*[\w.-]+\.(?:py|toml)|project_validator/[\w./-]*[\w/])(?![\w/])")
+# A `*.py` or `*.toml` file, or a path under `emptyproof/`, not inside a URL.
+NAMED_PATH = re.compile(r"(?<![\w./:-])((?:[\w.-]+/)*[\w.-]+\.(?:py|toml)|emptyproof/[\w./-]*[\w/])(?![\w/])")
 # Paths the docs name in a user's project, or tools' names: not this repository's files.
-USER_FACING = frozenset({"scripts/release.py", "check.py", ".project_validator.toml", "coverage.py", "conf.py"})
+USER_FACING = frozenset({"scripts/release.py", "check.py", ".emptyproof.toml", "coverage.py", "conf.py"})
 
 
 def _checks_section() -> str:
@@ -51,7 +51,7 @@ class NamedPathTests(unittest.TestCase):
             missing = {
                 path
                 for path in named - USER_FACING
-                if not any((ROOT / base / path).exists() for base in ("", "project_validator"))
+                if not any((ROOT / base / path).exists() for base in ("", "emptyproof"))
             }
             with self.subTest(doc=doc.name):
                 self.assertEqual(missing, set())

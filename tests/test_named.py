@@ -1,4 +1,4 @@
-"""The repository file, `.project_validator.toml` (docs/rules.md, section 3): exact paths with reasons, listed in the
+"""The repository file, `.emptyproof.toml` (docs/rules.md, section 3): exact paths with reasons, listed in the
 report and the score; `--compare` refuses runs that judged different code."""
 
 from __future__ import annotations
@@ -7,18 +7,18 @@ import json
 import unittest
 from dataclasses import replace
 
-from project_validator.comparison import ComparisonError, compare
-from project_validator.core import Status
-from project_validator.facts import Facts
-from project_validator.facts.analysis import ANALYSIS, CHECKS
-from project_validator.facts.formatting import FORMAT, Enforcement
-from project_validator.facts.practices import PracticeName
-from project_validator.losses import NAMED_TITLE, named_entries
-from project_validator.named import COMMAND_LINE, FILE_NAME, Named, read_named
-from project_validator.questions.formatting import FormatAnswer, format_answer
-from project_validator.questions.practices import practice_answers
-from project_validator.questions.tooling import aspect_answers, extended
-from project_validator.score import score
+from emptyproof.comparison import ComparisonError, compare
+from emptyproof.core import Status
+from emptyproof.facts import Facts
+from emptyproof.facts.analysis import ANALYSIS, CHECKS
+from emptyproof.facts.formatting import FORMAT, Enforcement
+from emptyproof.facts.practices import PracticeName
+from emptyproof.losses import NAMED_TITLE, named_entries
+from emptyproof.named import COMMAND_LINE, FILE_NAME, Named, read_named
+from emptyproof.questions.formatting import FormatAnswer, format_answer
+from emptyproof.questions.practices import practice_answers
+from emptyproof.questions.tooling import aspect_answers, extended
+from emptyproof.score import score
 from tests.support import checks_named, github_job, json_output, make_context, temp_project
 from tests.test_cli import run_cli
 from tests.test_score import place, report
@@ -105,6 +105,18 @@ class ReadingTests(unittest.TestCase):
                 ),
             )
 
+    def test_the_file_s_old_name_is_refused_with_its_new_one(self) -> None:
+        """#956: a clean break, so `.project_validator.toml` is not read, and not ignored unseen either."""
+        for files in ({".project_validator.toml": NAMED}, {".project_validator.toml": NAMED, FILE_NAME: NAMED}):
+            with (
+                self.subTest(files=list(files)),
+                temp_project({**CODE, **files}) as root,
+                self.assertRaisesRegex(
+                    ValueError, r"^\.project_validator\.toml: emptyproof reads \.emptyproof\.toml now; rename the file$"
+                ),
+            ):
+                read_named(root)
+
     def test_no_file_names_nothing(self) -> None:
         with temp_project(CODE) as root:
             self.assertEqual(read_named(root), Named())
@@ -121,7 +133,7 @@ class ReadingTests(unittest.TestCase):
             '[vendor]\n"tools" = "x"\n': "unknown table vendor; only auxiliary, test-data, vendored",
             "[vendor]\n[tests]\n": "unknown table tests, vendor;",
             '[test-data]\n"tools" = "x"\n"bad" = "x"\n[vendored]\n"tools" = "y"\n"bad" = "y"\n': (
-                "^.project_validator.toml: bad, tools named both test data and vendored$"
+                "^.emptyproof.toml: bad, tools named both test data and vendored$"
             ),
             '[auxiliary]\n"tools" = "x"\n[test-data]\n"tools" = "y"\n': "both auxiliary and test data",
             "auxiliary = 1\n": r"\[auxiliary\] must be a table",

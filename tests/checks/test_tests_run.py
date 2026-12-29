@@ -5,19 +5,19 @@ import unittest
 from dataclasses import replace
 from typing import ClassVar
 
-from project_validator.build_systems.cmake.build import built_targets
-from project_validator.checks.tests_run import _answers, tests_run
-from project_validator.core import Options, Result, Status
-from project_validator.ecosystems import C_FAMILY
-from project_validator.ecosystems.cpp import CXX
-from project_validator.ecosystems.python import PYTHON
-from project_validator.ecosystems.rust import RUST
-from project_validator.facts import Command, Facts, Unknown
-from project_validator.facts.roles import fixture_directory
-from project_validator.facts.testing import RUNS, TEST
-from project_validator.policy.testing import judge_tests
-from project_validator.questions import Answer
-from project_validator.questions.tooling import ToolAnswer, tool_answer
+from emptyproof.build_systems.cmake.build import built_targets
+from emptyproof.checks.tests_run import _answers, tests_run
+from emptyproof.core import Options, Result, Status
+from emptyproof.ecosystems import C_FAMILY
+from emptyproof.ecosystems.cpp import CXX
+from emptyproof.ecosystems.python import PYTHON
+from emptyproof.ecosystems.rust import RUST
+from emptyproof.facts import Command, Facts, Unknown
+from emptyproof.facts.roles import fixture_directory
+from emptyproof.facts.testing import RUNS, TEST
+from emptyproof.policy.testing import judge_tests
+from emptyproof.questions import Answer
+from emptyproof.questions.tooling import ToolAnswer, tool_answer
 from tests.support import (
     BARE_PROJECT,
     CI_FILES,
@@ -325,7 +325,7 @@ class PythonTestsRunTests(unittest.TestCase):
                 self.assertEqual(self._run({**tests, **github_job("x", command)}).status, status)
 
     def test_coverage_run_of_no_module_runs_nothing(self) -> None:
-        from project_validator.ecosystems.python import COVERAGE_RUN
+        from emptyproof.ecosystems.python import COVERAGE_RUN
         from tests.support import command as a_command
 
         with temp_project({}) as root:
@@ -811,7 +811,7 @@ class PythonRunsTests(unittest.TestCase):
     """The script or module a Python interpreter runs, and what follows it (#913)."""
 
     def test_the_interpreter_s_own_options_are_skipped(self) -> None:
-        from project_validator.ecosystems.python import coverage_runs, python_runs
+        from emptyproof.ecosystems.python import coverage_runs, python_runs
 
         cases = {
             ("python", "-c", "x", "t.py"): ("-c", "x", "t.py"),

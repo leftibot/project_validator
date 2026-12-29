@@ -6,21 +6,21 @@ import json
 import unittest
 from collections.abc import Mapping
 
-from project_validator.c_family.mutation import DEXTOOL, MULL
-from project_validator.checks.mutation_testing import mutation_testing
-from project_validator.core import Result, Status
-from project_validator.ecosystems.dotnet.mutation import STRYKER_NET
-from project_validator.ecosystems.go import GO_MUTESTING, GREMLINS
-from project_validator.ecosystems.javascript.mutation import STRYKER_JS
-from project_validator.ecosystems.jvm.mutation import PIT
-from project_validator.ecosystems.php.mutation import INFECTION
-from project_validator.ecosystems.python.mutation import COSMIC_RAY, MUTATEST, MUTMUT
-from project_validator.ecosystems.ruby.mutation import MUTANT
-from project_validator.ecosystems.rust.mutation import CARGO_MUTANTS
-from project_validator.ecosystems.swift import MUTER
-from project_validator.facts import Facts, Origin
-from project_validator.facts.build import Applies, CompilerOption
-from project_validator.facts.mutation import (
+from emptyproof.c_family.mutation import DEXTOOL, MULL
+from emptyproof.checks.mutation_testing import mutation_testing
+from emptyproof.core import Result, Status
+from emptyproof.ecosystems.dotnet.mutation import STRYKER_NET
+from emptyproof.ecosystems.go import GO_MUTESTING, GREMLINS
+from emptyproof.ecosystems.javascript.mutation import STRYKER_JS
+from emptyproof.ecosystems.jvm.mutation import PIT
+from emptyproof.ecosystems.php.mutation import INFECTION
+from emptyproof.ecosystems.python.mutation import COSMIC_RAY, MUTATEST, MUTMUT
+from emptyproof.ecosystems.ruby.mutation import MUTANT
+from emptyproof.ecosystems.rust.mutation import CARGO_MUTANTS
+from emptyproof.ecosystems.swift import MUTER
+from emptyproof.facts import Facts, Origin
+from emptyproof.facts.build import Applies, CompilerOption
+from emptyproof.facts.mutation import (
     INCREMENTAL,
     MUTATION,
     REPORTS,
@@ -30,7 +30,7 @@ from project_validator.facts.mutation import (
     mutated,
     mutation_tool,
 )
-from project_validator.facts.tools import InertRun, Run, Tool, ToolRun
+from emptyproof.facts.tools import InertRun, Run, Tool, ToolRun
 from tests.support import GITHUB_WORKFLOW, command, github_job, make_context, project_facts, temp_project
 
 
@@ -94,7 +94,7 @@ class PythonMutationTests(unittest.TestCase):
         self.assertEqual(provided(run), {MUTATION: frozenset({RUNS})})
 
     def test_mutmut_run_with_mutant_names_is_incremental_and_heuristic(self) -> None:
-        run = MUTMUT.claims(command("mutmut run 'project_validator.text.*'"), Facts())
+        run = MUTMUT.claims(command("mutmut run 'emptyproof.text.*'"), Facts())
         self.assertEqual(provided(run)[MUTATION], frozenset({RUNS, INCREMENTAL}))
         self.assertTrue(run and run.heuristic)
         for line in (

@@ -5,16 +5,16 @@ from __future__ import annotations
 import json
 import unittest
 
-from project_validator.checks.code_formatting import code_formatting
-from project_validator.checks.committed_artifacts import committed_artifacts
-from project_validator.checks.dependency_management import dependency_management
-from project_validator.checks.platform_matrix import platform_matrix
-from project_validator.checks.security_scanning import security_scanning
-from project_validator.checks.static_analysis import static_analysis
-from project_validator.checks.tests_run import tests_run
-from project_validator.checks.vcs_ignore import vcs_ignore
-from project_validator.core import Check, Result, Status
-from project_validator.ecosystems.terraform import TERRAFORM_ECOSYSTEM
+from emptyproof.checks.code_formatting import code_formatting
+from emptyproof.checks.committed_artifacts import committed_artifacts
+from emptyproof.checks.dependency_management import dependency_management
+from emptyproof.checks.platform_matrix import platform_matrix
+from emptyproof.checks.security_scanning import security_scanning
+from emptyproof.checks.static_analysis import static_analysis
+from emptyproof.checks.tests_run import tests_run
+from emptyproof.checks.vcs_ignore import vcs_ignore
+from emptyproof.core import Check, Result, Status
+from emptyproof.ecosystems.terraform import TERRAFORM_ECOSYSTEM
 from tests.support import GITHUB_WORKFLOW, ci, github_action, github_steps, make_context, run_as, temp_project, uses
 
 PROVIDERS = {

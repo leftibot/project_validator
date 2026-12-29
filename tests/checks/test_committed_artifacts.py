@@ -6,16 +6,16 @@ from collections.abc import Mapping
 from dataclasses import replace
 from pathlib import PurePosixPath
 
-from project_validator.c_family.build import BUILD_DIRECTORY
-from project_validator.checks.committed_artifacts import committed_artifacts
-from project_validator.core import Context, Options, Project, Result, Status
-from project_validator.ecosystems import C_FAMILY
-from project_validator.ecosystems.go import BUILD_OUTPUTS
-from project_validator.ecosystems.python import BYTECODE
-from project_validator.ecosystems.rust import TARGET_DIRECTORY
-from project_validator.policy.outputs import COMMITTED_HINT as HINT
-from project_validator.policy.outputs import judge_committed
-from project_validator.questions.outputs import committed_outputs
+from emptyproof.c_family.build import BUILD_DIRECTORY
+from emptyproof.checks.committed_artifacts import committed_artifacts
+from emptyproof.core import Context, Options, Project, Result, Status
+from emptyproof.ecosystems import C_FAMILY
+from emptyproof.ecosystems.go import BUILD_OUTPUTS
+from emptyproof.ecosystems.python import BYTECODE
+from emptyproof.ecosystems.rust import TARGET_DIRECTORY
+from emptyproof.policy.outputs import COMMITTED_HINT as HINT
+from emptyproof.policy.outputs import judge_committed
+from emptyproof.questions.outputs import committed_outputs
 from tests.support import FIXTURES, make_context, temp_project
 from tests.test_project import git
 
@@ -175,6 +175,11 @@ class PlaceholderTests(unittest.TestCase):
         for name, files in cases.items():
             with self.subTest(name):
                 self.assertEqual(_run(files).status, Status.FAIL)
+
+    def test_a_bin_folder_of_shell_scripts_beside_a_go_module_is_no_output(self) -> None:
+        """Suffixless scripts are known by their shebang: a shell script is a source, not a build's output."""
+        go = {"go.mod": "module example.com/x\n", "main.go": "package main\n"}
+        self.assertEqual(_run({**go, "bin/deploy": "#!/bin/sh\necho deploy\n"}).status, Status.PASS)
 
 
 class SourceTreeTests(unittest.TestCase):

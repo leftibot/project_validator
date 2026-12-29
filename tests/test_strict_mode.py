@@ -5,14 +5,14 @@ from __future__ import annotations
 
 import unittest
 
-from project_validator import policy_tables
-from project_validator.core import Result, Status
-from project_validator.ecosystems import BUILT_IN
-from project_validator.ecosystems.docker import DOCKERFILE
-from project_validator.ecosystems.model import languages_of
-from project_validator.ecosystems.shell import POWERSHELL, SHELL
-from project_validator.policy.strict_mode import judge_strict_mode
-from project_validator.questions.strict_mode import StrictModeAnswer, strict_mode_answers
+from emptyproof import policy_tables
+from emptyproof.core import Result, Status
+from emptyproof.ecosystems import BUILT_IN
+from emptyproof.ecosystems.docker import DOCKERFILE
+from emptyproof.ecosystems.model import languages_of
+from emptyproof.ecosystems.shell import POWERSHELL, SHELL
+from emptyproof.policy.strict_mode import judge_strict_mode
+from emptyproof.questions.strict_mode import StrictModeAnswer, strict_mode_answers
 from tests.support import make_context, temp_project
 
 _SHELL_HINT = "start each script with set -euo pipefail"

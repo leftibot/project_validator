@@ -9,5 +9,5 @@
     "lib": ["es2022", "dom", "dom.iterable"],
     "types": []
   },
-  "files": ["web/app.js", "web/github.js", "project_validator/views/assets/report.js", "project_validator/views/assets/theme.js", "project_validator/views/assets/site.js"]
+  "files": ["web/app.js", "web/github.js", "emptyproof/views/assets/report.js", "emptyproof/views/assets/theme.js", "emptyproof/views/assets/site.js"]
 }

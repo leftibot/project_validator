@@ -6,13 +6,13 @@ import json
 import unittest
 from collections.abc import Mapping
 
-from project_validator.checks.compiler_warnings import compiler_warnings
-from project_validator.checks.copy_paste_detection import copy_paste_detection
-from project_validator.checks.secret_scanning import secret_scanning
-from project_validator.checks.static_analysis import static_analysis
-from project_validator.core import Status
-from project_validator.facts import Command
-from project_validator.tools.super_linter import LINTERS
+from emptyproof.checks.compiler_warnings import compiler_warnings
+from emptyproof.checks.copy_paste_detection import copy_paste_detection
+from emptyproof.checks.secret_scanning import secret_scanning
+from emptyproof.checks.static_analysis import static_analysis
+from emptyproof.core import Status
+from emptyproof.facts import Command
+from emptyproof.tools.super_linter import LINTERS
 from tests.support import GITHUB_WORKFLOW, claimed_by_a_known_tool, make_context, temp_project
 
 # Linters a check reads from the commands directly, not through a tool's claim.

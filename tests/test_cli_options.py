@@ -7,13 +7,17 @@ from __future__ import annotations
 import argparse
 import contextlib
 import io
+import json
 import re
+import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
-from project_validator.cli import _options, _parser, main
-from project_validator.core import DEFAULT_MAX_FILE_SIZE, Options
-from tests.support import json_output
+from emptyproof.cli import _options, _parser, main
+from emptyproof.core import DEFAULT_MAX_FILE_SIZE, Options
+from emptyproof.views import console
+from tests.support import FIXTURES, earlier_score, json_output
 
 
 def _normalised(text: str) -> str:
@@ -111,10 +115,31 @@ class ParserChoicesTests(unittest.TestCase):
 
 
 class HelpTests(unittest.TestCase):
+    def test_the_description_and_main_options_say_exactly_what_they_do(self) -> None:
+        parser = _parser()
+        self.assertEqual(
+            parser.description,
+            "Score how well a project's engineering practices are enforced, from its build, CI and tool configuration.",
+        )
+        text = f" {_normalised(parser.format_help())} "
+        for line in (
+            "path project to validate (default: .)",
+            "--only CHECKS run only these checks",
+            "--skip CHECKS do not run these checks",
+            "--strict treat warnings as failures",
+            "--plugin-dir DIR load extra plugins from DIR/*.py",
+        ):
+            with self.subTest(line=line):
+                self.assertIn(f" {line} ", text)
+
+    def test_plugin_directories_accumulate_as_paths(self) -> None:
+        arguments = _parser().parse_args(["--plugin-dir", "a", "--plugin-dir", "b"])
+        self.assertEqual(arguments.plugin_dir, [Path("a"), Path("b")])
+
     def test_the_help_names_the_program_and_describes_it(self) -> None:
         code, output, _ = _run("--help")
         self.assertEqual(code, 0)
-        self.assertTrue(output.startswith("usage: project_validator"))
+        self.assertTrue(output.startswith("usage: emptyproof"))
         self.assertIn(
             "Score how well a project's engineering practices are enforced, from its build, CI and tool configuration.",
             _normalised(output),
@@ -135,10 +160,10 @@ class HelpTests(unittest.TestCase):
         text = _normalised(_parser().format_help())
         for promise in (
             "--exclude DIR leave DIR, relative to the project, out of the validation, for trying things; the project "
-            "names its test data in .project_validator.toml",
+            "names its test data in .emptyproof.toml",
             "--auxiliary WHAT judge this code as auxiliary, not the product's: by role (tooling, docs, example, "
             "benchmark, test), language or ecosystem (python, c++), or directory (scripts/); labelled, it weighs half; "
-            "may be repeated; for trying things: the project names its auxiliary code in .project_validator.toml",
+            "may be repeated; for trying things: the project names its auxiliary code in .emptyproof.toml",
             "--primary WHAT judge only this code as the product's, every other language's as auxiliary: by language "
             "or ecosystem (python, c++) or directory (src/); formats are judged as they are; may be repeated; not with "
             "--auxiliary",
@@ -187,6 +212,70 @@ class ListingFormatTests(unittest.TestCase):
         _, markdown, _ = _run("--list", "--format", "markdown")
         self.assertTrue(markdown.lstrip().startswith("|"), markdown[:40])
         self.assertFalse(text.lstrip().startswith("|"), text[:40])
+
+
+class PrintAnalysisTests(unittest.TestCase):
+    """How each format is printed, through the command line."""
+
+    def _printed(self, *arguments: str) -> tuple[str, str]:
+        _, output, errors = _run(*arguments, "--only", "license", str(FIXTURES / "bare_python"))
+        return output, errors
+
+    def test_json_is_indented_by_two(self) -> None:
+        printed, _ = self._printed("--format", "json")
+        self.assertEqual(printed, json.dumps(json.loads(printed), indent=2) + "\n")
+
+    def test_html_and_markdown_end_as_their_page_does(self) -> None:
+        page, _ = self._printed("--format", "html")
+        self.assertTrue(page.endswith("</html>\n") and not page.endswith("\n\n"), page[-20:])
+        markdown, _ = self._printed("--format", "markdown")
+        self.assertTrue(markdown.endswith("\n") and not markdown.endswith("\n\n"), markdown[-20:])
+
+    def test_html_prints_no_comparison_after_the_page(self) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            before = earlier_score(folder, "--only", "license", str(FIXTURES / "bare_python"))
+            page, _ = self._printed("--format", "html", "--compare", str(before))
+        self.assertTrue(page.endswith("</html>\n"), page[-40:])
+
+    def test_the_html_file_is_written_as_utf_8(self) -> None:
+        with mock.patch.object(Path, "write_text", autospec=True) as written:
+            self._printed("--html", "report.html")
+        [(path, page), keywords] = written.call_args
+        self.assertEqual((path, keywords), (Path("report.html"), {"encoding": "utf-8"}))
+        self.assertTrue(page.startswith("<!DOCTYPE html>"))
+
+    def test_colour_prints_through_the_console_view(self) -> None:
+        out = io.StringIO()
+        with (
+            mock.patch.object(console, "available", return_value=True),
+            mock.patch.object(console, "render") as rendered,
+            contextlib.redirect_stdout(out),
+            contextlib.redirect_stderr(io.StringIO()),
+        ):
+            main(["--color", "always", "-v", "--only", "license", str(FIXTURES / "bare_python")])
+        [(_, stream), keywords] = rendered.call_args
+        self.assertEqual((stream, keywords), (out, {"verbose": True}))
+
+    def test_colour_without_rich_says_how_to_install_it(self) -> None:
+        with mock.patch.object(console, "available", return_value=False):
+            _, errors = self._printed("--color", "always")
+        self.assertIn("note: install rich for colored output (pip install emptyproof[pretty])", errors.splitlines())
+
+    def test_the_comparison_follows_the_report_one_change_a_line(self) -> None:
+        with (
+            tempfile.TemporaryDirectory() as folder,
+            mock.patch("emptyproof.comparison.Comparison.lines", return_value=["one", "two"]) as lines,
+        ):
+            before = earlier_score(folder, "--only", "license", str(FIXTURES / "bare_python"))
+            printed, _ = self._printed("--compare", str(before), "--color", "never")
+        self.assertTrue(printed.endswith("\n\none\ntwo\n"), printed[-40:])
+        lines.assert_called_once_with(str(before), markdown=False)
+        lines.reset_mock()
+        with tempfile.TemporaryDirectory() as folder:
+            before = earlier_score(folder, "--only", "license", str(FIXTURES / "bare_python"))
+            with mock.patch("emptyproof.comparison.Comparison.lines", return_value=["one"]) as lines:
+                self._printed("--compare", str(before), "--format", "markdown")
+        lines.assert_called_once_with(str(before), markdown=True)
 
 
 if __name__ == "__main__":

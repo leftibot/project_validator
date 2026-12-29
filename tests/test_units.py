@@ -5,15 +5,15 @@ from __future__ import annotations
 import json
 import unittest
 
-from project_validator.about import about
-from project_validator.checks.coverage import coverage
-from project_validator.cli import EXIT_FAILURE, EXIT_USAGE
-from project_validator.core import Placed, Project, Result, Status
-from project_validator.ecosystems.model import toml_members
-from project_validator.ecosystems.python import _code_elsewhere
-from project_validator.ecosystems.rust import _path_dependencies
-from project_validator.facts import CiJob, Command, Facts, Origin, Unknown
-from project_validator.facts.auxiliary import (
+from emptyproof.about import about
+from emptyproof.checks.coverage import coverage
+from emptyproof.cli import EXIT_FAILURE, EXIT_USAGE
+from emptyproof.core import Placed, Project, Result, Status
+from emptyproof.ecosystems.model import toml_members
+from emptyproof.ecosystems.python import _code_elsewhere
+from emptyproof.ecosystems.rust import _path_dependencies
+from emptyproof.facts import CiJob, Command, Facts, Origin, Unknown
+from emptyproof.facts.auxiliary import (
     TEST_CODE,
     AuxiliaryCode,
     Failsafe,
@@ -23,10 +23,10 @@ from project_validator.facts.auxiliary import (
     measured_as,
     selectors,
 )
-from project_validator.facts.structure import Unit
-from project_validator.grid import MARKS
-from project_validator.questions.analysis import static_analysis
-from project_validator.questions.strict_mode import strict_mode_answers
+from emptyproof.facts.structure import Unit
+from emptyproof.grid import MARKS
+from emptyproof.questions.analysis import static_analysis
+from emptyproof.questions.strict_mode import strict_mode_answers
 from tests.layouts.github_action import ACTION
 from tests.support import GITHUB_WORKFLOW, checks_named, json_output, make_context, temp_project
 from tests.test_cli import run_cli

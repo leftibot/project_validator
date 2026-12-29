@@ -1,0 +1,28 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/found-empty/emptyproof/main/emptyproof/schemas/facts.schema.json",
+  "title": "emptyproof --facts",
+  "description": "Every fact read from the project: its kind, where it was read (origin), then the fact type's own fields.",
+  "type": "object",
+  "properties": {
+    "format": { "const": "facts" },
+    "version": { "const": "2" },
+    "facts": { "$ref": "#/$defs/facts" }
+  },
+  "required": ["format", "version", "facts"],
+  "additionalProperties": false,
+  "$defs": {
+    "facts": { "type": "array", "items": { "$ref": "#/$defs/fact" } },
+    "fact": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "type": "string",
+          "description": "The fact type's name; a fact type with a field of its own named kind (a test file's or a fuzz target's) holds that field's value instead."
+        },
+        "origin": { "type": "string", "description": "path, or path:line, or path:line:column" }
+      },
+      "required": ["kind", "origin"]
+    }
+  }
+}

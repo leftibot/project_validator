@@ -9,8 +9,8 @@ import json
 import unittest
 from collections.abc import Mapping
 
-from project_validator.core import Check, Status
-from project_validator.facts import Command, Unknown
+from emptyproof.core import Check, Status
+from emptyproof.facts import Command, Unknown
 from tests.support import (
     GITHUB_WORKFLOW,
     checks_named,

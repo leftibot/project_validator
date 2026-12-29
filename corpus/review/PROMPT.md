@@ -1,6 +1,6 @@
 # Corpus review: one project
 
-Review what project_validator says about one real project, as a senior maintainer of that project would. Judge whether
+Review what emptyproof says about one real project, as a senior maintainer of that project would. Judge whether
 its results and advice are **accurate, meaningful, actionable, hard to game and proportionate**, with evidence from the
 project's files. The validator drives a project, often through an LLM agent with only its report, towards higher
 quality: read "What the score is for" in its `docs/score.md` first.
@@ -16,8 +16,8 @@ subagents. Change the project only in scratch copies.
 - `EXPERIMENT`: `yes` or `no` (question 6).
 
 ```sh
-python -m project_validator --format json --score CHECKOUT > OUT/result.json
-python -m project_validator --score --verbose CHECKOUT > OUT/text.txt
+python -m emptyproof --format json --score CHECKOUT > OUT/result.json
+python -m emptyproof --score --verbose CHECKOUT > OUT/text.txt
 ```
 
 Exit code 1 means a check failed: normal. A **crash** is exit code 2 or more, a traceback, or "the facts could not be
@@ -31,7 +31,7 @@ Read `result.json` first; search `text.txt` only for wording. In `result.json`:
 - `score.losses[]`: where points are lost, by cause;
 - `score.cells[]`: every slot's `check`, `ecosystem`, `unit`, `tier`, `status`, `filled` of `weight`, `tools`.
 
-`python -m project_validator --explain CHECK` says what a check recognises. Read the validator's code only to settle a
+`python -m emptyproof --explain CHECK` says what a check recognises. Read the validator's code only to settle a
 specific question (is this move caught?).
 
 ## Read the project

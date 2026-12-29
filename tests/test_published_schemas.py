@@ -4,8 +4,8 @@ from __future__ import annotations
 
 import unittest
 
-from project_validator.core import Options, Placed, Status
-from project_validator.policy.published_schemas import published
+from emptyproof.core import Options, Placed, Status
+from emptyproof.policy.published_schemas import published
 from tests.support import github_job, make_context, temp_project
 
 DEPENDABOT = {".github/dependabot.yml": "version: 2\nupdates: []\n"}

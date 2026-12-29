@@ -2,14 +2,14 @@ from __future__ import annotations
 
 import unittest
 
-from project_validator.core import Result, Status
-from project_validator.facts.fuzzing import FUZZ, RUNS
-from project_validator.policy import unknown
-from project_validator.policy.fuzzing import KEEP, judge_fuzzing
-from project_validator.questions import Answer
-from project_validator.questions.fuzz_corpus import Corpus
-from project_validator.questions.fuzzing import FuzzAnswer
-from project_validator.questions.tooling import KnownTool, Ran, ToolAnswer
+from emptyproof.core import Result, Status
+from emptyproof.facts.fuzzing import FUZZ, RUNS
+from emptyproof.policy import unknown
+from emptyproof.policy.fuzzing import KEEP, judge_fuzzing
+from emptyproof.questions import Answer
+from emptyproof.questions.fuzz_corpus import Corpus
+from emptyproof.questions.fuzzing import FuzzAnswer
+from emptyproof.questions.tooling import KnownTool, Ran, ToolAnswer
 
 UNREAD = "some of what it runs could not be read"
 

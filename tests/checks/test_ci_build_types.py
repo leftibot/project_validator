@@ -4,16 +4,16 @@ import json
 import unittest
 from collections.abc import Mapping
 
-from project_validator.checks.ci_build_types import ci_build_types
-from project_validator.ci import CiAnalysis
-from project_validator.ci.defunct import Defunct
-from project_validator.core import Options, Result, Status
-from project_validator.ecosystems import C_FAMILY
-from project_validator.ecosystems.cpp import CXX
-from project_validator.ecosystems.python import PYTHON
-from project_validator.ecosystems.rust import RUST
-from project_validator.facts import Facts
-from project_validator.project_map import map_project
+from emptyproof.checks.ci_build_types import ci_build_types
+from emptyproof.ci import CiAnalysis
+from emptyproof.ci.defunct import Defunct
+from emptyproof.core import Options, Result, Status
+from emptyproof.ecosystems import C_FAMILY
+from emptyproof.ecosystems.cpp import CXX
+from emptyproof.ecosystems.python import PYTHON
+from emptyproof.ecosystems.rust import RUST
+from emptyproof.facts import Facts
+from emptyproof.project_map import map_project
 from tests.support import (
     BARE_PROJECT,
     GITHUB_WORKFLOW,

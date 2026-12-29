@@ -6,19 +6,19 @@ import unittest
 import uuid
 from unittest import mock
 
-from project_validator.build_systems.autotools import _make_check, configure, configure_syntax
-from project_validator.build_systems.cmake.evaluation import TOO_COMPLEX
-from project_validator.checks.compiler_warnings import compiler_warnings
-from project_validator.checks.tests_run import tests_run
-from project_validator.checks.warnings_as_errors import warnings_as_errors
-from project_validator.core import Status
-from project_validator.facts import Command, PartlyRead, Unknown, conditions
-from project_validator.facts.build import Applies, CompilerOption
-from project_validator.facts.conditions import ALWAYS, DIMENSIONS, both, negated, only, requiring
-from project_validator.facts.structure import Unit
-from project_validator.parsing import Span
-from project_validator.runner import run_check
-from project_validator.tools.toolchains import GCC_LIKE
+from emptyproof.build_systems.autotools import _make_check, configure, configure_syntax
+from emptyproof.build_systems.cmake.evaluation import TOO_COMPLEX
+from emptyproof.checks.compiler_warnings import compiler_warnings
+from emptyproof.checks.tests_run import tests_run
+from emptyproof.checks.warnings_as_errors import warnings_as_errors
+from emptyproof.core import Status
+from emptyproof.facts import Command, PartlyRead, Unknown, conditions
+from emptyproof.facts.build import Applies, CompilerOption
+from emptyproof.facts.conditions import ALWAYS, DIMENSIONS, both, negated, only, requiring
+from emptyproof.facts.structure import Unit
+from emptyproof.parsing import Span
+from emptyproof.runner import run_check
+from emptyproof.tools.toolchains import GCC_LIKE
 from tests.support import command, github_job, make_context, temp_project
 
 C = frozenset({"C"})

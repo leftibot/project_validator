@@ -4,9 +4,9 @@ import json
 import unittest
 from collections.abc import Mapping
 
-from project_validator.checks.secret_scanning import secret_scanning
-from project_validator.core import Options, Result, Status
-from project_validator.policy.secrets import HINT
+from emptyproof.checks.secret_scanning import secret_scanning
+from emptyproof.core import Options, Result, Status
+from emptyproof.policy.secrets import HINT
 from tests.support import CI_FILES, FIXTURES, GITHUB_WORKFLOW, github_steps, make_context, temp_project
 
 

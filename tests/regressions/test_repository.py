@@ -9,16 +9,16 @@ import shutil
 import unittest
 from collections.abc import Mapping
 
-from project_validator.about.badges import badges
-from project_validator.checks.committed_artifacts import committed_artifacts
-from project_validator.checks.dependency_management import dependency_management
-from project_validator.checks.dependency_updates import dependency_updates
-from project_validator.checks.license import license_
-from project_validator.checks.security_policy import security_policy
-from project_validator.checks.vcs_ignore import vcs_ignore
-from project_validator.core import Check, Result, Status
-from project_validator.facts.licenses import LicenseFile
-from project_validator.project_map import ProjectStructure
+from emptyproof.about.badges import badges
+from emptyproof.checks.committed_artifacts import committed_artifacts
+from emptyproof.checks.dependency_management import dependency_management
+from emptyproof.checks.dependency_updates import dependency_updates
+from emptyproof.checks.license import license_
+from emptyproof.checks.security_policy import security_policy
+from emptyproof.checks.vcs_ignore import vcs_ignore
+from emptyproof.core import Check, Result, Status
+from emptyproof.facts.licenses import LicenseFile
+from emptyproof.project_map import ProjectStructure
 from tests.support import CMAKE_PROJECT, FIXTURES, github_job, make_context, run_check, temp_project
 from tests.test_project import git
 

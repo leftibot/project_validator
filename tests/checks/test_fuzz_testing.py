@@ -3,17 +3,17 @@ from __future__ import annotations
 import json
 import unittest
 
-from project_validator.checks.fuzz_testing import fuzz_testing
-from project_validator.core import Options, Result, Status
-from project_validator.ecosystems.cpp import CXX
-from project_validator.ecosystems.dotnet import DOTNET
-from project_validator.ecosystems.go import GO
-from project_validator.ecosystems.javascript import JAVASCRIPT_ECOSYSTEM
-from project_validator.ecosystems.jvm import JVM
-from project_validator.ecosystems.python import PYTHON
-from project_validator.ecosystems.rust import RUST
-from project_validator.ecosystems.swift import SWIFT
-from project_validator.questions.fuzzing import fuzzing
+from emptyproof.checks.fuzz_testing import fuzz_testing
+from emptyproof.core import Options, Result, Status
+from emptyproof.ecosystems.cpp import CXX
+from emptyproof.ecosystems.dotnet import DOTNET
+from emptyproof.ecosystems.go import GO
+from emptyproof.ecosystems.javascript import JAVASCRIPT_ECOSYSTEM
+from emptyproof.ecosystems.jvm import JVM
+from emptyproof.ecosystems.python import PYTHON
+from emptyproof.ecosystems.rust import RUST
+from emptyproof.ecosystems.swift import SWIFT
+from emptyproof.questions.fuzzing import fuzzing
 from tests.support import (
     FIXTURES,
     GITHUB_WORKFLOW,

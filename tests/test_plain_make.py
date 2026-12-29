@@ -6,7 +6,7 @@ import posixpath
 import unittest
 from dataclasses import replace
 
-from project_validator.build_systems.make import (
+from emptyproof.build_systems.make import (
     Includes,
     Makefile,
     Rule,
@@ -18,19 +18,19 @@ from project_validator.build_systems.make import (
     parse_makefile,
     read_makefile,
 )
-from project_validator.build_systems.model import C_FAMILY
-from project_validator.build_systems.plain_make import _program
-from project_validator.c_family.test_scripts import script
-from project_validator.checks.compiler_warnings import compiler_warnings
-from project_validator.checks.tests_run import tests_run
-from project_validator.checks.vcs_ignore import vcs_ignore
-from project_validator.core import Result, Status
-from project_validator.facts import Command, Origin, PartlyRead, Unknown
-from project_validator.facts.build import Applies, CompilerOption
-from project_validator.facts.conditions import ALWAYS
-from project_validator.facts.structure import Unit
-from project_validator.includes import Chain
-from project_validator.runner import run_check
+from emptyproof.build_systems.model import C_FAMILY
+from emptyproof.build_systems.plain_make import _program
+from emptyproof.c_family.test_scripts import script
+from emptyproof.checks.compiler_warnings import compiler_warnings
+from emptyproof.checks.tests_run import tests_run
+from emptyproof.checks.vcs_ignore import vcs_ignore
+from emptyproof.core import Result, Status
+from emptyproof.facts import Command, Origin, PartlyRead, Unknown
+from emptyproof.facts.build import Applies, CompilerOption
+from emptyproof.facts.conditions import ALWAYS
+from emptyproof.facts.structure import Unit
+from emptyproof.includes import Chain
+from emptyproof.runner import run_check
 from tests.support import command, facts_with_steps, github_job, make_context, temp_project
 
 C = frozenset({"C"})

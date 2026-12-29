@@ -4,15 +4,15 @@ import json
 import unittest
 from collections.abc import Mapping, Sequence
 
-from project_validator import policy_tables
-from project_validator.ci.github_actions import (
+from emptyproof import policy_tables
+from emptyproof.ci.github_actions import (
     Combination,
     action_references_at,
     expand_matrix,
     substitute_matrix,
 )
-from project_validator.facts import ActionStep, CiJob, Command, Unknown
-from project_validator.facts.jobs import Job
+from emptyproof.facts import ActionStep, CiJob, Command, Unknown
+from emptyproof.facts.jobs import Job
 from tests.support import GITHUB_WORKFLOW, ci_jobs, make_context, project_facts, temp_project
 
 
@@ -227,7 +227,7 @@ class ActionReferencesTests(unittest.TestCase):
 
 class ConditionalExportTests(unittest.TestCase):
     def test_an_export_that_runs_only_sometimes_is_not_known(self) -> None:
-        from project_validator.ci.github_actions import _exported
+        from emptyproof.ci.github_actions import _exported
 
         always = 'echo "A=1" >> $GITHUB_ENV\nx; echo "B=2" >> "$GITHUB_ENV"'
         sometimes = (

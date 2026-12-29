@@ -11,7 +11,7 @@ from collections import Counter, defaultdict
 from pathlib import Path
 from typing import Any
 
-from project_validator.words import counted, share
+from emptyproof.words import counted, share
 
 Report = dict[str, Any]
 

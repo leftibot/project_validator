@@ -7,7 +7,7 @@ The release assembles them into CHANGELOG.md, so open pull requests never edit t
 
 `assemble` appends the bullets, by file name, to the version's section (creating it) and deletes the fragments; a
 fragment that is not one bullet changes nothing. `check` (CI, on a pull request) fails when the branch changes
-`project_validator/` without adding a fragment, or when the diff cannot be computed.
+`emptyproof/` without adding a fragment, or when the diff cannot be computed.
 """
 
 from __future__ import annotations
@@ -23,7 +23,7 @@ from tests.release_check import section
 
 ROOT = Path(__file__).resolve().parent.parent
 FOLDER = "changelog.d"
-PACKAGE = "project_validator/"
+PACKAGE = "emptyproof/"
 
 
 class FragmentError(ValueError):

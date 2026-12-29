@@ -4,9 +4,9 @@ from __future__ import annotations
 
 import unittest
 
-from project_validator.checks.schema_examples import schema_examples
-from project_validator.core import Result, Status
-from project_validator.facts.schema import EXAMPLES
+from emptyproof.checks.schema_examples import schema_examples
+from emptyproof.core import Result, Status
+from emptyproof.facts.schema import EXAMPLES
 from tests.layouts.openapi import ASYNCAPI
 from tests.support import ci, github_action, make_context, run_in_layout, temp_project
 

@@ -4,8 +4,8 @@ from __future__ import annotations
 
 import unittest
 
-from project_validator.ci.merge_timing import NAMED, WORK, for_some_name, regex_takes_work_branch, requirement
-from project_validator.facts import CiJob, Command
+from emptyproof.ci.merge_timing import NAMED, WORK, for_some_name, regex_takes_work_branch, requirement
+from emptyproof.facts import CiJob, Command
 from tests.support import config_facts, make_context, temp_project
 
 PUSH = "it runs only after merge (on: push)"

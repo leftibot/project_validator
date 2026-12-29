@@ -7,19 +7,19 @@ from collections.abc import Callable, Mapping
 from dataclasses import replace
 from types import MappingProxyType
 
-from project_validator.checks.coverage import coverage
-from project_validator.checks.static_analysis import static_analysis
-from project_validator.core import Check, Detail, Options, Placed, Result, Status, worst
-from project_validator.ecosystems.cpp import CXX
-from project_validator.ecosystems.python import PYTHON
-from project_validator.facts import Facts, Origin, Unknown
-from project_validator.facts.analysis import ANALYSIS, CHECKS
-from project_validator.facts.auxiliary import auxiliary_label, place_name
-from project_validator.facts.coverage import Granularity
-from project_validator.facts.exit_status import AFTER_MERGE, ON_LABEL
-from project_validator.facts.structure import Unit
-from project_validator.facts.tools import CORRECTS, UNMAINTAINED, Tool, handling
-from project_validator.judging import (
+from emptyproof.checks.coverage import coverage
+from emptyproof.checks.static_analysis import static_analysis
+from emptyproof.core import Check, Detail, Options, Placed, Result, Status, worst
+from emptyproof.ecosystems.cpp import CXX
+from emptyproof.ecosystems.python import PYTHON
+from emptyproof.facts import Facts, Origin, Unknown
+from emptyproof.facts.analysis import ANALYSIS, CHECKS
+from emptyproof.facts.auxiliary import auxiliary_label, place_name
+from emptyproof.facts.coverage import Granularity
+from emptyproof.facts.exit_status import AFTER_MERGE, ON_LABEL
+from emptyproof.facts.structure import Unit
+from emptyproof.facts.tools import CORRECTS, UNMAINTAINED, Tool, handling
+from emptyproof.judging import (
     FLOOR,
     answered_check,
     auxiliary_unit_roles,
@@ -29,12 +29,12 @@ from project_validator.judging import (
     labelled,
     not_enforced,
 )
-from project_validator.judging import _label as judging_label
-from project_validator.policy import lifted, skipped_or_unknown, unknown
-from project_validator.questions import Answer, LanguageAnswers
-from project_validator.questions.coverage import CoverageAnswer, GranularityAnswer
-from project_validator.questions.tooling import KnownTool, Ran, ToolAnswer, aspect_answers, extended, tool_answer
-from project_validator.runner import run_check
+from emptyproof.judging import _label as judging_label
+from emptyproof.policy import lifted, skipped_or_unknown, unknown
+from emptyproof.questions import Answer, LanguageAnswers
+from emptyproof.questions.coverage import CoverageAnswer, GranularityAnswer
+from emptyproof.questions.tooling import KnownTool, Ran, ToolAnswer, aspect_answers, extended, tool_answer
+from emptyproof.runner import run_check
 from tests.support import Advised, checks_named, ci, make_context, temp_project
 
 
@@ -711,7 +711,7 @@ class PlacesTests(unittest.TestCase):
 class LabelledNotesTests(unittest.TestCase):
     def test_a_note_is_an_item_named_once_where_it_was_written(self) -> None:
         """#786: a note of Elixir and of its tests is Elixir's, and keeps its file and line."""
-        from project_validator.judging import labelled
+        from emptyproof.judging import labelled
 
         note = Detail("cannot read mix.exs", file="mix.exs", line=3)
         results = {"Elixir": Result.passed("ok").noted(note), "Elixir (tests only)": Result.passed("ok").noted(note)}
@@ -727,7 +727,7 @@ class CompilingTests(unittest.TestCase):
         """#727: the targets compiling the paths without the setting; an answer that keeps none names no target."""
         from types import SimpleNamespace
 
-        from project_validator.judging import _compiling
+        from emptyproof.judging import _compiling
 
         without = (("a.c", "app"), ("b.c", "lib"), ("c.c", "x"), ("d.c", "y"))
         # An answer that is no unit answer keeps no target.
@@ -890,7 +890,7 @@ if __name__ == "__main__":
 class MergedPlaceTests(unittest.TestCase):
     def test_languages_with_one_result_are_named_in_order(self) -> None:
         """#738: one order everywhere, whatever order the results come in."""
-        from project_validator.judging import _merged
+        from emptyproof.judging import _merged
 
         result = Result.failed("no static analyzer runs")
         merged = _merged({("CMake", ".", ()): result, ("C", ".", ()): result, ("C++", ".", ()): result})
@@ -898,7 +898,7 @@ class MergedPlaceTests(unittest.TestCase):
 
     def test_labels_giving_one_text_are_named_in_order(self) -> None:
         """#738: as for places, the labels of one message keep one order."""
-        from project_validator.judging import _joined
+        from emptyproof.judging import _joined
 
         joined = _joined([("CMake", "no static analyzer runs"), ("C", "no static analyzer runs"), ("C++", "x")])
         self.assertEqual(joined, [("C and CMake", "no static analyzer runs"), ("C++", "x")])
@@ -910,7 +910,7 @@ class MergedPlaceTests(unittest.TestCase):
 class EcosystemLabelTests(unittest.TestCase):
     def test_an_ecosystem_judged_only_in_auxiliary_code_says_so(self) -> None:
         """Its label names the auxiliary code (`Python (tests only)`); a result with product places does not (#914)."""
-        from project_validator.judging import _ecosystem_label
+        from emptyproof.judging import _ecosystem_label
 
         failed = Result.failed("x")
         tests = Placed(ecosystem="Python", unit=".", result=failed, auxiliary=("tests",))

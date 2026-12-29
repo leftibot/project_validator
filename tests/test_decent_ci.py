@@ -6,12 +6,12 @@ from __future__ import annotations
 import unittest
 from dataclasses import replace
 
-from project_validator.checks.tests_run import tests_run
-from project_validator.core import Options, Status
-from project_validator.facts import CiJob, Command, Fact, Origin, Unknown
-from project_validator.facts.exit_status import AFTER_MERGE
-from project_validator.facts.tools import ABOVE_THRESHOLD, TOLERATES_FAILURES
-from project_validator.yaml_support import load as load_yaml
+from emptyproof.checks.tests_run import tests_run
+from emptyproof.core import Options, Status
+from emptyproof.facts import CiJob, Command, Fact, Origin, Unknown
+from emptyproof.facts.exit_status import AFTER_MERGE
+from emptyproof.facts.tools import ABOVE_THRESHOLD, TOLERATES_FAILURES
+from emptyproof.yaml_support import load as load_yaml
 from tests.support import ci_jobs, make_context, project_facts, temp_project
 
 CMAKE = {"CMakeLists.txt": "cmake_minimum_required(VERSION 3.21)\nproject(app CXX)\nenable_testing()\n"}
@@ -148,7 +148,7 @@ class DecentCiTests(unittest.TestCase):
 
 def _facts(path: str, files: dict[str, str]) -> list[Fact]:
     """decent_ci's facts of `path`, its other files loaded from `files`."""
-    from project_validator.ci.decent_ci import decent_ci_facts
+    from emptyproof.ci.decent_ci import decent_ci_facts
 
     def load(name: str) -> object:
         return load_yaml(files[name]) if name in files else None

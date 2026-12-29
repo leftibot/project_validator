@@ -3,13 +3,13 @@ from __future__ import annotations
 import unittest
 from collections.abc import Mapping
 
-from project_validator.checks.action_pinning import action_pinning
-from project_validator.core import Context, Options, Project, Result, Status
-from project_validator.ecosystems.docker.tools import base_images
-from project_validator.facts.updates import BaseImage, Reused
-from project_validator.policy.pinning import DOCKER_HINT, HINT, IMAGE_HINT
-from project_validator.questions import Answer
-from project_validator.questions.pinning import (
+from emptyproof.checks.action_pinning import action_pinning
+from emptyproof.core import Context, Options, Project, Result, Status
+from emptyproof.ecosystems.docker.tools import base_images
+from emptyproof.facts.updates import BaseImage, Reused
+from emptyproof.policy.pinning import DOCKER_HINT, HINT, IMAGE_HINT
+from emptyproof.questions import Answer
+from emptyproof.questions.pinning import (
     ARGUMENT,
     ARGUMENT_TAG,
     BRANCH,

@@ -73,7 +73,7 @@ language = "Python"
 kind = "tool"
 consent = "https://github.com/found-empty/emptyproof/pull/321"
 # Its own test fixtures (deliberately bare projects) and vendored assets, as its self-validation excludes them.
-exclude = ["tests/fixtures", "project_validator/views/assets"]
+exclude = ["tests/fixtures", "emptyproof/views/assets"]
 
 [[project]]
 name = "compiler-explorer/compiler-explorer"

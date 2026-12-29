@@ -5,7 +5,7 @@ from __future__ import annotations
 
 import unittest
 
-from project_validator.ci.azure_expressions import Unevaluated, expand
+from emptyproof.ci.azure_expressions import Unevaluated, expand
 
 
 class ValueTests(unittest.TestCase):

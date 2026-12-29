@@ -4,9 +4,9 @@ from __future__ import annotations
 
 import unittest
 
-from project_validator.build_systems.just import Recipe, _body
-from project_validator.facts import Command, Origin, Unknown
-from project_validator.facts.expansion import Script
+from emptyproof.build_systems.just import Recipe, _body
+from emptyproof.facts import Command, Origin, Unknown
+from emptyproof.facts.expansion import Script
 from tests.support import github_job, project_facts
 
 # A cut-down real justfile: a variable, a dependency, default and variadic parameters, a continued body, quiet prefix.

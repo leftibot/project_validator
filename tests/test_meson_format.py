@@ -6,10 +6,10 @@ from __future__ import annotations
 import unittest
 from functools import partial
 
-from project_validator.checks.code_formatting import code_formatting
-from project_validator.checks.static_analysis import static_analysis
-from project_validator.checks.warnings_as_errors import warnings_as_errors
-from project_validator.core import Result, Status
+from emptyproof.checks.code_formatting import code_formatting
+from emptyproof.checks.static_analysis import static_analysis
+from emptyproof.checks.warnings_as_errors import warnings_as_errors
+from emptyproof.core import Result, Status
 from tests.support import LayoutTestCase, assert_rewriting_enforces_nothing, ci, make_context, temp_project
 
 _FILES = "meson.build data/meson.build meson.options"

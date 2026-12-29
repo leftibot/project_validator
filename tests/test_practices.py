@@ -5,15 +5,15 @@ from __future__ import annotations
 import re
 import unittest
 
-from project_validator.core import Result
-from project_validator.facts import Command, Facts, Origin
-from project_validator.facts.practices import Practice, Texts, Wording, always, required, run_reaches
-from project_validator.facts.structure import SourceFile, Unit
-from project_validator.facts.tools import ToolRun
-from project_validator.policy.practices import judge_any_one
-from project_validator.questions import Answer
-from project_validator.questions.practices import Compiled, PracticeAnswer
-from project_validator.text import pattern
+from emptyproof.core import Result
+from emptyproof.facts import Command, Facts, Origin
+from emptyproof.facts.practices import Practice, Texts, Wording, always, required, run_reaches
+from emptyproof.facts.structure import SourceFile, Unit
+from emptyproof.facts.tools import ToolRun
+from emptyproof.policy.practices import judge_any_one
+from emptyproof.questions import Answer
+from emptyproof.questions.practices import Compiled, PracticeAnswer
+from emptyproof.text import pattern
 
 
 class RunReachesTests(unittest.TestCase):
@@ -93,8 +93,8 @@ class TextsTests(unittest.TestCase):
 
 class WithoutProgramTests(unittest.TestCase):
     def test_a_practice_is_skipped_when_no_setting_finds_a_program(self) -> None:
-        from project_validator.facts import Facts, Origin, Setting
-        from project_validator.facts.practices import without_program
+        from emptyproof.facts import Facts, Origin, Setting
+        from emptyproof.facts.practices import without_program
 
         skipped = without_program("programs", "none is built")
         found = Setting(origin=Origin(path="build.zig"), tool="programs", key="app", value="")

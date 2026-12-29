@@ -9,16 +9,16 @@ import json
 import unittest
 from collections.abc import Mapping
 
-from project_validator.checks.data_wellformed import data_wellformed
-from project_validator.checks.link_check import link_check
-from project_validator.checks.schema_declared import schema_declared
-from project_validator.checks.schema_examples import schema_examples
-from project_validator.checks.static_analysis import static_analysis
-from project_validator.checks.tests_run import tests_run
-from project_validator.checks.type_checking import type_checking
-from project_validator.core import Check, Result, Status
-from project_validator.ecosystems.openapi import API_FORMATS
-from project_validator.runner import run_check
+from emptyproof.checks.data_wellformed import data_wellformed
+from emptyproof.checks.link_check import link_check
+from emptyproof.checks.schema_declared import schema_declared
+from emptyproof.checks.schema_examples import schema_examples
+from emptyproof.checks.static_analysis import static_analysis
+from emptyproof.checks.tests_run import tests_run
+from emptyproof.checks.type_checking import type_checking
+from emptyproof.core import Check, Result, Status
+from emptyproof.ecosystems.openapi import API_FORMATS
+from emptyproof.runner import run_check
 from tests.layouts.openapi import ASYNCAPI, OPENAPI
 from tests.support import github_job, make_context, temp_project
 

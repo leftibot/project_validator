@@ -4,19 +4,19 @@ from __future__ import annotations
 
 import unittest
 
-from project_validator.checks.code_formatting import code_formatting
-from project_validator.checks.compiler_warnings import compiler_warnings
-from project_validator.checks.coverage import coverage
-from project_validator.checks.dependency_audit import dependency_audit
-from project_validator.checks.dependency_management import dependency_management
-from project_validator.checks.platform_matrix import platform_matrix
-from project_validator.checks.security_scanning import security_scanning
-from project_validator.checks.static_analysis import static_analysis
-from project_validator.checks.tests_run import tests_run
-from project_validator.checks.vcs_ignore import vcs_ignore
-from project_validator.checks.warnings_as_errors import warnings_as_errors
-from project_validator.core import Check, Result, Status
-from project_validator.ecosystems.dart import DART_ECOSYSTEM
+from emptyproof.checks.code_formatting import code_formatting
+from emptyproof.checks.compiler_warnings import compiler_warnings
+from emptyproof.checks.coverage import coverage
+from emptyproof.checks.dependency_audit import dependency_audit
+from emptyproof.checks.dependency_management import dependency_management
+from emptyproof.checks.platform_matrix import platform_matrix
+from emptyproof.checks.security_scanning import security_scanning
+from emptyproof.checks.static_analysis import static_analysis
+from emptyproof.checks.tests_run import tests_run
+from emptyproof.checks.vcs_ignore import vcs_ignore
+from emptyproof.checks.warnings_as_errors import warnings_as_errors
+from emptyproof.core import Check, Result, Status
+from emptyproof.ecosystems.dart import DART_ECOSYSTEM
 from tests.support import GITHUB_WORKFLOW, ci, github_steps, make_context, run_as, temp_project, uses
 
 CODECOV_TARGET = {"codecov.yml": "coverage:\n  status:\n    project:\n      default:\n        target: 90%\n"}

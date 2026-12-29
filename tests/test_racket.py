@@ -5,20 +5,20 @@ from __future__ import annotations
 import unittest
 from pathlib import Path
 
-from project_validator.checks.code_formatting import code_formatting
-from project_validator.checks.coverage import coverage
-from project_validator.checks.license import license_
-from project_validator.checks.platform_matrix import platform_matrix
-from project_validator.checks.static_analysis import static_analysis
-from project_validator.checks.tests_run import tests_run
-from project_validator.checks.vcs_ignore import vcs_ignore
-from project_validator.core import Check, Result, Status
-from project_validator.ecosystems import is_build_tree
-from project_validator.ecosystems.racket import RACKET_ECOSYSTEM
-from project_validator.facts.structure import Unit
-from project_validator.facts.testing import RUNS, TEST
-from project_validator.facts.tools import known_tools
-from project_validator.questions.tooling import tool_answer
+from emptyproof.checks.code_formatting import code_formatting
+from emptyproof.checks.coverage import coverage
+from emptyproof.checks.license import license_
+from emptyproof.checks.platform_matrix import platform_matrix
+from emptyproof.checks.static_analysis import static_analysis
+from emptyproof.checks.tests_run import tests_run
+from emptyproof.checks.vcs_ignore import vcs_ignore
+from emptyproof.core import Check, Result, Status
+from emptyproof.ecosystems import is_build_tree
+from emptyproof.ecosystems.racket import RACKET_ECOSYSTEM
+from emptyproof.facts.structure import Unit
+from emptyproof.facts.testing import RUNS, TEST
+from emptyproof.facts.tools import known_tools
+from emptyproof.questions.tooling import tool_answer
 from tests.support import (
     GITHUB_WORKFLOW,
     ci,

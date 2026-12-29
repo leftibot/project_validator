@@ -4,25 +4,25 @@ import json
 import unittest
 from dataclasses import replace
 
-from project_validator.checks.static_analysis import static_analysis
-from project_validator.core import Options, Result, Status
-from project_validator.ecosystems import C_FAMILY
-from project_validator.ecosystems.cpp import CXX
-from project_validator.ecosystems.go import GO
-from project_validator.ecosystems.python import PYTHON
-from project_validator.ecosystems.python.analysis import ruff_check
-from project_validator.ecosystems.ruby.practices import RUBY_LINTER
-from project_validator.ecosystems.rust import RUST
-from project_validator.ecosystems.rust.lints import package_reach
-from project_validator.facts import Facts, Origin
-from project_validator.facts.analysis import ANALYSIS, CHECKS, TYPE_CHECK, Strictness
-from project_validator.facts.build import BuildTarget
-from project_validator.facts.scopes import Reached
-from project_validator.facts.tools import CORRECTS, Run, _agreed, known_tools
-from project_validator.policy.analysis import judge_analysis, judge_type_checking
-from project_validator.questions import Answer, runs_of
-from project_validator.questions.tooling import aspect_answers, tool_answer
-from project_validator.views.common import _language_reach
+from emptyproof.checks.static_analysis import static_analysis
+from emptyproof.core import Options, Result, Status
+from emptyproof.ecosystems import C_FAMILY
+from emptyproof.ecosystems.cpp import CXX
+from emptyproof.ecosystems.go import GO
+from emptyproof.ecosystems.python import PYTHON
+from emptyproof.ecosystems.python.analysis import ruff_check
+from emptyproof.ecosystems.ruby.practices import RUBY_LINTER
+from emptyproof.ecosystems.rust import RUST
+from emptyproof.ecosystems.rust.lints import package_reach
+from emptyproof.facts import Facts, Origin
+from emptyproof.facts.analysis import ANALYSIS, CHECKS, TYPE_CHECK, Strictness
+from emptyproof.facts.build import BuildTarget
+from emptyproof.facts.scopes import Reached
+from emptyproof.facts.tools import CORRECTS, Run, _agreed, known_tools
+from emptyproof.policy.analysis import judge_analysis, judge_type_checking
+from emptyproof.questions import Answer, runs_of
+from emptyproof.questions.tooling import aspect_answers, tool_answer
+from emptyproof.views.common import _language_reach
 from tests.support import (
     BARE_PROJECT,
     GITHUB_WORKFLOW,

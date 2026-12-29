@@ -5,8 +5,8 @@ import unittest
 from collections.abc import Mapping
 from pathlib import PurePosixPath
 
-from project_validator.checks.large_files import HINT, _size, large_files
-from project_validator.core import DEFAULT_MAX_FILE_SIZE, Context, Options, Project, Result, Status
+from emptyproof.checks.large_files import HINT, _size, large_files
+from emptyproof.core import DEFAULT_MAX_FILE_SIZE, Context, Options, Project, Result, Status
 from tests.support import FIXTURES, make_context, temp_project
 from tests.test_project import git
 

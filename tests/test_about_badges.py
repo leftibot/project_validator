@@ -8,7 +8,7 @@ import unittest
 from collections.abc import Mapping
 from pathlib import Path
 
-from project_validator.about.badges import badges
+from emptyproof.about.badges import badges
 from tests.support import FIXTURES, make_context, temp_project
 from tests.test_project import git
 

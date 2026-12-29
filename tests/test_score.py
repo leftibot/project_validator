@@ -14,14 +14,14 @@ from dataclasses import replace
 from typing import Any
 from unittest import mock
 
-from project_validator.cli import EXIT_FAILURE, EXIT_FLOOR, EXIT_SUCCESS, EXIT_USAGE, main
-from project_validator.core import Check, Detail, Placed, Result, Status
-from project_validator.facts import Facts, Origin
-from project_validator.facts.structure import SourceFile, Unit
-from project_validator.losses import named_entries
-from project_validator.policy import unread_action
-from project_validator.runner import Report
-from project_validator.score import (
+from emptyproof.cli import EXIT_FAILURE, EXIT_FLOOR, EXIT_SUCCESS, EXIT_USAGE, main
+from emptyproof.core import Check, Detail, Placed, Result, Status
+from emptyproof.facts import Facts, Origin
+from emptyproof.facts.structure import SourceFile, Unit
+from emptyproof.losses import named_entries
+from emptyproof.policy import unread_action
+from emptyproof.runner import Report
+from emptyproof.score import (
     FLOOR,
     NOT_FOR_AUXILIARY,
     PENALTY,
@@ -806,8 +806,8 @@ class GateCliTests(unittest.TestCase):
     def test_progress_is_shown_on_a_terminal(self) -> None:
         events: list[object] = []
         terminal = mock.patch("sys.stderr.isatty", return_value=True)
-        view = mock.patch("project_validator.cli.ProgressView", return_value=contextlib.nullcontext(events.append))
-        rich = mock.patch("project_validator.views.console.available", return_value=True)
+        view = mock.patch("emptyproof.cli.ProgressView", return_value=contextlib.nullcontext(events.append))
+        rich = mock.patch("emptyproof.views.console.available", return_value=True)
         with terminal, view, rich, contextlib.redirect_stdout(io.StringIO()):
             main(["--only", "license", str(FIXTURES / "bare_python")])
         self.assertTrue(events)
@@ -906,7 +906,7 @@ class AuxiliaryPlaceIdTests(unittest.TestCase):
     """#934: an auxiliary place's slots name its own place, apart from its unit's product code."""
 
     def test_each_slot_of_auxiliary_code_names_its_place(self) -> None:
-        from project_validator.losses import losses
+        from emptyproof.losses import losses
 
         found = score([report("static-analysis", FAIL, place(FAIL, auxiliary=("tests",)))])
         aux = "check-static-analysis--cpp--root--auxiliary"
@@ -916,7 +916,7 @@ class AuxiliaryPlaceIdTests(unittest.TestCase):
         self.assertEqual({lost.as_dict()["place"] for each in losses(found) for lost in each.slots}, {aux})
 
     def test_a_lost_slot_says_its_place_points_and_detail(self) -> None:
-        from project_validator.losses import Lost
+        from emptyproof.losses import Lost
 
         lost = Lost(
             check="lint", ecosystem="C++", unit=".", tier="auxiliary", points=1.23456, detail="clang-tidy at 0.5"

@@ -7,7 +7,7 @@ import unittest
 from pathlib import Path
 from typing import Any, TypeGuard, cast
 
-from project_validator import yaml_support
+from emptyproof import yaml_support
 
 ROOT = Path(__file__).parent.parent
 

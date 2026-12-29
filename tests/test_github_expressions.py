@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import unittest
 
-from project_validator.ci.github_expressions import Known, evaluate, rendered, requirement
+from emptyproof.ci.github_expressions import Known, evaluate, rendered, requirement
 
 KNOWN = Known(
     os="linux",

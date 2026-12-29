@@ -5,13 +5,13 @@ from __future__ import annotations
 import unittest
 from typing import ClassVar
 
-from project_validator.core import Result, Status
-from project_validator.ecosystems.dotnet import BUILD_OUTPUT, DOTNET, NUGET_PACKAGES, projects_reached
-from project_validator.facts import Facts, Origin
-from project_validator.facts.build import BuildTarget
-from project_validator.facts.scopes import Reached
-from project_validator.facts.tools import ToolRun
-from project_validator.questions.practices import warning_answers
+from emptyproof.core import Result, Status
+from emptyproof.ecosystems.dotnet import BUILD_OUTPUT, DOTNET, NUGET_PACKAGES, projects_reached
+from emptyproof.facts import Facts, Origin
+from emptyproof.facts.build import BuildTarget
+from emptyproof.facts.scopes import Reached
+from emptyproof.facts.tools import ToolRun
+from emptyproof.questions.practices import warning_answers
 from tests.support import (
     GITHUB_WORKFLOW,
     checked_with_steps,
@@ -91,7 +91,7 @@ PACKAGES = _props(items=REFERENCE)
 
 class EveryCsharpFileTests(unittest.TestCase):
     def test_a_section_matches_every_csharp_file_or_one_folder_s(self) -> None:
-        from project_validator.ecosystems.dotnet.tools import _every_csharp_file
+        from emptyproof.ecosystems.dotnet.tools import _every_csharp_file
 
         for section, every in (("*.cs", True), ("**/*.cs", True), ("**.cs", True), ("*.{cs,vb}", True)):
             with self.subTest(section=section):
@@ -676,8 +676,8 @@ class OnlyWarnsTests(unittest.TestCase):
     WARNS = "its findings stay warnings: set its rules to error in .editorconfig, or treat warnings as errors"
 
     def test_warnings_as_errors_must_reach_every_project_the_run_reaches(self) -> None:
-        from project_validator.ecosystems.dotnet import only_warns
-        from project_validator.ecosystems.dotnet.tools import CODE_STYLE_IN_BUILD_NAME
+        from emptyproof.ecosystems.dotnet import only_warns
+        from emptyproof.ecosystems.dotnet.tools import CODE_STYLE_IN_BUILD_NAME
 
         facts = project_facts(dotnet_projects(project=self.ERRORS, other=""))
         logging = projects_reached("src/Logging/Logging.csproj", facts)
@@ -693,8 +693,8 @@ class OnlyWarnsTests(unittest.TestCase):
                 self.assertEqual(only_warns(CODE_STYLE_IN_BUILD_NAME, run, other, None), self.WARNS)
 
     def test_an_analyzer_or_the_style_reaches_only_the_projects_that_turn_it_on(self) -> None:
-        from project_validator.ecosystems.dotnet import _analyzer_package
-        from project_validator.ecosystems.dotnet.tools import _checks_code_style
+        from emptyproof.ecosystems.dotnet import _analyzer_package
+        from emptyproof.ecosystems.dotnet.tools import _checks_code_style
 
         for more, claim in ((self.PACKAGE, _analyzer_package("Roslynator")), (self.STYLE, _checks_code_style)):
             with self.subTest(more=more):
@@ -705,7 +705,7 @@ class OnlyWarnsTests(unittest.TestCase):
                 )
 
     def test_an_analyzer_package_reaches_the_projects_that_reference_it_and_says_why_it_warns(self) -> None:
-        from project_validator.ecosystems.dotnet import _analyzer_package
+        from emptyproof.ecosystems.dotnet import _analyzer_package
 
         files = {**dotnet_projects(other=""), "Directory.Build.props": f"<Project>{self.PACKAGE}</Project>"}
         facts = project_facts(files)
@@ -716,7 +716,7 @@ class OnlyWarnsTests(unittest.TestCase):
 
     def test_an_editorconfig_severity_reaches_the_projects_below_its_folder(self) -> None:
         """`tests/.editorconfig` sets nothing for the projects in src/; `src/Logging/`'s only for Logging (#964)."""
-        from project_validator.ecosystems.dotnet import only_warns
+        from emptyproof.ecosystems.dotnet import only_warns
 
         config = "root = true\n[*.cs]\ndotnet_analyzer_diagnostic.severity = error\n"
         for where, said in (
@@ -732,8 +732,8 @@ class OnlyWarnsTests(unittest.TestCase):
     def test_only_msbuild_s_warnings_as_errors_names_a_rule_an_error(self) -> None:
         """`<NoWarn>RCS1001</NoWarn>` turns the rule off, not into an error; another tool's `WarningsAsErrors` key is
         not MSBuild's (#964)."""
-        from project_validator.ecosystems.dotnet import only_warns
-        from project_validator.facts import Facts, Origin, Setting
+        from emptyproof.ecosystems.dotnet import only_warns
+        from emptyproof.facts import Facts, Origin, Setting
 
         files = dotnet_projects("<NoWarn>RCS1001</NoWarn>", references=self.PACKAGE)
         found = project_facts(files)

@@ -4,16 +4,16 @@ from __future__ import annotations
 
 import unittest
 
-from project_validator.checks.code_formatting import code_formatting
-from project_validator.checks.committed_artifacts import committed_artifacts
-from project_validator.checks.dependency_management import dependency_management
-from project_validator.checks.platform_matrix import platform_matrix
-from project_validator.checks.static_analysis import static_analysis
-from project_validator.checks.tests_run import tests_run
-from project_validator.checks.vcs_ignore import vcs_ignore
-from project_validator.core import Check, Result, Status
-from project_validator.ecosystems.sql import DBT_OUTPUTS, SQL_ECOSYSTEM, engine_version
-from project_validator.facts import Setting
+from emptyproof.checks.code_formatting import code_formatting
+from emptyproof.checks.committed_artifacts import committed_artifacts
+from emptyproof.checks.dependency_management import dependency_management
+from emptyproof.checks.platform_matrix import platform_matrix
+from emptyproof.checks.static_analysis import static_analysis
+from emptyproof.checks.tests_run import tests_run
+from emptyproof.checks.vcs_ignore import vcs_ignore
+from emptyproof.core import Check, Result, Status
+from emptyproof.ecosystems.sql import DBT_OUTPUTS, SQL_ECOSYSTEM, engine_version
+from emptyproof.facts import Setting
 from tests.support import ci, make_context, run_as, run_in_layout, temp_project, uses
 
 SQL = frozenset({"SQL"})

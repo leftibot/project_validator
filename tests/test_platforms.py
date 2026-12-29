@@ -3,11 +3,11 @@ from __future__ import annotations
 import re
 import unittest
 
-from project_validator.ecosystems import ToolchainPatterns
-from project_validator.ecosystems.model import toolchain_patterns
-from project_validator.facts import ActionStep, Origin
-from project_validator.facts.jobs import Toolchain
-from project_validator.platforms import (
+from emptyproof.ecosystems import ToolchainPatterns
+from emptyproof.ecosystems.model import toolchain_patterns
+from emptyproof.facts import ActionStep, Origin
+from emptyproof.facts.jobs import Toolchain
+from emptyproof.platforms import (
     _language_toolchains,
     detect_compilers,
     detect_operating_systems,

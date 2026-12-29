@@ -8,9 +8,9 @@ from pathlib import Path, PurePosixPath
 from types import MappingProxyType
 from unittest import mock
 
-from project_validator.checks.data_wellformed import data_wellformed
-from project_validator.core import Project, Status
-from project_validator.facts import PartlyRead, Unknown
+from emptyproof.checks.data_wellformed import data_wellformed
+from emptyproof.core import Project, Status
+from emptyproof.facts import PartlyRead, Unknown
 from tests.support import PROJECT_LAYOUTS, layout_project, make_context, temp_project
 
 

@@ -7,30 +7,30 @@ import re
 import unittest
 from dataclasses import replace
 
-from project_validator.c_family.fuzzing import (
+from emptyproof.c_family.fuzzing import (
     AFL,
     C_FUZZ_TARGETS,
     C_PROPERTY_TESTS,
     LIBFUZZER,
 )
-from project_validator.core import Result, Status
-from project_validator.ecosystems.dotnet.fuzzing import DOTNET_FUZZ_TARGETS, DOTNET_PROPERTY_TESTS, SHARPFUZZ
-from project_validator.ecosystems.go import GO_FUZZ, GO_FUZZ_TARGETS, GO_PROPERTY_TESTS, GO_TEST_FILES
-from project_validator.ecosystems.javascript.fuzzing import (
+from emptyproof.core import Result, Status
+from emptyproof.ecosystems.dotnet.fuzzing import DOTNET_FUZZ_TARGETS, DOTNET_PROPERTY_TESTS, SHARPFUZZ
+from emptyproof.ecosystems.go import GO_FUZZ, GO_FUZZ_TARGETS, GO_PROPERTY_TESTS, GO_TEST_FILES
+from emptyproof.ecosystems.javascript.fuzzing import (
     JAZZER_JS,
     JS_FUZZ_TARGETS,
     JS_PROPERTY_TESTS,
 )
-from project_validator.ecosystems.jvm.fuzzing import JAZZER, JVM_FUZZ_TARGETS, JVM_PROPERTY_TESTS
-from project_validator.ecosystems.python.fuzzing import ATHERIS, PYTHON_FUZZ_TARGETS, PYTHON_PROPERTY_TESTS
-from project_validator.ecosystems.rust.fuzzing import (
+from emptyproof.ecosystems.jvm.fuzzing import JAZZER, JVM_FUZZ_TARGETS, JVM_PROPERTY_TESTS
+from emptyproof.ecosystems.python.fuzzing import ATHERIS, PYTHON_FUZZ_TARGETS, PYTHON_PROPERTY_TESTS
+from emptyproof.ecosystems.rust.fuzzing import (
     CARGO_FUZZ,
     RUST_FUZZ_TARGETS,
     RUST_PROPERTY_TESTS,
 )
-from project_validator.ecosystems.swift import SWIFT_FUZZ_TARGETS, SWIFT_LIBFUZZER, SWIFT_PROPERTY_TESTS
-from project_validator.facts import Facts, Origin, Setting
-from project_validator.facts.fuzzing import (
+from emptyproof.ecosystems.swift import SWIFT_FUZZ_TARGETS, SWIFT_LIBFUZZER, SWIFT_PROPERTY_TESTS
+from emptyproof.facts import Facts, Origin, Setting
+from emptyproof.facts.fuzzing import (
     FUZZ,
     RUNS,
     FuzzTargets,
@@ -42,14 +42,14 @@ from project_validator.facts.fuzzing import (
     known_property_tests,
     property_kinds,
 )
-from project_validator.facts.roles import role
-from project_validator.facts.testing import TestFile, TestFiles
-from project_validator.facts.tools import ToolRun
-from project_validator.policy.fuzzing import KEEP, judge_fuzzing
-from project_validator.questions import Answer
-from project_validator.questions.fuzz_corpus import NOT_SET, fuzz_time
-from project_validator.questions.fuzzing import FuzzAnswer, _other, fuzzing
-from project_validator.questions.tooling import Ran, ToolAnswer
+from emptyproof.facts.roles import role
+from emptyproof.facts.testing import TestFile, TestFiles
+from emptyproof.facts.tools import ToolRun
+from emptyproof.policy.fuzzing import KEEP, judge_fuzzing
+from emptyproof.questions import Answer
+from emptyproof.questions.fuzz_corpus import NOT_SET, fuzz_time
+from emptyproof.questions.fuzzing import FuzzAnswer, _other, fuzzing
+from emptyproof.questions.tooling import Ran, ToolAnswer
 from tests.support import (
     GITHUB_WORKFLOW,
     command,

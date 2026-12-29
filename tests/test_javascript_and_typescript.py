@@ -6,8 +6,8 @@ from __future__ import annotations
 import unittest
 from collections.abc import Mapping
 
-from project_validator.checks.type_checking import type_checking
-from project_validator.ecosystems import applies_to
+from emptyproof.checks.type_checking import type_checking
+from emptyproof.ecosystems import applies_to
 from tests.support import make_context, temp_project
 
 PACKAGE = '{"name": "app", "main": "dist/index.js", "types": "dist/index.d.ts"}\n'

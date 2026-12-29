@@ -4,9 +4,9 @@ from __future__ import annotations
 
 import unittest
 
-from project_validator import policy_tables
-from project_validator.facts import shell_values
-from project_validator.facts.shell_values import assigned, opens_files, values_at
+from emptyproof import policy_tables
+from emptyproof.facts import shell_values
+from emptyproof.facts.shell_values import assigned, opens_files, values_at
 
 # Argument sets a function body is followed with (policy/limits.toml).
 CALLS = policy_tables.load("limits")["shell"]["function_calls"]

@@ -5,9 +5,9 @@ from __future__ import annotations
 import unittest
 from functools import partial
 
-from project_validator.checks.code_formatting import code_formatting
-from project_validator.checks.static_analysis import static_analysis
-from project_validator.core import Check, Result, Status
+from emptyproof.checks.code_formatting import code_formatting
+from emptyproof.checks.static_analysis import static_analysis
+from emptyproof.core import Check, Result, Status
 from tests.support import assert_rewriting_enforces_nothing, ci, make_context, run_in_layout, temp_project
 
 MODULES = "Bazel modules"

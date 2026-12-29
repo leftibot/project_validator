@@ -2,9 +2,9 @@ from __future__ import annotations
 
 import unittest
 
-from project_validator.ecosystems import BUILT_IN, isolated_registry
-from project_validator.plugins import discover
-from project_validator.support_matrix import (
+from emptyproof.ecosystems import BUILT_IN, isolated_registry
+from emptyproof.plugins import discover
+from emptyproof.support_matrix import (
     LEGEND,
     Cell,
     Row,

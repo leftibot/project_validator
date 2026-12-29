@@ -1,0 +1,152 @@
+# The tooling score (upstream #295, docs/score.md): what a slot weighs, the extra credit, and how each check is scored.
+#
+# Changing anything here changes the score: bump SCORE_VERSION in emptyproof/score.py, say why in the
+# changelog, and keep docs/score.md true to it.
+
+# A check's slots weigh its group's weight: the gates that find or keep out defects most directly count most, and their
+# next steps come first; the ones that find none (formatting, ignore files, a licence) count least (upstream #492).
+# A weight, not a milestone: no one slot is a cliff, so a gap the validator gets wrong costs its points and no more.
+#
+# To rescale a group, change its one weight; to move a check, move its name. Only the weights' ratios change the
+# percent; every weight changes the points a next step is worth.
+[priority]
+# What a check in no group weighs.
+default = 1.0
+
+# Finding defects: the tests, the analysers and the warnings that report them, and CI, where all of them run.
+[priority.groups.finds-defects]
+weight = 2.0
+checks = ["ci-present", "tests-run", "static-analysis", "compiler-warnings", "warnings-as-errors", "coverage"]
+
+# Finding the defects the first group misses, and the known ones in dependencies; mutation testing finds what the tests
+# miss.
+[priority.groups.hardens]
+weight = 1.5
+checks = ["type-checking", "sanitizers", "fuzz-testing", "mutation-testing", "dependency-audit", "security-scanning"]
+
+# Worth having, but they find no defects in the code.
+[priority.groups.no-defects]
+weight = 0.5
+checks = ["code-formatting", "vcs-ignore", "license"]
+
+# What a slot weighs by its tier: a language's core code, its auxiliary code (tests, the documentation site, what
+# --auxiliary names), and the whole project's own gates (a licence, CI). Every slot of a tier weighs the same; a
+# check's priority (above) multiplies it. `checks`: the checks auxiliary code is asked; no other check judges or
+# scores it (docs/rules.md section 3).
+[tiers.core]
+weight = 1.0
+
+[tiers.auxiliary]
+weight = 0.5
+checks = [
+    "code-formatting", "static-analysis", "type-checking", "compiler-warnings", "warnings-as-errors",
+    "security-scanning", "data-wellformed",
+]
+# Not asked of auxiliary code, yet shown as SKIP for an ecosystem's own code (a documentation site's), so its page
+# says what it saw there (docs/rules.md section 3).
+skipped = ["tests-run", "coverage"]
+# The failsafe (docs/rules.md section 3): named auxiliary code at this share or more of its unit's code lines, or
+# data at this share of its data files, is product. Code is every language and these formats; data the other formats
+# data-wellformed parses.
+product_at = 0.33
+code_formats = ["CMake", "Bazel", "Meson", "Dockerfile", "Jupyter"]
+# Written by a package manager, never by hand: not counted, like an outside generator's output.
+tool_written = [
+    "package-lock.json", "npm-shrinkwrap.json", "yarn.lock", "pnpm-lock.yaml", "bun.lock", "Cargo.lock",
+    "poetry.lock", "uv.lock", "Pipfile.lock", "pdm.lock", "composer.lock", "Gemfile.lock", "go.sum",
+    "packages.lock.json", "pubspec.lock", "mix.lock", "flake.lock", "Package.resolved", "gradle.lockfile",
+    "conan.lock", "deno.lock",
+]
+
+[tiers.project]
+weight = 1.0
+
+# Native-build checks, skipped for C/C++ compiled by another ecosystem's build, which is judged as that ecosystem's
+# (upstream #186).
+[native_build]
+checks = [
+    "ci-build-types", "compiler-extensions", "out-of-source-build", "compile-commands", "top-level-guard",
+    "vcs-ignore", "platform-matrix",
+]
+
+# Checks a run only after merge (a schedule) passes: what they find is not a change's (docs/rules.md section 5).
+[after_merge]
+checks = ["fuzz-testing", "mutation-testing", "dependency-audit", "link-check"]
+
+[weights]
+# The least a language's core slots weigh, whatever its share of its unit's product lines, and the least a unit's
+# slots weigh, whatever its share of the project's product lines (upstream #483): a gap in a small language, or in a
+# small unit (a helper script, a docs site), still costs.
+floor = 0.1
+
+[extra_credit]
+# The gates where each more tool finds more: two analysers are stronger than one; two formatters are not.
+checks = [
+    "static-analysis", "security-scanning", "dependency-audit", "fuzz-testing", "sanitizers", "type-checking",
+    "compiler-warnings",
+]
+# The extra credit of the 2nd, 3rd, ... distinct tool family in a slot, in slots.
+steps = [0.25, 0.10]
+
+# Tools that are one tool for the extra credit, by the family they count in: reimplementations of each other's rules.
+# A tool is named as the validator names it. A bundled linter's bundle (golangci-lint's gosec, ruff's bandit rules) is
+# its family without being listed. The validator keeps this table; a project can't regroup its own tools.
+[families]
+flake8 = "ruff"
+"ruff check" = "ruff"
+
+# How each check is scored (#933); every check is listed once.
+# - full: a process the project puts in place; it earns points.
+# - penalty: a defect the validator finds itself, in the files. A check of them passes because none was found, not
+#   because the project put a process in place, so it can take points away but never add them: passing, it is no
+#   slot; finding defects, its slot fills the share of its own items (files, configurations) without one, and the
+#   rest is a next step. The processes that keep the defects out are scored on their own: file-soundness, vcs-ignore,
+#   ci-lint, ...
+[scored]
+"action-pinning" = "full"
+"ci-build-types" = "full"
+"ci-current" = "penalty"
+"ci-lint" = "full"
+"ci-present" = "full"
+"code-formatting" = "full"
+"committed-artifacts" = "penalty"
+"compile-commands" = "full"
+"compiler-extensions" = "full"
+"compiler-warnings" = "full"
+"copy-paste-detection" = "full"
+"coverage" = "full"
+"data-wellformed" = "penalty"
+"dependency-audit" = "full"
+"dependency-management" = "full"
+"dependency-updates" = "full"
+"file-soundness" = "full"
+"function-limits" = "full"
+"fuzz-testing" = "full"
+"hardening" = "full"
+"large-files" = "penalty"
+"license" = "full"
+"link-check" = "full"
+"migration-safety" = "full"
+"mutation-testing" = "full"
+"out-of-source-build" = "full"
+"platform-matrix" = "full"
+"repository-hygiene" = "penalty"
+"sanitizers" = "full"
+"schema-compatibility" = "full"
+"schema-declared" = "full"
+"schema-examples" = "full"
+"schema-validation" = "full"
+"secret-scanning" = "full"
+"security-policy" = "full"
+"security-scanning" = "full"
+"static-analysis" = "full"
+"tests-run" = "full"
+"top-level-guard" = "full"
+"type-checking" = "full"
+"vcs-ignore" = "full"
+"warnings-as-errors" = "full"
+
+[next_steps]
+# The fewest points a re-enabling step must be worth to be shown: the least that rounds to a tenth, which is the least
+# the score shows.
+smallest_step = 0.05

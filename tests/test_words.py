@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import unittest
 
-from project_validator.words import counted, every, folder, plain, share, thousands, together
+from emptyproof.words import counted, every, folder, plain, share, thousands, together
 
 
 class CountedTests(unittest.TestCase):

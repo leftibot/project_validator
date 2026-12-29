@@ -10,14 +10,14 @@ from dataclasses import replace
 from pathlib import PurePosixPath
 from unittest import mock
 
-from project_validator.checks.data_wellformed import data_wellformed
-from project_validator.core import Context, Options, Project, Result, Status
-from project_validator.ecosystems.file_formats import FILE_FORMATS
-from project_validator.named import read_named
-from project_validator.plugins import discover
-from project_validator.policy.wellformed import judge_wellformed
-from project_validator.questions.wellformed import WellformedAnswer, wellformed_answer
-from project_validator.runner import run_check
+from emptyproof.checks.data_wellformed import data_wellformed
+from emptyproof.core import Context, Options, Project, Result, Status
+from emptyproof.ecosystems.file_formats import FILE_FORMATS
+from emptyproof.named import read_named
+from emptyproof.plugins import discover
+from emptyproof.policy.wellformed import judge_wellformed
+from emptyproof.questions.wellformed import WellformedAnswer, wellformed_answer
+from emptyproof.runner import run_check
 from tests.support import FIXTURES, GITHUB_WORKFLOW, github_job, github_steps, make_context, temp_project
 
 # A project without data files has no format for the check to judge.
@@ -84,7 +84,7 @@ class DataWellformedTests(unittest.TestCase):
     def test_a_format_with_no_product_lines_is_judged_beside_one_with_lines(self) -> None:
         """#959: the repository file is a tool's settings, no product lines; its TOML still FAILs, not raises."""
         files = {
-            ".project_validator.toml": '[test-data]\n"data" = "fixtures"\n',
+            ".emptyproof.toml": '[test-data]\n"data" = "fixtures"\n',
             "data/x.c": "int x;\n",
             **github_job("ubuntu-latest", "cmake -B build"),
         }
@@ -158,7 +158,7 @@ class DataWellformedTests(unittest.TestCase):
         error.args = ("unreadable",)
         loads = tomllib.loads
         with mock.patch(
-            "project_validator.ecosystems.data.tomllib.loads",
+            "emptyproof.ecosystems.data.tomllib.loads",
             side_effect=lambda text, **options: _raise(error) if text.rstrip() == "x = 1" else loads(text, **options),
         ):
             self.assert_fails({"a.toml": "x = 1\n"}, "a.toml: unreadable")
@@ -209,7 +209,7 @@ class DataWellformedTests(unittest.TestCase):
         self.assertEqual(_run(CHECKED, {"a.json": b"\xef\xbb\xbf{}"}).status, Status.PASS)
 
     def test_large_files_are_not_parsed(self) -> None:
-        with mock.patch("project_validator.facts.wellformed.MAX_SIZE", 3):
+        with mock.patch("emptyproof.facts.wellformed.MAX_SIZE", 3):
             result = _run({"big.json": "[" * 10, "small.json": "{}"})
         self.assertEqual(result.message, "1 JSON file parses today, but nothing in CI checks it")
         self.assertIn("big.json: not parsed, larger than 0 MiB", result.details)

@@ -7,16 +7,16 @@ import json
 import unittest
 from collections.abc import Mapping
 
-from project_validator.checks.copy_paste_detection import copy_paste_detection
-from project_validator.checks.coverage import coverage
-from project_validator.checks.static_analysis import static_analysis
-from project_validator.checks.tests_run import tests_run
-from project_validator.core import Check, Result, Status
-from project_validator.facts import Command, Facts, Unknown
-from project_validator.facts.analysis import ANALYSIS, CHECKS
-from project_validator.facts.repository import RepositoryFiles
-from project_validator.facts.tools import InertRun, ToolRun, build_trees, known_tools, tool_runs
-from project_validator.questions.tooling import ToolAnswer, aspect_answers
+from emptyproof.checks.copy_paste_detection import copy_paste_detection
+from emptyproof.checks.coverage import coverage
+from emptyproof.checks.static_analysis import static_analysis
+from emptyproof.checks.tests_run import tests_run
+from emptyproof.core import Check, Result, Status
+from emptyproof.facts import Command, Facts, Unknown
+from emptyproof.facts.analysis import ANALYSIS, CHECKS
+from emptyproof.facts.repository import RepositoryFiles
+from emptyproof.facts.tools import InertRun, ToolRun, build_trees, known_tools, tool_runs
+from emptyproof.questions.tooling import ToolAnswer, aspect_answers
 from tests.support import GITHUB_WORKFLOW, command, make_context, product_result, said, temp_project
 
 PYTHON = {"pyproject.toml": "[project]\nname = 'app'\n", "src/app.py": "x = 1\n"}

@@ -4,9 +4,9 @@ from __future__ import annotations
 
 import unittest
 
-from project_validator.build_systems.pixi import _body, _manifest, _pixi_run
-from project_validator.facts import Command, Origin, Unknown
-from project_validator.facts.expansion import Script
+from emptyproof.build_systems.pixi import _body, _manifest, _pixi_run
+from emptyproof.facts import Command, Origin, Unknown
+from emptyproof.facts.expansion import Script
 from tests.support import github_job, make_context, run_through, temp_project
 
 # typst-fletcher's pixi.toml, with the other forms a task takes: a table with dependencies and a directory, a list,

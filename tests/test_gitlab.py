@@ -4,10 +4,10 @@ import json
 import unittest
 from collections.abc import Mapping
 
-from project_validator.build_configurations import BuildConfiguration
-from project_validator.ci.gitlab import expand_parallel
-from project_validator.facts import CiJob, Command, Unknown
-from project_validator.facts.jobs import Job
+from emptyproof.build_configurations import BuildConfiguration
+from emptyproof.ci.gitlab import expand_parallel
+from emptyproof.facts import CiJob, Command, Unknown
+from emptyproof.facts.jobs import Job
 from tests.support import ci_jobs, make_context, temp_project
 
 

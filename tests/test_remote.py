@@ -3,6 +3,7 @@ decided 2026-12-07)."""
 
 from __future__ import annotations
 
+import contextlib
 import json
 import os
 import tempfile
@@ -10,10 +11,10 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from project_validator import remote
-from project_validator.checks.ci_present import ci_present
-from project_validator.core import Status
-from project_validator.facts import Command, Unknown
+from emptyproof import remote
+from emptyproof.checks.ci_present import ci_present
+from emptyproof.core import Status
+from emptyproof.facts import Command, Unknown
 from tests.support import GITHUB_WORKFLOW, make_context, temp_project
 
 _SHA = "0123456789abcdef0123456789abcdef01234567"
@@ -22,22 +23,27 @@ _CALLER = {"on": {"pull_request": {}}, "jobs": {"check": {"uses": f"org/shared/.
 
 
 class _Cache:
-    """A cache folder holding `files` (remote names to text), set as XDG_CACHE_HOME while in use."""
+    """A cache folder holding `files` (remote names to text), in use while entered: XDG_CACHE_HOME, or the home's
+    `.cache` when `home` is true (and XDG_CACHE_HOME is unset)."""
 
-    def __init__(self, files: dict[str, str]) -> None:
+    def __init__(self, files: dict[str, str], *, home: bool = False) -> None:
         self.folder = tempfile.TemporaryDirectory()
+        cache = Path(self.folder.name, ".cache") if home else Path(self.folder.name)
         for name, text in files.items():
             ref, _, rest = name.removeprefix(remote.PREFIX).partition("/")
-            path = Path(self.folder.name, "project_validator", "remote", ref, *rest.split("/"))
+            path = Path(cache, "emptyproof", "remote", ref, *rest.split("/"))
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_text(text, encoding="utf-8")
-        self.patch = mock.patch.dict(os.environ, {"XDG_CACHE_HOME": self.folder.name})
+        self.home = home
+        self.stack = contextlib.ExitStack()
 
     def __enter__(self) -> None:
-        self.patch.start()
+        self.stack.enter_context(mock.patch.dict(os.environ, {"XDG_CACHE_HOME": "" if self.home else self.folder.name}))
+        if self.home:
+            self.stack.enter_context(mock.patch.object(Path, "home", return_value=Path(self.folder.name)))
 
     def __exit__(self, *_: object) -> None:
-        self.patch.stop()
+        self.stack.close()
         self.folder.cleanup()
 
 
@@ -51,6 +57,13 @@ class RemoteReadingTests(unittest.TestCase):
     def test_a_cached_reusable_workflow_is_read_without_the_network(self) -> None:
         name = remote.reference("org/shared", ".github/workflows/check.yml", _SHA)
         with _Cache({name: json.dumps(_WORKFLOW)}), mock.patch.object(remote, "_get") as get:
+            lines, _ = _facts({})
+        get.assert_not_called()
+        self.assertIn("pytest", lines)
+
+    def test_without_xdg_cache_home_the_cache_is_the_home_s(self) -> None:
+        name = remote.reference("org/shared", ".github/workflows/check.yml", _SHA)
+        with _Cache({name: json.dumps(_WORKFLOW)}, home=True), mock.patch.object(remote, "_get") as get:
             lines, _ = _facts({})
         get.assert_not_called()
         self.assertIn("pytest", lines)
@@ -174,7 +187,7 @@ if __name__ == "__main__":
 
 class RemoteUpdatesTests(unittest.TestCase):
     def test_references_inside_a_fetched_action_are_not_the_project_s_to_update(self) -> None:
-        from project_validator.checks.dependency_updates import dependency_updates
+        from emptyproof.checks.dependency_updates import dependency_updates
 
         action = {"runs": {"using": "composite", "steps": [{"uses": "actions/cache@v4"}]}}
         step = {

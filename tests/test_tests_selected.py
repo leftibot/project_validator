@@ -6,13 +6,13 @@ from __future__ import annotations
 
 import unittest
 
-from project_validator.checks.coverage import coverage
-from project_validator.checks.tests_run import tests_run
-from project_validator.core import Options, Result, Status
-from project_validator.facts import Unknown
-from project_validator.facts.coverage import COVERAGE
-from project_validator.facts.testing import TEST
-from project_validator.facts.tools import InertRun, Run, Tool, ToolRun, tool_runs
+from emptyproof.checks.coverage import coverage
+from emptyproof.checks.tests_run import tests_run
+from emptyproof.core import Options, Result, Status
+from emptyproof.facts import Unknown
+from emptyproof.facts.coverage import COVERAGE
+from emptyproof.facts.testing import TEST
+from emptyproof.facts.tools import InertRun, Run, Tool, ToolRun, tool_runs
 from tests.support import checked_with_steps, ci, facts_with_steps, make_context, temp_project
 
 _POM = "<project><modelVersion>4.0.0</modelVersion><artifactId>shop</artifactId></project>\n"

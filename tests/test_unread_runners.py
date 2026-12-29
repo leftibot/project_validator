@@ -6,9 +6,9 @@ from __future__ import annotations
 
 import unittest
 
-from project_validator.facts import Command, Origin, Unknown, resolved
-from project_validator.facts.expansion import CONTAINER, IN_CONTAINER, Launched
-from project_validator.tools.unread_runners import DOCKER_RUN
+from emptyproof.facts import Command, Origin, Unknown, resolved
+from emptyproof.facts.expansion import CONTAINER, IN_CONTAINER, Launched
+from emptyproof.tools.unread_runners import DOCKER_RUN
 from tests.support import github_steps, make_context, temp_project
 
 
