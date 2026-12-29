@@ -1004,7 +1004,7 @@ def known_action(uses: str) -> bool:
         return True
     from emptyproof.ci.inert_actions import inert  # the ci package reads the profiles, which import this module
 
-    repository = uses.partition("@")[0].lower()
+    repository = uses.partition("@")[0].lower()  # pragma: no mutate (one "@": ELSEWHERE matched)
     if inert(repository):
         return True
     names = (action.name.lower() for action in known_actions())
