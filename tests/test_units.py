@@ -120,7 +120,13 @@ class UnitTests(unittest.TestCase):
         # A broken root declares no workspace; the package below it is still its own.
         broken = {"package.json": "{", **_package("a")}
         self.assertEqual([unit for unit, _, _ in _units(broken)], [".", "packages/a"])
-        go = {"go.work": "go 1.23\n\nuse (\n\t./api\n\t./cli\n)\n", "api/go.mod": "", "api/a.go": "", "cli/go.mod": ""}
+        go = {
+            "go.work": "go 1.23\n\nuse (\n\t./api\n\t./cli\n)\n",
+            "api/go.mod": "",
+            "api/a.go": "",
+            "cli/go.mod": "",
+            "cli/c.go": "",
+        }
         self.assertEqual([unit for unit, _, _ in _units(go)], [".", "api", "cli"])
 
     def test_yarn_workspaces_under_packages_and_vendored_projects(self) -> None:

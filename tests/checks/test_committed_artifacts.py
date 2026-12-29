@@ -84,9 +84,10 @@ class CommittedArtifactsTests(unittest.TestCase):
         self.assertEqual(_run(files), replace(expected, floor=2 / 5))  # 3 of the 5 files are outputs (#933)
 
     def test_one_output(self) -> None:
+        result = _run({"go.mod": "", "main.go": "", "app.test": ""})
         self.assertEqual(
-            _run({"go.mod": "", "app.test": ""}),
-            replace(Result.failed("1 build output is committed", "app.test", HINT), floor=0.5),
+            (result.status, result.message, result.details),
+            (Status.FAIL, "1 build output is committed", ("app.test", HINT)),
         )
 
     def test_lists_at_most_five(self) -> None:

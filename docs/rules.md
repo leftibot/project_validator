@@ -807,3 +807,7 @@ None.
 - 2026-12-27: A Codecov or Coveralls badge with no upload to its service in CI shows nothing of the project, and
   "About the project" says so, as for a CI badge with no configuration (#723). Services that read the repository
   (SonarCloud, Codacy, Scorecard, ...) need no upload. Badges stay unscored (#933).
+
+- 2026-12-29: A build file whose build system needs code it builds, and has none in its directory or below, is
+  not that build system's: a go.mod with no `.go` file makes no Go project (#980). A documentation site's
+  dependencies are #987's.

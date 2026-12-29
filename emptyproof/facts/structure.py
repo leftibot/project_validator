@@ -166,15 +166,24 @@ def _build_files(project: Project, files: list[str]) -> Iterator[tuple[BuildFile
             yield None, path
             continue
         for build_file, system in known.matches(path, project.read_text):
-            if (build_file, system.name) in seen:
+            if (build_file, system.name) in seen or not _builds_code(build_file, system.sources, files):
                 yield None, path
                 continue
             seen.add((build_file, system.name))
             declared: frozenset[str] = frozenset()
-            if not build_file.endswith("/") and system.declared_languages:
+            directory = build_file.endswith("/")  # pragma: no mutate (only Xcode's are directories; it declares none)
+            if not directory and system.declared_languages:
                 declared = system.declared_languages(path, project.read_text(path))
             languages = system.languages | declared
             yield BuildFile(origin=Origin(path=build_file), build_system=system.name, languages=languages), path
+
+
+def _builds_code(build_file: str, suffixes: tuple[str, ...], files: list[str]) -> bool:
+    """Whether a build file has code with one of `suffixes` in its directory or below, as its build system needs; any
+    build file does when it needs none (`BuildSystem.sources`)."""
+    directory = posixpath.dirname(build_file)
+    below = f"{directory}/" if directory else ""
+    return not suffixes or any(path.startswith(below) and path.endswith(suffixes) for path in files)
 
 
 def _source_suffixes() -> dict[str, tuple[str, Kind]]:
