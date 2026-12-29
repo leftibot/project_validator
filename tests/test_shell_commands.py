@@ -18,7 +18,7 @@ from emptyproof.facts.shell import (
     written_paths,
 )
 from emptyproof.facts.shell_syntax import parse
-from emptyproof.limits import SHELL_NESTING
+from emptyproof.limits import SHELL_CALLS, SHELL_NESTING
 from emptyproof.parsing import Span
 
 MAKE_VARIABLE = re.compile(r"\$(?:\([^()]*\)|\{[^{}]*\}|[^({$\s])")
@@ -109,7 +109,7 @@ class StructureTests(unittest.TestCase):
         self.assertEqual(_argvs(script), [("python", "build.py", "${args[@]}")])
 
     def test_a_function_s_body_may_be_one_plain_command(self) -> None:
-        self.assertEqual(_commands("f() make"), [ShellCommand(argv=("make",), env=(), line="f() make")])
+        self.assertEqual(_commands("f() make\nf"), [ShellCommand(argv=("make",), env=(), line="f() make", ends=True)])
 
     def test_an_appending_assignment_is_no_command(self) -> None:
         self.assertEqual(_argvs('archives+=("$a")\nX+=1 make\n'), [("make",)])
@@ -122,8 +122,108 @@ class StructureTests(unittest.TestCase):
         )
         self.assertFalse([found for found in split_script("declare -a V=(a b)") if isinstance(found, Unsplittable)])
 
-    def test_a_function_definition_is_not_a_command_but_its_body_runs(self) -> None:
-        self.assertEqual(_argvs("warn () {\n  echo x\n}\nf() { ls; }\n"), [("echo", "x"), ("ls",)])
+    def test_a_function_runs_its_body_where_it_is_called_and_never_where_it_is_defined(self) -> None:
+        """Upstream #804: a definition runs nothing; each call runs the body, in the call's place."""
+        self.assertEqual(_argvs("warn () {\n  echo x\n}\nf() { ls; }\n"), [])
+        self.assertEqual(_argvs("f() { ls; }\necho a\nf\nf\n"), [("echo", "a"), ("ls",), ("ls",)])
+        self.assertEqual(_argvs("f() { g; }\ng() { ls; }\nf\n"), [("ls",)])
+
+    def test_a_function_s_body_has_its_call_s_arguments(self) -> None:
+        """`$1` to `$9`, `$@` and `$*` in the body are the call's words; the script's own stay as written."""
+        self.assertEqual(_argvs('t() { pytest "$1"; }\nt tests\n'), [("pytest", "tests")])
+        self.assertEqual(_argvs('run() { "$@"; }\nrun pytest -q\n'), [("pytest", "-q")])
+        script = 't() { echo "${1}x$3" "${@}" "all: $*"; }\nt a b\n'
+        self.assertEqual(_argvs(script), [("echo", "ax", "a", "b", "all: a b")])
+        self.assertEqual(_argvs('t() { echo "$10" $2; }\nt a\n'), [("echo", "a0", "")])
+        self.assertEqual(_argvs('echo "$1" "$@"\n'), [("echo", "$1", "$@")])
+        self.assertEqual(_argvs('t() { echo "a$@" "${*}b"; }\nt x y\n'), [("echo", "ax y", "x yb")])
+
+    def test_a_substitution_in_a_body_has_the_call_s_arguments(self) -> None:
+        found = _argvs('t() { x=$(ls "$1"); echo $(id "$@"); }\nt a\n')
+        self.assertEqual(sorted(found), [("echo", '$(id "a")'), ("id", "a"), ("ls", "a")])
+
+    def test_what_follows_a_call_in_a_body_is_still_listed_at_the_outer_call(self) -> None:
+        script = "g() { :; }\nf() { g; echo $(ls); }\nid\n\nf\n"
+        self.assertEqual(_argvs(script), [("id",), ("ls",), (":",), ("echo", "$(ls)")])
+
+    def test_a_quoted_or_escaped_dollar_in_a_body_is_no_argument(self) -> None:
+        script = "p() { awk '{print $1}' \\$2 \"$2\"; }\np a b\n"
+        self.assertEqual(_argvs(script), [("awk", "{print $1}", "$2", "b")])
+
+    def test_an_argument_naming_a_function_calls_it(self) -> None:
+        self.assertEqual(_argvs('run() { "$@"; }\nchk() { ls "$1"; }\nrun chk src\n'), [("ls", "src")])
+        script = 'f() { g "$1"; }\ng() { ls "$1" "$2"; }\nf a\nls "$1"\n'
+        self.assertEqual(_argvs(script), [("ls", "a", ""), ("ls", "$1")])
+
+    def test_a_function_named_but_not_called_is_read_where_it_is_defined(self) -> None:
+        """What may call it is not followed (`time`, `eval`, `trap`, `export -f`, a loop over names): its body counts
+        as run, in the definition's place."""
+        for caller in ("time chk", "eval chk", "trap chk EXIT", "export -f chk", "for t in chk; do :; done"):
+            found = _commands("chk() { ls; }\n" + caller + "\n")
+            self.assertEqual(found[0].argv, ("ls",), caller)
+            self.assertEqual((found[0].span or Span(0)).line, 1, caller)
+        for script in ("f() { ls; }\ntrap f EXIT\n", "f() ls\ntrap f EXIT\n", "f() (ls)\ntrap f EXIT\n"):
+            body, trap = _commands(script)
+            self.assertEqual((body.operator.strip(";"), body.condition, body.ends), ("", "", False), script)
+            self.assertEqual((trap.argv[0], trap.ends), ("trap", True), script)
+        script = "a() { ls; }\nb() { id; }\na\ntrap b EXIT\n"
+        self.assertEqual(_argvs(script), [("id",), ("ls",), ("trap", "b", "EXIT")])
+        self.assertEqual(_argvs("chk() { ls; }\necho chks\n"), [("echo", "chks")])
+
+    def test_a_command_named_at_run_time_may_call_any_function_not_called(self) -> None:
+        """`"$@"`, `$1`, `"cmd_$1"`: every function nothing calls is read where it is defined."""
+        defined = "build() { make; }\ntest() { pytest; }\n"
+        for caller in ('"$@"', "$1", '"cmd_$1"', 'for t in a b; do "$t"; done'):
+            self.assertEqual(_argvs(defined + caller + "\n")[:2], [("make",), ("pytest",)], caller)
+        self.assertEqual(_argvs(defined + 'build\n"$@"\n'), [("pytest",), ("make",), ("$@",)])
+        self.assertEqual(_argvs(defined + 'echo "$1"\n'), [("echo", "$1")])
+
+    def test_a_function_read_where_defined_does_not_call_itself(self) -> None:
+        self.assertEqual(_argvs("f() { ls; f; }\ntrap f EXIT\n"), [("ls",), ("f",), ("trap", "f", "EXIT")])
+
+    def test_an_argument_takes_its_default_when_the_call_gives_none(self) -> None:
+        """`${1:-tests}` and `${1-tests}`; an empty argument takes the default of `:-` only."""
+        script = 't() { pytest "${1:-tests}" "${2-x}" "${3:-}"; }' + "\nt\nt a b\nt '' ''\n"
+        expected = [("pytest", "tests", "x", ""), ("pytest", "a", "b", ""), ("pytest", "tests", "", "")]
+        self.assertEqual(_argvs(script), expected)
+        self.assertEqual(_argvs('t() { pytest "${1:-a-b}" "${2-c-d}"; }\nt\n'), [("pytest", "a-b", "c-d")])
+
+    def test_a_shift_in_a_body_drops_the_call_s_first_arguments(self) -> None:
+        script = 'group() { echo "$1"; shift; "$@"; }\ngroup Tests pytest -q\n'
+        self.assertEqual(_argvs(script), [("echo", "Tests"), ("shift",), ("pytest", "-q")])
+        script = 'run() { shift 2; echo "$1" "$@"; shift x; echo "$1"; shift 9; echo "$@"; }\nrun a b c d\nshift\n'
+        expected = [("shift", "2"), ("echo", "c", "c", "d"), ("shift", "x"), ("echo", "d"), ("shift", "9"), ("echo",)]
+        self.assertEqual(_argvs(script), [*expected, ("shift",)])
+
+    def test_calls_are_followed_up_to_a_budget_for_the_script(self) -> None:
+        """Each of 20 functions calls the next twice: a million calls, were all followed. Past `SHELL_CALLS` a call
+        stays a command, and the limit is noted once."""
+        doubling = "".join(f"f{index}() {{ f{index + 1}; f{index + 1}; }}\n" for index in range(20))
+        found = list(split_script(doubling + "f20() { make; }\nf0\n"))
+        reasons = [one.reason for one in found if isinstance(one, Unsplittable)]
+        self.assertEqual(reasons, [f"its function calls are followed {SHELL_CALLS} times at most"])
+        argvs = [one.argv for one in found if isinstance(one, ShellCommand)]
+        self.assertLess(len(argvs), 2 * SHELL_CALLS)
+        self.assertIn(("f20",), argvs)
+        # A substitution's calls count too, and a script within the budget is followed whole.
+        nested = "".join(f"g{index}() {{ echo $(g{index + 1}) $(g{index + 1}); }}\n" for index in range(20))
+        self.assertLess(len(list(split_script(nested + "g20() { make; }\ng0\n"))), 4 * SHELL_CALLS)
+        within = "f() { make; }\n" + "f\n" * SHELL_CALLS
+        self.assertEqual(_argvs(within), [("make",)] * SHELL_CALLS)
+        past = [one for one in split_script(within + "  f\n") if isinstance(one, Unsplittable)]
+        self.assertEqual([(one.line, one.span) for one in past], [("f", Span(SHELL_CALLS + 2, 3))])
+        self.assertEqual(_argvs(within + "f\n")[-1], ("f",))
+
+    def test_a_function_calling_itself_runs_its_body_once(self) -> None:
+        self.assertEqual(_argvs("f() { ls; f; }\nf\n"), [("ls",), ("f",)])
+
+    def test_a_call_before_the_definition_is_a_command(self) -> None:
+        """The shell defines a function when it reaches the definition."""
+        self.assertEqual(_argvs("f\nf() { ls; }\n"), [("f",)])
+
+    def test_a_function_called_in_a_substitution_runs_there(self) -> None:
+        self.assertEqual(_argvs("f() { ls; }\nout=$(f)\n"), [("ls",)])
+        self.assertEqual([command.nested for command in _commands("f() { ls; }\necho $(f)\n")], [True, False])
 
     def test_an_arithmetic_command_runs_nothing(self) -> None:
         self.assertEqual(_argvs("(( i++ ))\nif (( $A < $B )); then exit 1; fi\n"), [("exit", "1")])

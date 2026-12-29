@@ -606,6 +606,7 @@ _LIMITS_USED = {
         "most_values": shell_values.MOST_VALUES,
         "loop_passes": shell_values._PASSES,
         "function_calls": shell_values._CALLS,
+        "calls_followed": limits.SHELL_CALLS,
     },
 }
 

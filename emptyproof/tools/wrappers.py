@@ -58,6 +58,18 @@ def _find_exec(command: Command, _: Context) -> list[Expansion] | None:
 
 
 FIND_EXEC = CommandExpander(name="find -exec", expand=_find_exec, anywhere=True)
+
+
+def _builtin_command(command: Command, _: Context) -> list[Expansion] | None:
+    """The program the shell's `command` builtin runs, past a function of its name; with an option (`command -v`) it
+    looks the name up or runs nothing read here."""
+    argv = command.argv
+    if argv[:1] != ("command",) or len(argv) < 2 or argv[1].startswith("-"):
+        return None
+    return [Launched(argv=argv[1:])]
+
+
+COMMAND = CommandExpander(name="command", expand=_builtin_command, anywhere=True)
 # timeout runs its command after its options and a duration.
 TIMEOUT = launcher(
     "timeout", (("timeout",),), with_values=frozenset({"-s", "--signal", "-k", "--kill-after"}), positionals=1

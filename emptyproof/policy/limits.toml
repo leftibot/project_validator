@@ -93,3 +93,6 @@ most_values = 8
 loop_passes = 4
 # Argument sets a function body is followed with; past them, what it sets is unknown.
 function_calls = 4
+# Function calls followed in one script, and in one shell across the scripts it sources; past them a call stays a
+# command. Functions that each call the next twice would otherwise double the work with every level.
+calls_followed = 500

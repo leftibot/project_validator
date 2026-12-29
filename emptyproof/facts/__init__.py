@@ -124,11 +124,24 @@ class Command(Fact):
     # by commands it runs.
     excluded: Selection = ()
     included: Selection = ()
+    # The POSIX shell it runs in, when its job runs several scripts in one (GitLab's before_script and script, #804);
+    # empty when its step's script is a shell of its own.
+    shell: str = ""
     # The arguments as run (see `resolved`), derived from `argv` and `env`.
     words: tuple[str, ...] = field(init=False, repr=False, compare=False, metadata=DERIVED)
 
     def __post_init__(self) -> None:
         object.__setattr__(self, "words", _resolve(self.argv, self.env))
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class ShellFunctions(Fact):
+    """A CI script that defines shell functions, which the scripts its job runs after it in the same shell
+    (`Command.shell`) may call (#804)."""
+
+    job: str
+    shell: str
+    script: str
 
 
 # GitHub job ids start with their workflow's (or caller's) path.

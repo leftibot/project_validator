@@ -6,7 +6,7 @@ import re
 import unittest
 from collections.abc import Callable
 
-from emptyproof.facts.shell import POWERSHELL, ShellCommand, split_script
+from emptyproof.facts.shell import POWERSHELL, ShellCommand, Unsplittable, split_script
 from emptyproof.facts.shell_syntax import (
     Arithmetic,
     Case,
@@ -450,13 +450,65 @@ class RecoveryTests(unittest.TestCase):
             ("if a; then ", "; fi"),
             ("while a; do ", "; done"),
             ("case a in a) ", ";; esac"),
-            ("f() { ", "; }"),
             ("if|", ""),
         ):
             with self.subTest(opener=opener):
                 self.assertIn(("make",), _all_argvs(opener * far + "make" + closer * far))
+        # Definitions nothing calls run nothing (#804).
+        self.assertEqual(_all_argvs("f() { " * far + "make" + "; }" * far), [])
         compounds = "{ " * SHELL_COMPOUNDS.most + "make" + "; }" * SHELL_COMPOUNDS.most
         self.assertIn(("make",), _all_argvs("echo " + "$(" * SHELL_NESTING.most + compounds + ")" * SHELL_NESTING.most))
+
+    def test_no_chain_of_calls_exhausts_the_stack(self) -> None:
+        """Each call walks a body inside the caller's (#804): past `SHELL_COMPOUNDS` levels a call stays a command,
+        and the limit is reported."""
+
+        def chain(length: int) -> str:
+            return (
+                "".join(f"f{index}() {{ f{index + 1}; }}\n" for index in range(length))
+                + f"f{length}() {{ make; }}\nf0\n"
+            )
+
+        self.assertIn(("make",), _all_argvs(chain(SHELL_COMPOUNDS.most - 1)))
+        found = list(split_script(chain(2000)))
+        # The call one level too deep stays a command, reported where it is.
+        most = SHELL_COMPOUNDS.most
+        self.assertEqual([tuple(one.argv) for one in found if isinstance(one, ShellCommand)], [(f"f{most}",)])
+        caller = f"f{most - 1}() {{ "
+        deepest = Unsplittable(
+            line=f"{caller}f{most}; }}", reason=SHELL_COMPOUNDS.reason, span=Span(most, len(caller) + 1)
+        )
+        self.assertEqual([one for one in found if isinstance(one, Unsplittable)], [deepest])
+
+    def test_only_a_posix_script_defines_functions(self) -> None:
+        script = "f() { make; }\nf\n"
+        self.assertEqual(_all_argvs(script), [("make",)])
+        powershell = [
+            tuple(one.argv) for one in split_script(script, dialect=POWERSHELL) if isinstance(one, ShellCommand)
+        ]
+        self.assertEqual(powershell, [("f",), ("make",), ("f",)])
+
+    def test_a_call_in_a_substitution_is_as_deep_as_the_command_around_it(self) -> None:
+        """A substitution's commands know the functions running and the depth where it is written (#804)."""
+        found = list(split_script("f() { echo $(f); }\nf\n"))
+        self.assertEqual(
+            [tuple(one.argv) for one in found if isinstance(one, ShellCommand)], [("f",), ("echo", "$(f)")]
+        )
+        self.assertEqual(len(found), 2)
+        most = SHELL_COMPOUNDS.most
+        chain = "".join(f"f{index}() {{ echo $(f{index + 1}); }}\n" for index in range(200)) + "f0\n"
+        found = list(split_script(chain))
+        commands = [tuple(one.argv) for one in found if isinstance(one, ShellCommand)]
+        self.assertEqual(commands[:2], [(f"f{most}",), ("echo", f"$(f{most})")])
+        self.assertEqual(len(commands), most + 1)
+        self.assertEqual([one.reason for one in found if isinstance(one, Unsplittable)], [SHELL_COMPOUNDS.reason])
+
+    def test_a_line_that_is_only_an_error_takes_no_status_from_the_next(self) -> None:
+        """The call too deep is reported on its caller's line, which runs nothing; the next line reads `$?`."""
+        chain = "".join(f"f{index}() {{ f{index + 1}; echo $?; }}\n" for index in range(200)) + "f0\n"
+        found = list(split_script(chain))
+        self.assertEqual([one.reason for one in found if isinstance(one, Unsplittable)], [SHELL_COMPOUNDS.reason])
+        self.assertEqual(_all_argvs(chain)[0], (f"f{SHELL_COMPOUNDS.most}",))
 
     def test_no_nesting_of_quotes_and_parameter_expansions_exhausts_the_stack(self) -> None:
         """`${` and quotes nested far past the limit, closed or not, on one or many lines, are read without a

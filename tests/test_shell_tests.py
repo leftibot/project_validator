@@ -278,10 +278,12 @@ class EitherBranchTests(unittest.TestCase):
         self.assertEqual(cover, _judged(_branch("[[ $MODE == c* ]]"), {"MODE": "plain"}))
         self.assertEqual(cover, _judged(_branch('[ -n "$GOCOVERDIR" ]'), container=True))
 
-    def test_a_branch_in_a_function_nothing_calls(self) -> None:
-        """No values are known where nothing calls: its tests settle nothing."""
+    def test_a_branch_in_a_function_runs_where_it_is_called(self) -> None:
+        """#804: nothing calls it, so it runs nothing; called, its tests settle by what is set at the call."""
         script = "f() {\n" + _branch('[ -n "$GOCOVERDIR" ]') + "\n}"
-        self.assertEqual(_judged(_COVER), _judged(script))
+        self.assertEqual(_judged(script), _judged("true"))
+        self.assertEqual(_judged(script + "\nf", {"GOCOVERDIR": "x"}), _judged(_COVER))
+        self.assertEqual(_judged(script + "\nf"), _judged("go test ./..."))
 
     def test_eval_may_set_any(self) -> None:
         script = 'eval "$(./env.sh)"\n' + _branch('[ -n "$GOCOVERDIR" ]')

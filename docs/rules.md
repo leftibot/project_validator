@@ -193,11 +193,12 @@ Bars that are not flags:
   - **The documentation site,** automatically: identified by its configuration (Sphinx, MkDocs, Jekyll, VitePress, ...;
     plain Markdown by a root `docs/` folder) and judged by its own page, which lists each generator met. Code the site's
     configuration is or names (its config file, `.vitepress/`, Sphinx extensions on its path, `html_js_files`,
-    `html_static_path`, the sidebars and local plugins a Docusaurus configuration names, and what those load at build
-    time: theme imports, data loaders) is the site's: auxiliary, asked by its language what the table below gives it.
-    Code its pages only display (`<<<` snippets) is product, like `examples/`. A Sphinx conf.py or mkdocs.yml that does
-    not parse names none: the code it would load stays product, and "About the project" says why. Other code inside
-    `docs/` is product; an app that serves the documentation (Next.js) is product.
+    `html_static_path`, the sidebars and local plugins a Docusaurus configuration names, MkDocs `extra_javascript`,
+    the folders a build copies or loads (`policy/site_folders.toml`: Hugo's `static/`, `assets/` and `themes/`, ...),
+    and what those load at build time: theme imports, data loaders) is the site's: auxiliary, asked by its language
+    what the table below gives it. Code its pages only display (`<<<` snippets) is product, like `examples/`. A Sphinx
+    conf.py or mkdocs.yml that does not parse names none: the code it would load stays product, and "About the
+    project" says why. Other code inside `docs/` is product; an app that serves the documentation (Next.js) is product.
   - **Named auxiliary code:** anything else, only when the project names it in the repository file.
 
   Both automatic roles are identified by their tools, never guessed from folder names.
@@ -811,3 +812,14 @@ None.
 - 2026-12-29: A build file whose build system needs code it builds, and has none in its directory or below, is
   not that build system's: a go.mod with no `.go` file makes no Go project (#980). A documentation site's
   dependencies are #987's.
+- 2026-12-29: A shell function runs where it is called, never where it is defined (#804): its last command gives the
+  call its status, under the call's operator, `||` and `set -e`, and its body has the call's words as `$1`, `$@`
+  (`${1:-x}` takes its default; a `shift` drops them). A sourced script's functions are the caller's; a new shell (`bash
+  x.sh`) has none. A function never called runs nothing, unless something may call it unseen: a word names it (`trap f
+  EXIT`, `time f`, `eval f`, `export -f f`, a loop over names), or a command is named only at run time (`"$@"`,
+  `"cmd_$1"`). Its body then counts as run, where it is defined (a sourced one: at that command). Calls nest within
+  `SHELL_COMPOUNDS` with compound commands; a deeper call stays a command, and the limit is noted. A script follows
+  `calls_followed` calls at most (policy/limits.toml), as does a shell across the scripts it sources; past them a call
+  stays a command, and the limit is noted. Items a CI runs in one shell share its functions, sourced or defined: a
+  GitLab job's `before_script` and `script` (its `after_script` is a shell of its own), a Travis job, an AppVeyor
+  build's `sh:` lines. A GitHub step, an Azure or CircleCI step and each Read the Docs command are shells of their own.

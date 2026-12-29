@@ -28,6 +28,8 @@ class Limit:
 
 
 _LEVELS: dict[str, int] = policy_tables.load("limits")["nesting"]
+# Function calls followed in one shell script, or in one shell across the scripts it sources (#804).
+SHELL_CALLS: int = policy_tables.load("limits")["shell"]["calls_followed"]
 
 # CMake functions and macros calling each other, include() and add_subdirectory().
 CMAKE_NESTING = Limit("calls, includes or subdirectories", _LEVELS["cmake"])

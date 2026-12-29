@@ -162,14 +162,16 @@ def _allowed_to_fail(root: Mapping[str, object], job: _Job) -> str:
 def _phase_facts(
     path: str, job: _Job, at: tuple[str | int, ...], own: frozenset[str], identity: str, env: Mapping[str, str]
 ) -> Iterator[Fact]:
-    """The commands of each phase line; those after the script cannot fail the job."""
+    """The commands of each phase line; those after the script cannot fail the job. Every phase runs in the job's
+    one shell, whose functions carry over (#804)."""
     for phase in (*_FAILING_PHASES, *_IGNORED_PHASES):
         written = (*at, phase) if phase in own else (phase,)
         ignored = f"in {phase}, whose failure Travis CI ignores" if phase in _IGNORED_PHASES else ""
         for number, line in enumerate(_lines(job.get(phase))):
             origin = Origin(path=path, at=(*written, number))
             text = SHELL.substituted(line, known(env))
-            yield from advised(script_facts(text, job=identity, origin=origin, env=env, shell=POSIX_SHELL), ignored)
+            facts = script_facts(text, job=identity, origin=origin, env=env, shell=POSIX_SHELL, session=identity)
+            yield from advised(facts, ignored)
 
 
 def _job_facts(

@@ -34,6 +34,7 @@ from emptyproof.facts import (
     Origin,
     PartlyRead,
     Selection,
+    ShellFunctions,
     Unknown,
     no_gate,
     resolved,
@@ -51,6 +52,7 @@ from emptyproof.facts.shell import (
     ShellCommand,
     ShellSyntaxError,
     Unsplittable,
+    defined_functions,
     split_script,
     split_words,
 )
@@ -66,6 +68,7 @@ from emptyproof.facts.shell_values import (
     test_holds,
     values_at,
 )
+from emptyproof.limits import SHELL_CALLS
 from emptyproof.templates import SHELL
 
 if TYPE_CHECKING:
@@ -271,19 +274,29 @@ def script_facts(
     arguments: tuple[str, ...] | None = None,
     contained: bool = False,
     runner: Mapping[str, str] = NOTHING,
+    session: str = "",
 ) -> Iterator[Fact]:
-    """The commands of a shell script a job runs (see `split_script`, `Script.whole`, `masked`); `contained` when the
-    job runs in a container, whose image may set any variable; `runner` is what its runner sets (`runner_values`)."""
+    """The commands of a shell script a job runs: see `split_script`, `Script.whole`, `masked`, `Command.shell`."""
     seen = _seen_assigned(script, whole or not via, dialect=dialect)
     job_env = _JobEnv(job, env, contained or CONTAINER in env, assigned(script))
     values = _values(script, runner, job_env, dialect, opaque, arguments)  # pragma: no mutate (opaque: `_values`)
-    command = partial(Command, job=job, condition=condition, via=via)
-    yield from _unread(split := list(_split_once(script, opaque, dialect)), origin)
+    command = partial(Command, job=job, condition=condition, via=via, shell=session)
+    yield from _beside_commands(split := list(_split_once(script, opaque, dialect)), script, origin, job, session)
     for found, advisory, here in _with_directories(_judged(split, shell, followed), directory, values, job_env):
         reached = values.get(found.span) if found.span else None  # pragma: no mutate (values has no None key)
         where = replace(origin, span=found.span) if whole else origin
         made = replace(_split(command, found, where, reached), directory=here, advisory=advisory)
         yield from _variants(made, env, found, _set_here(reached, runner.keys() - job_env.written), seen)
+
+
+def _beside_commands(
+    split: list[ShellCommand | Unsplittable], script: str, origin: Origin, job: str, session: str
+) -> Iterator[Fact]:
+    """What a script records besides its commands: the functions it defines, when later scripts share its POSIX shell
+    (`session`, #804), and what of it is not read (`_unread`)."""
+    if session and defined_functions(script):
+        yield ShellFunctions(origin=origin, job=job, shell=session, script=script)
+    yield from _unread(split, origin)
 
 
 def _values(
@@ -312,7 +325,8 @@ def _set_here(reached: Mapping[str, Values] | None, hidden: Iterable[str]) -> Ma
 
 @dataclass(frozen=True, slots=True)
 class _JobEnv:
-    """What a job sets for its script: its environment, whether it runs in a container, and what the script sets."""
+    """What a job sets for its script: its environment, whether it runs in a container (whose image may set any
+    variable), and what the script sets. What its runner sets is `runner_values`."""
 
     job: str
     env: Mapping[str, str]
@@ -770,6 +784,26 @@ def inside(context: Context, directory: str | None) -> bool:
     return (context.project.root / directory).is_dir()
 
 
+class Functions(dict[str, "Script"]):
+    """The functions one shell has: each name's body, as a script to run where it is called (#804). The scripts a
+    shell sources and the functions it calls share it; a new shell starts with none. It follows `SHELL_CALLS` calls
+    at most, so functions that each call the next twice cannot double the work with every level."""
+
+    __slots__ = ("followed",)
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.followed = 0
+
+    def follows(self, calls: int) -> bool:
+        """Whether `calls` more are followed; they are counted."""
+        self.followed += calls
+        return self.followed <= SHELL_CALLS
+
+
+_CALLS_REASON = f"its shell's function calls are followed {SHELL_CALLS} times at most"
+
+
 def expand_command(
     command: Command,
     context: Context,
@@ -777,26 +811,105 @@ def expand_command(
     where: Condition = ALWAYS,
     runner: Mapping[str, str] = NOTHING,
     required: str | None = None,
+    functions: Functions | None = None,
 ) -> Iterator[Fact]:
-    """What `command` runs in the builds `where` names, depth first, through every expander that recognises it.
+    """What `command` runs in the builds `where` names, depth first, through every expander that recognises it, or
+    the body of the shell function in `functions` it calls.
 
     Each result requires `required` plus what its builds require (a makefile conditional). Outside the project, only
     `anywhere` expanders apply. `runner` is what the job's runner sets (see `runner_values`)."""
     here = inside(context, command.directory)
     required = command.requires if required is None else required
     expanders = tuple(expanders)
-    for expander in (found for found in expanders if here or found.anywhere):
+    found = _Expanding(context, expanders, runner, required, Functions() if functions is None else functions)
+    if (body := called(command, found.functions)) is not None:
+        yield from found.calls(command, [body], where)
+        return
+    yield from found.calls(command, list(_may_call(command, found.functions)), where)
+    for expander in (one for one in expanders if here or one.anywhere):
         try:
             expansions = list(expander.expand(command, context) or ())
         except ShellSyntaxError as error:
             reason = f"what it runs does not split into words: {error}"
             yield Unknown(origin=command.origin, subject=f"the command {command.line!r}", reason=reason)
             continue
+        yield from found.children(command, expansions, where, shared=_sources(command))
+
+
+@dataclass(frozen=True, slots=True)
+class _Expanding:
+    """What `expand_command` passes down to what a command runs."""
+
+    context: Context
+    expanders: tuple[CommandExpander, ...]
+    runner: Mapping[str, str]
+    required: str
+    functions: Functions
+
+    def calls(self, command: Command, bodies: list[Script], where: Condition) -> Iterator[Fact]:
+        """What the function `bodies` that `command` calls run, in its shell, within the shell's budget of calls; past
+        it, the call is noted as not followed."""
+        if not bodies:
+            return
+        if self.functions.follows(len(bodies)):
+            yield from self.children(command, list(bodies), where, shared=True)
+        else:
+            yield Unknown(origin=command.origin, subject=f"the command {command.line!r}", reason=_CALLS_REASON)
+
+    def children(
+        self, command: Command, expansions: list[Expansion], where: Condition, *, shared: bool
+    ) -> Iterator[Fact]:
+        """What `expansions` of `command` run. A sourced script or a called function runs in the same shell
+        (`shared`): it has its functions, and a sourced script's definitions join them."""
         for expansion, held in _followed(command, expansions, where):
-            for child in _children(command, expansion, _joined(required, requirements(held)), runner):
-                yield child
+            functions = self.functions if shared else Functions()
+            if shared and isinstance(expansion, Script) and _sources(command):
+                functions.update(_defined(expansion))
+            for child in _children(command, expansion, _joined(self.required, requirements(held)), self.runner):
+                calls = isinstance(child, Command) and called(child, functions) is not None
+                if not calls:
+                    yield child
                 if isinstance(child, Command):
-                    yield from expand_command(child, context, expanders, held, runner, required)
+                    yield from expand_command(
+                        child, self.context, self.expanders, held, self.runner, self.required, functions
+                    )
+
+
+def called(command: Command, functions: Mapping[str, Script]) -> Script | None:
+    """The body of the shell function `command` calls, if `functions` has it."""
+    argv = resolved(command)
+    return functions.get(argv[0]) if argv else None
+
+
+def _may_call(command: Command, functions: Mapping[str, Script]) -> Iterator[Script]:
+    """The bodies of the functions `command` may run without calling one by name: those its words name, for what is
+    not followed (`trap f EXIT`, `time f`, `export -f f`); every one, when its command is named only at run time
+    (`"$@"`, `"cmd_$1"`). A body never runs itself again (`_followed`), so following ends."""
+    argv = resolved(command)
+    if any("$" in word for word in argv[:1]):
+        yield from functions.values()
+    else:
+        yield from (functions[word] for word in dict.fromkeys(argv[1:]) if word in functions)
+
+
+def _sources(command: Command) -> bool:
+    """Whether `command` sources a script (`. lib.sh`, `source lib.sh`), which runs in the caller's shell."""
+    return resolved(command)[:1] in ((".",), ("source",))
+
+
+def _recorded(fact: ShellFunctions) -> Script:
+    """The script whose functions `fact` records for its shell."""
+    return Script(text=fact.script, origin=fact.origin)
+
+
+def _defined(script: Script) -> dict[str, Script]:
+    """The functions a sourced script defines, each body a script placed at its definition."""
+    if script.dialect is not POSIX:
+        return {}
+    return {
+        name: Script(text=found.body, origin=replace(script.origin, span=found.span))
+        for name, found in defined_functions(script.text).items()
+    }
 
 
 def _followed(
@@ -847,9 +960,9 @@ def _clone(command: Command) -> str | None:
     return folder if fetches and _THE_CHANGE.search(" ".join(command.argv)) else None
 
 
-def _in_clones(fact: Fact, clones: set[str]) -> Fact:
-    """`fact`, a command in one of `clones` placed in the project, where its folder is."""
-    if not isinstance(fact, Command) or not (folder := fact.directory):
+def _in_clones(fact: Command, clones: set[str]) -> Command:
+    """`fact`, if it runs in one of `clones`, placed in the project where its folder is."""
+    if not (folder := fact.directory):
         return fact
     clone = next((found for found in clones if (folder + "/").startswith(found + "/")), None)
     return fact if clone is None else replace(fact, directory=posixpath.relpath(folder, clone))
@@ -871,36 +984,58 @@ def _expanded(
     unread: list[ActionStep] = []  # the steps whose action the validator does not know
     earlier: dict[str, list[ActionStep]] = {}  # each job's action steps so far
     clones: dict[str, set[str]] = {}  # each job's folders where it checks the change out
+    shells: dict[tuple[str, Origin | str], Functions] = {}  # each shell's functions (see `_command_runs`)
     for given in facts:
-        fact = given  # only a command is in a clone
-        if isinstance(given, Command):
-            [fact] = _placed_in_clones((given,), clones.setdefault(given.job, set()))
-        yield fact
+        fact = _placed_in_clone(given, clones.setdefault(given.job, set())) if isinstance(given, Command) else given
+        if not isinstance(fact, Command):
+            yield fact
         if isinstance(fact, CiJob):
             runners[fact.id] = (_platform(fact), runner_values(fact.provider, fact.os))
+        elif isinstance(fact, ShellFunctions):
+            shells.setdefault((fact.job, fact.shell), Functions()).update(_defined(_recorded(fact)))
         elif isinstance(fact, Command):
             working.add(fact.job)
-            expansion = expand_command(fact, context, expanders, *runners.get(fact.job, _ANY_RUNNER))
-            yield from _placed_in_clones(_of_job(expansion, fact.job), clones[fact.job])  # set by the command above
+            runs = _command_runs(fact, context, expanders, runners.get(fact.job, _ANY_RUNNER), shells)
+            yield from _placed_in_clones(runs, clones[fact.job])
         elif isinstance(fact, ActionStep):
-            # A step that cannot fail the pipeline hides no gate (upstream #587).
-            unread += [fact] if not _read_action(fact) and not fact.advisory else []
+            unread += [fact] if _may_gate_unread(fact) else []
+            runner = runners.get(fact.job, _ANY_RUNNER)
             for found in _action_step_commands(fact, actions, unread, earlier.setdefault(fact.job, [])):
                 yield found
                 if isinstance(found, Command):
                     working.add(fact.job)
-                    yield from _of_job(
-                        expand_command(found, context, expanders, *runners.get(fact.job, _ANY_RUNNER)), fact.job
-                    )
+                    yield from _of_job(expand_command(found, context, expanders, *runner), fact.job)
     yield from (_unread_action(step) for step in unread if step.job not in working)
 
 
+def _command_runs(
+    command: Command,
+    context: Context,
+    expanders: tuple[CommandExpander, ...],
+    runner: tuple[Condition, Mapping[str, str]],
+    shells: dict[tuple[str, Origin | str], Functions],
+) -> Iterator[Fact]:
+    """A job's command, then what it runs (see `expand_command`). A call to a function its shell has (`shells`, by job
+    and `Command.shell`, else by step) is not a command of its own, only its body's (#804)."""
+    # Without a named shell, the step's: its commands share its origin.
+    functions = shells.setdefault((command.job, command.shell or command.origin), Functions())
+    if called(command, functions) is None:
+        yield command
+    yield from _of_job(expand_command(command, context, expanders, *runner, None, functions), command.job)
+
+
+def _placed_in_clone(command: Command, clones: set[str]) -> Command:
+    """`command`, placed in the project if it runs in one of `clones`; a command checking the change out adds its
+    folder."""
+    if (clone := _clone(command)) is not None:
+        clones.add(clone)
+    return _in_clones(command, clones)
+
+
 def _placed_in_clones(found: Iterable[Fact], clones: set[str]) -> Iterator[Fact]:
-    """`found`, each command in a clone placed in the project; a command checking the change out adds its folder."""
+    """`found`, each command placed as `_placed_in_clone` does."""
     for fact in found:
-        if isinstance(fact, Command) and (clone := _clone(fact)) is not None:
-            clones.add(clone)
-        yield _in_clones(fact, clones)
+        yield _placed_in_clone(fact, clones) if isinstance(fact, Command) else fact
 
 
 def _action_step_commands(
@@ -988,6 +1123,12 @@ def _setup_actions() -> tuple[re.Pattern[str], ...]:
                 patterns.append(toolchain.usage)
             patterns += [re.compile(re.escape(repository), re.IGNORECASE) for repository, _ in toolchain.steps]
     return tuple(patterns)
+
+
+def _may_gate_unread(step: ActionStep) -> bool:
+    """Whether `step` runs an action the validator does not read and may fail the pipeline: one that cannot hides no
+    gate (upstream #587)."""
+    return not _read_action(step) and not step.advisory
 
 
 def _read_action(step: ActionStep) -> bool:

@@ -464,6 +464,7 @@ class SerialisationTests(unittest.TestCase):
                 "fed": None,
                 "excluded": [],
                 "included": [],
+                "shell": "",
             },
         )
         self.assertEqual(str(Origin(path="ci.yml")), "ci.yml")

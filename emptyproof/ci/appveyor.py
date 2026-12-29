@@ -124,6 +124,8 @@ def _phase_facts(path: str, job: _Job, env: Mapping[str, str], identity: str, wi
                 env=env,
                 dialect=dialect,
                 shell=POSIX_SHELL if dialect is POSIX else None,
+                # One Bash shell lasts the whole build: its functions carry over (#804).
+                session=identity if dialect is POSIX else "",
             )
             yield from advised(facts, ignored)
 

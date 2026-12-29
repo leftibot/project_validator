@@ -16,7 +16,10 @@ from emptyproof.facts.expansion import (
     UNSET,
     UNSETTLED,
     CommandExpander,
+    Script,
     advised,
+    called,
+    expand_command,
     expanded,
     fixed_runs,
     joined,
@@ -26,6 +29,7 @@ from emptyproof.facts.expansion import (
     variable,
 )
 from emptyproof.facts.paths import outermost_first
+from emptyproof.facts.shell import ShellSyntaxError
 from emptyproof.facts.tools import REGEX, ToolRun
 from emptyproof.parsing import Span
 from emptyproof.text import braces
@@ -215,6 +219,14 @@ class EngineTests(unittest.TestCase):
         )
         launched = [command.argv for command in project_facts(files).of(Command) if command.via]
         self.assertEqual(launched, [("mutmut", "run"), ("mutmut", "run", "pkg.x_f*"), ("make", "check")])
+
+    def test_the_command_builtin_runs_the_program_it_names(self) -> None:
+        """`command pytest` runs pytest past a function of that name; `command -v` only looks it up."""
+        files = github_job(
+            "ubuntu-latest", "command pytest -q", "command -v pytest", "command -V ls", "command", "command id"
+        )
+        launched = [command.argv for command in project_facts(files).of(Command) if command.via]
+        self.assertEqual(launched, [("pytest", "-q"), ("id",)])
 
     def test_cd_changes_where_the_rest_of_the_script_runs(self) -> None:
         files = {
@@ -452,6 +464,12 @@ class ScriptValuesTests(unittest.TestCase):
         found = [(command.argv[0], command.directory) for command in project_facts(files).of(Command)]
         self.assertIn(("git", "."), found)
         self.assertIn(("ctest", "/x/app/build"), found)
+
+    def test_what_a_command_in_the_clone_runs_is_placed_there_too(self) -> None:
+        steps = ("cd /x/app && git fetch origin $GITHUB_SHA", "cd /x/app && make test")
+        files = {"Makefile": "test:\n\tcd /x/app/build && ctest\n", **github_job("ubuntu-latest", *steps)}
+        found = {(command.argv[0], command.directory) for command in project_facts(files).of(Command)}
+        self.assertLessEqual({("make", "."), ("ctest", "build")}, found)
 
     def test_a_folder_not_known_is_no_clone(self) -> None:
         """`cd ~/proj` goes to a folder not known: checking the change out there places no other folder (#771)."""
@@ -1516,7 +1534,7 @@ class ShellScriptTests(unittest.TestCase):
         facts = project_facts({**script, **github_job("ubuntu-latest", "./format.sh --lint")})
         found = [resolved(command) for command in facts.of(Command) if command.via]
         self.assertIn(("swiftformat", ".", "--cache", "ignore", "--lint"), found)
-        self.assertIn(("echo", "$@"), found)
+        self.assertIn(("echo",), found)  # a function has its own arguments: its call gives none
         sourced = _expanded(project_facts({**script, **github_job("ubuntu-latest", ". ./format.sh --lint")}))
         self.assertIn(("$ASSET", ".", "--cache", "ignore", "$@"), sourced)
 
@@ -1532,6 +1550,106 @@ class ShellScriptTests(unittest.TestCase):
         ):
             with self.subTest(line=line):
                 self.assertNotIn(("ruff", "check", "."), _tox(files, line))
+
+
+_LIB = "lint() {\n  ruff check .\n  ruff format --check .\n}\n"
+
+
+def _step(run: str, **step: object) -> dict[str, str]:
+    jobs = {"check": {"runs-on": "ubuntu-latest", "steps": [{"run": run, **step}]}}
+    return {GITHUB_WORKFLOW: json.dumps({"jobs": jobs}), "pyproject.toml": "[project]\nname = 'app'\n"}
+
+
+class ShellFunctionTests(unittest.TestCase):
+    """Upstream #804: what a shell function runs, where it is called."""
+
+    def test_a_script_s_call_to_a_function_it_sources_is_the_body_s_commands(self) -> None:
+        files = {"ci/lib.sh": _LIB, "ci/run.sh": ". ci/lib.sh\nlint\n", **_step("bash ci/run.sh")}
+        found = [command.argv[:2] for command in project_facts(files).of(Command)]
+        self.assertEqual(found, [("bash", "ci/run.sh"), (".", "ci/lib.sh"), ("ruff", "check"), ("ruff", "format")])
+
+    def test_a_sourced_function_s_commands_are_placed_where_it_is_defined(self) -> None:
+        facts = project_facts({"ci/lib.sh": _LIB, **_step("source ci/lib.sh\nlint")})
+        found = {
+            (command.origin.path, command.origin.span) for command in facts.of(Command) if command.argv[0] == "ruff"
+        }
+        self.assertEqual(found, {("ci/lib.sh", Span(1, 1, 4, 2))})
+
+    def test_what_a_function_s_body_cannot_read_is_its_job_s(self) -> None:
+        files = {"ci/lib.sh": "docs() {\n  nox -s docs\n}\n", **_step("source ci/lib.sh\ndocs")}
+        found = [(unknown.subject, unknown.job) for unknown in project_facts(files).of(Unknown)]
+        self.assertEqual(found, [("the nox sessions", ".github/workflows/ci.yml:check")])
+
+    def test_a_command_with_no_arguments_calls_no_function(self) -> None:
+        command = Command(argv=(), origin=Origin(path="ci.sh"), job="j", line="")
+        self.assertIsNone(called(command, {}))
+
+
+class ExpanderContractTests(unittest.TestCase):
+    """What `expand_command` asks of the expanders it is given."""
+
+    def _expanded(self, directory: str | None, *expanders: CommandExpander) -> list[tuple[str, ...]]:
+        command = Command(argv=("tool",), origin=Origin(path="ci.yml"), job="j", line="tool", directory=directory)
+        with temp_project({}) as root:
+            found = expand_command(command, make_context(root), expanders)
+            return [fact.argv if isinstance(fact, Command) else (type(fact).__name__,) for fact in found]
+
+    def test_outside_the_project_only_expanders_reading_no_files_run(self) -> None:
+        reads, launches = _running("reads", "read"), _running("launches", "launched", anywhere=True)
+        self.assertEqual(self._expanded(None, reads, launches), [("read",), ("launched",)])
+        self.assertEqual(self._expanded("/srv/app", reads, launches), [("launched",)])
+
+    def test_an_expander_that_cannot_split_its_command_leaves_the_next_to_run(self) -> None:
+        def unsplittable(command: Command, _context: object) -> list[Script] | None:
+            if command.argv == ("tool",):
+                raise ShellSyntaxError("unclosed quote")
+            return None
+
+        broken = CommandExpander(name="broken", expand=unsplittable)
+        self.assertEqual(self._expanded(None, broken, _running("reads", "read")), [("Unknown",), ("read",)])
+
+
+def _running(name: str, program: str, *, anywhere: bool = False) -> CommandExpander:
+    """An expander that finds `tool` runs a script of one command, `program`."""
+    script = Script(text=program, origin=Origin(path=f"{name}.sh"))
+    return CommandExpander(
+        name=name, expand=lambda command, _context: [script] if command.argv == ("tool",) else None, anywhere=anywhere
+    )
+
+
+class ExpansionPlaceTests(unittest.TestCase):
+    def test_a_command_run_outside_the_project_is_not_the_project_s(self) -> None:
+        files = {"Makefile": "lint:\n\truff check .\n", **_step("cd /srv/app && make lint")}
+        self.assertEqual(
+            [command.argv for command in project_facts(files).of(Command)], [("cd", "/srv/app"), ("make", "lint")]
+        )
+
+    def test_a_session_run_outside_the_project_is_not_the_project_s(self) -> None:
+        nox = "import nox\n\n@nox.session\ndef docs(session):\n    session.run('sphinx-build', 'docs', 'out')\n"
+        facts = project_facts({"noxfile.py": nox, **_step("cd /srv/app && nox -s docs")})
+        self.assertEqual([command.argv for command in facts.of(Command)], [("cd", "/srv/app"), ("nox", "-s", "docs")])
+
+    def test_what_a_step_s_commands_run_requires_what_the_step_does(self) -> None:
+        files = {
+            "Makefile": "lint:\n\tbash ci.sh\n",
+            "ci.sh": "pytest\n",
+            **_step("make lint", **{"if": "secrets.T != ''"}),
+        }
+        found = {command.argv[0]: command.requires for command in project_facts(files).of(Command)}
+        self.assertEqual(found, dict.fromkeys(("make", "bash", "pytest"), "secrets.T != ''"))
+
+    def test_what_a_guarded_run_runs_requires_its_guard_once(self) -> None:
+        """Two levels down (a nox session's make target, then its script), the guard is required as written."""
+        noxfile = "import os\nimport nox\n\n@nox.session\ndef docs(session):\n    if not os.getenv('DOCS', ''):\n"
+        files = {
+            "noxfile.py": noxfile + "        session.run('make', 'html')\n",
+            "Makefile": "html:\n\tsphinx-build docs out\n\tbash ci.sh\n",
+            "ci.sh": "pytest\n",
+            **_step("nox -s docs", env={"DOCS": "${{ secrets.DOCS }}"}),
+        }
+        found = {command.argv[0]: command.requires for command in project_facts(files).of(Command)}
+        guard = "not os.getenv('DOCS', '')"
+        self.assertEqual(found, {"nox": "", "make": guard, "sphinx-build": guard, "bash": guard, "pytest": guard})
 
 
 class KnownUnsetTests(unittest.TestCase):

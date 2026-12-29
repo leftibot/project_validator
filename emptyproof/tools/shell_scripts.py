@@ -1,6 +1,7 @@
 """The project's shell, batch and PowerShell scripts that CI runs, read in their shell's dialect.
 
-A script runs in its caller's directory. Shell functions are not followed: their bodies are split like other lines.
+A script runs in its caller's directory. A sourced script runs in its caller's shell, so the caller can call the
+functions it defines (`expansion.Functions`, #804).
 """
 
 from __future__ import annotations

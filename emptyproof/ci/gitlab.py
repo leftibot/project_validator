@@ -144,7 +144,7 @@ def _lines_facts(
     """The commands of a job's script lines.
 
     before_script and script run as one script (PowerShell on Windows, else a shell under `set -eo pipefail`), so a
-    `set` carries over; after_script runs separately and its exit status is ignored.
+    `set` and the functions defined carry over (#804); after_script runs separately and its exit status is ignored.
     """
     script = [(text, origin) for key, text, origin in lines if key != "after_script"]
     shell = None if windows else STRICT
@@ -158,12 +158,14 @@ def _lines_facts(
             dialect=POWERSHELL if windows else POSIX,
             shell=shell,
             followed=followed,
+            session="" if windows else job,
         )
         if shell is not None:
             shell = after([found for found in split_script(text) if isinstance(found, ShellCommand)], shell)
     for key, text, origin in lines:
         if key == "after_script":
-            facts = script_facts(text, job=job, origin=origin, env=env, dialect=POWERSHELL if windows else POSIX)
+            dialect, session = (POWERSHELL, "") if windows else (POSIX, f"{job} {key}")
+            facts = script_facts(text, job=job, origin=origin, env=env, dialect=dialect, session=session)
             yield from advised(facts, _AFTER_SCRIPT)
 
 

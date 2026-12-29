@@ -12,8 +12,9 @@ from __future__ import annotations
 import functools
 import re
 import shlex
-from collections.abc import Callable, Iterable, Iterator, Sequence
+from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
 from dataclasses import dataclass, field, replace
+from itertools import zip_longest
 
 from emptyproof.facts.failing import ends_in_failure, fails
 from emptyproof.facts.shell_syntax import (
@@ -42,6 +43,7 @@ from emptyproof.facts.shell_syntax import (
     parse,
     words_in,
 )
+from emptyproof.limits import SHELL_CALLS, SHELL_COMPOUNDS
 from emptyproof.parsing import Span
 
 
@@ -220,6 +222,10 @@ class _Found:
     fails_branch: bool = False
     # What the compound commands around it redirect their output to (`{ echo a; } > out`).
     enclosing: tuple[str, ...] = ()
+    # A function body's command: the line of the outermost call it runs at, and the call whose status it gives (its
+    # body's last command), whose place decides what reads that status (#804).
+    at: int | None = None
+    call: Simple | None = None
 
 
 # An assignment of the last background job's process id (`pid=$!`, `PIDS="$PIDS $!"`, `pids+=($!)`).
@@ -235,6 +241,67 @@ def _recorded(text: str, region: str) -> tuple[str, ...]:
     return tuple(names)
 
 
+@dataclass(frozen=True, slots=True)
+class _Word:
+    """A word that may hold substitutions, as `_Level` recorded it."""
+
+    word: Word
+    at: int | None
+    functions: Mapping[str, Function]
+    calling: tuple[str, ...]
+    depth: int
+    arguments: tuple[str, ...] | None
+    calls: _Calls
+
+
+@dataclass(slots=True)
+class _Calls:
+    """The function calls still followed in one script, its substitutions included (`SHELL_CALLS`), so functions
+    that each call the next twice cannot double the work with every level."""
+
+    left: int = SHELL_CALLS
+    noted: bool = False
+
+    def follows(self) -> bool:
+        """Whether one more call is followed; it is counted if so."""
+        self.left -= 1
+        return self.left >= 0
+
+
+CALLS_REASON = f"its function calls are followed {SHELL_CALLS} times at most"
+# A positional parameter (`$1`, `${1}`), with a default or not (`${1:-x}`, `${1-x}`), or all of them (`$@`, `$*`).
+_POSITIONAL = re.compile(r"\$(?:([1-9@*])|\{([1-9@*])(:?-[^}]*)?\})")
+# A word that is every argument, each a word of its own.
+_EVERY_ARGUMENT = frozenset({"$@", "${@}", "$*", "${*}"})
+
+
+def _argument(found: re.Match[str], arguments: tuple[str, ...]) -> str:
+    """What the positional parameter `found` is with `arguments`: an argument not given, or empty under `:-`, takes
+    the default written."""
+    name = found[1] or found[2]
+    if name in ("@", "*"):
+        return " ".join(arguments)
+    given = int(name) <= len(arguments)
+    value = arguments[int(name) - 1] if given else ""
+    colon, dash, default = (found[3] or "").partition("-")
+    return value if (value if colon else given) or not dash else default
+
+
+def _with_arguments(words: Iterable[Word], text: str, arguments: tuple[str, ...]) -> tuple[str, ...]:
+    """The values of a function body's `words` where it is called with `arguments`: its positional parameters are the
+    call's words. A word written with a single quote or a backslash is kept, as either may make a `$` literal."""
+    argv: list[str] = []
+    for word in words:
+        value = word.value
+        if "'" in (written := text[word.start : word.end]) or "\\" in written:
+            argv.append(value)
+        elif value in _EVERY_ARGUMENT:
+            argv.extend(arguments)
+        else:
+            argv.append(_POSITIONAL.sub(lambda found: _argument(found, arguments), value))
+    return tuple(argv)
+
+
 @dataclass(slots=True)
 class _Level:
     """The commands of one script (whole or a substitution's), collected while walking the tree."""
@@ -243,13 +310,69 @@ class _Level:
     root: Script
     dialect: Dialect
     found: list[_Found] = field(default_factory=list)
-    substitutions: list[Word] = field(default_factory=list)  # the words that hold them, in order
+    # The words that hold them, in order: each with the line it is listed on if not its own (see `at`), and the
+    # functions defined and running where it is, which a substitution's subshell has too.
+    substitutions: list[_Word] = field(default_factory=list)
     guards: tuple[Guard, ...] = ()  # the tests the branch being walked runs under
     tail: bool = False  # whether what is walked ends the script: nothing after it runs
     braces: list[bool] = field(default_factory=list)  # PowerShell's open blocks: whether each is a switch's body
+    # The functions defined so far, and those whose body is being walked (a call to one of them runs nothing more).
+    # Replaced, never changed in place, so the words recorded share it.
+    functions: Mapping[str, Function] = field(default_factory=dict)
+    calling: tuple[str, ...] = ()
+    # The words the function being walked is called with; None outside a call, where `$1` is the script's own.
+    arguments: tuple[str, ...] | None = None
+    # The functions called, the words that may name one to something that calls it (`trap f EXIT`, `time f`), and
+    # whether a command is named only at run time (`"$@"`): see `uncalled`.
+    called: set[str] = field(default_factory=set)
+    mentioned: set[str] = field(default_factory=set)
+    dynamic: bool = False
+    # The functions to read where they are defined (see `uncalled`).
+    eager: frozenset[str] = frozenset()
+    calls: _Calls = field(default_factory=_Calls)
+    # The line the commands being walked are listed on: a call's, while its function's body is walked.
+    at: int | None = None
+    # How many compound commands and calls the walk is inside, across calls (see `follows_call`), and what that left
+    # unread.
+    depth: int = 0
+    errors: list[ShellSyntaxError] = field(default_factory=list)
 
     def line(self, offset: int) -> int:
         return self.root.line_of(offset)
+
+    def listed(self, found: _Found) -> int:
+        """The line `found` is listed on: its own, or the call's that runs it."""
+        return self.line(found.command.start) if found.at is None else found.at
+
+    @staticmethod
+    def anchor(found: _Found) -> Simple:
+        """The command in whose place `found`'s status is given: the call, for a function body's last command."""
+        return found.command if found.call is None else found.call
+
+    def words(self, words: Iterable[Word]) -> None:
+        self.substitutions.extend(
+            _Word(word, self.at, self.functions, self.calling, self.depth, self.arguments, self.calls) for word in words
+        )
+
+    def argv(self, command: Simple) -> tuple[str, ...]:
+        if self.arguments is None:
+            return tuple(word.value for word in command.words)
+        return _with_arguments(command.words, self.text, self.arguments)
+
+    def noted(self, argv: tuple[str, ...]) -> None:
+        """What a command's words tell of the rest of the walk: a `shift` in a function drops its first arguments,
+        words may name functions, and a command named only at run time may call any (see `uncalled`)."""
+        if self.arguments is not None and argv[:1] == ("shift",):
+            self.arguments = self.arguments[int(argv[1]) if argv[1:] and argv[1].isdigit() else 1 :]
+        self.mentioned.update(argv[1:])
+        self.dynamic = self.dynamic or any("$" in word for word in argv[:1])
+
+    def uncalled(self) -> frozenset[str]:
+        """The functions nothing called that something may call: a word names one (`trap f EXIT`, `time f`,
+        `export -f f`, a loop over names), or a command is named only at run time (`"$@"`, `"cmd_$1"`). They are read
+        where they are defined, as run."""
+        may = (name for name in self.functions if self.dynamic or name in self.mentioned)
+        return frozenset(name for name in may if name not in self.called)
 
     def line_text(self, index: int) -> str:
         start, end = self.root.lines[index]
@@ -291,20 +414,18 @@ class _Level:
     def simple(
         self,
         command: Simple,
-        operator: str = "",
-        condition: str = "",
+        operator: str,
+        condition: str,
         rest: tuple[Pipeline, ...] = (),
         piped: tuple[tuple[str, ...], ...] = (),
     ) -> None:
-        if self.dialect is POWERSHELL and any(map(_brace, command.words)):
-            blocks = _blocks(command, self.braces)
-            # A PowerShell block's body is its own commands (`if ($x) { make }`; #828); the last part has the operator.
-            for index, block in enumerate(blocks):
-                last = index == len(blocks) - 1
-                self.simple(block, operator if last else "", condition, rest if last else (), piped)
+        if self.powershell_blocks(command, operator, condition, rest, piped):
             return
-        self.substitutions.extend(words_in(command))
-        argv = tuple(word.value for word in command.words)
+        argv = self.argv(command)
+        if self.follows_call(command, argv, operator, condition, rest):
+            return
+        self.words(words_in(command))
+        self.noted(argv)
         if self.dialect is POWERSHELL:
             # No PowerShell input reaches here under a condition: it parses to no `!` or condition-bearing compound.
             argv, condition = self.powershell_words(command, argv, condition)  # pragma: no mutate
@@ -318,6 +439,72 @@ class _Level:
                 command, argv, env, operator, condition, rest, piped=piped, guards=self.guards, ends=self.tail
             )
             self.found.append(found)
+
+    def powershell_blocks(
+        self,
+        command: Simple,
+        operator: str,
+        condition: str,
+        rest: tuple[Pipeline, ...],
+        piped: tuple[tuple[str, ...], ...],
+    ) -> bool:
+        """Walk the blocks of a PowerShell command that has any: a block's body is its own commands (`if ($x) { make
+        }`; #828), and the last part has the operator."""
+        if self.dialect is not POWERSHELL or not any(map(_brace, command.words)):
+            return False
+        blocks = _blocks(command, self.braces)
+        for index, block in enumerate(blocks):
+            last = index == len(blocks) - 1
+            self.simple(block, operator if last else "", condition, rest if last else (), piped)
+        return True
+
+    def follows_call(
+        self, command: Simple, argv: tuple[str, ...], operator: str, condition: str, rest: tuple[Pipeline, ...]
+    ) -> bool:
+        """Walk the body of the function `command` calls with `argv`, if a POSIX script defines it and it is not
+        already running; a call nested deeper than `SHELL_COMPOUNDS` stays a command, as the parser reads deeper
+        nesting (#804)."""
+        name = argv[0] if argv else None
+        if name is None or name in self.calling:  # only a POSIX script has functions defined
+            return False
+        function = self.functions.get(name)
+        if function is None:
+            return False
+        if not SHELL_COMPOUNDS.allows(self.depth + 1):
+            where = command.span
+            self.errors.append(ShellSyntaxError(SHELL_COMPOUNDS.reason, where.line, where.column, offset=command.start))
+            return False
+        if not self.calls.follows():
+            if not self.calls.noted:
+                where, self.calls.noted = command.span, True
+                self.errors.append(ShellSyntaxError(CALLS_REASON, where.line, where.column, offset=command.start))
+            return False
+        self.call(command, function, argv[1:], operator, condition, rest)
+        return True
+
+    def call(
+        self,
+        command: Simple,
+        function: Function,
+        arguments: tuple[str, ...],
+        operator: str,
+        condition: str,
+        rest: tuple[Pipeline, ...],
+    ) -> None:
+        """Walk `function`'s body where `command` calls it with `arguments`: every command is listed on the call's
+        line, and the last takes the call's operator and `||` fallback (#804). The call's own words' substitutions run
+        first."""
+        self.words(words_in(command))
+        self.called.add(function.name)
+        before, outer = len(self.found), self.at
+        self.at = listing = self.line(command.start)
+        self.body(function, arguments, condition)  # the call's operator replaces the last command's below
+        self.at = outer
+        for found in self.found[before:]:
+            found.at = listing
+        if len(self.found) > before:
+            last = self.found[-1]
+            last.operator, last.rest, last.call = operator, rest, command
 
     @staticmethod
     def powershell_words(command: Simple, argv: tuple[str, ...], condition: str) -> tuple[tuple[str, ...], str]:
@@ -333,15 +520,14 @@ class _Level:
             return (), condition
         return argv[1:], argv[0]
 
-    def compound(
-        self, command: Compounded, operator: str = "", condition: str = "", rest: tuple[Pipeline, ...] = ()
-    ) -> None:
+    def compound(self, command: Compounded, operator: str, condition: str, rest: tuple[Pipeline, ...] = ()) -> None:
         before = len(self.found)
+        self.depth += 1
         inner = command.command
         for redirection in command.redirections:
             if redirection.target is not None:
-                self.substitutions.append(redirection.target)
-        tail, self.tail = self.tail, False
+                self.words([redirection.target])
+        tail = self.tail
         if isinstance(inner, (Subshell, Group)):
             self.script(inner.body, condition, tail=tail)
         elif isinstance(inner, If):
@@ -351,6 +537,7 @@ class _Level:
             self.script(inner.body)
         else:
             self.other(inner, tail=tail)
+        self.depth -= 1
         written = _written(command.redirections)
         for found in self.found[before:]:
             found.enclosing += written
@@ -373,25 +560,39 @@ class _Level:
 
     def mark_failing(self, command: If, clause: Clause) -> None:
         """Mark a clause's lone condition command when the branch its failure takes can only fail the script."""
-        if not self.found or self.found[-1].command is not _lone(clause.condition):
+        if not self.found or self.anchor(self.found[-1]) is not _lone(clause.condition):
             return
         branch = _failure_branch(command, clause)
         self.found[-1].fails_branch = branch is not None and ends_in_failure(branch)
 
     def other(self, command: object, *, tail: bool) -> None:
         if isinstance(command, For):
-            self.substitutions.extend(command.words or ())
+            self.words(command.words or ())
+            self.mentioned.update(word.value for word in command.words or ())
             self.script(command.body)
         elif isinstance(command, Case):
-            self.substitutions.extend([command.subject] if command.subject else [])
+            self.words([command.subject] if command.subject else [])
             for case_item in command.items:
-                self.substitutions.extend(case_item.patterns)
+                self.words(case_item.patterns)
                 self.script(case_item.body, tail=tail)
         elif isinstance(command, Test):
-            self.substitutions.extend(command.words)
+            self.words(command.words)
         elif isinstance(command, Function):
-            body = command.body
-            self.compound(Compounded(body, ())) if not isinstance(body, Simple) else self.simple(body)
+            # Defining a function runs nothing: each call runs its body (#804).
+            self.functions = {**self.functions, command.name: command}
+            if command.name in self.eager:  # nothing calls it: read here (see `uncalled`), its arguments unknown
+                self.body(command, None, "")
+
+    def body(self, function: Function, arguments: tuple[str, ...] | None, condition: str) -> None:
+        """Walk `function`'s body, called with `arguments` (None: not known); it is running meanwhile."""
+        calling, given = self.calling, self.arguments
+        self.calling, self.arguments = (*calling, function.name), arguments
+        body = function.body
+        if isinstance(body, Simple):
+            self.simple(body, "", condition)
+        else:
+            self.compound(Compounded(body, ()), "", condition)
+        self.calling, self.arguments = calling, given
 
     def inherit(self, before: int, end: int, operator: str, rest: tuple[Pipeline, ...]) -> None:
         """Give a compound command's operator to its last command if that ends the line without one
@@ -399,20 +600,20 @@ class _Level:
         if len(self.found) == before:
             return
         last = self.found[-1]
-        if not last.operator and self.line(last.command.start) == self.line(end - 1):
+        if not last.operator and self.line(self.anchor(last).start) == self.line(end):
             last.operator, last.rest = operator, rest
 
     # the flags that need neighbours
 
     def settle(self) -> None:
         commands = self.found
-        for index, found in enumerate(commands):
-            line = self.line(found.command.start)
-            following = commands[index + 1] if index + 1 < len(commands) else None
-            if following is not None and self.line(following.command.start) == line:
-                region = self.text[found.command.end : following.command.end]
+        for found, following in zip_longest(commands, commands[1:]):
+            here = self.anchor(found)
+            line = self.line(here.start)
+            if following is not None and self.line(self.anchor(following).start) == line:
+                region = self.text[here.end : self.anchor(following).end]
             else:
-                region = self.text[found.command.end : self.root.lines[line][1]]
+                region = self.text[here.end : self.root.lines[line][1]]
             found.checked = bool(READS_STATUS.search(region))
         background = [index for index, found in enumerate(commands) if found.operator == "&"]
         for number, index in enumerate(background):
@@ -424,7 +625,7 @@ class _Level:
         if not found.rest:  # it is followed by `||`
             return ""
         start, end = _extent(found.rest[0]), _extent(found.rest[-1])
-        line = self.line(found.command.start)
+        line = self.line(self.anchor(found).start)
         if self.line(end[1] - 1) != line or READS_STATUS.search(self.text[start[0] : end[1]]):
             return ""
         # Walking reads no text.
@@ -446,7 +647,7 @@ class _Level:
         self.settle()
         by_line: dict[int, list[_Found]] = {}
         for found in self.found:
-            by_line.setdefault(self.line(found.command.start), []).append(found)
+            by_line.setdefault(self.listed(found), []).append(found)
         last: ShellCommand | None = None
         for index in range(len(self.root.lines)):
             text = self.line_text(index)
@@ -455,7 +656,7 @@ class _Level:
             found_on = by_line.get(index, [])
             yield from self.nested_on(index, _outside([found.command for found in found_on if not found.argv]))
             yield from self.errors_on(index, text)
-            commands = [command for found in found_on for command in self.commands_of(found, text)]
+            commands = [command for found in found_on for command in self.commands_of(found, self.own_text(found))]
             tail = commands[-1] if commands else None
             last = tail if isinstance(tail, ShellCommand) else None
             yield from commands[:-1] if last is not None else commands
@@ -464,7 +665,7 @@ class _Level:
 
     def errors_on(self, line: int, text: str) -> Iterator[Unsplittable]:
         """The syntax errors on a line."""
-        for error in self.root.errors:
+        for error in (*self.root.errors, *self.errors):
             if self.line(error.offset) == line:
                 yield Unsplittable(line=text, reason=error.message, span=error.span)
 
@@ -473,14 +674,13 @@ class _Level:
     ) -> Iterator[ShellCommand | Unsplittable]:
         """The commands of the `chosen` substitutions on a line, in order, marked `nested`. Each runs under the tests
         of the command it is part of (upstream #776)."""
-        words = sorted(
-            (word for word in self.substitutions if self.line(word.start) == line and chosen(word)),
-            key=lambda w: w.start,
-        )
-        for word in words:
+        for held in self.substitutions:
+            word = held.word
+            if (self.line(word.start) if held.at is None else held.at) != line or not chosen(word):
+                continue
             guards = next((found.guards for found in self.found if _within(word, found.command)), ())
             for substitution in word.substitutions():
-                for inner in _derived(self.text, substitution.script, self.dialect):
+                for inner in _derived(self.text, substitution.script, self.dialect, held):
                     yield _nested(inner, guards)
 
     def commands_of(self, found: _Found, line: str) -> list[ShellCommand | Unsplittable]:
@@ -488,12 +688,19 @@ class _Level:
         assignment's status fields."""
         if found.argv:
             return [self.shell_command(found, line)]
-        inner = list(self.nested_on(self.line(found.command.start), lambda word: _within(word, found.command)))
-        last = max((index for index, command in enumerate(inner) if isinstance(command, ShellCommand)), default=-1)
-        if last >= 0:
-            stand_in = self.shell_command(found, line)
+        inner = list(self.nested_on(self.listed(found), lambda word: _within(word, found.command)))
+        last = max((index for index, command in enumerate(inner) if isinstance(command, ShellCommand)), default=None)
+        if last is not None:
+            stand_in = self.shell_command(
+                found,
+                line,  # pragma: no mutate (only its status fields are taken)
+            )
             inner[last] = replace(inner[last], **{key: getattr(stand_in, key) for key in _STATUS_FIELDS})
         return inner
+
+    def own_text(self, found: _Found) -> str:
+        """The text of `found`'s own line: a function body's command keeps the line where it is defined."""
+        return self.line_text(self.line(found.command.start))
 
     def shell_command(self, found: _Found, line: str) -> ShellCommand:
         return ShellCommand(
@@ -635,10 +842,50 @@ def _nested(found: ShellCommand | Unsplittable, guards: tuple[Guard, ...]) -> Sh
     return replace(found, nested=True, guards=guards + found.guards) if isinstance(found, ShellCommand) else found
 
 
-def _derived(text: str, script: Script, dialect: Dialect) -> Iterator[ShellCommand | Unsplittable]:
-    level = _Level(text, script, dialect)
+def _derived(
+    text: str, script: Script, dialect: Dialect, around: _Word | None = None
+) -> Iterator[ShellCommand | Unsplittable]:
+    """The commands of `script`, a whole script or the substitution in the word `around`, which has the functions
+    defined and running there, as deep in compound commands and calls."""
+    if around is None:
+        level = _Level(text, script, dialect)
+    else:
+        level = _Level(
+            text,
+            script,
+            dialect,
+            functions=around.functions,
+            calling=around.calling,
+            depth=around.depth,
+            arguments=around.arguments,
+            calls=around.calls,
+        )
     level.script(script, tail=True)
+    if around is None and (eager := level.uncalled()):
+        level = _Level(text, script, dialect, eager=eager)
+        level.script(script, tail=True)
     return level.stream()
+
+
+@dataclass(frozen=True, slots=True)
+class Defined:
+    """A shell function a script defines: its body's text and the definition's place."""
+
+    body: str
+    span: Span
+
+
+@functools.lru_cache(maxsize=256)  # pragma: no mutate (any size caches; a sourced script is read once per caller)
+def defined_functions(script: str) -> Mapping[str, Defined]:
+    """The functions a POSIX shell script defines where it runs (not those a function's body defines), so a script
+    that sources it can call them (#804)."""
+    root = parse(script, dialect=POSIX)
+    level = _Level(script, root, POSIX)
+    level.script(root, tail=True)
+    found = level.functions.values()
+    return {
+        function.name: Defined(script[function.body.start : function.body.end], function.span) for function in found
+    }
 
 
 # Redirections that write a file (`>`, `>>`, `&>`): not `>&2`, whose target is a descriptor.
@@ -691,12 +938,14 @@ __all__ = [
     "POSIX",
     "POWERSHELL",
     "READS_STATUS",
+    "Defined",
     "Dialect",
     "Guard",
     "ShellCommand",
     "ShellSyntaxError",
     "Unsplittable",
     "command_line",
+    "defined_functions",
     "file_operands",
     "guard_of",
     "quoted",
