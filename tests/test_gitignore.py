@@ -5,7 +5,7 @@ from __future__ import annotations
 import unittest
 from unittest import mock
 
-from project_validator import gitignore
+from emptyproof import gitignore
 
 # (glob, path): whether the glob, as a top-level gitignore entry, ignores the path (a directory if it ends in "/").
 _CASES = {

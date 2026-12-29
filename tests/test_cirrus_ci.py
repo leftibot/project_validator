@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import unittest
 
-from project_validator.facts import CiJob, Command, Facts, Unknown
+from emptyproof.facts import CiJob, Command, Facts, Unknown
 from tests.support import argvs, make_context, temp_project
 
 # One task on a macOS instance set at the top (clj-kondo's).

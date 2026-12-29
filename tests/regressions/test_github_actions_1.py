@@ -10,15 +10,15 @@ import unittest
 from collections.abc import Mapping
 from types import MappingProxyType
 
-from project_validator.checks.action_pinning import action_pinning
-from project_validator.checks.code_formatting import code_formatting
-from project_validator.checks.link_check import link_check
-from project_validator.checks.sanitizers import sanitizers
-from project_validator.checks.tests_run import tests_run
-from project_validator.ci.github_expressions import Known, rendered
-from project_validator.core import Status
-from project_validator.facts import CiJob, Command, Unknown
-from project_validator.questions.pinning import pinning
+from emptyproof.checks.action_pinning import action_pinning
+from emptyproof.checks.code_formatting import code_formatting
+from emptyproof.checks.link_check import link_check
+from emptyproof.checks.sanitizers import sanitizers
+from emptyproof.checks.tests_run import tests_run
+from emptyproof.ci.github_expressions import Known, rendered
+from emptyproof.core import Status
+from emptyproof.facts import CiJob, Command, Unknown
+from emptyproof.questions.pinning import pinning
 from tests.support import GITHUB_WORKFLOW, ci_jobs, make_context, run_check, temp_project
 
 type Job = Mapping[str, object]

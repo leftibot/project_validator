@@ -6,12 +6,12 @@ from __future__ import annotations
 import json
 import unittest
 
-from project_validator.analysis import analyse
-from project_validator.checks.tests_run import tests_run
-from project_validator.core import Status
-from project_validator.facts import Command, PartlyRead
-from project_validator.plugins import discover
-from project_validator.runner import run_check
+from emptyproof.analysis import analyse
+from emptyproof.checks.tests_run import tests_run
+from emptyproof.core import Status
+from emptyproof.facts import Command, PartlyRead
+from emptyproof.plugins import discover
+from emptyproof.runner import run_check
 from tests.support import make_context, temp_project
 
 _PROJECT = {

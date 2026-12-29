@@ -5,11 +5,11 @@ from __future__ import annotations
 import json
 import unittest
 
-from project_validator.checks.code_formatting import code_formatting
-from project_validator.checks.static_analysis import static_analysis
-from project_validator.core import Status
-from project_validator.ecosystems.javascript import JAVASCRIPT_ECOSYSTEM, JS_LANGUAGES
-from project_validator.facts import Command, Facts, Unknown
+from emptyproof.checks.code_formatting import code_formatting
+from emptyproof.checks.static_analysis import static_analysis
+from emptyproof.core import Status
+from emptyproof.ecosystems.javascript import JAVASCRIPT_ECOSYSTEM, JS_LANGUAGES
+from emptyproof.facts import Command, Facts, Unknown
 from tests.support import GITHUB_WORKFLOW, ci, make_context, run_as, temp_project
 
 SCRIPTS = {

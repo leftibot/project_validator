@@ -10,9 +10,9 @@ import json
 import unittest
 from pathlib import Path
 
-from project_validator.checks.static_analysis import static_analysis
-from project_validator.core import Result, Status
-from project_validator.facts import Command
+from emptyproof.checks.static_analysis import static_analysis
+from emptyproof.core import Result, Status
+from emptyproof.facts import Command
 from tests.support import GITHUB_WORKFLOW, make_context, temp_project
 
 PYTHON = {"pyproject.toml": "[project]\nname = 'app'\n", "app/__init__.py": ""}

@@ -7,11 +7,11 @@ import json
 import unittest
 from dataclasses import replace
 
-from project_validator.checks.fuzz_testing import fuzz_testing
-from project_validator.core import Options
-from project_validator.ecosystems.python import PYTHON
-from project_validator.facts import ActionStep, Command, Origin, Unknown
-from project_validator.facts.expansion import expanded, known_actions, known_expanders
+from emptyproof.checks.fuzz_testing import fuzz_testing
+from emptyproof.core import Options
+from emptyproof.ecosystems.python import PYTHON
+from emptyproof.facts import ActionStep, Command, Origin, Unknown
+from emptyproof.facts.expansion import expanded, known_actions, known_expanders
 from tests.support import (
     GITHUB_WORKFLOW,
     WELL_CONFIGURED_PYTHON,
@@ -43,7 +43,7 @@ class UnreadActionHintTests(unittest.TestCase):
         [unknown] = project_facts(github_steps("uses: some-org/lint-action@v1")).of(Unknown)
         self.assertIn("run the tool it runs in a plain `run:` step", unknown.reason)
         self.assertNotIn("inert_actions", unknown.reason)
-        self.assertNotIn("project_validator", unknown.reason)
+        self.assertNotIn("emptyproof", unknown.reason)
 
     def test_the_hint_is_short_and_says_what_is_not_read(self) -> None:
         """The hint repeats for every use, so it is one short sentence, leading with what is unread (upstream #549)."""

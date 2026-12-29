@@ -22,13 +22,13 @@ from pathlib import Path
 
 import markdown
 
+from emptyproof import checks_page
+from emptyproof.addresses import SITE
+from emptyproof.plugins import discover
+from emptyproof.support_matrix import render, support_matrix
+from emptyproof.views.theme import STYLESHEET, THEME_SCRIPT, asset
 from project_reports import entries
 from project_reports.site import build as build_project_reports
-from project_validator import checks_page
-from project_validator.addresses import SITE
-from project_validator.plugins import discover
-from project_validator.support_matrix import render, support_matrix
-from project_validator.views.theme import STYLESHEET, THEME_SCRIPT, asset
 
 ROOT = Path(__file__).resolve().parent.parent
 # toc gives headings GitHub's ids, for `#anchor` links; attr_list gives the Checks page its `check-…` ids.
@@ -56,13 +56,13 @@ TEMPLATE = """\
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>{title} - project_validator</title>
+<title>{title} - emptyproof</title>
 <link rel="stylesheet" href="{to_root}style.css">
 <script>{theme}</script>
 </head>
 <body>
 <header class="topbar"><div class="wrap">
-<a class="brand" href="{to_root}index.html"><span class="logo">pv</span>project_validator</a>
+<a class="brand" href="{to_root}index.html"><span class="logo">pv</span>emptyproof</a>
 <nav aria-label="Site">{navigation}</nav>
 <button class="theme-toggle" type="button" aria-label="Theme: switch between light and dark">Theme</button>
 </div></header>
@@ -104,7 +104,7 @@ class Site:
 def title_of(source: str) -> str:
     """The page's first heading, without its code marks."""
     found = _HEADING.search(source)
-    return found.group("title").replace("`", "") if found else "project_validator"
+    return found.group("title").replace("`", "") if found else "emptyproof"
 
 
 def _html_path(markdown_path: str) -> str:

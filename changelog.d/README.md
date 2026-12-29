@@ -6,7 +6,7 @@ conflict. A release moves them into its section ([Releasing](../CONTRIBUTING.md#
 - **File:** `changelog.d/<slug>.md`, lower case with hyphens. Fragments are added in file-name order.
 - **Content:** one Markdown bullet with a bold lead, further lines indented by two spaces, wrapped at 120 columns, no
   blank line. Link issues by full URL. Anything else fails the tests.
-- **When:** every pull request that changes `project_validator/`, or CI's `lint` job fails. A change with nothing to
+- **When:** every pull request that changes `emptyproof/`, or CI's `lint` job fails. A change with nothing to
   tell users is labelled `no-changelog` instead, before pushing (the label is read when CI starts).
 
 Example, `unread-ci-steps.md`:

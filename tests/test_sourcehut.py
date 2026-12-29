@@ -5,10 +5,10 @@ from __future__ import annotations
 import unittest
 from collections.abc import Mapping
 
-from project_validator.checks.ci_present import ci_present
-from project_validator.core import Status
-from project_validator.facts import CiJob, Command, Facts, PartlyRead, Unknown
-from project_validator.facts.expansion import OUTSIDE
+from emptyproof.checks.ci_present import ci_present
+from emptyproof.core import Status
+from emptyproof.facts import CiJob, Command, Facts, PartlyRead, Unknown
+from emptyproof.facts.expansion import OUTSIDE
 from tests.support import argvs, make_context, temp_project
 
 # sway's .builds/alpine.yml, cut down: it clones wlroots beside sway and builds both; each task starts in home.

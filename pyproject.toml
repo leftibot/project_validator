@@ -3,8 +3,8 @@ requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "project_validator"
-# One version: `project_validator.__version__`, which `--version` prints and a release tag must match.
+name = "emptyproof"
+# One version: `emptyproof.__version__`, which `--version` prints and a release tag must match.
 dynamic = ["version"]
 description = "Score how well a project's engineering practices are enforced, from its build, CI and tool configuration."
 readme = "README.md"
@@ -41,23 +41,21 @@ Changelog = "https://github.com/found-empty/emptyproof/blob/main/CHANGELOG.md"
 
 [project.scripts]
 # One name everywhere: the repository, the import, the package and the command (upstream #337).
-project_validator = "project_validator.cli:main"
-# The command's old name, kept for one release: it says it is deprecated, then runs.
-project-validator = "project_validator.cli:deprecated_main"
+emptyproof = "emptyproof.cli:main"
 
 [tool.setuptools.dynamic]
-version = { attr = "project_validator.__version__" }
+version = { attr = "emptyproof.__version__" }
 
 [tool.setuptools.packages.find]
-include = ["project_validator*"]
+include = ["emptyproof*"]
 
 [tool.setuptools.package-data]
 # The HTML report's stylesheet and scripts.
-"project_validator.views" = ["assets/*"]
+"emptyproof.views" = ["assets/*"]
 # The policy tables (upstream #440).
-"project_validator.policy" = ["*.toml"]
+"emptyproof.policy" = ["*.toml"]
 # The JSON outputs' schemas (upstream #467).
-"project_validator.schemas" = ["*.schema.json"]
+"emptyproof.schemas" = ["*.schema.json"]
 
 [tool.ruff]
 line-length = 120
@@ -75,26 +73,26 @@ select = [
 
 [tool.ruff.lint.flake8-tidy-imports.banned-api]
 # The project's TOML and JSON files are parsed in facts/manifests.py, so a parse error is never taken for "none".
-"tomllib.load".msg = "use project_validator.facts.manifests"
-"tomllib.loads".msg = "use project_validator.facts.manifests"
-"json.load".msg = "use project_validator.facts.manifests"
-"json.loads".msg = "use project_validator.facts.manifests"
+"tomllib.load".msg = "use emptyproof.facts.manifests"
+"tomllib.loads".msg = "use emptyproof.facts.manifests"
+"json.load".msg = "use emptyproof.facts.manifests"
+"json.loads".msg = "use emptyproof.facts.manifests"
 
 [tool.ruff.lint.per-file-ignores]
 # The fixtures are other projects' code, written as their authors would.
 "tests/fixtures/**" = ["I002"]
 # Not project files: the parser helpers, the validator's own data and output, and JSON written inside CI text.
-"project_validator/facts/manifests.py" = ["TID251"]
-"project_validator/policy_tables.py" = ["TID251"]  # the validator's policy tables
-"project_validator/schemas/__init__.py" = ["TID251"]  # the validator's JSON schemas
-"project_validator/comparison.py" = ["TID251"]  # an earlier run's JSON output
+"emptyproof/facts/manifests.py" = ["TID251"]
+"emptyproof/policy_tables.py" = ["TID251"]  # the validator's policy tables
+"emptyproof/schemas/__init__.py" = ["TID251"]  # the validator's JSON schemas
+"emptyproof/comparison.py" = ["TID251"]  # an earlier run's JSON output
 "project_reports/**" = ["TID251"]  # the validator's results and the reports' own data
 "tests/**" = ["TID251"]  # tests read the validator's output
 "corpus/**" = ["TID251"]  # the corpus list and the validator's own reports
-"project_validator/ci/__init__.py" = ["TID251"]  # a matrix value written as JSON
-"project_validator/ci/github_actions.py" = ["TID251"]  # a matrix rendered from `fromJSON`
-"project_validator/ci/github_expressions.py" = ["TID251"]  # the `fromJSON` function
-"project_validator/tools/unread_runners.py" = ["TID251"]  # a Docker exec-form command in a CI step
+"emptyproof/ci/__init__.py" = ["TID251"]  # a matrix value written as JSON
+"emptyproof/ci/github_actions.py" = ["TID251"]  # a matrix rendered from `fromJSON`
+"emptyproof/ci/github_expressions.py" = ["TID251"]  # the `fromJSON` function
+"emptyproof/tools/unread_runners.py" = ["TID251"]  # a Docker exec-form command in a CI step
 
 [tool.ruff.lint.isort]
 # Annotations are deferred everywhere (`from __future__ import annotations`), so forward references need no quotes
@@ -104,7 +102,7 @@ required-imports = ["from __future__ import annotations"]
 [tool.mypy]
 strict = true
 python_version = "3.12"
-files = ["project_validator", "tests", "corpus", "project_reports"]
+files = ["emptyproof", "tests", "corpus", "project_reports"]
 
 [[tool.mypy.overrides]]
 module = "atheris"
@@ -112,7 +110,7 @@ ignore_missing_imports = true
 
 [tool.coverage.run]
 branch = true
-source = ["project_validator", "project_reports"]
+source = ["emptyproof", "project_reports"]
 relative_files = true
 
 [tool.coverage.report]
@@ -129,7 +127,7 @@ python_functions = ["__never__"]
 norecursedirs = [".*", "*.egg", "build", "dist", "venv", "fixtures"]
 
 [tool.mutmut]
-source_paths = ["project_validator/"]
+source_paths = ["emptyproof/"]
 pytest_add_cli_args_test_selection = ["tests/"]
 # Keep pytest out of the fixtures' own tests and cache files, and stop it collecting the helper
 # functions named test/tested that the test modules import (the unittest classes are still collected).

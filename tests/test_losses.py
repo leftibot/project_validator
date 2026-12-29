@@ -7,12 +7,12 @@ import unittest
 from dataclasses import replace
 from typing import Any, ClassVar
 
-from project_validator.analysis import Analysis, analyse
-from project_validator.core import Placed, Result, Status, adding, lost, merged, scaled, status_of
-from project_validator.losses import CAUSES, in_points, losses
-from project_validator.plugins import discover
-from project_validator.score import CORE, Cell, Score, score
-from project_validator.strength import COVERED
+from emptyproof.analysis import Analysis, analyse
+from emptyproof.core import Placed, Result, Status, adding, lost, merged, scaled, status_of
+from emptyproof.losses import CAUSES, in_points, losses
+from emptyproof.plugins import discover
+from emptyproof.score import CORE, Cell, Score, score
+from emptyproof.strength import COVERED
 from tests.support import github_job, make_context, requires_rich, temp_project
 from tests.test_score import place, report
 
@@ -318,7 +318,7 @@ class LossViewTests(unittest.TestCase):
         cls.analysis = _analysis()
 
     def test_the_text_report_lists_each_cause_with_its_heaviest_slots(self) -> None:
-        from project_validator.views import text
+        from emptyproof.views import text
 
         report = text.render(self.analysis, scored=True)
         self.assertIn("Where points are lost:", report)
@@ -327,12 +327,12 @@ class LossViewTests(unittest.TestCase):
         self.assertRegex(report, r"\n      - [\w-]+( \([^)]*\))?: [\d.]+ points")
 
     def test_the_tui_has_a_page_for_it(self) -> None:
-        from project_validator.views import tui
+        from emptyproof.views import tui
 
         self.assertIn("Gates that fail", tui.losses_page(self.analysis))
 
     def test_the_html_report_has_a_section_for_it(self) -> None:
-        from project_validator.views import html
+        from emptyproof.views import html
 
         page = html.render(self.analysis)
         self.assertIn('id="lost"', page)
@@ -343,7 +343,7 @@ class LossViewTests(unittest.TestCase):
     def test_the_console_report_lists_it(self) -> None:
         import io
 
-        from project_validator.views import console
+        from emptyproof.views import console
 
         stream = io.StringIO()
         console.render(self.analysis, stream, width=200)
@@ -365,14 +365,14 @@ class LossCodeTests(unittest.TestCase):
         cls.analysis = replace(_analysis(), score=score([report("code-formatting", WARN, weaker)]))
 
     def test_the_html_report_shows_them_as_code(self) -> None:
-        from project_validator.views import html
+        from emptyproof.views import html
 
         page = html.render(self.analysis)
         self.assertIn("(<code>git diff --exit-code</code>)", page)
         self.assertNotIn("`git diff --exit-code`", page)
 
     def test_the_text_views_show_them_plain(self) -> None:
-        from project_validator.views import text, tui
+        from emptyproof.views import text, tui
 
         scored = self.analysis.score or self.fail("not scored")
         for shown in (text.score_lines(scored), [tui.losses_page(self.analysis)]):
@@ -384,7 +384,7 @@ class LossCodeTests(unittest.TestCase):
     def test_the_console_shows_them_plain(self) -> None:
         import io
 
-        from project_validator.views import console
+        from emptyproof.views import console
 
         stream = io.StringIO()
         console.render(self.analysis, stream, width=300)

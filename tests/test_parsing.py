@@ -5,17 +5,17 @@ from __future__ import annotations
 import unittest
 from collections.abc import Callable
 
-from project_validator import yaml_support
-from project_validator.build_systems.cmake.syntax import CMakeSyntaxError
-from project_validator.build_systems.cmake.syntax import parse as parse_cmake
-from project_validator.build_systems.meson.syntax import MesonSyntaxError
-from project_validator.build_systems.meson.syntax import parse as parse_meson
-from project_validator.ecosystems.haskell.cabal import CabalSyntaxError
-from project_validator.ecosystems.haskell.cabal import parse as parse_cabal
-from project_validator.facts import Origin
-from project_validator.facts.settings import unreadable
-from project_validator.parsing import ParseError, Span, continued
-from project_validator.text import JsonSyntaxError, check_json
+from emptyproof import yaml_support
+from emptyproof.build_systems.cmake.syntax import CMakeSyntaxError
+from emptyproof.build_systems.cmake.syntax import parse as parse_cmake
+from emptyproof.build_systems.meson.syntax import MesonSyntaxError
+from emptyproof.build_systems.meson.syntax import parse as parse_meson
+from emptyproof.ecosystems.haskell.cabal import CabalSyntaxError
+from emptyproof.ecosystems.haskell.cabal import parse as parse_cabal
+from emptyproof.facts import Origin
+from emptyproof.facts.settings import unreadable
+from emptyproof.parsing import ParseError, Span, continued
+from emptyproof.text import JsonSyntaxError, check_json
 
 
 class SpanTests(unittest.TestCase):

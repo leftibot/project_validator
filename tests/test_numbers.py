@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import unittest
 
-from project_validator.facts.numbers import not_numbers, number
+from emptyproof.facts.numbers import not_numbers, number
 
 
 class NumberTests(unittest.TestCase):

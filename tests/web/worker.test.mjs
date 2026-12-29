@@ -79,7 +79,7 @@ function workerScope(pyodide, asked, posted, { fails, readRepository }) {
       return pyodide;
     },
     fetch: async (url) => ({
-      text: async () => (url === "wheel.txt" ? " project_validator-1.0-py3-none-any.whl\n" : ""),
+      text: async () => (url === "wheel.txt" ? " emptyproof-1.0-py3-none-any.whl\n" : ""),
     }),
     URL,
     JSON,
@@ -117,8 +117,8 @@ test("a folder is written into Pyodide's file system and validated", async () =>
   assert.equal(asked.indexURL, "https://cdn.jsdelivr.net/pyodide/v314.0.8/full/");
   assert.deepEqual(asked.packages, ["pyyaml", "micropip"]);
   assert.deepEqual(asked.imported, ["micropip"]);
-  assert.deepEqual(asked.installed, ["https://example.com/app/project_validator-1.0-py3-none-any.whl", "pathspec"]);
-  assert.equal(asked.code[0], 'from project_validator.web import report\nreport("/project/shop")');
+  assert.deepEqual(asked.installed, ["https://example.com/app/emptyproof-1.0-py3-none-any.whl", "pathspec"]);
+  assert.equal(asked.code[0], 'from emptyproof.web import report\nreport("/project/shop")');
   assert.deepEqual([...fs.nodes.get("/project/shop/main.py")], [49, 10, 10]);
   assert.equal(fs.nodes.get("/project/shop/data/big.bin").length, 7); // its size alone
   assert.deepEqual(

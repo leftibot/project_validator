@@ -7,17 +7,17 @@ import json
 import unittest
 from typing import ClassVar
 
-from project_validator.checks.sanitizers import sanitizers
-from project_validator.checks.static_analysis import static_analysis
-from project_validator.checks.tests_run import tests_run
-from project_validator.checks.type_checking import type_checking
-from project_validator.core import Check, Status
-from project_validator.ecosystems.javascript.analysis import TSC
-from project_validator.facts import Command
-from project_validator.facts.analysis import ANALYSIS, TYPE_CHECK, Strictness
-from project_validator.facts.tools import Run, claimed_by
-from project_validator.questions import runs_of
-from project_validator.questions.reach import reach, selected
+from emptyproof.checks.sanitizers import sanitizers
+from emptyproof.checks.static_analysis import static_analysis
+from emptyproof.checks.tests_run import tests_run
+from emptyproof.checks.type_checking import type_checking
+from emptyproof.core import Check, Status
+from emptyproof.ecosystems.javascript.analysis import TSC
+from emptyproof.facts import Command
+from emptyproof.facts.analysis import ANALYSIS, TYPE_CHECK, Strictness
+from emptyproof.facts.tools import Run, claimed_by
+from emptyproof.questions import runs_of
+from emptyproof.questions.reach import reach, selected
 from tests.support import GITHUB_WORKFLOW, checked_with_steps, ci, github_job, make_context, temp_project
 
 _TS = {"package.json": json.dumps({"name": "app"}), "tsconfig.json": "{}", "src/a.ts": "export const a = 1;\n"}

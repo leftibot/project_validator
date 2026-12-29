@@ -1,9 +1,9 @@
-# project_validator
+# emptyproof
 
 [![ci](https://github.com/found-empty/emptyproof/actions/workflows/ci.yml/badge.svg)](https://github.com/found-empty/emptyproof/actions/workflows/ci.yml)
 [![codecov](https://codecov.io/gh/found-empty/emptyproof/graph/badge.svg)](https://codecov.io/gh/found-empty/emptyproof)
 
-project_validator scores how well a project's engineering practices are actually enforced — tests, analysis,
+emptyproof scores how well a project's engineering practices are actually enforced — tests, analysis,
 formatting, coverage, dependency checks — by reading its build, CI and tool configuration. It is strict and hard to
 game, so it can hold people and LLM agents to a real bar: comparing two commits shows exactly what a change weakened.
 
@@ -21,21 +21,21 @@ Its goals:
 ## Installing
 
 ```sh
-pipx install project_validator          # or: python3 -m pip install project_validator
-pipx install "project_validator[all]"   # with the console report (rich) and the TUI (textual)
+pipx install emptyproof          # or: python3 -m pip install emptyproof
+pipx install "emptyproof[all]"   # with the console report (rich) and the TUI (textual)
 ```
 
-A checkout runs as `python3 -m project_validator` with Python 3.12+, PyYAML and pathspec
+A checkout runs as `python3 -m emptyproof` with Python 3.12+, PyYAML and pathspec
 ([Requirements](docs/usage.md#requirements)). Or [run it in your
 browser](https://found-empty.github.io/emptyproof/app/).
 
 ## Running
 
 ```sh
-project_validator path/to/project                    # the report, in the terminal
-project_validator --html report.html path/to/project # the HTML report, one file
-project_validator --explain coverage                 # what a check asks, and why
-project_validator --min-completeness 60 . || [ $? -eq 1 ] # in CI: pass with failing checks, not below 60%
+emptyproof path/to/project                    # the report, in the terminal
+emptyproof --html report.html path/to/project # the HTML report, one file
+emptyproof --explain coverage                 # what a check asks, and why
+emptyproof --min-completeness 60 . || [ $? -eq 1 ] # in CI: pass with failing checks, not below 60%
 ```
 
 Each check passes, warns, fails, is unknown (something that decides it could not be read) or is skipped (it does not
@@ -56,7 +56,6 @@ Also at [found-empty.github.io/emptyproof](https://found-empty.github.io/emptypr
 
 ## Stability
 
-At 0.x, results change with every release. A flag is removed only after a release that deprecates it; the command's old
-name, `project-validator`, still runs for one release. Each JSON output has a `version` and a schema in
-[`project_validator/schemas`](project_validator/schemas); format changes are in [CHANGELOG.md](CHANGELOG.md). The
-score's `version` changes whenever the same results would score differently.
+At 0.x, results change with every release. A flag is removed only after a release that deprecates it. Each JSON
+output has a `version` and a schema in [`emptyproof/schemas`](emptyproof/schemas); format changes are in
+[CHANGELOG.md](CHANGELOG.md). The score's `version` changes whenever the same results would score differently.

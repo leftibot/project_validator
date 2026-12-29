@@ -6,10 +6,10 @@ import json
 import unittest
 from collections.abc import Mapping
 
-from project_validator.checks.code_formatting import code_formatting
-from project_validator.core import Status
-from project_validator.facts import Command, Unknown
-from project_validator.tools.megalinter import FLAVORS, LINTERS
+from emptyproof.checks.code_formatting import code_formatting
+from emptyproof.core import Status
+from emptyproof.facts import Command, Unknown
+from emptyproof.tools.megalinter import FLAVORS, LINTERS
 from tests.support import (
     GITHUB_WORKFLOW,
     claimed_by_a_known_tool,

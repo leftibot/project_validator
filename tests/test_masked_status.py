@@ -6,12 +6,12 @@ import json
 import unittest
 from collections.abc import Mapping
 
-from project_validator.checks.code_formatting import code_formatting
-from project_validator.core import Status
-from project_validator.facts import Command
-from project_validator.facts.exit_status import Shell, masked, shell_of
-from project_validator.facts.shell import CMD, ShellCommand, split_script
-from project_validator.facts.tools import ToolRun
+from emptyproof.checks.code_formatting import code_formatting
+from emptyproof.core import Status
+from emptyproof.facts import Command
+from emptyproof.facts.exit_status import Shell, masked, shell_of
+from emptyproof.facts.shell import CMD, ShellCommand, split_script
+from emptyproof.facts.tools import ToolRun
 from tests.support import GITHUB_WORKFLOW, make_context, temp_project
 
 POSIX = Shell()

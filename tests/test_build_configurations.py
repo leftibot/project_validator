@@ -5,19 +5,19 @@ from __future__ import annotations
 import json
 import unittest
 
-from project_validator.build_configurations import (
+from emptyproof.build_configurations import (
     UNNAMED,
     BuildConfiguration,
     build_type_kinds,
     named_sanitizers,
     supported_anywhere,
 )
-from project_validator.build_systems.cmake.build import cmake_build_types, unread_preset
-from project_validator.build_systems.meson.build import meson_build_types
-from project_validator.ecosystems.rust import cargo_build_types
-from project_validator.facts.arguments import option_values
-from project_validator.facts.jobs import Job
-from project_validator.job_configurations import configurations, job_sanitizers
+from emptyproof.build_systems.cmake.build import cmake_build_types, unread_preset
+from emptyproof.build_systems.meson.build import meson_build_types
+from emptyproof.ecosystems.rust import cargo_build_types
+from emptyproof.facts.arguments import option_values
+from emptyproof.facts.jobs import Job
+from emptyproof.job_configurations import configurations, job_sanitizers
 from tests.support import ci_jobs, command, github_job, project_facts
 
 

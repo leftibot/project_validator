@@ -6,15 +6,15 @@ from __future__ import annotations
 
 import unittest
 
-from project_validator.build_systems.meson import syntax
-from project_validator.checks.compiler_extensions import compiler_extensions
-from project_validator.checks.compiler_warnings import compiler_warnings
-from project_validator.checks.out_of_source_build import out_of_source_build
-from project_validator.checks.sanitizers import sanitizers
-from project_validator.checks.static_analysis import static_analysis
-from project_validator.checks.tests_run import tests_run
-from project_validator.checks.top_level_guard import top_level_guard
-from project_validator.core import Status
+from emptyproof.build_systems.meson import syntax
+from emptyproof.checks.compiler_extensions import compiler_extensions
+from emptyproof.checks.compiler_warnings import compiler_warnings
+from emptyproof.checks.out_of_source_build import out_of_source_build
+from emptyproof.checks.sanitizers import sanitizers
+from emptyproof.checks.static_analysis import static_analysis
+from emptyproof.checks.tests_run import tests_run
+from emptyproof.checks.top_level_guard import top_level_guard
+from emptyproof.core import Status
 from tests.support import CMAKE_PROJECT, github_job, run_check
 
 C_PROJECT = "cmake_minimum_required(VERSION 3.21)\nproject(x LANGUAGES C)\n"

@@ -9,10 +9,10 @@ from __future__ import annotations
 
 import unittest
 
-from project_validator.checks.copy_paste_detection import copy_paste_detection
-from project_validator.checks.function_limits import function_limits
-from project_validator.checks.static_analysis import static_analysis
-from project_validator.core import Result, Status
+from emptyproof.checks.copy_paste_detection import copy_paste_detection
+from emptyproof.checks.function_limits import function_limits
+from emptyproof.checks.static_analysis import static_analysis
+from emptyproof.core import Result, Status
 from tests.support import checked_with_steps, checks_named, dotnet_projects, said
 
 

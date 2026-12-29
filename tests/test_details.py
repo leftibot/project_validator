@@ -5,13 +5,13 @@ from __future__ import annotations
 import unittest
 from collections.abc import Mapping
 
-from project_validator.core import Detail, Options, Result, reworded
-from project_validator.facts import Origin
-from project_validator.hints import _refitted
-from project_validator.judging import labelled, not_enforced
-from project_validator.parsing import Span
-from project_validator.policy import configured_idle, unknown
-from project_validator.runner import run_check
+from emptyproof.core import Detail, Options, Result, reworded
+from emptyproof.facts import Origin
+from emptyproof.hints import _refitted
+from emptyproof.judging import labelled, not_enforced
+from emptyproof.parsing import Span
+from emptyproof.policy import configured_idle, unknown
+from emptyproof.runner import run_check
 from tests.support import FIXTURES, Advised, checks_named, make_context, temp_project
 
 

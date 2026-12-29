@@ -1,4 +1,4 @@
-// The HTML report's scripts (project_validator/views/assets: report.js and theme.js) in jsdom, on a report the Python
+// The HTML report's scripts (emptyproof/views/assets: report.js and theme.js) in jsdom, on a report the Python
 // package of this checkout writes.
 import assert from "node:assert/strict";
 import { before, test } from "node:test";
@@ -32,8 +32,8 @@ function opened({ hash = "", data = null, storage = null, search = "", framed = 
   if (data) window.document.getElementById("facts-data").textContent = data;
   if (storage) Object.defineProperty(window, "localStorage", { value: storage, configurable: true });
   window.matchMedia = (query) => ({ matches: query === "(prefers-color-scheme: dark)" && window.prefersDark === true });
-  run(dom.getInternalVMContext(), "project_validator/views/assets/theme.js");
-  run(dom.getInternalVMContext(), "project_validator/views/assets/report.js");
+  run(dom.getInternalVMContext(), "emptyproof/views/assets/theme.js");
+  run(dom.getInternalVMContext(), "emptyproof/views/assets/report.js");
   const document = window.document;
   return {
     window,

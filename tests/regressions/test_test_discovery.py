@@ -10,8 +10,8 @@ from __future__ import annotations
 import json
 import unittest
 
-from project_validator.core import Check, Status
-from project_validator.facts import Command
+from emptyproof.core import Check, Status
+from emptyproof.facts import Command
 from tests.support import checks_named, ci, project_facts, run_in_layout
 
 STATIC_ANALYSIS, TESTS_RUN, TYPE_CHECKING = checks_named("static-analysis", "tests-run", "type-checking")

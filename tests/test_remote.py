@@ -10,10 +10,10 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from project_validator import remote
-from project_validator.checks.ci_present import ci_present
-from project_validator.core import Status
-from project_validator.facts import Command, Unknown
+from emptyproof import remote
+from emptyproof.checks.ci_present import ci_present
+from emptyproof.core import Status
+from emptyproof.facts import Command, Unknown
 from tests.support import GITHUB_WORKFLOW, make_context, temp_project
 
 _SHA = "0123456789abcdef0123456789abcdef01234567"
@@ -28,7 +28,7 @@ class _Cache:
         self.folder = tempfile.TemporaryDirectory()
         for name, text in files.items():
             ref, _, rest = name.removeprefix(remote.PREFIX).partition("/")
-            path = Path(self.folder.name, "project_validator", "remote", ref, *rest.split("/"))
+            path = Path(self.folder.name, "emptyproof", "remote", ref, *rest.split("/"))
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_text(text, encoding="utf-8")
         self.patch = mock.patch.dict(os.environ, {"XDG_CACHE_HOME": self.folder.name})
@@ -174,7 +174,7 @@ if __name__ == "__main__":
 
 class RemoteUpdatesTests(unittest.TestCase):
     def test_references_inside_a_fetched_action_are_not_the_project_s_to_update(self) -> None:
-        from project_validator.checks.dependency_updates import dependency_updates
+        from emptyproof.checks.dependency_updates import dependency_updates
 
         action = {"runs": {"using": "composite", "steps": [{"uses": "actions/cache@v4"}]}}
         step = {

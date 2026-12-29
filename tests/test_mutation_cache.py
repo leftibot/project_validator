@@ -48,10 +48,10 @@ class AffectedTestsTests(unittest.TestCase):
         self.assertEqual(self.affected("tests/support.py"), {"tests/test_a.py"})
 
     def test_the_validator_s_own_modules_are_left_to_mutmut_s_function_hashes(self) -> None:
-        self.assertEqual(self.affected("project_validator/core.py"), set())
+        self.assertEqual(self.affected("emptyproof/core.py"), set())
 
     def test_a_changed_data_file_of_the_validator_affects_everything(self) -> None:
-        self.assertIsNone(self.affected("project_validator/views/assets/site.css"))
+        self.assertIsNone(self.affected("emptyproof/views/assets/site.css"))
 
     def test_test_data_affects_the_test_modules_that_name_its_folder(self) -> None:
         self.assertEqual(self.affected("tests/snapshots/bare_c.json"), {"tests/test_a.py"})
@@ -73,16 +73,14 @@ class AffectedTestsTests(unittest.TestCase):
 
 class ResetFunctionsTests(unittest.TestCase):
     COVERAGE: ClassVar[dict[str, list[str]]] = {
-        "project_validator.a.x_f": ["tests/test_a.py::A::test_one", "tests/test_b.py::B::test_two"],
-        "project_validator.a.x_g": ["tests/test_b.py::B::test_three"],
-        "project_validator.b.x_h": ["tests/checks/test_d.py::D::test_four"],
+        "emptyproof.a.x_f": ["tests/test_a.py::A::test_one", "tests/test_b.py::B::test_two"],
+        "emptyproof.a.x_g": ["tests/test_b.py::B::test_three"],
+        "emptyproof.b.x_h": ["tests/checks/test_d.py::D::test_four"],
     }
 
     def test_the_functions_a_changed_test_module_covers_are_reset(self) -> None:
-        self.assertEqual(reset_functions({"tests/test_a.py"}, self.COVERAGE), {"project_validator.a.x_f"})
-        self.assertEqual(
-            reset_functions({"tests/test_b.py"}, self.COVERAGE), {"project_validator.a.x_f", "project_validator.a.x_g"}
-        )
+        self.assertEqual(reset_functions({"tests/test_a.py"}, self.COVERAGE), {"emptyproof.a.x_f"})
+        self.assertEqual(reset_functions({"tests/test_b.py"}, self.COVERAGE), {"emptyproof.a.x_f", "emptyproof.a.x_g"})
 
     def test_everything_stays_everything(self) -> None:
         self.assertIsNone(reset_functions(None, self.COVERAGE))
@@ -101,19 +99,19 @@ def _meta(hashes: dict[str, str], verdicts: dict[str, int | None]) -> dict[str, 
 CACHED = _meta(
     {"x_f": "1", "x_g": "1", "xǁKǁm": "1"},
     {
-        "project_validator.a.x_f__mutmut_1": 0,
-        "project_validator.a.x_g__mutmut_1": 1,
-        "project_validator.a.xǁKǁm__mutmut_1": 0,
+        "emptyproof.a.x_f__mutmut_1": 0,
+        "emptyproof.a.x_g__mutmut_1": 1,
+        "emptyproof.a.xǁKǁm__mutmut_1": 0,
     },
 )
 FRESH = _meta(
     {"x_f": "1", "x_g": "2", "xǁKǁm": "1", "x_new": "1"},
     {
-        "project_validator.a.x_f__mutmut_1": None,
-        "project_validator.a.x_f__mutmut_2": None,
-        "project_validator.a.x_g__mutmut_1": None,
-        "project_validator.a.xǁKǁm__mutmut_1": None,
-        "project_validator.a.x_new__mutmut_1": None,
+        "emptyproof.a.x_f__mutmut_1": None,
+        "emptyproof.a.x_f__mutmut_2": None,
+        "emptyproof.a.x_g__mutmut_1": None,
+        "emptyproof.a.xǁKǁm__mutmut_1": None,
+        "emptyproof.a.x_new__mutmut_1": None,
     },
 )
 
@@ -124,41 +122,41 @@ class MergedVerdictsTests(unittest.TestCase):
         self.assertEqual(
             merged["exit_code_by_key"],
             {
-                "project_validator.a.x_f__mutmut_1": 0,
-                "project_validator.a.x_f__mutmut_2": None,
-                "project_validator.a.x_g__mutmut_1": None,
-                "project_validator.a.xǁKǁm__mutmut_1": 0,
-                "project_validator.a.x_new__mutmut_1": None,
+                "emptyproof.a.x_f__mutmut_1": 0,
+                "emptyproof.a.x_f__mutmut_2": None,
+                "emptyproof.a.x_g__mutmut_1": None,
+                "emptyproof.a.xǁKǁm__mutmut_1": 0,
+                "emptyproof.a.x_new__mutmut_1": None,
             },
         )
         self.assertEqual(merged["hash_by_function_name"], FRESH["hash_by_function_name"])
         self.assertEqual(
             merged["durations_by_key"],
-            {"project_validator.a.x_f__mutmut_1": 1.0, "project_validator.a.xǁKǁm__mutmut_1": 1.0},
+            {"emptyproof.a.x_f__mutmut_1": 1.0, "emptyproof.a.xǁKǁm__mutmut_1": 1.0},
         )
 
     def test_a_reset_function_loses_its_verdicts(self) -> None:
-        merged = merged_verdicts(FRESH, CACHED, reset={"project_validator.a.xǁKǁm"})
-        self.assertIsNone(merged["exit_code_by_key"]["project_validator.a.xǁKǁm__mutmut_1"])
-        self.assertEqual(merged["exit_code_by_key"]["project_validator.a.x_f__mutmut_1"], 0)
+        merged = merged_verdicts(FRESH, CACHED, reset={"emptyproof.a.xǁKǁm"})
+        self.assertIsNone(merged["exit_code_by_key"]["emptyproof.a.xǁKǁm__mutmut_1"])
+        self.assertEqual(merged["exit_code_by_key"]["emptyproof.a.x_f__mutmut_1"], 0)
 
     def test_resetting_everything_keeps_nothing(self) -> None:
         merged = merged_verdicts(FRESH, CACHED, reset=None)
         self.assertEqual(set(merged["exit_code_by_key"].values()), {None})
 
 
-STATS = {"tests_by_mangled_function_name": {"project_validator.a.x_f": ["tests/test_a.py::A::test_one"]}}
+STATS = {"tests_by_mangled_function_name": {"emptyproof.a.x_f": ["tests/test_a.py::A::test_one"]}}
 
 
 class SaveAndRestoreTests(unittest.TestCase):
     def setUp(self) -> None:
-        self.directory = _tree({**TESTS, "mutants/project_validator/a.py.meta": json.dumps(CACHED)})
+        self.directory = _tree({**TESTS, "mutants/emptyproof/a.py.meta": json.dumps(CACHED)})
         self.addCleanup(self.directory.cleanup)
         self.root = Path(self.directory.name)
         (self.root / "mutants" / "mutmut-stats.json").write_text(json.dumps(STATS), encoding="utf-8")
 
     def write_fresh(self) -> None:
-        (self.root / "mutants" / "project_validator" / "a.py.meta").write_text(json.dumps(FRESH), encoding="utf-8")
+        (self.root / "mutants" / "emptyproof" / "a.py.meta").write_text(json.dumps(FRESH), encoding="utf-8")
         (self.root / "mutants" / "mutmut-stats.json").unlink()
 
     def restored(self, changed: list[str] | None) -> dict[str, int | None]:
@@ -168,16 +166,16 @@ class SaveAndRestoreTests(unittest.TestCase):
         self.write_fresh()
         restore(cache, self.root / "mutants", changed=changed, root=self.root)
         self.assertEqual(json.loads((self.root / "mutants" / "mutmut-stats.json").read_text(encoding="utf-8")), STATS)
-        meta = json.loads((self.root / "mutants" / "project_validator" / "a.py.meta").read_text(encoding="utf-8"))
+        meta = json.loads((self.root / "mutants" / "emptyproof" / "a.py.meta").read_text(encoding="utf-8"))
         verdicts: dict[str, int | None] = meta["exit_code_by_key"]
         return verdicts
 
     def test_an_unchanged_function_keeps_its_verdicts(self) -> None:
-        self.assertEqual(self.restored(changed=[])["project_validator.a.x_f__mutmut_1"], 0)
+        self.assertEqual(self.restored(changed=[])["emptyproof.a.x_f__mutmut_1"], 0)
 
     def test_a_function_whose_tests_changed_is_tested_again(self) -> None:
-        self.assertIsNone(self.restored(changed=["tests/test_a.py"])["project_validator.a.x_f__mutmut_1"])
-        self.assertEqual(self.restored(changed=["tests/test_a.py"])["project_validator.a.xǁKǁm__mutmut_1"], 0)
+        self.assertIsNone(self.restored(changed=["tests/test_a.py"])["emptyproof.a.x_f__mutmut_1"])
+        self.assertEqual(self.restored(changed=["tests/test_a.py"])["emptyproof.a.xǁKǁm__mutmut_1"], 0)
 
     def test_an_unknown_history_tests_everything_again(self) -> None:
         self.assertEqual(set(self.restored(changed=None).values()), {None})
@@ -190,9 +188,9 @@ class SaveAndRestoreTests(unittest.TestCase):
                 self.write_fresh()
                 self.assertIsNone(restore(cache, self.root / "mutants", changed=[path], root=self.root))
                 self.assertFalse((self.root / "mutants" / "mutmut-stats.json").exists())
-                meta = json.loads((self.root / "mutants" / "project_validator" / "a.py.meta").read_text("utf-8"))
+                meta = json.loads((self.root / "mutants" / "emptyproof" / "a.py.meta").read_text("utf-8"))
                 self.assertEqual(meta, FRESH)
-                (self.root / "mutants" / "project_validator" / "a.py.meta").write_text(json.dumps(CACHED), "utf-8")
+                (self.root / "mutants" / "emptyproof" / "a.py.meta").write_text(json.dumps(CACHED), "utf-8")
                 (self.root / "mutants" / "mutmut-stats.json").write_text(json.dumps(STATS), encoding="utf-8")
 
     def test_an_empty_cache_restores_nothing(self) -> None:
@@ -204,19 +202,19 @@ class SaveAndRestoreTests(unittest.TestCase):
 class SurvivorsTests(unittest.TestCase):
     def test_only_the_survivors_of_the_mutated_functions_are_reported(self) -> None:
         results = [
-            "    project_validator.a.x_f__mutmut_1: survived",
-            "    project_validator.a.x_old__mutmut_1: survived",
-            "    project_validator.a.xǁKǁm__mutmut_2: survived",
+            "    emptyproof.a.x_f__mutmut_1: survived",
+            "    emptyproof.a.x_old__mutmut_1: survived",
+            "    emptyproof.a.xǁKǁm__mutmut_2: survived",
         ]
         self.assertEqual(
-            survivors(results, ["project_validator.a.x_f*", "project_validator.a.xǁKǁm*"]),
-            ["    project_validator.a.x_f__mutmut_1: survived", "    project_validator.a.xǁKǁm__mutmut_2: survived"],
+            survivors(results, ["emptyproof.a.x_f*", "emptyproof.a.xǁKǁm*"]),
+            ["    emptyproof.a.x_f__mutmut_1: survived", "    emptyproof.a.xǁKǁm__mutmut_2: survived"],
         )
 
 
 class CommandTests(unittest.TestCase):
     def test_save_keeps_the_commit_it_is_given(self) -> None:
-        with _tree({"mutants/project_validator/a.py.meta": json.dumps(CACHED)}) as directory:
+        with _tree({"mutants/emptyproof/a.py.meta": json.dumps(CACHED)}) as directory:
             root = Path(directory)
             (root / "mutants" / "mutmut-stats.json").write_text(json.dumps(STATS), encoding="utf-8")
             command = [sys.executable, str(Path(__file__).parent / "mutation_cache.py"), "save", "cache", "abc"]
@@ -224,11 +222,11 @@ class CommandTests(unittest.TestCase):
             self.assertEqual((root / "cache" / "commit").read_text(encoding="utf-8"), "abc\n")
 
     def test_restore_resets_everything_when_the_cached_commit_is_not_in_the_history(self) -> None:
-        with _tree({"mutants/project_validator/a.py.meta": json.dumps(FRESH)}) as directory:
+        with _tree({"mutants/emptyproof/a.py.meta": json.dumps(FRESH)}) as directory:
             root = Path(directory)
             cache = root / "cache"
-            (cache / "meta" / "project_validator").mkdir(parents=True)
-            (cache / "meta" / "project_validator" / "a.py.meta").write_text(json.dumps(CACHED), encoding="utf-8")
+            (cache / "meta" / "emptyproof").mkdir(parents=True)
+            (cache / "meta" / "emptyproof" / "a.py.meta").write_text(json.dumps(CACHED), encoding="utf-8")
             (cache / "mutmut-stats.json").write_text(json.dumps(STATS), encoding="utf-8")
             (cache / "commit").write_text("0" * 40 + "\n", encoding="utf-8")
             subprocess.run(["git", "init", "-q", str(root)], check=True)  # noqa: S603, S607 - git from PATH
@@ -237,5 +235,5 @@ class CommandTests(unittest.TestCase):
                 command, cwd=root, capture_output=True, text=True, check=True
             )
             self.assertIn("testing every mutant again", completed.stdout)
-            meta = json.loads((root / "mutants" / "project_validator" / "a.py.meta").read_text(encoding="utf-8"))
+            meta = json.loads((root / "mutants" / "emptyproof" / "a.py.meta").read_text(encoding="utf-8"))
             self.assertEqual(set(meta["exit_code_by_key"].values()), {None})

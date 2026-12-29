@@ -18,27 +18,27 @@ from types import MappingProxyType
 from typing import Any, ClassVar
 from unittest import mock
 
-import project_validator
-from project_validator import policy_tables
-from project_validator.cli import main
-from project_validator.core import Check, Context, Options, Project, Result, Status, reworded
-from project_validator.ecosystems import BUILT_IN, C_FAMILY, Ecosystem, ecosystems_for, registered, without
-from project_validator.ecosystems.c import C
-from project_validator.ecosystems.cpp import CXX
-from project_validator.ecosystems.file_formats import BINARY
-from project_validator.facts import Command, Facts, Origin, Unknown, resolved
-from project_validator.facts.build import Applies, BuildSetting
-from project_validator.facts.expansion import script_facts
-from project_validator.facts.jobs import Job
-from project_validator.facts.tools import known_tools
-from project_validator.judging import by_ecosystem
-from project_validator.plugins import discover
-from project_validator.views import console as console_view
+import emptyproof
+from emptyproof import policy_tables
+from emptyproof.cli import main
+from emptyproof.core import Check, Context, Options, Project, Result, Status, reworded
+from emptyproof.ecosystems import BUILT_IN, C_FAMILY, Ecosystem, ecosystems_for, registered, without
+from emptyproof.ecosystems.c import C
+from emptyproof.ecosystems.cpp import CXX
+from emptyproof.ecosystems.file_formats import BINARY
+from emptyproof.facts import Command, Facts, Origin, Unknown, resolved
+from emptyproof.facts.build import Applies, BuildSetting
+from emptyproof.facts.expansion import script_facts
+from emptyproof.facts.jobs import Job
+from emptyproof.facts.tools import known_tools
+from emptyproof.judging import by_ecosystem
+from emptyproof.plugins import discover
+from emptyproof.views import console as console_view
 from tests import layouts
 from tests.layouts.model import ProjectLayout
 
 FIXTURES = Path(__file__).parent / "fixtures"
-PACKAGE = Path(project_validator.__file__).parent
+PACKAGE = Path(emptyproof.__file__).parent
 
 # A format ecosystem that is not built in, for tests of the model: its files are data, not programs.
 FORMAT_ECOSYSTEM = Ecosystem(
@@ -53,7 +53,7 @@ NO_FILES: Mapping[str, str] = MappingProxyType({})
 def package_modules() -> list[str]:
     """Every module of the package, except `__main__`, which runs the validator when imported."""
     names = (".".join(path.relative_to(PACKAGE).with_suffix("").parts) for path in PACKAGE.rglob("*.py"))
-    return sorted(f"project_validator.{name}".removesuffix(".__init__") for name in names if name != "__main__")
+    return sorted(f"emptyproof.{name}".removesuffix(".__init__") for name in names if name != "__main__")
 
 
 def calls(owner: object, name: str, action: Callable[[], object]) -> int:
@@ -583,10 +583,10 @@ def ci_running(provider: str, *commands: str) -> dict[str, str]:
 ECOSYSTEM_PLUGIN = """
 import re
 
-from project_validator.ecosystems.model import BuildSystem, Ecosystem, ToolchainPatterns
-from project_validator.facts.axes import versions_axis
-from project_validator.facts.formatting import Enforcement, flagged, format_tool
-from project_validator.facts.tools import defined_by
+from emptyproof.ecosystems.model import BuildSystem, Ecosystem, ToolchainPatterns
+from emptyproof.facts.axes import versions_axis
+from emptyproof.facts.formatting import Enforcement, flagged, format_tool
+from emptyproof.facts.tools import defined_by
 
 CRYSTAL = Ecosystem(
     label="Crystal",

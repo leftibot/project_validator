@@ -10,11 +10,11 @@ import unittest
 from dataclasses import replace
 from pathlib import Path
 
-from project_validator.cli import EXIT_FAILURE, EXIT_SUCCESS, EXIT_USAGE, main
-from project_validator.comparison import Change, ComparisonError, compare, earlier
-from project_validator.core import Placed, Result, Status
-from project_validator.runner import Report
-from project_validator.score import SCORE_VERSION, score
+from emptyproof.cli import EXIT_FAILURE, EXIT_SUCCESS, EXIT_USAGE, main
+from emptyproof.comparison import Change, ComparisonError, compare, earlier
+from emptyproof.core import Placed, Result, Status
+from emptyproof.runner import Report
+from emptyproof.score import SCORE_VERSION, score
 from tests.support import FIXTURES, earlier_score
 from tests.test_score import place, project_wide, report
 
@@ -272,7 +272,7 @@ class CompareCliTests(unittest.TestCase):
             code, _, errors = self._run("--compare", before, "--no-regression", self.BARE)
             self.assertEqual(self._run("--compare", before, "--no-regression", self.CONFIGURED)[0], EXIT_SUCCESS)
         self.assertEqual(code, EXIT_FAILURE)  # the bare project fails its check as well: what fails it is said
-        self.assertIn("project_validator: regressed since the earlier score: static-analysis (Python): pass → ", errors)
+        self.assertIn("emptyproof: regressed since the earlier score: static-analysis (Python): pass → ", errors)
 
     def test_no_regression_alone_fails_a_passing_run_that_stops_running_a_tool(self) -> None:
         with tempfile.TemporaryDirectory() as folder:

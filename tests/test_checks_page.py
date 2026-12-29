@@ -6,12 +6,12 @@ from __future__ import annotations
 import unittest
 from pathlib import Path
 
-from project_validator import checks_page
-from project_validator.addresses import SITE, checks_url, ecosystem_url, loss_id
-from project_validator.core import Context, Result, check
-from project_validator.ecosystems import page_of
-from project_validator.explanations import Explanation
-from project_validator.plugins import discover
+from emptyproof import checks_page
+from emptyproof.addresses import SITE, checks_url, ecosystem_url, loss_id
+from emptyproof.core import Context, Result, check
+from emptyproof.ecosystems import page_of
+from emptyproof.explanations import Explanation
+from emptyproof.plugins import discover
 
 ROOT = Path(__file__).parent.parent
 SOURCE = (ROOT / "docs" / "checks.md").read_text(encoding="utf-8")

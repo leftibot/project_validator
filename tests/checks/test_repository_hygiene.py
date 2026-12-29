@@ -9,8 +9,8 @@ import unittest
 from collections.abc import Mapping
 from pathlib import Path
 
-from project_validator.checks.repository_hygiene import repository_hygiene
-from project_validator.core import Options, Result, Status
+from emptyproof.checks.repository_hygiene import repository_hygiene
+from emptyproof.core import Options, Result, Status
 from tests.support import FIXTURES, make_context, temp_project
 
 CONFLICT = "a = 1\n<<<<<<< HEAD\nb = 2\n=======\nb = 3\n>>>>>>> topic\n"

@@ -5,10 +5,10 @@ from __future__ import annotations
 import unittest
 from dataclasses import dataclass
 
-from project_validator.core import Detail, Result, Status
-from project_validator.judging import _reached
-from project_validator.policy import UNREAD
-from project_validator.questions.reach import Reach
+from emptyproof.core import Detail, Result, Status
+from emptyproof.judging import _reached
+from emptyproof.policy import UNREAD
+from emptyproof.questions.reach import Reach
 
 
 class _OfUnit:

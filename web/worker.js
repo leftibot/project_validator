@@ -96,9 +96,7 @@ self.onmessage = async (event) => {
     write(pyodide, files);
     postMessage({ kind: "progress", text: "Validating" });
     root = "/project/" + root;
-    const [code, html] = pyodide
-      .runPython(`from project_validator.web import report\nreport(${JSON.stringify(root)})`)
-      .toJs();
+    const [code, html] = pyodide.runPython(`from emptyproof.web import report\nreport(${JSON.stringify(root)})`).toJs();
     postMessage({ kind: "report", code, html, commit });
   } catch (error) {
     postMessage({ kind: "failed", text: String(error) });

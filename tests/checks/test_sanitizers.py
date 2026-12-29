@@ -10,26 +10,26 @@ import unittest
 from dataclasses import replace
 from typing import ClassVar
 
-from project_validator.build_configurations import UNNAMED
-from project_validator.c_family.sanitizers import ASAN, TSAN_HINT, _configured, _settings, threaded
-from project_validator.checks.sanitizers import _beside, sanitizers
-from project_validator.core import Options, Result, Status
-from project_validator.ecosystems import C_FAMILY
-from project_validator.ecosystems.go import GO, cgo
-from project_validator.ecosystems.rust import RUST
-from project_validator.facts import Facts, Origin, Setting
-from project_validator.facts.build import BuildUse
-from project_validator.facts.practices import Evidence
-from project_validator.facts.structure import Unit
-from project_validator.facts.tools import reports_only
-from project_validator.questions.sanitizers import (
+from emptyproof.build_configurations import UNNAMED
+from emptyproof.c_family.sanitizers import ASAN, TSAN_HINT, _configured, _settings, threaded
+from emptyproof.checks.sanitizers import _beside, sanitizers
+from emptyproof.core import Options, Result, Status
+from emptyproof.ecosystems import C_FAMILY
+from emptyproof.ecosystems.go import GO, cgo
+from emptyproof.ecosystems.rust import RUST
+from emptyproof.facts import Facts, Origin, Setting
+from emptyproof.facts.build import BuildUse
+from emptyproof.facts.practices import Evidence
+from emptyproof.facts.structure import Unit
+from emptyproof.facts.tools import reports_only
+from emptyproof.questions.sanitizers import (
     PlatformCode,
     _supported,
     platform_code,
     sanitizer_answers,
     sanitizer_names,
 )
-from project_validator.runner import run_check
+from emptyproof.runner import run_check
 from tests.support import (
     BARE_PROJECT,
     WELL_CONFIGURED,

@@ -2,19 +2,19 @@ from __future__ import annotations
 
 import unittest
 
-from project_validator.checks.coverage import coverage
-from project_validator.core import Options, Result, Status
-from project_validator.ecosystems import C_FAMILY
-from project_validator.ecosystems.cpp import CXX
-from project_validator.ecosystems.python import PYTHON
-from project_validator.ecosystems.rust import RUST
-from project_validator.facts import Command
-from project_validator.facts.coverage import Granularity
-from project_validator.facts.tools import ToolRun
-from project_validator.policy import unknown
-from project_validator.policy.coverage import judge_coverage
-from project_validator.questions import Answer
-from project_validator.questions.coverage import CoverageAnswer, GranularityAnswer, language_coverage
+from emptyproof.checks.coverage import coverage
+from emptyproof.core import Options, Result, Status
+from emptyproof.ecosystems import C_FAMILY
+from emptyproof.ecosystems.cpp import CXX
+from emptyproof.ecosystems.python import PYTHON
+from emptyproof.ecosystems.rust import RUST
+from emptyproof.facts import Command
+from emptyproof.facts.coverage import Granularity
+from emptyproof.facts.tools import ToolRun
+from emptyproof.policy import unknown
+from emptyproof.policy.coverage import judge_coverage
+from emptyproof.questions import Answer
+from emptyproof.questions.coverage import CoverageAnswer, GranularityAnswer, language_coverage
 from tests.support import (
     CI_FILES,
     GITHUB_WORKFLOW,

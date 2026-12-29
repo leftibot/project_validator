@@ -4,14 +4,14 @@ from __future__ import annotations
 
 import unittest
 
-from project_validator.checks.data_wellformed import data_wellformed
-from project_validator.checks.security_scanning import security_scanning
-from project_validator.checks.static_analysis import static_analysis
-from project_validator.checks.tests_run import tests_run
-from project_validator.core import Result, Status
-from project_validator.ecosystems.kubernetes import KUBERNETES_ECOSYSTEM
-from project_validator.facts.roles import role
-from project_validator.facts.structure import Unit
+from emptyproof.checks.data_wellformed import data_wellformed
+from emptyproof.checks.security_scanning import security_scanning
+from emptyproof.checks.static_analysis import static_analysis
+from emptyproof.checks.tests_run import tests_run
+from emptyproof.core import Result, Status
+from emptyproof.ecosystems.kubernetes import KUBERNETES_ECOSYSTEM
+from emptyproof.facts.roles import role
+from emptyproof.facts.structure import Unit
 from tests.layouts.kubernetes import MANIFEST
 from tests.support import LayoutTestCase, ci, github_action, make_context, run_in_layout, temp_project, uses
 

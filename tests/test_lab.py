@@ -6,13 +6,13 @@ from __future__ import annotations
 import json
 import unittest
 
-from project_validator.checks.compiler_warnings import compiler_warnings
-from project_validator.checks.coverage import coverage
-from project_validator.checks.static_analysis import static_analysis
-from project_validator.checks.tests_run import tests_run
-from project_validator.checks.type_checking import type_checking
-from project_validator.checks.warnings_as_errors import warnings_as_errors
-from project_validator.core import Check, Status
+from emptyproof.checks.compiler_warnings import compiler_warnings
+from emptyproof.checks.coverage import coverage
+from emptyproof.checks.static_analysis import static_analysis
+from emptyproof.checks.tests_run import tests_run
+from emptyproof.checks.type_checking import type_checking
+from emptyproof.checks.warnings_as_errors import warnings_as_errors
+from emptyproof.core import Check, Status
 from tests.support import checked_with_steps
 
 _FILES = {

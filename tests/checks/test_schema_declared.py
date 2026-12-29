@@ -5,12 +5,12 @@ from __future__ import annotations
 import unittest
 from collections.abc import Mapping
 
-from project_validator.checks.schema_declared import schema_declared
-from project_validator.core import Result, Status
-from project_validator.facts.declaration import SchemaDeclaration
-from project_validator.policy.declaration import judge_schema_declared
-from project_validator.questions.declaration import DeclarationAnswer
-from project_validator.runner import run_check
+from emptyproof.checks.schema_declared import schema_declared
+from emptyproof.core import Result, Status
+from emptyproof.facts.declaration import SchemaDeclaration
+from emptyproof.policy.declaration import judge_schema_declared
+from emptyproof.questions.declaration import DeclarationAnswer
+from emptyproof.runner import run_check
 from tests.layouts.json_schema import SCHEMA
 from tests.layouts.openapi import ASYNCAPI, OPENAPI
 from tests.layouts.protobuf import PROTO

@@ -46,7 +46,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--notes", type=Path, help="write the release's notes here")
     arguments = parser.parse_args(argv)
     sys.path.insert(0, str(ROOT))
-    from project_validator import __version__  # the checkout's, not an installed copy
+    from emptyproof import __version__  # the checkout's, not an installed copy
     from tests.changelog import fragments
 
     changelog = (ROOT / "CHANGELOG.md").read_text(encoding="utf-8")

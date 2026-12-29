@@ -4,8 +4,8 @@ from __future__ import annotations
 
 import unittest
 
-from project_validator.checks.top_level_guard import top_level_guard
-from project_validator.core import Result, Status
+from emptyproof.checks.top_level_guard import top_level_guard
+from emptyproof.core import Result, Status
 from tests.support import (
     CMAKE_PROJECT,
     in_cmake_project,
@@ -49,7 +49,7 @@ class TopLevelGuardTests(unittest.TestCase):
 
     def test_the_guarded_tests_are_still_found(self) -> None:
         # The evaluator knows the project is top level, so the guarded block is read.
-        from project_validator.checks.tests_run import tests_run
+        from emptyproof.checks.tests_run import tests_run
 
         files = {"CMakeLists.txt": CMAKE_PROJECT + GUARDED, "test/CMakeLists.txt": "add_test(NAME t COMMAND t)\n"}
         result = run_in_layout(self, "CMake C++", tests_run, files)

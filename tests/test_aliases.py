@@ -7,26 +7,26 @@ from __future__ import annotations
 import unittest
 from collections.abc import Callable, Sequence
 
-from project_validator.ecosystems.common_lisp import _run_tests_action
-from project_validator.ecosystems.dart import _dart_format
-from project_validator.ecosystems.docker.tools import _scout_action
-from project_validator.ecosystems.documentation import _markdown_link_check_action
-from project_validator.ecosystems.dotnet.tools import _nuget_audit
-from project_validator.ecosystems.graphql import _graphql_inspector_action
-from project_validator.ecosystems.haskell.tools import _hpc
-from project_validator.ecosystems.javascript import _tasks
-from project_validator.ecosystems.javascript.analysis import tsconfig_read
-from project_validator.ecosystems.julia import _runtest
-from project_validator.ecosystems.jvm.fuzzing import _names_a_class_or_jar
-from project_validator.ecosystems.kubernetes import _kube_linter_action
-from project_validator.ecosystems.openapi import _oasdiff_action
-from project_validator.ecosystems.r import _rcmdcheck
-from project_validator.ecosystems.scala import _mill_scalafmt
-from project_validator.ecosystems.sql import _squawk_action
-from project_validator.ecosystems.tabular_data import _frictionless_action
-from project_validator.facts import Command, Facts, Origin, Setting
-from project_validator.tools.audits import _trivy_action
-from project_validator.tools.coverage import _lcov, _llvm_cov
+from emptyproof.ecosystems.common_lisp import _run_tests_action
+from emptyproof.ecosystems.dart import _dart_format
+from emptyproof.ecosystems.docker.tools import _scout_action
+from emptyproof.ecosystems.documentation import _markdown_link_check_action
+from emptyproof.ecosystems.dotnet.tools import _nuget_audit
+from emptyproof.ecosystems.graphql import _graphql_inspector_action
+from emptyproof.ecosystems.haskell.tools import _hpc
+from emptyproof.ecosystems.javascript import _tasks
+from emptyproof.ecosystems.javascript.analysis import tsconfig_read
+from emptyproof.ecosystems.julia import _runtest
+from emptyproof.ecosystems.jvm.fuzzing import _names_a_class_or_jar
+from emptyproof.ecosystems.kubernetes import _kube_linter_action
+from emptyproof.ecosystems.openapi import _oasdiff_action
+from emptyproof.ecosystems.r import _rcmdcheck
+from emptyproof.ecosystems.scala import _mill_scalafmt
+from emptyproof.ecosystems.sql import _squawk_action
+from emptyproof.ecosystems.tabular_data import _frictionless_action
+from emptyproof.facts import Command, Facts, Origin, Setting
+from emptyproof.tools.audits import _trivy_action
+from emptyproof.tools.coverage import _lcov, _llvm_cov
 from tests.support import command
 
 

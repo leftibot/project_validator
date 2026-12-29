@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import unittest
 
-from project_validator.text import JsonSyntaxError, braces, check_json, line_pattern, matching_names, pattern
+from emptyproof.text import JsonSyntaxError, braces, check_json, line_pattern, matching_names, pattern
 
 
 class BracesTests(unittest.TestCase):

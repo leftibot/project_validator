@@ -1,13 +1,13 @@
 # Usage
 
-`project_validator --help` lists every option; these are the ones most runs need. To act on a report: [Fixing
+`emptyproof --help` lists every option; these are the ones most runs need. To act on a report: [Fixing
 findings](fixing.md).
 
 ## Requirements
 
 - Python 3.12+, [PyYAML](https://pyyaml.org/) 6.0+ and [pathspec](https://github.com/cpburnz/python-pathspec) 0.12+
-  (`python3-yaml`, `python3-pathspec` on Ubuntu). A checkout then runs as `python3 -m project_validator <path>`.
-- Optional: [rich](https://github.com/Textualize/rich) 13.0+ for the console report (`project_validator[pretty]`),
+  (`python3-yaml`, `python3-pathspec` on Ubuntu). A checkout then runs as `python3 -m emptyproof <path>`.
+- Optional: [rich](https://github.com/Textualize/rich) 13.0+ for the console report (`emptyproof[pretty]`),
   [textual](https://github.com/Textualize/textual) for the TUI (`[tui]`; `[all]` for both).
 
 ## What you see
@@ -25,7 +25,7 @@ combination could also run, and what the project could also use.
 
 ## Options
 
-`project_validator --help` describes each option. By task:
+`emptyproof --help` describes each option. By task:
 
 | To | Use |
 | --- | --- |
@@ -42,7 +42,7 @@ What `--help` leaves out:
   except a language written only in tests, labelled `(tests only)`. `--auxiliary` code is still judged, labelled
   `(auxiliary: tooling)`, and weighs half in the score; its FAIL is a FAIL. `--require-tier core` decides the exit by
   product code alone.
-- **The repository file,** `.project_validator.toml`, is where the project names its auxiliary code, test data and
+- **The repository file,** `.emptyproof.toml`, is where the project names its auxiliary code, test data and
   vendored code: exact files or directories, each with a reason (for vendored code, its upstream), no wildcards. Test
   data and vendored code are not judged; vendored code counts as committed third-party code. The report, the ledger and
   the score list every entry; `--auxiliary`, `--primary` and `--exclude` are for trying things, marked as given on the
@@ -78,6 +78,6 @@ What `--help` leaves out:
 
 Every JSON output (`--format json`, `--map`, `--facts`, `--answers`, and `--list` or `--support-matrix` with `--format
 json`) is an envelope naming its format and version, `{"format": "results", "version": "11", "results": [...]}`, with a
-JSON Schema in `project_validator/schemas`. In `results`, each check, place and next step has a stable `id`, and each
+JSON Schema in `emptyproof/schemas`. In `results`, each check, place and next step has a stable `id`, and each
 detail the `file` and `line` it is about ([Ids and locations](architecture.md#ids-and-locations)); `about` holds what is
 shown without being judged.

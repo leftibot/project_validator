@@ -12,7 +12,7 @@ in `expected/`; on each pull request `record --expected` fails on any difference
 the open issues about what the validator gets wrong on it. A recording holds, per project, the project map, the
 results judged with `--allow-unknown` (without the per-place copies, a monorepo has hundreds), and what strict judging
 adds: each check's status and the distinct reasons something could not be read. A checkout is fetched once into the
-cache (`$PROJECT_VALIDATOR_CORPUS`, else `~/.cache/project_validator/corpus`): shallowly, or with its history when the
+cache (`$EMPTYPROOF_CORPUS`, else `~/.cache/emptyproof/corpus`): shallowly, or with its history when the
 manifest says `history = true`.
 """
 
@@ -30,17 +30,17 @@ from collections.abc import Iterable
 from dataclasses import dataclass
 from pathlib import Path
 
-from project_validator.cli import report_dicts
-from project_validator.core import Context, Options, Project
-from project_validator.plugins import discover
-from project_validator.runner import Report, run_checks
+from emptyproof.cli import report_dicts
+from emptyproof.core import Context, Options, Project
+from emptyproof.plugins import discover
+from emptyproof.runner import Report, run_checks
 
 ROOT = Path(__file__).parent
 MANIFEST = ROOT / "projects.toml"
 REFERENCE = ROOT / "reference.toml"
 EXPECTED = ROOT / "expected"
-CACHE_VARIABLE = "PROJECT_VALIDATOR_CORPUS"
-DEFAULT_CACHE = Path.home() / ".cache" / "project_validator" / "corpus"
+CACHE_VARIABLE = "EMPTYPROOF_CORPUS"
+DEFAULT_CACHE = Path.home() / ".cache" / "emptyproof" / "corpus"
 
 
 @dataclass(frozen=True, slots=True)

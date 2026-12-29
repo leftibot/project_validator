@@ -6,8 +6,8 @@ from __future__ import annotations
 import json
 import unittest
 
-from project_validator.facts import Unknown
-from project_validator.facts.expansion import _given_languages
+from emptyproof.facts import Unknown
+from emptyproof.facts.expansion import _given_languages
 from tests.support import GITHUB_WORKFLOW, project_facts
 
 

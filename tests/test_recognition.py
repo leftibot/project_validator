@@ -6,9 +6,9 @@ import unittest
 from collections.abc import Iterator, Mapping
 from contextlib import contextmanager
 
-from project_validator.build_systems.cmake.build import CMAKE
-from project_validator.core import Context, Project
-from project_validator.ecosystems import (
+from emptyproof.build_systems.cmake.build import CMAKE
+from emptyproof.core import Context, Project
+from emptyproof.ecosystems import (
     BUILT_IN,
     BuildSystem,
     Ecosystem,
@@ -17,8 +17,8 @@ from project_validator.ecosystems import (
     isolated_registry,
     register,
 )
-from project_validator.facts.structure import SourceFile, Unit
-from project_validator.project_map import ProjectStructure
+from emptyproof.facts.structure import SourceFile, Unit
+from emptyproof.project_map import ProjectStructure
 from tests.support import FORMAT_ECOSYSTEM, make_context, temp_project
 
 WIDGET = frozenset({"Widget"})

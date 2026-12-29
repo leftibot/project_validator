@@ -5,15 +5,15 @@ from __future__ import annotations
 import unittest
 from typing import Any
 
-from project_validator.facts import NOTHING, Facts
-from project_validator.facts.arguments import after_separator, program, program_names, starts_with, takes_value
-from project_validator.facts.audit import auditor
-from project_validator.facts.links import link_checker
-from project_validator.facts.migrations import MIGRATION_DEFINITION, migration_linter
-from project_validator.facts.schema import compatibility_checker, example_checker, validator
-from project_validator.facts.security import scanner
-from project_validator.facts.testing import test_runner, tested
-from project_validator.facts.tools import (
+from emptyproof.facts import NOTHING, Facts
+from emptyproof.facts.arguments import after_separator, program, program_names, starts_with, takes_value
+from emptyproof.facts.audit import auditor
+from emptyproof.facts.links import link_checker
+from emptyproof.facts.migrations import MIGRATION_DEFINITION, migration_linter
+from emptyproof.facts.schema import compatibility_checker, example_checker, validator
+from emptyproof.facts.security import scanner
+from emptyproof.facts.testing import test_runner, tested
+from emptyproof.facts.tools import (
     RUNS,
     Definition,
     Run,

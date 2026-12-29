@@ -3,14 +3,14 @@ from __future__ import annotations
 import unittest
 from collections.abc import Mapping
 
-from project_validator.checks.license import license_
-from project_validator.core import Detail, Result, Status
-from project_validator.facts.licenses import LicenseFile
-from project_validator.policy.license import HINT, judge_license
-from project_validator.questions import Answer
-from project_validator.questions.license import LicenseAnswer, Mismatch, license_answer
-from project_validator.questions.license import licenses as license_answers
-from project_validator.tools.licenses import _read, based_on, copyright_holders
+from emptyproof.checks.license import license_
+from emptyproof.core import Detail, Result, Status
+from emptyproof.facts.licenses import LicenseFile
+from emptyproof.policy.license import HINT, judge_license
+from emptyproof.questions import Answer
+from emptyproof.questions.license import LicenseAnswer, Mismatch, license_answer
+from emptyproof.questions.license import licenses as license_answers
+from emptyproof.tools.licenses import _read, based_on, copyright_holders
 from tests.support import FIXTURES, fixture_files, make_context, temp_project
 
 MIT = (FIXTURES / "well_configured_cpp" / "LICENSE").read_text(encoding="utf-8")
@@ -381,9 +381,9 @@ class ReadmeLinkTests(unittest.TestCase):
     def test_a_root_readme_links_its_license_files_by_relative_path(self) -> None:
         """A Markdown or HTML link to a license file, `./` and its anchor dropped; a link to anything else, to another
         site, to the site's root or from a README below the root is none."""
-        from project_validator.facts import Origin
-        from project_validator.facts.licenses import LicenseLink
-        from project_validator.tools.licenses import _read_links
+        from emptyproof.facts import Origin
+        from emptyproof.facts.licenses import LicenseLink
+        from emptyproof.tools.licenses import _read_links
 
         readme = (
             "[a](./LICENSE#top) <a href='COPYING.md'>b</a> [c](README.md) [d](https://x.org/LICENSE) [e](/LICENSE)\n"
@@ -396,7 +396,7 @@ class ReadmeLinkTests(unittest.TestCase):
         self.assertEqual(list(_read_links("docs/README.md", readme)), [])
 
     def test_a_readme_states_a_license_by_its_first_word_s_identifier(self) -> None:
-        from project_validator.tools.licenses import _readme_licenses
+        from emptyproof.tools.licenses import _readme_licenses
 
         self.assertEqual(_readme_licenses("Licensed under BSL-1.0, see LICENSE.\n"), frozenset({"BSL-1.0"}))
         self.assertEqual(_readme_licenses("Released under these BSL-1.0 terms.\n"), frozenset())

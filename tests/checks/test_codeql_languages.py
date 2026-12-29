@@ -7,13 +7,13 @@ import unittest
 from dataclasses import replace
 from typing import ClassVar
 
-from project_validator.checks.security_scanning import security_scanning
-from project_validator.core import Options, Result, Status
-from project_validator.facts import Command, Facts
-from project_validator.facts.security import SCANS, SECURITY, scanned, scanner
-from project_validator.facts.tools import InertRun, Only, Run, ToolRun, tool_runs
-from project_validator.questions.tooling import aspect_answers
-from project_validator.tools.scanners import multi_language_scanners
+from emptyproof.checks.security_scanning import security_scanning
+from emptyproof.core import Options, Result, Status
+from emptyproof.facts import Command, Facts
+from emptyproof.facts.security import SCANS, SECURITY, scanned, scanner
+from emptyproof.facts.tools import InertRun, Only, Run, ToolRun, tool_runs
+from emptyproof.questions.tooling import aspect_answers
+from emptyproof.tools.scanners import multi_language_scanners
 from tests.support import GITHUB_WORKFLOW, github_job, make_context, run_check, temp_project
 
 PYTHON = {"pyproject.toml": '[project]\nname = "app"\nversion = "1"\n', "app/__init__.py": "VALUE = 1\n"}

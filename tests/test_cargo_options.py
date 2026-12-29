@@ -6,13 +6,13 @@ import unittest
 from dataclasses import replace
 from typing import ClassVar
 
-from project_validator.checks.code_formatting import code_formatting
-from project_validator.checks.sanitizers import sanitizers
-from project_validator.checks.tests_run import tests_run
-from project_validator.core import Status
-from project_validator.ecosystems.rust import RUST, cargo_build_types, cargo_profile_build_types, cargo_subcommand
-from project_validator.facts import Command, Origin
-from project_validator.facts.tools import InertRun, ToolRun
+from emptyproof.checks.code_formatting import code_formatting
+from emptyproof.checks.sanitizers import sanitizers
+from emptyproof.checks.tests_run import tests_run
+from emptyproof.core import Status
+from emptyproof.ecosystems.rust import RUST, cargo_build_types, cargo_profile_build_types, cargo_subcommand
+from emptyproof.facts import Command, Origin
+from emptyproof.facts.tools import InertRun, ToolRun
 from tests.support import github_job, make_context, project_facts, run_as, temp_project
 
 CRATE = {"Cargo.toml": "[package]\nname = 'a'\nversion = '0.1.0'\n", "src/lib.rs": ""}

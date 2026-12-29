@@ -4,11 +4,11 @@ import json
 import unittest
 from collections.abc import Mapping
 
-from project_validator.checks.dependency_updates import dependency_updates
-from project_validator.core import Options, Result, Status
-from project_validator.facts import Origin, PartlyRead, Unknown
-from project_validator.facts.dependencies import known_package_managers
-from project_validator.facts.updates import (
+from emptyproof.checks.dependency_updates import dependency_updates
+from emptyproof.core import Options, Result, Status
+from emptyproof.facts import Origin, PartlyRead, Unknown
+from emptyproof.facts.dependencies import known_package_managers
+from emptyproof.facts.updates import (
     AZURE_IMAGES,
     AZURE_REPOSITORIES,
     AZURE_TASKS,
@@ -25,10 +25,10 @@ from project_validator.facts.updates import (
     UpdatesNothing,
     versioned_image,
 )
-from project_validator.parsing import Span
-from project_validator.policy_tables import load
-from project_validator.questions.updates import reused_answers, updated_by
-from project_validator.tools.updaters import _dependabot
+from emptyproof.parsing import Span
+from emptyproof.policy_tables import load
+from emptyproof.questions.updates import reused_answers, updated_by
+from emptyproof.tools.updaters import _dependabot
 from tests.support import GITHUB_WORKFLOW, github_action, make_context, temp_project
 
 PYTHON = {"pyproject.toml": "[project]\nname = 'a'\ndependencies = ['requests']\n", "a.py": "import requests\n"}

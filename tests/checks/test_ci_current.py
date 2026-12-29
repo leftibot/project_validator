@@ -8,14 +8,14 @@ from dataclasses import replace
 from datetime import datetime
 from pathlib import Path
 
-from project_validator.analysis import analyse
-from project_validator.checks.ci_current import BADGE_HINT, HISTORY_NOTE, REMOVE_HINT, ci_current
-from project_validator.checks.platform_matrix import platform_matrix
-from project_validator.checks.static_analysis import static_analysis
-from project_validator.core import Detail, Options, Result, Status
-from project_validator.facts import CiConfiguration, CiJob, Command
-from project_validator.plugins import discover
-from project_validator.views import text
+from emptyproof.analysis import analyse
+from emptyproof.checks.ci_current import BADGE_HINT, HISTORY_NOTE, REMOVE_HINT, ci_current
+from emptyproof.checks.platform_matrix import platform_matrix
+from emptyproof.checks.static_analysis import static_analysis
+from emptyproof.core import Detail, Options, Result, Status
+from emptyproof.facts import CiConfiguration, CiJob, Command
+from emptyproof.plugins import discover
+from emptyproof.views import text
 from tests.support import make_context, project_facts, temp_project
 from tests.test_project import git
 

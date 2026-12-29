@@ -26,7 +26,7 @@ from collections.abc import Iterable, Mapping
 from pathlib import Path, PurePosixPath
 from typing import Any
 
-PACKAGE = "project_validator/"
+PACKAGE = "emptyproof/"
 STATS = "mutmut-stats.json"
 # How the tests run: a change makes every verdict and the tests-to-functions map stale.
 COLD = frozenset({"pyproject.toml", ".github/requirements/mutation.txt"})

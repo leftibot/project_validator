@@ -8,20 +8,20 @@ from __future__ import annotations
 import json
 import unittest
 
-from project_validator.analysis import Analysis, analyse
-from project_validator.checks.code_formatting import code_formatting
-from project_validator.checks.coverage import coverage
-from project_validator.checks.static_analysis import static_analysis
-from project_validator.checks.tests_run import tests_run
-from project_validator.checks.type_checking import type_checking
-from project_validator.core import Check, Options, Result, Status
-from project_validator.facts.analysis import ANALYSIS
-from project_validator.facts.file_lists import Listed, listed, substituted
-from project_validator.facts.structure import SourceFile
-from project_validator.facts.tools import InertRun, ToolRun, known_tools
-from project_validator.judging import labelled
-from project_validator.questions.tooling import tool_answer
-from project_validator.views import html, text, tui
+from emptyproof.analysis import Analysis, analyse
+from emptyproof.checks.code_formatting import code_formatting
+from emptyproof.checks.coverage import coverage
+from emptyproof.checks.static_analysis import static_analysis
+from emptyproof.checks.tests_run import tests_run
+from emptyproof.checks.type_checking import type_checking
+from emptyproof.core import Check, Options, Result, Status
+from emptyproof.facts.analysis import ANALYSIS
+from emptyproof.facts.file_lists import Listed, listed, substituted
+from emptyproof.facts.structure import SourceFile
+from emptyproof.facts.tools import InertRun, ToolRun, known_tools
+from emptyproof.judging import labelled
+from emptyproof.questions.tooling import tool_answer
+from emptyproof.views import html, text, tui
 from tests.support import GITHUB_WORKFLOW, PUSH_TO_MAIN, github_job, make_context, product_result, temp_project
 
 LINES = "x = 1\n"

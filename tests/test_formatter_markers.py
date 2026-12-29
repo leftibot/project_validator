@@ -5,12 +5,12 @@ from __future__ import annotations
 
 import unittest
 
-from project_validator.c_family.formatting import CLANG_FORMAT_OFF
-from project_validator.checks.code_formatting import code_formatting
-from project_validator.core import Status
-from project_validator.ecosystems.python.analysis import FMT_OFF
-from project_validator.ecosystems.rust.tools import RUSTFMT_SKIP
-from project_validator.facts.suppressions import BLANKET, Marker, Suppression, formatter_marker
+from emptyproof.c_family.formatting import CLANG_FORMAT_OFF
+from emptyproof.checks.code_formatting import code_formatting
+from emptyproof.core import Status
+from emptyproof.ecosystems.python.analysis import FMT_OFF
+from emptyproof.ecosystems.rust.tools import RUSTFMT_SKIP
+from emptyproof.facts.suppressions import BLANKET, Marker, Suppression, formatter_marker
 from tests.support import github_job, run_check
 
 _PYTHON = {"pyproject.toml": "[project]\nname = 'a'\n"}

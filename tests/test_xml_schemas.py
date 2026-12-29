@@ -4,12 +4,12 @@ from __future__ import annotations
 
 import unittest
 
-from project_validator.checks.code_formatting import code_formatting
-from project_validator.checks.data_wellformed import data_wellformed
-from project_validator.checks.schema_validation import schema_validation
-from project_validator.checks.tests_run import tests_run
-from project_validator.core import Check, Result, Status
-from project_validator.ecosystems.xml_schemas import XML_SCHEMAS_ECOSYSTEM
+from emptyproof.checks.code_formatting import code_formatting
+from emptyproof.checks.data_wellformed import data_wellformed
+from emptyproof.checks.schema_validation import schema_validation
+from emptyproof.checks.tests_run import tests_run
+from emptyproof.core import Check, Result, Status
+from emptyproof.ecosystems.xml_schemas import XML_SCHEMAS_ECOSYSTEM
 from tests.layouts.xml_schemas import XSD, XSL
 from tests.support import ci, make_context, run_in_layout, temp_project, uses
 

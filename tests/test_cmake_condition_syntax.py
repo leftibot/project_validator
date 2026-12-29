@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import unittest
 
-from project_validator.build_systems.cmake.condition_syntax import (
+from emptyproof.build_systems.cmake.condition_syntax import (
     All,
     Any,
     Comparison,

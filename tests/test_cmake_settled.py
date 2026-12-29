@@ -5,9 +5,9 @@ from __future__ import annotations
 import unittest
 from dataclasses import replace
 
-from project_validator.build_systems.cmake.settled import Build, applies_in, defined, settled, settled_text
-from project_validator.facts import Facts, Origin
-from project_validator.facts.build import Applies, BuildSetting
+from emptyproof.build_systems.cmake.settled import Build, applies_in, defined, settled, settled_text
+from emptyproof.facts import Facts, Origin
+from emptyproof.facts.build import Applies, BuildSetting
 
 LINUX = Build(compiler="gcc", platform="linux", configuration="debug")
 WINDOWS = Build(compiler="clang", platform="windows", configuration="release")

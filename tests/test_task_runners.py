@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import unittest
 
-from project_validator.build_systems.task_runners import (
+from emptyproof.build_systems.task_runners import (
     JUST_INTERPOLATION,
     PIXI_INTERPOLATION,
     dependencies_first,

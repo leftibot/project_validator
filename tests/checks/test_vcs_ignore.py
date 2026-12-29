@@ -3,17 +3,17 @@ from __future__ import annotations
 import unittest
 from pathlib import Path, PurePosixPath
 
-from project_validator.checks.vcs_ignore import vcs_ignore
-from project_validator.core import Context, Options, Project, Result, Status
-from project_validator.ecosystems import C_FAMILY
-from project_validator.ecosystems.cpp import CXX
-from project_validator.ecosystems.python import PYTHON
-from project_validator.ecosystems.rust import RUST
-from project_validator.facts import Facts
-from project_validator.plugins import discover
-from project_validator.policy.outputs import judge_committed, judge_ignored
-from project_validator.questions import Answer
-from project_validator.questions.outputs import IgnoreAnswer, OutputIgnored, committed_outputs, ignored_outputs
+from emptyproof.checks.vcs_ignore import vcs_ignore
+from emptyproof.core import Context, Options, Project, Result, Status
+from emptyproof.ecosystems import C_FAMILY
+from emptyproof.ecosystems.cpp import CXX
+from emptyproof.ecosystems.python import PYTHON
+from emptyproof.ecosystems.rust import RUST
+from emptyproof.facts import Facts
+from emptyproof.plugins import discover
+from emptyproof.policy.outputs import judge_committed, judge_ignored
+from emptyproof.questions import Answer
+from emptyproof.questions.outputs import IgnoreAnswer, OutputIgnored, committed_outputs, ignored_outputs
 from tests.support import (
     NO_FILES,
     PROJECT_LAYOUTS,

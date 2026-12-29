@@ -8,15 +8,15 @@ from functools import partial
 from typing import Any
 from unittest import mock
 
-from project_validator import ci, yaml_support
-from project_validator.ci import CiAnalysis, _matrix_text, find_ci_files
-from project_validator.core import Project
-from project_validator.ecosystems.model import setting_pattern, toolchain_patterns
-from project_validator.facts import CiJob, Command, Facts, Origin
-from project_validator.facts.jobs import Toolchain
-from project_validator.facts.testing import TEST
-from project_validator.facts.tools import Run, Tool
-from project_validator.plugins import discover
+from emptyproof import ci, yaml_support
+from emptyproof.ci import CiAnalysis, _matrix_text, find_ci_files
+from emptyproof.core import Project
+from emptyproof.ecosystems.model import setting_pattern, toolchain_patterns
+from emptyproof.facts import CiJob, Command, Facts, Origin
+from emptyproof.facts.jobs import Toolchain
+from emptyproof.facts.testing import TEST
+from emptyproof.facts.tools import Run, Tool
+from emptyproof.plugins import discover
 from tests.support import CI_FILES, PROJECT_LAYOUTS, ci_jobs, github_job, layout_project, make_context, temp_project
 
 
@@ -517,7 +517,7 @@ class MatrixToolchainTests(unittest.TestCase):
 
 class CargoProfileTests(unittest.TestCase):
     def test_a_custom_profile_builds_what_it_inherits(self) -> None:
-        from project_validator.ecosystems.rust import cargo_profile_build_types
+        from emptyproof.ecosystems.rust import cargo_profile_build_types
         from tests.support import command
 
         manifest = (

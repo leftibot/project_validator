@@ -5,7 +5,7 @@ from __future__ import annotations
 import re
 import unittest
 
-from project_validator.templates import SHELL, Reference, Syntax, Template, known
+from emptyproof.templates import SHELL, Reference, Syntax, Template, known
 
 BRACES = Syntax(re.compile(r"\{(?P<name>\w+)(?::(?P<default>[^{}]*))?\}"))
 

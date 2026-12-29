@@ -10,10 +10,10 @@ from __future__ import annotations
 import json
 import unittest
 
-from project_validator import policy_tables
-from project_validator.checks.copy_paste_detection import copy_paste_detection
-from project_validator.checks.static_analysis import static_analysis
-from project_validator.core import Status
+from emptyproof import policy_tables
+from emptyproof.checks.copy_paste_detection import copy_paste_detection
+from emptyproof.checks.static_analysis import static_analysis
+from emptyproof.core import Status
 from tests.support import (
     GITHUB_WORKFLOW,
     checked_with_steps,

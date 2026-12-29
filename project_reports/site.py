@@ -5,9 +5,9 @@ are.
     project-reports/index.html                     every project's report, by name, with tabs to filter
     project-reports/projects/<owner>--<repo>.html  a project: its score, history, what changed, next steps, every gate
     project-reports/reports/<owner>--<repo>.html   its full HTML report, from the night it was scored
-    project-reports/badges/<owner>--<repo>.json    a shields.io endpoint: `project_validator | 91%`
+    project-reports/badges/<owner>--<repo>.json    a shields.io endpoint: `emptyproof | 91%`
     project-reports/data/latest.json               every project's numbers, for anyone to use (the `project-reports`
-                                                   JSON format: project_validator/schemas)
+                                                   JSON format: emptyproof/schemas)
 
 The index is a directory of reports, not a ranking (upstream #455): sorted by name, sortable by any column, with no
 position, and each row's change is the project's own since its last report. Tabs filter it by language, by kind (the
@@ -22,13 +22,13 @@ import math
 from collections.abc import Callable, Mapping, Sequence
 from pathlib import Path
 
+from emptyproof.addresses import checks_url
+from emptyproof.cli import versioned
+from emptyproof.core import Status
+from emptyproof.score import SCORE_VERSION, floor_percent
+from emptyproof.views.html import Slot, bar, e, losses_table, pill, ring, slot_place, steps_table, table
 from project_reports import Entry
 from project_reports.history import latest, movement, points_since, previous, read_history, scored
-from project_validator.addresses import checks_url
-from project_validator.cli import versioned
-from project_validator.core import Status
-from project_validator.score import SCORE_VERSION, floor_percent
-from project_validator.views.html import Slot, bar, e, losses_table, pill, ring, slot_place, steps_table, table
 
 # Where the pages are on the site.
 SITE = "project-reports"
@@ -302,9 +302,9 @@ def _history(history: Sequence[Mapping[str, object]]) -> str:
 
 
 def _badge_section(badge_url: str) -> str:
-    image = f"![project_validator score](https://img.shields.io/endpoint?url={badge_url})"
+    image = f"![emptyproof score](https://img.shields.io/endpoint?url={badge_url})"
     return (
-        f'<h2>Badge</h2><div class="card"><p><img alt="project_validator score" '
+        f'<h2>Badge</h2><div class="card"><p><img alt="emptyproof score" '
         f'src="https://img.shields.io/endpoint?url={e(badge_url)}"></p><pre><code>{e(image)}</code></pre></div>'
     )
 
@@ -349,11 +349,11 @@ def badge(result: Mapping[str, object]) -> dict[str, object]:
     """A shields.io endpoint for the project's README."""
     scored = _score(result)
     if scored is None:
-        return {"schemaVersion": 1, "label": "project_validator", "message": "error", "color": "lightgrey"}
+        return {"schemaVersion": 1, "label": "emptyproof", "message": "error", "color": "lightgrey"}
     band = min(floor_percent(_number(scored["percent"])) // _BADGE_BAND, len(_BADGE_COLORS) - 1)
     return {
         "schemaVersion": 1,
-        "label": "project_validator",
+        "label": "emptyproof",
         "message": percent(scored["percent"]),
         "color": _BADGE_COLORS[band],
     }

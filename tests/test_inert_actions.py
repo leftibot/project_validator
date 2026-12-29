@@ -8,8 +8,8 @@ from __future__ import annotations
 import re
 import unittest
 
-from project_validator.ci.inert_actions import INERT_ACTIONS, inert, script_calls, starts_programs
-from project_validator.facts.expansion import known_actions
+from emptyproof.ci.inert_actions import INERT_ACTIONS, inert, script_calls, starts_programs
+from emptyproof.facts.expansion import known_actions
 
 _ENTRY = re.compile(r"^[a-z0-9_.-]+/[a-z0-9_.-]+(?:/[a-z0-9_./-]+)?$")
 

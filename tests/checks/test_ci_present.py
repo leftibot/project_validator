@@ -3,8 +3,8 @@ from __future__ import annotations
 import json
 import unittest
 
-from project_validator.checks.ci_present import ADD_CI, ci_present
-from project_validator.core import Options, Result, Status
+from emptyproof.checks.ci_present import ADD_CI, ci_present
+from emptyproof.core import Options, Result, Status
 from tests.support import (
     BARE_PROJECT,
     CI_FILES,

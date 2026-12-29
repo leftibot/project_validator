@@ -7,9 +7,9 @@ import json
 import unittest
 from collections.abc import Callable, Mapping
 
-from project_validator.facts import ActionStep, Command, Origin, Unknown
-from project_validator.facts.expansion import Action, UnreadableInput, action_commands
-from project_validator.facts.shell_syntax import ShellSyntaxError
+from emptyproof.facts import ActionStep, Command, Origin, Unknown
+from emptyproof.facts.expansion import Action, UnreadableInput, action_commands
+from emptyproof.facts.shell_syntax import ShellSyntaxError
 from tests.support import GITHUB_WORKFLOW, github_steps, project_facts
 
 STEPS = (

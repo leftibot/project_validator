@@ -7,12 +7,12 @@ import re
 import unittest
 from collections.abc import Mapping
 
-from project_validator.ecosystems.javascript.analysis import _LAB_DEFAULT_FILES, _eslint, _eslint_security
-from project_validator.ecosystems.ruby.practices import _without
-from project_validator.ecosystems.swift import _swiftlint
-from project_validator.facts import Command, Facts, Origin, Setting
-from project_validator.facts.analysis import lints
-from project_validator.facts.tools import CORRECTS
+from emptyproof.ecosystems.javascript.analysis import _LAB_DEFAULT_FILES, _eslint, _eslint_security
+from emptyproof.ecosystems.ruby.practices import _without
+from emptyproof.ecosystems.swift import _swiftlint
+from emptyproof.facts import Command, Facts, Origin, Setting
+from emptyproof.facts.analysis import lints
+from emptyproof.facts.tools import CORRECTS
 from tests.support import make_context, temp_project
 
 

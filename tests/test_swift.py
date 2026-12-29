@@ -4,15 +4,15 @@ from __future__ import annotations
 
 import unittest
 
-from project_validator.core import Result, Status
-from project_validator.ecosystems.swift import (
+from emptyproof.core import Result, Status
+from emptyproof.ecosystems.swift import (
     SWIFT,
     SWIFTLINT_TOOL,
     SWIFTPM_PACKAGES,
     swiftpm_build_types,
     xcode_build_types,
 )
-from project_validator.facts import Facts, Origin, Setting
+from emptyproof.facts import Facts, Origin, Setting
 from tests.support import (
     GITHUB_WORKFLOW,
     checks_named,

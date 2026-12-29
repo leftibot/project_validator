@@ -7,8 +7,8 @@ says how the parts fit.
 ## A check or a CI provider
 
 ```python
-from project_validator.ci import CiProvider
-from project_validator.core import Context, Result, check
+from emptyproof.ci import CiProvider
+from emptyproof.core import Context, Result, check
 
 EXAMPLE_CI = CiProvider(name="Example CI", files=("example-ci.yml",))
 
@@ -28,12 +28,12 @@ A detail about one file says so: `Detail("src/a.c:3: a merge-conflict marker", f
 A profile holds everything known about an ecosystem: how it is recognised, its tools, the settings its practices ask
 for, and what varies between its CI jobs. Checks are generic: each judges every language some component handles.
 
-A built-in profile is `project_validator/ecosystems/<name>.py` (or a package), with `tests/layouts/<name>.py`, the
+A built-in profile is `emptyproof/ecosystems/<name>.py` (or a package), with `tests/layouts/<name>.py`, the
 fixtures `tests/fixtures/well_configured_<name>` and `bare_<name>`, and `docs/ecosystems/<name>.md`. `python -m
-project_validator.scaffold <name> <Label> <suffix>...` writes them all.
+emptyproof.scaffold <name> <Label> <suffix>...` writes them all.
 
 An ecosystem is a language, or a format (`kind="format"`): files that are not programs, judged for hygiene only, with a
-`Parser` (`project_validator.facts.wellformed`) per format for `data-wellformed`. It is recognised by any of:
+`Parser` (`emptyproof.facts.wellformed`) per format for `data-wellformed`. It is recognised by any of:
 
 - `BuildSystem.files`: names (`build.zig`), patterns (`*.csproj`) or directory patterns ending in `/`;
 - `source_suffixes`: suffixes only it uses;
@@ -45,10 +45,10 @@ Claiming another ecosystem's build file, suffix or source name is an error. `--m
 recognises.
 
 ```python
-from project_validator.ecosystems.model import BuildSystem, Ecosystem, toolchain_patterns
-from project_validator.facts.axes import versions_axis
-from project_validator.facts.formatting import Enforcement, flagged, format_tool
-from project_validator.facts.tools import defined_by
+from emptyproof.ecosystems.model import BuildSystem, Ecosystem, toolchain_patterns
+from emptyproof.facts.axes import versions_axis
+from emptyproof.facts.formatting import Enforcement, flagged, format_tool
+from emptyproof.facts.tools import defined_by
 
 CRYSTAL = Ecosystem(
     label="Crystal",

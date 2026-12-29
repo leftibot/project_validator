@@ -4,12 +4,12 @@ from __future__ import annotations
 
 import unittest
 
-from project_validator.checks.security_scanning import security_scanning
-from project_validator.checks.static_analysis import static_analysis
-from project_validator.checks.tests_run import tests_run
-from project_validator.core import Result, Status
-from project_validator.ecosystems.ansible import ANSIBLE_ECOSYSTEM
-from project_validator.facts import Unknown
+from emptyproof.checks.security_scanning import security_scanning
+from emptyproof.checks.static_analysis import static_analysis
+from emptyproof.checks.tests_run import tests_run
+from emptyproof.core import Result, Status
+from emptyproof.ecosystems.ansible import ANSIBLE_ECOSYSTEM
+from emptyproof.facts import Unknown
 from tests.layouts.ansible import PLAYBOOK
 from tests.support import (
     LayoutTestCase,

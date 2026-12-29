@@ -1,4 +1,4 @@
-"""Releasing the validator (upstream #337): one name everywhere (`project_validator`: the repository, the import, the
+"""Releasing the validator (upstream #337): one name everywhere (`emptyproof`: the repository, the import, the
 PyPI package and the command), one version, `--version`, and the metadata a published package needs."""
 
 from __future__ import annotations
@@ -12,8 +12,8 @@ from pathlib import Path
 
 import yaml
 
-import project_validator
-from project_validator.cli import EXIT_SUCCESS, JSON_FORMATS, deprecated_main, main
+import emptyproof
+from emptyproof.cli import JSON_FORMATS, main
 from tests import release_check
 from tests.support import temp_project
 
@@ -24,17 +24,12 @@ PYPROJECT = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))
 class NameTests(unittest.TestCase):
     def test_the_package_and_its_command_share_the_repositorys_name(self) -> None:
         project = PYPROJECT["project"]
-        self.assertEqual(project["name"], "project_validator")
-        self.assertEqual(project["scripts"]["project_validator"], "project_validator.cli:main")
+        self.assertEqual(project["name"], "emptyproof")
+        self.assertEqual(project["scripts"]["emptyproof"], "emptyproof.cli:main")
 
-    def test_the_old_command_still_runs_and_says_it_is_deprecated(self) -> None:
-        self.assertEqual(PYPROJECT["project"]["scripts"]["project-validator"], "project_validator.cli:deprecated_main")
-        stdout, stderr = io.StringIO(), io.StringIO()
-        with contextlib.redirect_stdout(stdout), contextlib.redirect_stderr(stderr):
-            code = deprecated_main(["--list"])
-        self.assertEqual(code, EXIT_SUCCESS)
-        self.assertIn("platform-matrix", stdout.getvalue())
-        self.assertIn("`project-validator` is deprecated: run `project_validator`", stderr.getvalue())
+    def test_the_package_has_one_command(self) -> None:
+        """A clean break from `project_validator` (#956): no old command or package is kept."""
+        self.assertEqual(list(PYPROJECT["project"]["scripts"]), ["emptyproof"])
 
 
 class VersionTests(unittest.TestCase):
@@ -42,14 +37,14 @@ class VersionTests(unittest.TestCase):
         self.assertEqual(PYPROJECT["project"]["dynamic"], ["version"])
         self.assertNotIn("version", PYPROJECT["project"])
         attribute = PYPROJECT["tool"]["setuptools"]["dynamic"]["version"]["attr"]
-        self.assertEqual(attribute, "project_validator.__version__")
+        self.assertEqual(attribute, "emptyproof.__version__")
 
     def test_version_prints_the_packages_version(self) -> None:
         stdout = io.StringIO()
         with contextlib.redirect_stdout(stdout), self.assertRaises(SystemExit) as raised:
             main(["--version"])
         self.assertEqual(raised.exception.code, 0)
-        self.assertEqual(stdout.getvalue(), f"project_validator {project_validator.__version__}\n")
+        self.assertEqual(stdout.getvalue(), f"emptyproof {emptyproof.__version__}\n")
 
 
 class MetadataTests(unittest.TestCase):
@@ -125,7 +120,7 @@ class ReleaseCheckTests(unittest.TestCase):
 
     def test_this_version_has_its_changelog_section(self) -> None:
         changelog = (ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
-        self.assertTrue(release_check.notes(changelog, project_validator.__version__))
+        self.assertTrue(release_check.notes(changelog, emptyproof.__version__))
 
 
 class ReleaseWorkflowTests(unittest.TestCase):

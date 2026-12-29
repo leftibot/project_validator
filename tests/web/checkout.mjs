@@ -11,7 +11,7 @@ export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "
 export function report(fixture = "bare_python") {
   const python = process.env.PYTHON || "python3";
   const project = path.isAbsolute(fixture) ? fixture : `tests/fixtures/${fixture}`;
-  const args = ["-m", "project_validator", "--format", "html", project];
+  const args = ["-m", "emptyproof", "--format", "html", project];
   const done = spawnSync(python, args, { cwd: ROOT, encoding: "utf8", maxBuffer: 64 * 1024 * 1024 });
   if (!done.stdout.startsWith("<!DOCTYPE html>")) throw new Error(`no report from ${python}: ${done.stderr}`);
   return done.stdout;

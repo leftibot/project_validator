@@ -28,7 +28,7 @@ from corpus import (
     unexplained,
 )
 from corpus.__main__ import main
-from project_validator.ecosystems import BUILT_IN
+from emptyproof.ecosystems import BUILT_IN
 from tests.support import commit_all, git_at, temp_project
 
 COMMIT = re.compile(r"^[0-9a-f]{40}$")

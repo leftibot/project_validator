@@ -24,14 +24,14 @@ atheris = mock.MagicMock()
 atheris.instrument_imports.side_effect = contextlib.nullcontext
 sys.modules["atheris"] = atheris
 runpy.run_path(sys.argv[1], run_name="fuzz_target")
-loaded = [module for name, module in list(sys.modules.items()) if name.split(".")[0] == "project_validator"]
+loaded = [module for name, module in list(sys.modules.items()) if name.split(".")[0] == "emptyproof"]
 files = (getattr(module, "__file__", None) for module in loaded)
 print(json.dumps([file for file in files if file]))
 """
 
 
 def imported_modules(harness: Path) -> list[str]:
-    """The files of the `project_validator` modules `harness` imports, relative to the repository root, sorted."""
+    """The files of the `emptyproof` modules `harness` imports, relative to the repository root, sorted."""
     completed = subprocess.run(  # noqa: S603 - this interpreter, a fixed script and a harness path
         [sys.executable, "-c", _LIST_MODULES, str(harness)],
         capture_output=True,

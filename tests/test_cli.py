@@ -16,14 +16,14 @@ from typing import Any
 from unittest import mock
 from unittest.mock import patch
 
-from project_validator import gitignore, yaml_support
-from project_validator.cli import EXIT_FAILURE, EXIT_SUCCESS, EXIT_USAGE, main
-from project_validator.ecosystems import applies_to
-from project_validator.facts import Fact
-from project_validator.facts.wellformed import parsed_formats
-from project_validator.plugins import discover
-from project_validator.support_matrix import render, support_matrix
-from project_validator.views import console as console_view
+from emptyproof import gitignore, yaml_support
+from emptyproof.cli import EXIT_FAILURE, EXIT_SUCCESS, EXIT_USAGE, main
+from emptyproof.ecosystems import applies_to
+from emptyproof.facts import Fact
+from emptyproof.facts.wellformed import parsed_formats
+from emptyproof.plugins import discover
+from emptyproof.support_matrix import render, support_matrix
+from emptyproof.views import console as console_view
 from tests.layouts.model import ProjectLayout
 from tests.support import (
     BARE_PROJECT,
@@ -167,7 +167,7 @@ class CliTests(unittest.TestCase):
             raise RuntimeError("boom")
 
         with temp_project({"CMakeLists.txt": "project(x CXX)\n"}) as root:
-            with patch("project_validator.facts.structure.structure_facts", failing):
+            with patch("emptyproof.facts.structure.structure_facts", failing):
                 code, output, errors = run_cli(str(root))
             self.assertEqual(code, EXIT_FAILURE)
             self.assertIn("[UNKNOWN] coverage: not judged: the facts could not be extracted", output)
@@ -175,7 +175,7 @@ class CliTests(unittest.TestCase):
             self.assertEqual(errors.count(cause), 1)
             self.assertEqual(errors.count("Traceback (most recent call last)"), 1)
             self.assertIn("RuntimeError: boom", errors)
-            with patch("project_validator.facts.structure.structure_facts", failing):
+            with patch("emptyproof.facts.structure.structure_facts", failing):
                 code, output, errors = run_cli("--facts", str(root))
             self.assertEqual((code, output), (EXIT_FAILURE, ""))
             self.assertIn(cause, errors)
@@ -302,7 +302,7 @@ OUTPUTS: tuple[tuple[str, ...], ...] = (
 # The validator with its clock starting at argv[1] and moving argv[2] seconds a reading.
 CLOCKED = (
     "import itertools, runpy, sys, time; clock = itertools.count(float(sys.argv.pop(1)), float(sys.argv.pop(1)));"
-    " time.perf_counter = lambda: next(clock); runpy.run_module('project_validator', run_name='__main__')"
+    " time.perf_counter = lambda: next(clock); runpy.run_module('emptyproof', run_name='__main__')"
 )
 # A step setting several variables before its command, whose environment the facts print.
 SHELL_VARIABLES = (
@@ -344,7 +344,7 @@ class EncodingTests(unittest.TestCase):
         command = [
             sys.executable,
             "-m",
-            "project_validator",
+            "emptyproof",
             "--format",
             "markdown",
             str(FIXTURES / "well_configured_cpp"),
@@ -371,7 +371,7 @@ class ListTests(unittest.TestCase):
     def test_markdown_format_is_the_grid(self) -> None:
         code, output, _ = run_cli("--format", "markdown", str(FIXTURES / "well_configured_python"))
         self.assertEqual(code, EXIT_SUCCESS)
-        self.assertTrue(output.startswith("# project_validator results\n\n✅ pass"))
+        self.assertTrue(output.startswith("# emptyproof results\n\n✅ pass"))
         # The fixture's data files (its CI configuration, pyproject.toml) are a Data column beside Python's.
         from tests.test_grid import linked
 

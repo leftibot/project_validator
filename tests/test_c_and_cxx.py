@@ -5,10 +5,10 @@ from __future__ import annotations
 import unittest
 from collections.abc import Mapping
 
-from project_validator.checks.compiler_extensions import compiler_extensions
-from project_validator.core import Status
-from project_validator.ecosystems.c import CI_PROGRAMS, CI_USAGE, c_family_ecosystem
-from project_validator.runner import run_check, select
+from emptyproof.checks.compiler_extensions import compiler_extensions
+from emptyproof.core import Status
+from emptyproof.ecosystems.c import CI_PROGRAMS, CI_USAGE, c_family_ecosystem
+from emptyproof.runner import run_check, select
 from tests.support import checks_named, make_context, temp_project
 
 CMAKE_DEFAULT = "cmake_minimum_required(VERSION 3.21)\nproject(app)\nadd_executable(app {sources})\n"
@@ -110,7 +110,7 @@ class HeaderTests(unittest.TestCase):
         }
         with temp_project(files) as root:
             facts = make_context(root).facts
-            from project_validator.facts.structure import SourceFile
+            from emptyproof.facts.structure import SourceFile
 
             headers = {source.path: source.language for source in facts.of(SourceFile) if source.path.endswith(".h")}
         self.assertEqual(headers, {"clib/include/clib.h": "C", "app/app.h": "C++"})
@@ -139,7 +139,7 @@ class PerLanguageFlagsTests(unittest.TestCase):
     """Each language is judged by its own flags: C++'s do not warn about C, nor C's about C++."""
 
     def _warnings_as_errors(self, cmake: str) -> dict[str, Status]:
-        from project_validator.checks.warnings_as_errors import warnings_as_errors
+        from emptyproof.checks.warnings_as_errors import warnings_as_errors
 
         files = {"CMakeLists.txt": cmake, "src/main.cpp": "", "src/legacy.c": ""}
         with temp_project(files) as root:
@@ -189,7 +189,7 @@ class ObjectiveCTests(unittest.TestCase):
                     self.assertIs(run_check(check, context).status, Status.FAIL)
 
     def test_objective_c_is_judged_by_its_own_flags(self) -> None:
-        from project_validator.checks.warnings_as_errors import warnings_as_errors
+        from emptyproof.checks.warnings_as_errors import warnings_as_errors
 
         cmake = 'project(app C OBJC)\nset(CMAKE_OBJC_FLAGS "${CMAKE_OBJC_FLAGS} -Werror")\n'
         with temp_project({"CMakeLists.txt": cmake, "src/main.c": "", "src/view.m": ""}) as root:

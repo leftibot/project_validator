@@ -5,10 +5,10 @@ from __future__ import annotations
 
 import unittest
 
-from project_validator.checks.code_formatting import code_formatting
-from project_validator.checks.static_analysis import static_analysis
-from project_validator.checks.warnings_as_errors import warnings_as_errors
-from project_validator.core import Check, Result, Status
+from emptyproof.checks.code_formatting import code_formatting
+from emptyproof.checks.static_analysis import static_analysis
+from emptyproof.checks.warnings_as_errors import warnings_as_errors
+from emptyproof.core import Check, Result, Status
 from tests.support import ci, make_context, run_in_layout, temp_project
 
 MODULES = "CMake modules"

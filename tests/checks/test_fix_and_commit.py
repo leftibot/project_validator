@@ -7,13 +7,13 @@ import unittest
 from collections.abc import Mapping
 from typing import ClassVar
 
-from project_validator.checks.code_formatting import code_formatting
-from project_validator.core import Result, Status
-from project_validator.ecosystems.ruby import RUBY
-from project_validator.facts import CiTriggers, Facts
-from project_validator.facts.formatting import formatted
-from project_validator.facts.tools import Run, ToolRun
-from project_validator.questions.formatting import formatting
+from emptyproof.checks.code_formatting import code_formatting
+from emptyproof.core import Result, Status
+from emptyproof.ecosystems.ruby import RUBY
+from emptyproof.facts import CiTriggers, Facts
+from emptyproof.facts.formatting import formatted
+from emptyproof.facts.tools import Run, ToolRun
+from emptyproof.questions.formatting import formatting
 from tests.support import (
     GITHUB_WORKFLOW,
     ci_running,

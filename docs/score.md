@@ -1,7 +1,7 @@
 # The tooling score
 
 The console and HTML reports always show the score; `--score` adds it to the other outputs. It never changes the
-statuses or the exit code by itself. This is score **version 80** (`SCORE_VERSION` in `project_validator/score.py`).
+statuses or the exit code by itself. This is score **version 80** (`SCORE_VERSION` in `emptyproof/score.py`).
 
 > **87% · 41 of 47 gates in place**
 
@@ -37,8 +37,8 @@ weight = tier × max(floor, size) × max(floor, unit size) × priority
   takes points away: passing, it is no slot; finding defects, its slot fills the share of its items without one (files,
   or CI configurations). The README's badges are shown in "About the project", not scored.
 
-The numbers are in `project_validator/policy/score.toml` (`[tiers]`, `[weights]`, `[priority]`, `[scored]`), and
-each cause's status and value in `project_validator/policy/causes.toml`, each with its reason. A change to them bumps
+The numbers are in `emptyproof/policy/score.toml` (`[tiers]`, `[weights]`, `[priority]`, `[scored]`), and
+each cause's status and value in `emptyproof/policy/causes.toml`, each with its reason. A change to them bumps
 the score version.
 
 ## Strength
@@ -118,4 +118,4 @@ A slot regresses when it fills less, is no longer known, no longer runs a tool i
 
 With `--format json --score`, `score` sits beside `results`: the percent, every slot (`cells`) with its weight, fill and
 strength, the `next_steps` and the `losses`; with `--compare`, `compared` holds the regressions and gains. The schema is
-`project_validator/schemas/results.schema.json`.
+`emptyproof/schemas/results.schema.json`.

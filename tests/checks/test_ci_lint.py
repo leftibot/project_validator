@@ -3,8 +3,8 @@ from __future__ import annotations
 import unittest
 from collections.abc import Mapping
 
-from project_validator.checks.ci_lint import ci_lint
-from project_validator.core import Options, Result, Status
+from emptyproof.checks.ci_lint import ci_lint
+from emptyproof.core import Options, Result, Status
 from tests.support import CI_FILES, FIXTURES, GITHUB_WORKFLOW, github_steps, make_context, temp_project
 
 GITHUB_HINT = "GitHub Actions: run actionlint (rhysd/actionlint) or zizmor (zizmorcore/zizmor-action) in CI"

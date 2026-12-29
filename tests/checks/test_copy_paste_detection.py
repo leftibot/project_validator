@@ -3,8 +3,8 @@ from __future__ import annotations
 import unittest
 from collections.abc import Mapping
 
-from project_validator.checks.copy_paste_detection import copy_paste_detection
-from project_validator.core import Result, Status
+from emptyproof.checks.copy_paste_detection import copy_paste_detection
+from emptyproof.core import Result, Status
 from tests.support import FIXTURES, github_steps, make_context, temp_project
 
 CPP = {"CMakeLists.txt": "project(app CXX)\nadd_executable(app src/main.cpp)\n", "src/main.cpp": "int main() {}\n"}

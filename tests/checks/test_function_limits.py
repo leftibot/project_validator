@@ -3,16 +3,16 @@ from __future__ import annotations
 import json
 import unittest
 
-from project_validator.checks.function_limits import function_limits
-from project_validator.core import Result, Status
-from project_validator.ecosystems import C_FAMILY
-from project_validator.ecosystems.cpp import CXX
-from project_validator.ecosystems.python import PYTHON
-from project_validator.ecosystems.rust import RUST
-from project_validator.facts import Facts
-from project_validator.facts.limits import FUNCTION_LENGTH, LIMITS
-from project_validator.policy.limits import judge_limits
-from project_validator.questions.tooling import tool_answer
+from emptyproof.checks.function_limits import function_limits
+from emptyproof.core import Result, Status
+from emptyproof.ecosystems import C_FAMILY
+from emptyproof.ecosystems.cpp import CXX
+from emptyproof.ecosystems.python import PYTHON
+from emptyproof.ecosystems.rust import RUST
+from emptyproof.facts import Facts
+from emptyproof.facts.limits import FUNCTION_LENGTH, LIMITS
+from emptyproof.policy.limits import judge_limits
+from emptyproof.questions.tooling import tool_answer
 from tests.support import (
     BARE_PROJECT,
     CI_FILES,

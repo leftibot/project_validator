@@ -15,15 +15,15 @@ import subprocess
 from datetime import UTC, datetime
 from pathlib import Path, PurePosixPath
 
+from emptyproof.analysis import from_reports
+from emptyproof.core import Context, Options, Project, Status
+from emptyproof.facts.structure import SourceFile
+from emptyproof.plugins import discover
+from emptyproof.runner import Report, run_checks
+from emptyproof.score import score, sizes
+from emptyproof.strength import strengths, turned_off
+from emptyproof.views.html import render as html_report
 from project_reports import Entry
-from project_validator.analysis import from_reports
-from project_validator.core import Context, Options, Project, Status
-from project_validator.facts.structure import SourceFile
-from project_validator.plugins import discover
-from project_validator.runner import Report, run_checks
-from project_validator.score import score, sizes
-from project_validator.strength import strengths, turned_off
-from project_validator.views.html import render as html_report
 
 # The key of a result that holds its HTML report, which `write` puts beside the JSON rather than in it.
 REPORT = "report"

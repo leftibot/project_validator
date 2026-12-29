@@ -6,16 +6,16 @@ import json
 import re
 import unittest
 
-from project_validator.checks.code_formatting import code_formatting
-from project_validator.checks.compiler_warnings import compiler_warnings
-from project_validator.checks.link_check import link_check
-from project_validator.checks.static_analysis import static_analysis
-from project_validator.core import Check, Result, Status
-from project_validator.facts import PartlyRead
-from project_validator.facts.local import LocalRun, local_commands
-from project_validator.facts.practices import Requirement, advised
-from project_validator.facts.tools import InertRun
-from project_validator.runner import run_check
+from emptyproof.checks.code_formatting import code_formatting
+from emptyproof.checks.compiler_warnings import compiler_warnings
+from emptyproof.checks.link_check import link_check
+from emptyproof.checks.static_analysis import static_analysis
+from emptyproof.core import Check, Result, Status
+from emptyproof.facts import PartlyRead
+from emptyproof.facts.local import LocalRun, local_commands
+from emptyproof.facts.practices import Requirement, advised
+from emptyproof.facts.tools import InertRun
+from emptyproof.runner import run_check
 from tests.support import github_job, make_context, temp_project
 
 _PACKAGE = {"name": "x", "devDependencies": {"prettier": "3"}, "scripts": {"format:check": "prettier --check ."}}

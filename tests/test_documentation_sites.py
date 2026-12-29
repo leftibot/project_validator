@@ -5,17 +5,17 @@ from __future__ import annotations
 import unittest
 from collections.abc import Mapping
 
-from project_validator.about import about
-from project_validator.checks.committed_artifacts import committed_artifacts
-from project_validator.checks.coverage import coverage
-from project_validator.checks.static_analysis import static_analysis
-from project_validator.checks.tests_run import tests_run
-from project_validator.checks.type_checking import type_checking
-from project_validator.checks.vcs_ignore import vcs_ignore
-from project_validator.checks.warnings_as_errors import warnings_as_errors
-from project_validator.ci.read_the_docs import _generator
-from project_validator.core import Check, Project, Result, Status
-from project_validator.ecosystems.documentation import DOCUMENTATION, GENERATORS, site_code, site_code_unread
+from emptyproof.about import about
+from emptyproof.checks.committed_artifacts import committed_artifacts
+from emptyproof.checks.coverage import coverage
+from emptyproof.checks.static_analysis import static_analysis
+from emptyproof.checks.tests_run import tests_run
+from emptyproof.checks.type_checking import type_checking
+from emptyproof.checks.vcs_ignore import vcs_ignore
+from emptyproof.checks.warnings_as_errors import warnings_as_errors
+from emptyproof.ci.read_the_docs import _generator
+from emptyproof.core import Check, Project, Result, Status
+from emptyproof.ecosystems.documentation import DOCUMENTATION, GENERATORS, site_code, site_code_unread
 from tests.layouts.documentation import BOOK, MKDOCS, PAGES
 from tests.support import ci, github_action, make_context, run_in_layout, temp_project, uses
 

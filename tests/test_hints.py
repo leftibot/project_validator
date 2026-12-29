@@ -6,9 +6,9 @@ from __future__ import annotations
 import unittest
 from collections.abc import Mapping
 
-from project_validator.analysis import analyse
-from project_validator.hints import ADVICE, hint
-from project_validator.plugins import discover
+from emptyproof.analysis import analyse
+from emptyproof.hints import ADVICE, hint
+from emptyproof.plugins import discover
 from tests.support import FIXTURES, make_context, temp_project
 
 WORKFLOW = """\

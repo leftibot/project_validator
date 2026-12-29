@@ -4,11 +4,11 @@ from __future__ import annotations
 
 import unittest
 
-from project_validator.analysis import analyse
-from project_validator.checks.license import license_
-from project_validator.checks.warnings_as_errors import warnings_as_errors
-from project_validator.core import Result, Status
-from project_validator.plugins import discover
+from emptyproof.analysis import analyse
+from emptyproof.checks.license import license_
+from emptyproof.checks.warnings_as_errors import warnings_as_errors
+from emptyproof.core import Result, Status
+from emptyproof.plugins import discover
 from tests.checks.test_license import APACHE, MIT
 from tests.support import github_job, make_context, run_check, run_in_layout, temp_project
 

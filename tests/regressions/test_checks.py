@@ -8,10 +8,10 @@ import json
 import unittest
 from collections.abc import Mapping
 
-from project_validator.checks.compiler_warnings import compiler_warnings
-from project_validator.checks.coverage import coverage
-from project_validator.checks.fuzz_testing import fuzz_testing
-from project_validator.core import Check, Options, Result, Status
+from emptyproof.checks.compiler_warnings import compiler_warnings
+from emptyproof.checks.coverage import coverage
+from emptyproof.checks.fuzz_testing import fuzz_testing
+from emptyproof.core import Check, Options, Result, Status
 from tests.support import (
     GITHUB_WORKFLOW,
     PROJECT_LAYOUTS,

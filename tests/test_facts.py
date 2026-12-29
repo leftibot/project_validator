@@ -5,8 +5,8 @@ from __future__ import annotations
 import json
 import unittest
 
-from project_validator.ci.github_actions import EXPRESSION
-from project_validator.facts import (
+from emptyproof.ci.github_actions import EXPRESSION
+from emptyproof.facts import (
     ActionStep,
     CiConfiguration,
     CiJob,
@@ -17,15 +17,15 @@ from project_validator.facts import (
     Unknown,
     as_dict,
 )
-from project_validator.facts.auxiliary import AuxiliaryCode
-from project_validator.facts.build import Applies, CompilerOption
-from project_validator.facts.conditions import DIMENSIONS
-from project_validator.facts.jobs import Job
-from project_validator.facts.repository import RepositoryFiles
-from project_validator.facts.shell import ShellCommand, Unsplittable, split_script
-from project_validator.facts.structure import SourceFile, Unit
-from project_validator.facts.wellformed import DataFile
-from project_validator.parsing import Span
+from emptyproof.facts.auxiliary import AuxiliaryCode
+from emptyproof.facts.build import Applies, CompilerOption
+from emptyproof.facts.conditions import DIMENSIONS
+from emptyproof.facts.jobs import Job
+from emptyproof.facts.repository import RepositoryFiles
+from emptyproof.facts.shell import ShellCommand, Unsplittable, split_script
+from emptyproof.facts.structure import SourceFile, Unit
+from emptyproof.facts.wellformed import DataFile
+from emptyproof.parsing import Span
 from tests.support import GITHUB_WORKFLOW, project_facts
 
 

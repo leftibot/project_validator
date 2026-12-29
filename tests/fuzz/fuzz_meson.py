@@ -11,10 +11,10 @@ import tempfile
 import atheris
 
 with atheris.instrument_imports():
-    from project_validator.build_systems.meson import meson_project
-    from project_validator.build_systems.meson.syntax import MesonSyntaxError, parse
-    from project_validator.core import Context, Options, Project
-    from project_validator.plugins import discover
+    from emptyproof.build_systems.meson import meson_project
+    from emptyproof.build_systems.meson.syntax import MesonSyntaxError, parse
+    from emptyproof.core import Context, Options, Project
+    from emptyproof.plugins import discover
 
 PROVIDERS = discover().providers
 

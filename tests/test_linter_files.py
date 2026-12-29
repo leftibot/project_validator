@@ -9,13 +9,13 @@ import tomllib
 import unittest
 from pathlib import Path
 
-import project_validator
-from project_validator.checks.code_formatting import code_formatting
-from project_validator.core import Status
-from project_validator.ecosystems.model import OBJECTIVE_C
-from project_validator.facts import Facts, Unknown
-from project_validator.facts.tools import InertRun, ToolRun
-from project_validator.tools import megalinter, super_linter
+import emptyproof
+from emptyproof.checks.code_formatting import code_formatting
+from emptyproof.core import Status
+from emptyproof.ecosystems.model import OBJECTIVE_C
+from emptyproof.facts import Facts, Unknown
+from emptyproof.facts.tools import InertRun, ToolRun
+from emptyproof.tools import megalinter, super_linter
 from tests.support import GITHUB_WORKFLOW, github_action_env, make_context, project_facts, temp_project
 
 # A C and C++ project with a clang-format configuration.
@@ -117,7 +117,7 @@ class LinterFilesTests(unittest.TestCase):
         self.assertEqual(_languages(project_facts(files), "clang-format"), ({"C++"}, {"C"}))
 
     def test_the_table_lists_only_linters_the_runners_have(self) -> None:
-        path = Path(project_validator.__file__).parent / "policy" / "linter_files.toml"
+        path = Path(emptyproof.__file__).parent / "policy" / "linter_files.toml"
         table = tomllib.loads(path.read_text(encoding="utf-8"))
         self.assertLessEqual(set(table["megalinter"]), set(megalinter.LINTERS))
         self.assertLessEqual(set(table["super_linter"]), set(super_linter.LINTERS))

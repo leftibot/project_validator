@@ -4,8 +4,8 @@ from __future__ import annotations
 
 import unittest
 
-from project_validator.includes import Chain, Refused, follow
-from project_validator.limits import Limit
+from emptyproof.includes import Chain, Refused, follow
+from emptyproof.limits import Limit
 
 LIMIT = Limit("its includes", 2)
 FILES = frozenset({"a.mk", "b.mk", "c.mk"})

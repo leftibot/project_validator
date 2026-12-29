@@ -11,17 +11,17 @@ from fnmatch import translate
 from importlib.resources import files
 from pathlib import Path
 
-from project_validator import core, limits, policy_tables, yaml_support
-from project_validator.build_systems.autotools import automake, configure
-from project_validator.build_systems.cmake import evaluation as cmake_evaluation
-from project_validator.build_systems.cmake import values as cmake_values
-from project_validator.build_systems.meson import evaluation as meson_evaluation
-from project_validator.ecosystems import build_systems, file_formats
-from project_validator.facts import conditions, expansion, shell_values, wellformed
-from project_validator.facts.suppressions import BLANKET, FILE, GLOBAL, KEY, STYLISTIC, known_disablers, known_markers
-from project_validator.facts.tools import known_tools
-from project_validator.plugins import discover
-from project_validator.score import (
+from emptyproof import core, limits, policy_tables, yaml_support
+from emptyproof.build_systems.autotools import automake, configure
+from emptyproof.build_systems.cmake import evaluation as cmake_evaluation
+from emptyproof.build_systems.cmake import values as cmake_values
+from emptyproof.build_systems.meson import evaluation as meson_evaluation
+from emptyproof.ecosystems import build_systems, file_formats
+from emptyproof.facts import conditions, expansion, shell_values, wellformed
+from emptyproof.facts.suppressions import BLANKET, FILE, GLOBAL, KEY, STYLISTIC, known_disablers, known_markers
+from emptyproof.facts.tools import known_tools
+from emptyproof.plugins import discover
+from emptyproof.score import (
     EXTRA,
     EXTRA_CREDIT,
     FAMILIES,
@@ -34,16 +34,16 @@ from project_validator.score import (
     priority_of,
     weight_of,
 )
-from project_validator.strength import BELOW, COVERED, DENSITY, MOST_DENSITY, WEIGHTS
-from project_validator.test_idioms import listed
-from project_validator.tools import licenses, scanners
+from emptyproof.strength import BELOW, COVERED, DENSITY, MOST_DENSITY, WEIGHTS
+from emptyproof.test_idioms import listed
+from emptyproof.tools import licenses, scanners
 from tests.support import temp_project
 
 
 class LoadingTests(unittest.TestCase):
     def test_each_table_is_a_toml_file_shipped_in_the_package(self) -> None:
         shipped = sorted(
-            entry.name for entry in (files("project_validator") / "policy").iterdir() if entry.name.endswith(".toml")
+            entry.name for entry in (files("emptyproof") / "policy").iterdir() if entry.name.endswith(".toml")
         )
         self.assertEqual(shipped, sorted(f"{name}.toml" for name in policy_tables.TABLES))
 
@@ -54,7 +54,7 @@ class LoadingTests(unittest.TestCase):
     def test_each_table_opens_with_a_comment_that_says_what_it_is(self) -> None:
         for name in policy_tables.TABLES:
             with self.subTest(table=name):
-                first = (files("project_validator") / "policy" / f"{name}.toml").read_text(encoding="utf-8")
+                first = (files("emptyproof") / "policy" / f"{name}.toml").read_text(encoding="utf-8")
                 self.assertRegex(first.partition("\n")[0], r"^# \S")
 
     def test_a_table_is_read_once_and_is_a_mapping(self) -> None:
@@ -194,7 +194,7 @@ class HintsTableTests(unittest.TestCase):
 
     @staticmethod
     def _sources() -> str:
-        package = Path(__file__).resolve().parents[1] / "project_validator"
+        package = Path(__file__).resolve().parents[1] / "emptyproof"
         return "".join(path.read_text(encoding="utf-8") for path in sorted(package.rglob("*.py")))
 
     def test_the_advice_words_are_sorted_lower_case_and_without_repeats(self) -> None:
@@ -403,7 +403,7 @@ class CiTriggersTableTests(unittest.TestCase):
 class RolesTableTests(unittest.TestCase):
     def test_each_name_is_lower_case_and_tells_a_known_role(self) -> None:
         """policy/roles.toml (#861): names compared in lower case; each role one `facts.roles` knows."""
-        from project_validator.facts.roles import ROLE_NAMES
+        from emptyproof.facts.roles import ROLE_NAMES
 
         table = policy_tables.load("roles")
         self.assertEqual(sorted(table), ["directories", "fixtures", "source_roots", "top_level", "words"])

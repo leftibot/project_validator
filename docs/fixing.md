@@ -2,7 +2,7 @@
 
 1. **Start from the next steps.** Every report lists them, worth the most first; **where points are lost** says the same
    by cause ([the score](score.md)).
-2. **Read what the check asks.** Each check's name links to [the Checks page](checks.md) (`project_validator --explain
+2. **Read what the check asks.** Each check's name links to [the Checks page](checks.md) (`emptyproof --explain
    CHECK` prints the same), and each language to its [ecosystem page](ecosystems/): the tools and settings that count.
 3. **Find where it was found.** A result's details name files and lines. The HTML report's facts browser traces each
    answer to the CI job, command or setting it came from.

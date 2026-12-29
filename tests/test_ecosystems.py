@@ -4,8 +4,8 @@ import unittest
 from pathlib import Path
 from typing import ClassVar
 
-from project_validator.core import Check, Context, Result, Status
-from project_validator.ecosystems import (
+from emptyproof.core import Check, Context, Result, Status
+from emptyproof.ecosystems import (
     BUILT_IN,
     C_FAMILY,
     PROFILES,
@@ -20,14 +20,14 @@ from project_validator.ecosystems import (
     register,
     registered,
 )
-from project_validator.ecosystems.cpp import CXX
-from project_validator.ecosystems.model import runs, subcommands, toolchain_patterns
-from project_validator.ecosystems.perl import PERL_ECOSYSTEM
-from project_validator.ecosystems.php import PHP
-from project_validator.ecosystems.python import PYTHON
-from project_validator.ecosystems.rust import RUST
-from project_validator.facts.tools import tools_for
-from project_validator.judging import by_ecosystem, check_each_ecosystem
+from emptyproof.ecosystems.cpp import CXX
+from emptyproof.ecosystems.model import runs, subcommands, toolchain_patterns
+from emptyproof.ecosystems.perl import PERL_ECOSYSTEM
+from emptyproof.ecosystems.php import PHP
+from emptyproof.ecosystems.python import PYTHON
+from emptyproof.ecosystems.rust import RUST
+from emptyproof.facts.tools import tools_for
+from emptyproof.judging import by_ecosystem, check_each_ecosystem
 from tests.support import FORMAT_ECOSYSTEM, evidence, make_context, temp_project, uses
 
 

@@ -58,7 +58,7 @@ def pytest_collection_finish(session: pytest.Session) -> None:
 def _collected() -> _Collected:
     """The package once every module is imported, which extends the dimensions (`conditions.extend`) and adds the
     test modules' conditions to the diagram. Done outside any test so mutmut credits no test with import-time code."""
-    from project_validator.facts import conditions
+    from emptyproof.facts import conditions
     from tests.support import package_modules
 
     modules = [importlib.import_module(module) for module in package_modules()]
@@ -78,8 +78,8 @@ def fresh_state(request: pytest.FixtureRequest) -> None:
 
     It runs no package function, `forget` included: mutmut credits a test with every function run during it, setup
     included."""
-    from project_validator import components
-    from project_validator.facts import conditions
+    from emptyproof import components
+    from emptyproof.facts import conditions
 
     collected = request.config.stash[_COLLECTED]
     for cached in (*collected.caches, *components._caches):

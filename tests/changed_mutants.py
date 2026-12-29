@@ -27,7 +27,7 @@ import zlib
 from collections.abc import Callable, Iterable
 from pathlib import Path
 
-PACKAGE = "project_validator"
+PACKAGE = "emptyproof"
 _FILE = re.compile(r"^\+\+\+ b/(.*?)\t?$", re.MULTILINE)
 _HUNK = re.compile(r"^@@ -\d+(?:,\d+)? \+(\d+)(?:,(\d+))? @@", re.MULTILINE)
 _NEVER_MUTATED = frozenset({"__getattribute__", "__setattr__", "__new__"})

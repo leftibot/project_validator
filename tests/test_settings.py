@@ -4,11 +4,11 @@ from __future__ import annotations
 
 import unittest
 
-from project_validator.facts import Command, ConfigurationFile, Facts, Origin, Setting, Unknown
-from project_validator.facts.history import PackageVersion, package_version_reader
-from project_validator.facts.licenses import DeclaredLicense, declared_license_reader
-from project_validator.facts.roles import role
-from project_validator.facts.settings import (
+from emptyproof.facts import Command, ConfigurationFile, Facts, Origin, Setting, Unknown
+from emptyproof.facts.history import PackageVersion, package_version_reader
+from emptyproof.facts.licenses import DeclaredLicense, declared_license_reader
+from emptyproof.facts.roles import role
+from emptyproof.facts.settings import (
     file_reader,
     ini_settings,
     json_settings,
@@ -19,10 +19,10 @@ from project_validator.facts.settings import (
     toml_settings,
     yaml_settings,
 )
-from project_validator.facts.structure import SourceFile
-from project_validator.facts.tools import settings_read
-from project_validator.facts.versions import DeclaredVersion, declared_version_reader
-from project_validator.questions import known_questions
+from emptyproof.facts.structure import SourceFile
+from emptyproof.facts.tools import settings_read
+from emptyproof.facts.versions import DeclaredVersion, declared_version_reader
+from emptyproof.questions import known_questions
 from tests.support import github_job, make_context, temp_project
 
 

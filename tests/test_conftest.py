@@ -32,8 +32,8 @@ class Matrix(unittest.TestCase):
 STATE_TEST = """
 import unittest
 
-from project_validator import policy_tables
-from project_validator.facts import conditions
+from emptyproof import policy_tables
+from emptyproof.facts import conditions
 
 
 class State(unittest.TestCase):
@@ -57,7 +57,7 @@ ran = []
 
 
 def record(frame, event, argument):
-    if event == "call" and "/project_validator/" in frame.f_code.co_filename.replace("\\\\", "/"):
+    if event == "call" and "/emptyproof/" in frame.f_code.co_filename.replace("\\\\", "/"):
         ran.append(frame.f_code.co_qualname)
 
 

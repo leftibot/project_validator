@@ -8,18 +8,18 @@ import re
 import unittest
 from typing import Any, ClassVar
 
-from project_validator.addresses import (
+from emptyproof.addresses import (
     check_id,
     key,
     language_id,
     place_id,
     step_id,
 )
-from project_validator.analysis import Analysis, Git, analyse
-from project_validator.ecosystems import registered
-from project_validator.plugins import discover
-from project_validator.views import html
-from project_validator.views.common import judged_places
+from emptyproof.analysis import Analysis, Git, analyse
+from emptyproof.ecosystems import registered
+from emptyproof.plugins import discover
+from emptyproof.views import html
+from emptyproof.views.common import judged_places
 from tests.support import make_context, temp_project
 from tests.test_cli import run_cli
 
@@ -178,7 +178,7 @@ class HtmlIdTests(unittest.TestCase):
         self.assertNotIn("language-c--", self.document)
 
     def test_the_title_is_the_project_s_name(self) -> None:
-        self.assertIn(f"<title>{self.analysis.name} · project_validator</title>", self.document)
+        self.assertIn(f"<title>{self.analysis.name} · emptyproof</title>", self.document)
 
 
 class DisplayNameTests(unittest.TestCase):
@@ -188,7 +188,7 @@ class DisplayNameTests(unittest.TestCase):
             git=Git(commit="a" * 40, web="https://github.com/DaveGamble/cJSON"),
         )
         self.assertEqual(analysis.display_name, "DaveGamble/cJSON")
-        self.assertIn("<title>DaveGamble/cJSON · project_validator</title>", html.render(analysis))
+        self.assertIn("<title>DaveGamble/cJSON · emptyproof</title>", html.render(analysis))
         self.assertIn("<h1>DaveGamble/cJSON</h1>", html.render(analysis))
 
     def test_without_a_remote_it_is_named_by_its_directory(self) -> None:

@@ -11,8 +11,8 @@ import re
 import unittest
 from pathlib import Path
 
-from project_validator.cli import _options, _parser, main
-from project_validator.core import DEFAULT_MAX_FILE_SIZE, Options
+from emptyproof.cli import _options, _parser, main
+from emptyproof.core import DEFAULT_MAX_FILE_SIZE, Options
 from tests.support import json_output
 
 
@@ -114,7 +114,7 @@ class HelpTests(unittest.TestCase):
     def test_the_help_names_the_program_and_describes_it(self) -> None:
         code, output, _ = _run("--help")
         self.assertEqual(code, 0)
-        self.assertTrue(output.startswith("usage: project_validator"))
+        self.assertTrue(output.startswith("usage: emptyproof"))
         self.assertIn(
             "Score how well a project's engineering practices are enforced, from its build, CI and tool configuration.",
             _normalised(output),
@@ -135,10 +135,10 @@ class HelpTests(unittest.TestCase):
         text = _normalised(_parser().format_help())
         for promise in (
             "--exclude DIR leave DIR, relative to the project, out of the validation, for trying things; the project "
-            "names its test data in .project_validator.toml",
+            "names its test data in .emptyproof.toml",
             "--auxiliary WHAT judge this code as auxiliary, not the product's: by role (tooling, docs, example, "
             "benchmark, test), language or ecosystem (python, c++), or directory (scripts/); labelled, it weighs half; "
-            "may be repeated; for trying things: the project names its auxiliary code in .project_validator.toml",
+            "may be repeated; for trying things: the project names its auxiliary code in .emptyproof.toml",
             "--primary WHAT judge only this code as the product's, every other language's as auxiliary: by language "
             "or ecosystem (python, c++) or directory (src/); formats are judged as they are; may be repeated; not with "
             "--auxiliary",

@@ -6,13 +6,13 @@ from __future__ import annotations
 import json
 import unittest
 
-from project_validator.checks.vcs_ignore import IGNORE_FILE_NAMES, _needing_an_ignore_file
-from project_validator.core import Check, Result
-from project_validator.ecosystems.docker.ignore import BuildContext
-from project_validator.ecosystems.docker.tools import DOCKER_BUILD_CHECKS
-from project_validator.facts import Facts, Origin
-from project_validator.questions import Answer
-from project_validator.questions.docker_ignore import DockerIgnoreAnswer, _built, docker_ignore_answers
+from emptyproof.checks.vcs_ignore import IGNORE_FILE_NAMES, _needing_an_ignore_file
+from emptyproof.core import Check, Result
+from emptyproof.ecosystems.docker.ignore import BuildContext
+from emptyproof.ecosystems.docker.tools import DOCKER_BUILD_CHECKS
+from emptyproof.facts import Facts, Origin
+from emptyproof.questions import Answer
+from emptyproof.questions.docker_ignore import DockerIgnoreAnswer, _built, docker_ignore_answers
 from tests.support import command, github_job, make_context, project_facts, temp_project
 
 FROM = "FROM alpine:3.20\n"

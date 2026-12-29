@@ -9,11 +9,11 @@ import json
 import unittest
 from collections.abc import Callable
 
-from project_validator.build_systems import cmake
-from project_validator.ecosystems.javascript.analysis import _strict_settings
-from project_validator.facts import Command, Fact, Facts, PartlyRead, Unknown
-from project_validator.facts.build import CompilerOption
-from project_validator.limits import (
+from emptyproof.build_systems import cmake
+from emptyproof.ecosystems.javascript.analysis import _strict_settings
+from emptyproof.facts import Command, Fact, Facts, PartlyRead, Unknown
+from emptyproof.facts.build import CompilerOption
+from emptyproof.limits import (
     AZURE_TEMPLATES,
     BAZELRC_IMPORTS,
     CMAKE_NESTING,

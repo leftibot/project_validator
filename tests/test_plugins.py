@@ -5,11 +5,11 @@ import pkgutil
 import unittest
 from pathlib import Path
 
-from project_validator import checks
-from project_validator.core import Check, Result, Status, check, repository_check
-from project_validator.ecosystems import BUILT_IN, applies_to, isolated_registry, registered
-from project_validator.plugins import PluginError, Plugins, discover
-from project_validator.runner import run_check
+from emptyproof import checks
+from emptyproof.core import Check, Result, Status, check, repository_check
+from emptyproof.ecosystems import BUILT_IN, applies_to, isolated_registry, registered
+from emptyproof.plugins import PluginError, Plugins, discover
+from emptyproof.runner import run_check
 from tests.support import ECOSYSTEM_PLUGIN, make_context, temp_project
 
 CHECK_MODULES = tuple(sorted(info.name for info in pkgutil.iter_modules(checks.__path__)))
@@ -17,8 +17,8 @@ CHECK_TESTS = Path(__file__).parent / "checks"
 KEBAB_CASE = r"^[a-z0-9]+(?:-[a-z0-9]+)*$"
 
 PLUGIN = """
-from project_validator.ci import CiProvider
-from project_validator.core import Result, check
+from emptyproof.ci import CiProvider
+from emptyproof.core import Result, check
 
 EXAMPLE_CI = CiProvider(name="Example CI", files=("example-ci.yml",))
 

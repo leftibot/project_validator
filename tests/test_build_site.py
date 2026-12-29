@@ -14,11 +14,11 @@ from html.parser import HTMLParser
 from pathlib import Path
 from unittest import mock
 
+from emptyproof.ecosystems import PROFILES
+from emptyproof.score import SCORE_VERSION
 from project_reports import entries
 from project_reports.evaluation import write
 from project_reports.history import record
-from project_validator.ecosystems import PROFILES
-from project_validator.score import SCORE_VERSION
 from tests import build_site
 from tests.build_site import ROOT, Site, build, pages, render_page, rewrite_links, title_of
 
@@ -53,7 +53,7 @@ class TitleTests(unittest.TestCase):
         self.assertEqual(title_of("intro\n\n# The `coverage` check\n\n## not this\n"), "The coverage check")
 
     def test_a_page_without_a_heading_is_named_after_the_project(self) -> None:
-        self.assertEqual(title_of("just text\n"), "project_validator")
+        self.assertEqual(title_of("just text\n"), "emptyproof")
 
 
 class RewriteLinksTests(unittest.TestCase):
@@ -85,8 +85,8 @@ class RewriteLinksTests(unittest.TestCase):
             f"[t]({SITE.file_url('tests/fixtures', directory=True)})",
         )
         self.assertEqual(
-            self.rewrite("[p](../project_validator/cli.py)", page="docs/architecture.html"),
-            f"[p]({SITE.file_url('project_validator/cli.py', directory=False)})",
+            self.rewrite("[p](../emptyproof/cli.py)", page="docs/architecture.html"),
+            f"[p]({SITE.file_url('emptyproof/cli.py', directory=False)})",
         )
 
     def test_absolute_and_anchor_links_are_left_alone(self) -> None:
@@ -99,7 +99,7 @@ class RenderPageTests(unittest.TestCase):
         page = render_page("# T\n\nbody\n", "index.html", SITE, "2026-11-10")
         self.assertIn("Built from <code>main</code> at ", page)
         self.assertIn(f'<a href="https://github.com/owner/name/commit/{SITE.revision}">0123456</a> on 2026-11-10', page)
-        self.assertIn("<title>T - project_validator</title>", page)
+        self.assertIn("<title>T - emptyproof</title>", page)
         self.assertIn("<p>body</p>", page)
 
     def test_the_navigation_is_relative_and_marks_the_current_section(self) -> None:

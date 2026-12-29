@@ -4,10 +4,10 @@ import json
 import re
 import unittest
 
-from project_validator.checks.warnings_as_errors import warnings_as_errors
-from project_validator.core import Result, Status
-from project_validator.ecosystems import C_FAMILY
-from project_validator.ecosystems.python import _for_all, _for_some
+from emptyproof.checks.warnings_as_errors import warnings_as_errors
+from emptyproof.core import Result, Status
+from emptyproof.ecosystems import C_FAMILY
+from emptyproof.ecosystems.python import _for_all, _for_some
 from tests.support import (
     BARE_PROJECT,
     CI_FILES,
@@ -359,7 +359,7 @@ class NestedCargoConfigurationTests(unittest.TestCase):
 
     def test_only_the_listed_hidden_folders_are_read_at_any_depth(self) -> None:
         """`.cargo` is read in any folder, `.github` only at the root, as GitHub reads it (#968)."""
-        from project_validator.facts.settings import SettingsReader, _hidden_directories
+        from emptyproof.facts.settings import SettingsReader, _hidden_directories
 
         readers = [
             SettingsReader(
@@ -371,7 +371,7 @@ class NestedCargoConfigurationTests(unittest.TestCase):
 
     def test_the_root_s_configuration_reaches_every_package_and_another_only_from_cargo_run_there(self) -> None:
         """Any run reads the root's `.cargo/`, CI or not; another's needs cargo run in its folder (#968)."""
-        from project_validator.ecosystems.rust.lints import package_reach
+        from emptyproof.ecosystems.rust.lints import package_reach
         from tests.support import github_job, project_facts
 
         workspace = {

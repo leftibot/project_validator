@@ -4,11 +4,11 @@ from __future__ import annotations
 
 import unittest
 
-from project_validator.checks.dependency_audit import dependency_audit
-from project_validator.checks.vcs_ignore import vcs_ignore
-from project_validator.core import Result, Status
-from project_validator.policy.audit import judge_audit
-from project_validator.questions.audit import dependency_audit as dependency_audit_answers
+from emptyproof.checks.dependency_audit import dependency_audit
+from emptyproof.checks.vcs_ignore import vcs_ignore
+from emptyproof.core import Result, Status
+from emptyproof.policy.audit import judge_audit
+from emptyproof.questions.audit import dependency_audit as dependency_audit_answers
 from tests.support import ci, make_context, run_check, said, temp_project
 
 # The issue's project: C++ built with CMake, and a script each in PHP, Ruby and JavaScript with no manifest.

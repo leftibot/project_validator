@@ -7,7 +7,7 @@ import unittest
 from collections.abc import Mapping
 from typing import ClassVar
 
-from project_validator.facts import Command, Unknown, resolved
+from emptyproof.facts import Command, Unknown, resolved
 from tests.support import github_job, make_context, temp_project
 
 

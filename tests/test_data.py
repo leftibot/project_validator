@@ -6,12 +6,12 @@ import json
 import unittest
 from unittest import mock
 
-from project_validator.ecosystems import data
-from project_validator.ecosystems.data import DATA
-from project_validator.facts.structure import NOT_SOURCE_SUFFIXES
-from project_validator.facts.wellformed import ParseError, known_parsers
-from project_validator.limits import JSON_NESTING
-from project_validator.text import check_json
+from emptyproof.ecosystems import data
+from emptyproof.ecosystems.data import DATA
+from emptyproof.facts.structure import NOT_SOURCE_SUFFIXES
+from emptyproof.facts.wellformed import ParseError, known_parsers
+from emptyproof.limits import JSON_NESTING
+from emptyproof.text import check_json
 from tests.support import make_context, temp_project
 
 

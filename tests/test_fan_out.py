@@ -6,10 +6,10 @@ from __future__ import annotations
 
 import unittest
 
-from project_validator.facts import Command
-from project_validator.facts.conditions import both, either, requiring
-from project_validator.facts.expansion import requirements
-from project_validator.facts.local import LocalRun
+from emptyproof.facts import Command
+from emptyproof.facts.conditions import both, either, requiring
+from emptyproof.facts.expansion import requirements
+from emptyproof.facts.local import LocalRun
 from tests.support import github_job, make_context, temp_project
 
 _SUITE = 50  # commands in the suite

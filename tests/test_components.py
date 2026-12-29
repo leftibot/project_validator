@@ -5,8 +5,8 @@ from __future__ import annotations
 import types
 import unittest
 
-from project_validator.components import add_plugin_modules, isolated_plugins, known
-from project_validator.facts.tools import Tool
+from emptyproof.components import add_plugin_modules, isolated_plugins, known
+from emptyproof.facts.tools import Tool
 
 
 class _Widget:

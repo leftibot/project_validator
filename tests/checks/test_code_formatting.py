@@ -6,19 +6,19 @@ from collections.abc import Mapping
 from dataclasses import replace
 from typing import ClassVar
 
-from project_validator.checks.code_formatting import code_formatting
-from project_validator.core import Options, Result, Status
-from project_validator.ecosystems import C_FAMILY
-from project_validator.ecosystems.cpp import CXX
-from project_validator.ecosystems.python import PYTHON
-from project_validator.ecosystems.rust import RUST
-from project_validator.facts import Command, Facts
-from project_validator.facts.formatting import FORMAT, Enforcement, flagged
-from project_validator.facts.tools import ToolRun
-from project_validator.policy.formatting import judge_formatting
-from project_validator.questions import Answer
-from project_validator.questions.formatting import format_answer
-from project_validator.questions.tooling import tool_answer
+from emptyproof.checks.code_formatting import code_formatting
+from emptyproof.core import Options, Result, Status
+from emptyproof.ecosystems import C_FAMILY
+from emptyproof.ecosystems.cpp import CXX
+from emptyproof.ecosystems.python import PYTHON
+from emptyproof.ecosystems.rust import RUST
+from emptyproof.facts import Command, Facts
+from emptyproof.facts.formatting import FORMAT, Enforcement, flagged
+from emptyproof.facts.tools import ToolRun
+from emptyproof.policy.formatting import judge_formatting
+from emptyproof.questions import Answer
+from emptyproof.questions.formatting import format_answer
+from emptyproof.questions.tooling import tool_answer
 from tests.support import (
     BARE_PROJECT,
     CI_FILES,

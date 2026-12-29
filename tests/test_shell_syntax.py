@@ -6,8 +6,8 @@ import re
 import unittest
 from collections.abc import Callable
 
-from project_validator.facts.shell import POWERSHELL, ShellCommand, split_script
-from project_validator.facts.shell_syntax import (
+from emptyproof.facts.shell import POWERSHELL, ShellCommand, split_script
+from emptyproof.facts.shell_syntax import (
     Arithmetic,
     Case,
     Compounded,
@@ -29,8 +29,8 @@ from project_validator.facts.shell_syntax import (
     parse,
     words_in,
 )
-from project_validator.limits import SHELL_COMPOUNDS, SHELL_NESTING, SHELL_QUOTING
-from project_validator.parsing import Span
+from emptyproof.limits import SHELL_COMPOUNDS, SHELL_NESTING, SHELL_QUOTING
+from emptyproof.parsing import Span
 from tests.support import calls
 
 # Substitutions that end at their last character: what may come before it does not end them.

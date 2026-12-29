@@ -5,18 +5,18 @@ from __future__ import annotations
 import unittest
 from pathlib import Path
 
-from project_validator.build_configurations import named_sanitizers
-from project_validator.checks.ci_build_types import ci_build_types
-from project_validator.checks.code_formatting import code_formatting
-from project_validator.checks.coverage import coverage
-from project_validator.checks.function_limits import function_limits
-from project_validator.checks.hardening import hardening
-from project_validator.checks.platform_matrix import platform_matrix
-from project_validator.checks.tests_run import tests_run
-from project_validator.checks.vcs_ignore import vcs_ignore
-from project_validator.core import Check, Result, Status
-from project_validator.ecosystems import is_build_tree
-from project_validator.ecosystems.zig import ZIG_ECOSYSTEM, zig_build_types
+from emptyproof.build_configurations import named_sanitizers
+from emptyproof.checks.ci_build_types import ci_build_types
+from emptyproof.checks.code_formatting import code_formatting
+from emptyproof.checks.coverage import coverage
+from emptyproof.checks.function_limits import function_limits
+from emptyproof.checks.hardening import hardening
+from emptyproof.checks.platform_matrix import platform_matrix
+from emptyproof.checks.tests_run import tests_run
+from emptyproof.checks.vcs_ignore import vcs_ignore
+from emptyproof.core import Check, Result, Status
+from emptyproof.ecosystems import is_build_tree
+from emptyproof.ecosystems.zig import ZIG_ECOSYSTEM, zig_build_types
 from tests.support import (
     GITHUB_WORKFLOW,
     ci,

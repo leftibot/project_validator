@@ -9,7 +9,7 @@ import sys
 import atheris
 
 with atheris.instrument_imports():
-    from project_validator.yaml_support import YamlError, check_documents, load
+    from emptyproof.yaml_support import YamlError, check_documents, load
 
 
 def TestOneInput(data: bytes) -> None:

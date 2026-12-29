@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import unittest
 
-from project_validator.core import Result, Status
+from emptyproof.core import Result, Status
 from tests.support import checked_with_steps, checks_named, dotnet_projects, said
 
 RUST = {"Cargo.toml": "[package]\nname = 'rhai'\nversion = '0.1.0'\n", "src/lib.rs": "pub fn rhai() {}\n"}

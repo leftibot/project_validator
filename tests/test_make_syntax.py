@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import unittest
 
-from project_validator.build_systems.make_syntax import (
+from emptyproof.build_systems.make_syntax import (
     Assignment,
     Directive,
     Include,
@@ -14,7 +14,7 @@ from project_validator.build_systems.make_syntax import (
     TargetAssignment,
     parse,
 )
-from project_validator.parsing import Span
+from emptyproof.parsing import Span
 
 
 def _shape(node: Node) -> object:

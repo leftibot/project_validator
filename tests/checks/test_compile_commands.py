@@ -4,8 +4,8 @@ from __future__ import annotations
 
 import unittest
 
-from project_validator.checks.compile_commands import compile_commands
-from project_validator.core import Result, Status
+from emptyproof.checks.compile_commands import compile_commands
+from emptyproof.core import Result, Status
 from tests.support import (
     CMAKE_PROJECT,
     github_job,

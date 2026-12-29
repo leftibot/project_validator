@@ -5,9 +5,9 @@ from __future__ import annotations
 import unittest
 from collections.abc import Mapping
 
-from project_validator.checks.tests_run import tests_run
-from project_validator.core import Result, Status
-from project_validator.facts.testing import only_empty
+from emptyproof.checks.tests_run import tests_run
+from emptyproof.core import Result, Status
+from emptyproof.facts.testing import only_empty
 from tests.support import github_job, make_context, temp_project
 
 CARGO = {"Cargo.toml": '[package]\nname = "p"\nversion = "0.1.0"\n'}

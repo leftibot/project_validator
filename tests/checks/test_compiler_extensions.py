@@ -2,12 +2,12 @@ from __future__ import annotations
 
 import unittest
 
-from project_validator.c_family.extensions import _practice
-from project_validator.checks.compiler_extensions import compiler_extensions
-from project_validator.core import Result, Status
-from project_validator.ecosystems import C_FAMILY
-from project_validator.facts import Facts
-from project_validator.facts.practices import Evidence, Practice, PracticeName, Wording
+from emptyproof.c_family.extensions import _practice
+from emptyproof.checks.compiler_extensions import compiler_extensions
+from emptyproof.core import Result, Status
+from emptyproof.ecosystems import C_FAMILY
+from emptyproof.facts import Facts
+from emptyproof.facts.practices import Evidence, Practice, PracticeName, Wording
 from tests.support import (
     BARE_PROJECT,
     CI_FILES,

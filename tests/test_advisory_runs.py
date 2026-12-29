@@ -8,11 +8,11 @@ import json
 import unittest
 from collections.abc import Mapping
 
-from project_validator.checks.code_formatting import code_formatting
-from project_validator.checks.static_analysis import static_analysis
-from project_validator.core import Status
-from project_validator.facts.exit_status import only_fails
-from project_validator.facts.tools import ToolRun
+from emptyproof.checks.code_formatting import code_formatting
+from emptyproof.checks.static_analysis import static_analysis
+from emptyproof.core import Status
+from emptyproof.facts.exit_status import only_fails
+from emptyproof.facts.tools import ToolRun
 from tests.support import GITHUB_WORKFLOW, make_context, run_check, temp_project
 
 PYTHON = {

@@ -7,12 +7,12 @@ import json
 import unittest
 from collections.abc import Mapping
 
-from project_validator.checks.compiler_warnings import compiler_warnings
-from project_validator.checks.sanitizers import sanitizers
-from project_validator.checks.warnings_as_errors import warnings_as_errors
-from project_validator.core import Options, Status
-from project_validator.facts.compiled import Unlisted
-from project_validator.questions.compiled import uncompiled
+from emptyproof.checks.compiler_warnings import compiler_warnings
+from emptyproof.checks.sanitizers import sanitizers
+from emptyproof.checks.warnings_as_errors import warnings_as_errors
+from emptyproof.core import Options, Status
+from emptyproof.facts.compiled import Unlisted
+from emptyproof.questions.compiled import uncompiled
 from tests.support import ci, github_job, make_context, project_facts, run_check, temp_project
 
 ORPHAN = "examples/orphan.cpp: no target lists it"

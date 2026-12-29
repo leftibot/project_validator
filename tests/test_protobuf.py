@@ -4,12 +4,12 @@ from __future__ import annotations
 
 import unittest
 
-from project_validator.checks.code_formatting import code_formatting
-from project_validator.checks.schema_declared import schema_declared
-from project_validator.checks.schema_validation import schema_validation
-from project_validator.checks.static_analysis import static_analysis
-from project_validator.core import Result, Status
-from project_validator.ecosystems.protobuf import PROTOBUF_ECOSYSTEM
+from emptyproof.checks.code_formatting import code_formatting
+from emptyproof.checks.schema_declared import schema_declared
+from emptyproof.checks.schema_validation import schema_validation
+from emptyproof.checks.static_analysis import static_analysis
+from emptyproof.core import Result, Status
+from emptyproof.ecosystems.protobuf import PROTOBUF_ECOSYSTEM
 from tests.layouts.protobuf import PROTO
 from tests.support import LayoutTestCase, ci, github_action, make_context, temp_project, uses
 

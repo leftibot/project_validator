@@ -4,9 +4,9 @@ from __future__ import annotations
 
 import unittest
 
-from project_validator.checks.schema_validation import own_check, schema_validation
-from project_validator.core import Result, Status
-from project_validator.facts.schema import SCHEMA
+from emptyproof.checks.schema_validation import own_check, schema_validation
+from emptyproof.core import Result, Status
+from emptyproof.facts.schema import SCHEMA
 from tests.support import github_job, run_in_layout
 
 _DEPENDABOT = {".github/dependabot.yml": "version: 2\nupdates: []\n"}

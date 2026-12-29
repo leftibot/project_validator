@@ -1,0 +1,42 @@
+# Rules wrong for test code, per tool as the validator names it (docs/rules.md section 7, #558). Switched off only
+# for paths the validator classes as tests (section 3), in configuration or inline, such a rule is no suppression: it
+# needs no reason and costs no strength. Switched off for product code, it is a suppression like any other.
+#
+# Changing an entry changes the score: bump SCORE_VERSION in emptyproof/score.py and say why in the changelog.
+
+# flake8's codes, which ruff reimplements under the same names.
+[flake8]
+rules = [
+    "S101",  # assert: pytest checks with plain assert statements
+    "S105",  # hard-coded password string: fixtures hold fake credentials
+    "S106",  # hard-coded password argument: fixtures pass fake credentials
+    "S311",  # pseudo-random generator: tests need reproducible data, not secrets
+]
+
+# ruff: flake8's, and its pylint rules.
+["ruff check"]
+rules_of = "flake8"
+rules = [
+    "PLR2004",  # magic value in a comparison: assertions compare with expected literals
+]
+
+[pylint]
+rules = [
+    "protected-access", "W0212",  # tests reach into the unit under test's internals
+    "redefined-outer-name", "W0621",  # a pytest fixture is requested by a parameter named after it
+]
+
+[eslint]
+rules = [
+    "no-unused-expressions",  # chai asserts with property chains (`expect(x).to.be.true`)
+    "@typescript-eslint/no-unused-expressions",  # the same rule for TypeScript
+    "max-nested-callbacks",  # `describe` and `it` blocks nest callbacks
+]
+
+# clippy's own `allow-unwrap-in-tests`, `allow-expect-in-tests` and `allow-panic-in-tests` say the same.
+[clippy]
+rules = [
+    "unwrap_used",  # a failed unwrap fails the test, as wanted
+    "expect_used",  # a failed expect fails the test with its message
+    "panic",  # a panic fails the test
+]

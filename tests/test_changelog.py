@@ -103,12 +103,12 @@ class AssembleCommandTests(unittest.TestCase):
 
 class NeedsFragmentTests(unittest.TestCase):
     def test_a_change_to_the_package_needs_a_new_fragment(self) -> None:
-        self.assertIsNotNone(changelog.missing_fragment("M\tproject_validator/core.py\nA\ttests/test_core.py\n"))
+        self.assertIsNotNone(changelog.missing_fragment("M\temptyproof/core.py\nA\ttests/test_core.py\n"))
 
     def test_a_new_fragment_or_a_change_outside_the_package_needs_nothing(self) -> None:
         for diff in (
-            "M\tproject_validator/core.py\nA\tchangelog.d/core.md\n",
-            "R100\tproject_validator/a.py\tproject_validator/b.py\nR090\tchangelog.d/x.md\tchangelog.d/y.md\n",
+            "M\temptyproof/core.py\nA\tchangelog.d/core.md\n",
+            "R100\temptyproof/a.py\temptyproof/b.py\nR090\tchangelog.d/x.md\tchangelog.d/y.md\n",
             "M\tREADME.md\nM\ttests/test_core.py\n",
             "",
         ):
@@ -118,19 +118,19 @@ class NeedsFragmentTests(unittest.TestCase):
     def test_the_readme_an_edited_fragment_or_another_file_is_no_new_fragment(self) -> None:
         for fragment in ("A\tchangelog.d/README.md", "M\tchangelog.d/old.md", "A\tchangelog.d/notes.txt"):
             with self.subTest(fragment=fragment):
-                self.assertIsNotNone(changelog.missing_fragment(f"M\tproject_validator/core.py\n{fragment}\n"))
+                self.assertIsNotNone(changelog.missing_fragment(f"M\temptyproof/core.py\n{fragment}\n"))
 
 
 class CheckCommandTests(unittest.TestCase):
     def test_a_branch_is_checked_against_its_base(self) -> None:
-        with temp_project({"project_validator/core.py": "A = 1\n"}) as root:
+        with temp_project({"emptyproof/core.py": "A = 1\n"}) as root:
             git_at(root, "init", "-q", "-b", "main")
             commit_all(root)
-            (root / "project_validator" / "core.py").write_text("A = 2\n", encoding="utf-8")
+            (root / "emptyproof" / "core.py").write_text("A = 2\n", encoding="utf-8")
             commit_all(root)
             code, error = _main(root, "check", "main~1")
             self.assertEqual(code, 1)
-            self.assertIn("changes project_validator/ but adds no fragment to changelog.d/", error)
+            self.assertIn("changes emptyproof/ but adds no fragment to changelog.d/", error)
             (root / "changelog.d").mkdir()
             (root / "changelog.d" / "core.md").write_text("- A is 2.\n", encoding="utf-8")
             commit_all(root)

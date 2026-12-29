@@ -2,11 +2,11 @@ from __future__ import annotations
 
 import unittest
 
-from project_validator.addresses import CHECKS_PAGE, checks_url
-from project_validator.core import Check, Placed, Result, Status
-from project_validator.grid import MARKS, render_grid
-from project_validator.runner import Report
-from project_validator.score import Score, score
+from emptyproof.addresses import CHECKS_PAGE, checks_url
+from emptyproof.core import Check, Placed, Result, Status
+from emptyproof.grid import MARKS, render_grid
+from emptyproof.runner import Report
+from emptyproof.score import Score, score
 
 FOOTER = f"What each check looks for, why it matters and how to fix it: [the Checks page]({CHECKS_PAGE}).\n"
 
@@ -68,7 +68,7 @@ class RenderGridTests(unittest.TestCase):
     def test_a_grid_of_two_ecosystems_in_two_units(self) -> None:
         self.assertEqual(
             render_grid(coverage_and_formatting()),
-            "# project_validator results\n\n✅ pass · ⚠️ warn · ❌ fail · ❔ unknown · ⏭️ skip · — does not apply\n\n"
+            "# emptyproof results\n\n✅ pass · ⚠️ warn · ❌ fail · ❔ unknown · ⏭️ skip · — does not apply\n\n"
             "## Results by ecosystem\n\n"
             "| Check | C++ in the root | Python in tools |\n|---|---|---|\n"
             f"| {linked('coverage')} | ✅ gcovr | ❌ |\n"
@@ -128,7 +128,7 @@ class RenderGridTests(unittest.TestCase):
         )
         self.assertEqual(
             render_grid([ci, skipped]),
-            "# project_validator results\n\n✅ pass · ⚠️ warn · ❌ fail · ❔ unknown · ⏭️ skip · — does not apply\n\n"
+            "# emptyproof results\n\n✅ pass · ⚠️ warn · ❌ fail · ❔ unknown · ⏭️ skip · — does not apply\n\n"
             f"## Results by ecosystem\n\n| Check | C++ |\n|---|---|\n| {linked('hardening')} | ⏭️ |\n\n"
             f"## Whole project\n\n| Check | Result |\n|---|---|\n| {linked('ci-present')} | ✅ found |\n\n" + FOOTER,
         )
@@ -227,7 +227,7 @@ class RenderGridTests(unittest.TestCase):
     def test_a_legend_leads(self) -> None:
         self.assertTrue(
             render_grid([Report(check=universal("x"), result=Result.passed("ok"))]).startswith(
-                "# project_validator results\n\n✅ pass · ⚠️ warn · ❌ fail · ❔ unknown · ⏭️ skip · — does not apply\n\n"
+                "# emptyproof results\n\n✅ pass · ⚠️ warn · ❌ fail · ❔ unknown · ⏭️ skip · — does not apply\n\n"
             )
         )
 

@@ -4,17 +4,17 @@ import json
 import unittest
 from types import MappingProxyType
 
-from project_validator.checks.platform_matrix import platform_matrix
-from project_validator.core import Options, Result, Status
-from project_validator.ecosystems import C_FAMILY
-from project_validator.ecosystems.python import PYTHON
-from project_validator.ecosystems.rust import RUST
-from project_validator.facts import Facts, Origin
-from project_validator.facts.axes import ToolchainAxis
-from project_validator.facts.jobs import Job
-from project_validator.policy.platforms import judge_matrix
-from project_validator.questions import Answer
-from project_validator.questions.platforms import PlatformAnswer, _placed
+from emptyproof.checks.platform_matrix import platform_matrix
+from emptyproof.core import Options, Result, Status
+from emptyproof.ecosystems import C_FAMILY
+from emptyproof.ecosystems.python import PYTHON
+from emptyproof.ecosystems.rust import RUST
+from emptyproof.facts import Facts, Origin
+from emptyproof.facts.axes import ToolchainAxis
+from emptyproof.facts.jobs import Job
+from emptyproof.policy.platforms import judge_matrix
+from emptyproof.questions import Answer
+from emptyproof.questions.platforms import PlatformAnswer, _placed
 from tests.support import (
     BARE_PROJECT,
     GITHUB_WORKFLOW,
@@ -280,8 +280,8 @@ class JobAttributionTests(unittest.TestCase):
 
 class PlatformQuestionTests(unittest.TestCase):
     def test_a_language_no_axis_covers_has_no_answer(self) -> None:
-        from project_validator.facts import Facts
-        from project_validator.questions.platforms import platform_answer
+        from emptyproof.facts import Facts
+        from emptyproof.questions.platforms import platform_answer
 
         self.assertIsNone(platform_answer("Klingon", Facts(())))
 

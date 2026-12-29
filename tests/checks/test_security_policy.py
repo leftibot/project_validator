@@ -4,9 +4,9 @@ import re
 import unittest
 from collections.abc import Mapping
 
-from project_validator.checks.security_policy import HINT, security_policy
-from project_validator.core import Result, Status
-from project_validator.evidence import documents
+from emptyproof.checks.security_policy import HINT, security_policy
+from emptyproof.core import Result, Status
+from emptyproof.evidence import documents
 from tests.support import FIXTURES, make_context, temp_project
 
 # GitHub's default SECURITY.md (Insights > Community standards > Security policy), as it is proposed.

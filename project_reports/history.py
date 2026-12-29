@@ -16,8 +16,8 @@ import json
 from collections.abc import Callable, Mapping, Sequence
 from pathlib import Path
 
+from emptyproof.score import SCORE_VERSION
 from project_reports import Entry
-from project_validator.score import SCORE_VERSION
 
 SCORED = ("version", "percent", "filled", "slots")
 HISTORY_FIELDS = ("date", "commit", "validator", *SCORED)

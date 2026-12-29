@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import unittest
 
-from project_validator.build_systems.bazel.syntax import Opaque, Rule, rules
+from emptyproof.build_systems.bazel.syntax import Opaque, Rule, rules
 
 # grpc-proto's BUILD.bazel, shortened.
 GRPC_PROTO = """\

@@ -6,7 +6,7 @@ from __future__ import annotations
 import json
 import unittest
 
-from project_validator.facts import CiConfiguration, CiJob, Command, Facts, Unknown
+from emptyproof.facts import CiConfiguration, CiJob, Command, Facts, Unknown
 from tests.support import argvs, ci_jobs, config_facts
 
 

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import unittest
 
-from project_validator.facts.manifests import read_mapping
+from emptyproof.facts.manifests import read_mapping
 
 
 class ReadMappingTests(unittest.TestCase):

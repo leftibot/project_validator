@@ -24,7 +24,7 @@ export default [
   js.configs.recommended,
   security.configs.recommended,
   {
-    files: ["web/*.js", "project_validator/views/assets/*.js"],
+    files: ["web/*.js", "emptyproof/views/assets/*.js"],
     languageOptions: { sourceType: "script", globals: globals.browser },
   },
   {

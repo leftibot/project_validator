@@ -6,13 +6,13 @@ import json
 import re
 import unittest
 
-from project_validator.core import Result, Status
-from project_validator.ecosystems.ruby import BUNDLE, BUNDLER_PACKAGES, RUBY
-from project_validator.ecosystems.ruby.guards import guarded, holds
-from project_validator.ecosystems.ruby.tools import CUCUMBER, RUBY_TESTS, _read_simplecov_settings
-from project_validator.facts import Facts, Unknown
-from project_validator.facts.expansion import UNSETTLED
-from project_validator.facts.tools import ToolRun
+from emptyproof.core import Result, Status
+from emptyproof.ecosystems.ruby import BUNDLE, BUNDLER_PACKAGES, RUBY
+from emptyproof.ecosystems.ruby.guards import guarded, holds
+from emptyproof.ecosystems.ruby.tools import CUCUMBER, RUBY_TESTS, _read_simplecov_settings
+from emptyproof.facts import Facts, Unknown
+from emptyproof.facts.expansion import UNSETTLED
+from emptyproof.facts.tools import ToolRun
 from tests.support import (
     GITHUB_WORKFLOW,
     checks_named,

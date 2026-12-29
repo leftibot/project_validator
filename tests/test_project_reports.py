@@ -23,15 +23,15 @@ from unittest import mock
 
 import yaml
 
+from emptyproof.cli import JSON_FORMATS
+from emptyproof.core import Context, ExtractionError
+from emptyproof.score import SCORE_VERSION
 from project_reports import SEED, Entry, ManifestError, by_name, entries, parse, reference_names
 from project_reports.__main__ import PREVIEW_MARKER, check, main
 from project_reports.evaluation import REPORT, evaluate, failed, fetch, remote_head, write
 from project_reports.history import changed_since, movement, points_since, read_history, record
 from project_reports.rules import LANGUAGES, MOST_KB, Repository, changed, duplicates, problems
 from project_reports.site import badge, build, size, sparkline
-from project_validator.cli import JSON_FORMATS
-from project_validator.core import Context, ExtractionError
-from project_validator.score import SCORE_VERSION
 from tests.support import FIXTURES
 from tests.test_output_schemas import assert_conforms
 
@@ -227,7 +227,7 @@ def _result(name: str, percent: float, **extra: object) -> dict[str, object]:
 
 def _product_lines(root: Path) -> int:
     """The product's lines of code in `root`, as the validator counts them (formats and tests apart)."""
-    from project_validator.facts.structure import SourceFile
+    from emptyproof.facts.structure import SourceFile
     from tests.support import make_context
 
     context = make_context(root)
@@ -300,7 +300,7 @@ class EvaluationTests(unittest.TestCase):
             self.assertTrue(str(result[REPORT]).startswith("<!DOCTYPE html>"))
             path = write(result, root / "out")
             self.assertNotIn(REPORT, json.loads(path.read_text()))
-            self.assertIn("project_validator", path.with_suffix(".html").read_text())
+            self.assertIn("emptyproof", path.with_suffix(".html").read_text())
             self.assertFalse(write(failed(self.ENTRY, "x", validator="v"), root / "bare").with_suffix(".html").exists())
 
     def test_the_entry_s_auxiliary_and_exclude_reach_the_validator(self) -> None:
@@ -688,7 +688,7 @@ class SiteTests(unittest.TestCase):
         self.assertIn("Every quality gate that applies is in place.", pages["project-reports/projects/o--second.html"])
         self.assertEqual(
             json.loads(files["project-reports/badges/o--first.json"]),
-            {"schemaVersion": 1, "label": "project_validator", "message": "75%", "color": "yellowgreen"},
+            {"schemaVersion": 1, "label": "emptyproof", "message": "75%", "color": "yellowgreen"},
         )
         latest = json.loads(files["project-reports/data/latest.json"])
         self.assertEqual([entry["name"] for entry in latest["project-reports"]], ["o/broken", "o/first", "o/second"])

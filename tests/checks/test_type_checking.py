@@ -2,12 +2,12 @@ from __future__ import annotations
 
 import unittest
 
-from project_validator.checks.type_checking import type_checking
-from project_validator.core import Result, Status
-from project_validator.ecosystems.cpp import CXX
-from project_validator.ecosystems.go import GO
-from project_validator.ecosystems.python import PYTHON
-from project_validator.ecosystems.rust import RUST
+from emptyproof.checks.type_checking import type_checking
+from emptyproof.core import Result, Status
+from emptyproof.ecosystems.cpp import CXX
+from emptyproof.ecosystems.go import GO
+from emptyproof.ecosystems.python import PYTHON
+from emptyproof.ecosystems.rust import RUST
 from tests.support import FIXTURES, WELL_CONFIGURED_PYTHON, ci, github_job, make_context, run_as
 
 HINT = "consider running a type checker in CI: mypy, pyright (or basedpyright), pyrefly check or ty check"
@@ -121,7 +121,7 @@ class TypeCheckingTests(unittest.TestCase):
 class PyrightReadTests(unittest.TestCase):
     def test_a_run_without_settings_reads_none(self) -> None:
         """pyright with no typeCheckingMode read names no setting it read (#913)."""
-        from project_validator.ecosystems.python.analysis import PYRIGHT
+        from emptyproof.ecosystems.python.analysis import PYRIGHT
         from tests.support import command as a_command
         from tests.support import project_facts
 
@@ -135,8 +135,8 @@ class PythonSettingsTests(unittest.TestCase):
     def _read(
         self, path: str, text: str, tables: tuple[str, ...], section: str | None
     ) -> list[tuple[str, str, str, object]]:
-        from project_validator.ecosystems.python.analysis import python_settings
-        from project_validator.facts import Setting
+        from emptyproof.ecosystems.python.analysis import python_settings
+        from emptyproof.facts import Setting
 
         read = python_settings("t", tables=tables, section=section)
         found = (fact for fact in read(path, text) if isinstance(fact, Setting))

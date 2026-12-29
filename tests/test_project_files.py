@@ -5,8 +5,8 @@ from __future__ import annotations
 import typing
 import unittest
 
-from project_validator.checks.type_checking import type_checking
-from project_validator.core import Result, Status
+from emptyproof.checks.type_checking import type_checking
+from emptyproof.core import Result, Status
 from tests.support import github_job, make_context, temp_project
 
 STRICT = '"compilerOptions": {"strict": true}'

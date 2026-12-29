@@ -17,12 +17,12 @@ import zipfile
 import zlib
 from unittest import mock
 
-from project_validator.checks.data_wellformed import data_wellformed
-from project_validator.core import Status
-from project_validator.ecosystems import file_formats
-from project_validator.ecosystems.file_formats import FILE_FORMATS, LFS_POINTER, PARSERS
-from project_validator.facts.structure import SourceFile
-from project_validator.parsing import ParseError
+from emptyproof.checks.data_wellformed import data_wellformed
+from emptyproof.core import Status
+from emptyproof.ecosystems import file_formats
+from emptyproof.ecosystems.file_formats import FILE_FORMATS, LFS_POINTER, PARSERS
+from emptyproof.facts.structure import SourceFile
+from emptyproof.parsing import ParseError
 from tests.support import make_context, temp_project
 
 

@@ -7,7 +7,7 @@ needs:
 files ──► readers/extractors ──► facts ──► questions ──► answers ──► policy ──► checks ──► score ──► views
 ```
 
-`--facts`, `--answers` and `--map` print the layers below the checks. Paths below are under `project_validator/`.
+`--facts`, `--answers` and `--map` print the layers below the checks. Paths below are under `emptyproof/`.
 
 ## Rules
 

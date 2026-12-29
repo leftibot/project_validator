@@ -5,9 +5,9 @@ from __future__ import annotations
 import unittest
 from collections.abc import Mapping
 
-from project_validator.c_family.clang_tidy import _command_options
-from project_validator.checks.static_analysis import static_analysis
-from project_validator.core import Result, Status
+from emptyproof.c_family.clang_tidy import _command_options
+from emptyproof.checks.static_analysis import static_analysis
+from emptyproof.core import Result, Status
 from tests.support import ci, command, make_context, temp_project
 
 CXX = {"src/a.cpp": "int main() { return 0; }\n"}

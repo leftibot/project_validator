@@ -7,14 +7,14 @@ import unittest
 from dataclasses import replace
 from typing import ClassVar
 
-from project_validator.breaches import allowed, breached, breaches, breaching_files, costs_lines
-from project_validator.checks.compiler_warnings import compiler_warnings
-from project_validator.checks.mutation_testing import mutation_testing
-from project_validator.checks.static_analysis import static_analysis
-from project_validator.core import Result, Status
-from project_validator.facts import Facts, Origin
-from project_validator.facts.suppressions import FILE, KEY, Disabled, Suppression, Suppressions
-from project_validator.strength import strengths, turned_off
+from emptyproof.breaches import allowed, breached, breaches, breaching_files, costs_lines
+from emptyproof.checks.compiler_warnings import compiler_warnings
+from emptyproof.checks.mutation_testing import mutation_testing
+from emptyproof.checks.static_analysis import static_analysis
+from emptyproof.core import Result, Status
+from emptyproof.facts import Facts, Origin
+from emptyproof.facts.suppressions import FILE, KEY, Disabled, Suppression, Suppressions
+from emptyproof.strength import strengths, turned_off
 from tests.support import github_job, make_context, product_result, run_check, temp_project
 
 PYTHON = {"pyproject.toml": "[project]\nname = 'app'\n"}

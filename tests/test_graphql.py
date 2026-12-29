@@ -5,12 +5,12 @@ from __future__ import annotations
 
 import unittest
 
-from project_validator.checks.code_formatting import code_formatting
-from project_validator.checks.schema_compatibility import schema_compatibility
-from project_validator.checks.schema_validation import schema_validation
-from project_validator.checks.static_analysis import static_analysis
-from project_validator.core import Result, Status
-from project_validator.ecosystems.graphql import GRAPHQL_ECOSYSTEM
+from emptyproof.checks.code_formatting import code_formatting
+from emptyproof.checks.schema_compatibility import schema_compatibility
+from emptyproof.checks.schema_validation import schema_validation
+from emptyproof.checks.static_analysis import static_analysis
+from emptyproof.core import Result, Status
+from emptyproof.ecosystems.graphql import GRAPHQL_ECOSYSTEM
 from tests.layouts.graphql import OPERATION, SCHEMA
 from tests.support import LayoutTestCase, ci, github_action, make_context, temp_project, uses
 

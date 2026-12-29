@@ -1,5 +1,5 @@
 """The browser page (upstream #127): the validator runs under Pyodide on a folder the visitor picks and shows its HTML
-report. The page calls `project_validator.web`; its files are checked to agree with it and each other. The page's
+report. The page calls `emptyproof.web`; its files are checked to agree with it and each other. The page's
 scripts are tested in tests/web (`npm test`, and `npm run test:browsers` in each browser)."""
 
 from __future__ import annotations
@@ -8,8 +8,8 @@ import re
 import unittest
 from pathlib import Path
 
-from project_validator import web
-from project_validator.cli import EXIT_FAILURE, EXIT_SUCCESS
+from emptyproof import web
+from emptyproof.cli import EXIT_FAILURE, EXIT_SUCCESS
 from tests.support import FIXTURES
 
 PAGE = Path(__file__).resolve().parent.parent / "web"
@@ -37,7 +37,7 @@ class PageTests(unittest.TestCase):
     def test_the_worker_pins_pyodide_and_calls_the_entry_point(self) -> None:
         worker = (PAGE / "worker.js").read_text(encoding="utf-8")
         self.assertRegex(worker, r'const PYODIDE = "https://cdn\.jsdelivr\.net/pyodide/v\d+\.\d+\.\d+/full/";')
-        self.assertIn("from project_validator.web import report", worker)
+        self.assertIn("from emptyproof.web import report", worker)
         self.assertIn('loadPackage(["pyyaml", "micropip"])', worker)
 
     def test_the_page_and_the_worker_speak_the_same_messages(self) -> None:

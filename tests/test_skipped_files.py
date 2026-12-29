@@ -5,16 +5,16 @@ from __future__ import annotations
 
 import unittest
 
-from project_validator.checks.coverage import coverage
-from project_validator.checks.sanitizers import sanitizers
-from project_validator.checks.static_analysis import static_analysis
-from project_validator.checks.tests_run import tests_run
-from project_validator.core import Check, Result, Status
-from project_validator.facts import Facts, Origin
-from project_validator.facts.skipped import SkippableFile
-from project_validator.facts.testing import EmptyTests, TestFile, tests_of
-from project_validator.questions.reach import product_files, skipped_kind, skips
-from project_validator.runner import run_check
+from emptyproof.checks.coverage import coverage
+from emptyproof.checks.sanitizers import sanitizers
+from emptyproof.checks.static_analysis import static_analysis
+from emptyproof.checks.tests_run import tests_run
+from emptyproof.core import Check, Result, Status
+from emptyproof.facts import Facts, Origin
+from emptyproof.facts.skipped import SkippableFile
+from emptyproof.facts.testing import EmptyTests, TestFile, tests_of
+from emptyproof.questions.reach import product_files, skipped_kind, skips
+from emptyproof.runner import run_check
 from tests.support import PUSH_TO_MAIN, github_job, make_context, temp_project
 
 PYTHON = {"pyproject.toml": "[project]\nname = 'p'\n", "p/__init__.py": "x = 1\ny = 2\n"}

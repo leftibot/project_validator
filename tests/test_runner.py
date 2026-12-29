@@ -8,7 +8,7 @@ from pathlib import Path
 from typing import NoReturn, cast
 from unittest.mock import patch
 
-from project_validator.core import (
+from emptyproof.core import (
     Check,
     CheckFunction,
     Context,
@@ -18,9 +18,9 @@ from project_validator.core import (
     Result,
     Status,
 )
-from project_validator.facts import Fact, Facts, Origin, Unknown
-from project_validator.plugins import discover
-from project_validator.runner import Report, SelectionError, product_only, run_checks, select, succeeded
+from emptyproof.facts import Fact, Facts, Origin, Unknown
+from emptyproof.plugins import discover
+from emptyproof.runner import Report, SelectionError, product_only, run_checks, select, succeeded
 from tests.support import PROJECT_LAYOUTS, layout_project, make_context, temp_project
 
 
@@ -156,7 +156,7 @@ class ExtractionFailureTests(unittest.TestCase):
             raise RuntimeError("boom")
 
         files = {"CMakeLists.txt": "project(x CXX)\n", "src/a.cpp": "", "LICENSE": "MIT License\n"}
-        with temp_project(files) as root, patch("project_validator.facts.structure.structure_facts", failing):
+        with temp_project(files) as root, patch("emptyproof.facts.structure.structure_facts", failing):
             context = make_context(root)
             reports = run_checks(discover().checks, context)
         self.assertEqual(len(calls), 1)
@@ -171,7 +171,7 @@ class ExtractionFailureTests(unittest.TestCase):
     def test_whatever_else_extraction_raises_is_kept_as_the_one_error(self) -> None:
         with (
             temp_project({"CMakeLists.txt": ""}) as root,
-            patch("project_validator.extraction.extract_facts", side_effect=RuntimeError("boom")),
+            patch("emptyproof.extraction.extract_facts", side_effect=RuntimeError("boom")),
         ):
             context = make_context(root)
             with self.assertRaises(ExtractionError):
@@ -188,7 +188,7 @@ class ExtractionFailureTests(unittest.TestCase):
 
         with (
             temp_project({"CMakeLists.txt": ""}) as root,
-            patch("project_validator.facts.structure.structure_facts", failing),
+            patch("emptyproof.facts.structure.structure_facts", failing),
         ):
             context = make_context(root)
             with self.assertRaises(ExtractionError) as raised:

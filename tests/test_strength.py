@@ -7,11 +7,11 @@ from collections.abc import Mapping
 from dataclasses import replace
 from unittest import mock
 
-from project_validator.analysis import analyse
-from project_validator.core import Status
-from project_validator.facts import Facts, Origin
-from project_validator.facts.structure import SourceFile, Unit
-from project_validator.facts.suppressions import (
+from emptyproof.analysis import analyse
+from emptyproof.core import Status
+from emptyproof.facts import Facts, Origin
+from emptyproof.facts.structure import SourceFile, Unit
+from emptyproof.facts.suppressions import (
     BLANKET,
     FILE,
     GLOBAL,
@@ -21,11 +21,11 @@ from project_validator.facts.suppressions import (
     Suppression,
     Suppressions,
 )
-from project_validator.facts.testing import TestFile
-from project_validator.plugins import discover
-from project_validator.score import score, turned_down
-from project_validator.strength import COVERED, DENSITY, TurnedOff, strengths, turned_off
-from project_validator.test_idioms import TestCode
+from emptyproof.facts.testing import TestFile
+from emptyproof.plugins import discover
+from emptyproof.score import score, turned_down
+from emptyproof.strength import COVERED, DENSITY, TurnedOff, strengths, turned_off
+from emptyproof.test_idioms import TestCode
 from tests.support import github_job, make_context, temp_project
 from tests.test_score import place, report
 
@@ -345,7 +345,7 @@ class ReenableTests(unittest.TestCase):
         found = score(reports, strengths={"clang-tidy": 0.6}, turned_off=(off,))
         [step] = [step for step in found.next_steps if step.message.startswith("re-enable")]
         self.assertAlmostEqual(step.points, 100 * 0.25 * 0.25 / 2)  # a quarter slot, by a quarter of the mean
-        with mock.patch("project_validator.score.SMALLEST_STEP", step.points):
+        with mock.patch("emptyproof.score.SMALLEST_STEP", step.points):
             again = score(reports, strengths={"clang-tidy": 0.6}, turned_off=(off,))
         self.assertIn(step, again.next_steps)  # a gain of just the smallest step is shown
 

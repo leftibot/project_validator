@@ -9,15 +9,15 @@ from dataclasses import replace
 from typing import Any
 from unittest import mock
 
-from project_validator.core import Result, Status
-from project_validator.facts import Facts
-from project_validator.facts.analysis import ANALYSIS
-from project_validator.facts.practices import Evidence, Practice, PracticeName, Requirement, Wording, always, required
-from project_validator.policy.practices import judge_any_one
-from project_validator.questions import Answer
-from project_validator.questions import practices as asked
-from project_validator.questions.practices import Compiled, PracticeAnswer, _lacking, practice_answer, practice_answers
-from project_validator.text import pattern
+from emptyproof.core import Result, Status
+from emptyproof.facts import Facts
+from emptyproof.facts.analysis import ANALYSIS
+from emptyproof.facts.practices import Evidence, Practice, PracticeName, Requirement, Wording, always, required
+from emptyproof.policy.practices import judge_any_one
+from emptyproof.questions import Answer
+from emptyproof.questions import practices as asked
+from emptyproof.questions.practices import Compiled, PracticeAnswer, _lacking, practice_answer, practice_answers
+from emptyproof.text import pattern
 from tests.support import make_context, project_facts, temp_project
 
 MAIN = "int main() { return 0; }\n"

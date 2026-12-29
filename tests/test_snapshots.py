@@ -11,13 +11,13 @@ import os
 import unittest
 from pathlib import Path
 
-from project_validator.about import about
-from project_validator.about.discovery import discovery
-from project_validator.facts.tools import known_tools
-from project_validator.notes import notes_of
-from project_validator.plugins import discover
-from project_validator.questions.answers import answers
-from project_validator.runner import run_checks
+from emptyproof.about import about
+from emptyproof.about.discovery import discovery
+from emptyproof.facts.tools import known_tools
+from emptyproof.notes import notes_of
+from emptyproof.plugins import discover
+from emptyproof.questions.answers import answers
+from emptyproof.runner import run_checks
 from tests.support import FIXTURES, make_context
 
 SNAPSHOTS = Path(__file__).parent / "snapshots"

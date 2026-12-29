@@ -31,7 +31,7 @@ class SkippableTests(unittest.TestCase):
                 self.assertEqual(ci_changes.skippable([path]), {"skip_code": True, "skip_browsers": False})
 
     def test_any_other_file_runs_everything(self) -> None:
-        for path in ("project_validator/core.py", "pyproject.toml", "docs.py", "changelog.dx", "web/index.html"):
+        for path in ("emptyproof/core.py", "pyproject.toml", "docs.py", "changelog.dx", "web/index.html"):
             with self.subTest(path=path):
                 self.assertEqual(ci_changes.skippable(["docs/usage.md", path]), RUN_ALL)
 
@@ -41,7 +41,7 @@ class SkippableTests(unittest.TestCase):
 
 class SkippableCommandTests(unittest.TestCase):
     def test_the_outputs_come_from_the_branchs_diff_with_its_base(self) -> None:
-        with temp_project({"project_validator/core.py": "A = 1\n"}) as root:
+        with temp_project({"emptyproof/core.py": "A = 1\n"}) as root:
             git_at(root, "init", "-q", "-b", "main")
             commit_all(root)
             (root / "docs").mkdir()

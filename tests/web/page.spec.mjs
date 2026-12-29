@@ -20,7 +20,7 @@ test.beforeEach(async ({ page }) => {
   await page.route("https://cdn.jsdelivr.net/pyodide/**", (route) =>
     route.fulfill({ contentType: "text/javascript", body: PYODIDE }),
   );
-  await page.route("**/web/wheel.txt", (route) => route.fulfill({ body: "project_validator-1.0-py3-none-any.whl" }));
+  await page.route("**/web/wheel.txt", (route) => route.fulfill({ body: "emptyproof-1.0-py3-none-any.whl" }));
 });
 
 test("a folder picked is validated and its report shown", async ({ page }) => {

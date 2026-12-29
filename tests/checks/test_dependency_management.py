@@ -5,16 +5,16 @@ import unittest
 from collections.abc import Mapping
 from dataclasses import replace
 
-from project_validator.checks.dependency_management import VENDOR_HINT, VENDORED_CODE, dependency_management
-from project_validator.core import Options, Result, Status
-from project_validator.ecosystems import C_FAMILY
-from project_validator.ecosystems.go import GO, GO_MODULES_MANAGER
-from project_validator.ecosystems.python import CONDA_PACKAGES, PYTHON, PYTHON_PACKAGE_MANAGER
-from project_validator.ecosystems.rust import CARGO_PACKAGES, RUST
-from project_validator.facts import Facts
-from project_validator.facts.dependencies import Lock, PackageManager
-from project_validator.policy.dependencies import judge_dependencies
-from project_validator.questions.dependencies import dependency_answer
+from emptyproof.checks.dependency_management import VENDOR_HINT, VENDORED_CODE, dependency_management
+from emptyproof.core import Options, Result, Status
+from emptyproof.ecosystems import C_FAMILY
+from emptyproof.ecosystems.go import GO, GO_MODULES_MANAGER
+from emptyproof.ecosystems.python import CONDA_PACKAGES, PYTHON, PYTHON_PACKAGE_MANAGER
+from emptyproof.ecosystems.rust import CARGO_PACKAGES, RUST
+from emptyproof.facts import Facts
+from emptyproof.facts.dependencies import Lock, PackageManager
+from emptyproof.policy.dependencies import judge_dependencies
+from emptyproof.questions.dependencies import dependency_answer
 from tests.support import (
     FIXTURES,
     WELL_CONFIGURED,

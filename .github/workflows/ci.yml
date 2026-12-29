@@ -146,7 +146,7 @@ jobs:
       - name: Detect duplicated code
         run: npx --yes jscpd@4.3.0
 
-  # The JavaScript of the browser page (web/) and of the HTML report (project_validator/views/assets), with the
+  # The JavaScript of the browser page (web/) and of the HTML report (emptyproof/views/assets), with the
   # tools package.json pins: formatted, linted (warnings fail), type-checked from its JSDoc, and tested in jsdom with
   # every line and branch covered.
   javascript:
@@ -246,7 +246,7 @@ jobs:
           requirements: lizard
 
       - name: Limit function length
-        run: lizard --length 30 --warnings_only project_validator tests project_reports
+        run: lizard --length 30 --warnings_only emptyproof tests project_reports
 
   ci-lint:
     name: ci lint
@@ -328,17 +328,17 @@ jobs:
 
       - uses: ./.github/actions/setup-python-deps
 
-      - name: Install project_validator
+      - name: Install emptyproof
         run: python -m pip install .
 
       # --strict: a warning fails the build, so every check this project is judged by must pass. The grid goes to
       # the job summary first; the strict run decides the step.
-      - name: Validate project_validator with itself
+      - name: Validate emptyproof with itself
         run: |
           # build/ is what `pip install .` left (a copy of the package, the report's scripts included).
           exclude=(--exclude tests/fixtures --exclude build)
-          project_validator --format markdown "${exclude[@]}" . >> "$GITHUB_STEP_SUMMARY" || true
-          project_validator --strict "${exclude[@]}" .
+          emptyproof --format markdown "${exclude[@]}" . >> "$GITHUB_STEP_SUMMARY" || true
+          emptyproof --strict "${exclude[@]}" .
 
       # What a pull request changes in the support matrix (the rows a profile or a check adds), against main's.
       - name: Show the support matrix changes
@@ -346,8 +346,8 @@ jobs:
         run: |
           git fetch --depth=1 origin "${GITHUB_BASE_REF}"
           git worktree add --detach "${RUNNER_TEMP}/base" FETCH_HEAD
-          (cd "${RUNNER_TEMP}/base" && python -m project_validator --support-matrix) > "${RUNNER_TEMP}/base.md"
-          python -m project_validator --support-matrix > "${RUNNER_TEMP}/head.md"
+          (cd "${RUNNER_TEMP}/base" && python -m emptyproof --support-matrix) > "${RUNNER_TEMP}/base.md"
+          python -m emptyproof --support-matrix > "${RUNNER_TEMP}/head.md"
           {
             echo "## Support matrix changes"
             if diff -u "${RUNNER_TEMP}/base.md" "${RUNNER_TEMP}/head.md" > "${RUNNER_TEMP}/matrix.diff"; then
@@ -359,7 +359,7 @@ jobs:
             fi
           } >> "$GITHUB_STEP_SUMMARY"
 
-  # The JSON outputs against their schemas (project_validator/schemas): fresh outputs validated by check-jsonschema, and
+  # The JSON outputs against their schemas (emptyproof/schemas): fresh outputs validated by check-jsonschema, and
   # each schema diffed against the base branch's, where a breaking change must bump the format's version.
   schemas:
     name: schemas
@@ -376,7 +376,7 @@ jobs:
       # Data the project's own self-check judges: every TOML file parses, and each file with a published schema is valid.
       - name: Check the TOML files and the files with a published schema
         run: |
-          taplo check pyproject.toml "project_validator/**/*.toml" "project_reports/*.toml" "corpus/*.toml"
+          taplo check pyproject.toml "emptyproof/**/*.toml" "project_reports/*.toml" "corpus/*.toml"
           validate-pyproject pyproject.toml
           check-jsonschema --builtin-schema vendor.dependabot .github/dependabot.yml
           check-jsonschema --builtin-schema vendor.github-issue-forms .github/ISSUE_TEMPLATE/*.yml
@@ -388,15 +388,15 @@ jobs:
           examples="${RUNNER_TEMP}/examples/valid"
           mkdir -p "$examples"
           fixture=tests/fixtures/well_configured_python
-          python -m project_validator --format json --score "$fixture" > "$examples/results.json" || test $? -eq 1
-          for format in facts answers map; do python -m project_validator "--$format" "$fixture" > "$examples/$format.json"; done
-          python -m project_validator --list --format json > "$examples/checks.json"
-          python -m project_validator --support-matrix --format json > "$examples/support-matrix.json"
+          python -m emptyproof --format json --score "$fixture" > "$examples/results.json" || test $? -eq 1
+          for format in facts answers map; do python -m emptyproof "--$format" "$fixture" > "$examples/$format.json"; done
+          python -m emptyproof --list --format json > "$examples/checks.json"
+          python -m emptyproof --support-matrix --format json > "$examples/support-matrix.json"
 
       - name: Validate the examples against their schemas
         run: |
           for format in results facts answers map checks support-matrix; do
-            check-jsonschema --schemafile "project_validator/schemas/$format.schema.json" \
+            check-jsonschema --schemafile "emptyproof/schemas/$format.schema.json" \
               "${RUNNER_TEMP}/examples/valid/$format.json"
           done
 
@@ -407,7 +407,7 @@ jobs:
       - name: Check the schemas for breaking changes
         run: |
           git fetch --depth=1 origin "${GITHUB_BASE_REF:-main}"
-          for schema in project_validator/schemas/*.schema.json; do
+          for schema in emptyproof/schemas/*.schema.json; do
             git show "FETCH_HEAD:$schema" > "$RUNNER_TEMP/base.json" 2>/dev/null || continue  # a new schema
             json-schema-diff "$RUNNER_TEMP/base.json" "$schema" > "$RUNNER_TEMP/diff.jsonl"
             before=$(jq -r .properties.version.const "$RUNNER_TEMP/base.json")

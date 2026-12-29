@@ -4,23 +4,23 @@ from __future__ import annotations
 
 import unittest
 
-from project_validator.checks.code_formatting import code_formatting
-from project_validator.checks.compiler_warnings import compiler_warnings
-from project_validator.checks.coverage import coverage
-from project_validator.checks.dependency_management import dependency_management
-from project_validator.checks.license import license_ as license_check
-from project_validator.checks.platform_matrix import platform_matrix
-from project_validator.checks.static_analysis import static_analysis
-from project_validator.checks.tests_run import tests_run
-from project_validator.checks.vcs_ignore import vcs_ignore
-from project_validator.checks.warnings_as_errors import warnings_as_errors
-from project_validator.core import Check, Result, Status
-from project_validator.ecosystems.haskell import HASKELL, _members
-from project_validator.ecosystems.haskell.cabal import CabalSyntaxError, parse, values
-from project_validator.ecosystems.haskell.options import GHC_OPTIONS
-from project_validator.ecosystems.haskell.tools import TEST_SUITES
-from project_validator.facts import Setting
-from project_validator.facts.build import CompilerOption
+from emptyproof.checks.code_formatting import code_formatting
+from emptyproof.checks.compiler_warnings import compiler_warnings
+from emptyproof.checks.coverage import coverage
+from emptyproof.checks.dependency_management import dependency_management
+from emptyproof.checks.license import license_ as license_check
+from emptyproof.checks.platform_matrix import platform_matrix
+from emptyproof.checks.static_analysis import static_analysis
+from emptyproof.checks.tests_run import tests_run
+from emptyproof.checks.vcs_ignore import vcs_ignore
+from emptyproof.checks.warnings_as_errors import warnings_as_errors
+from emptyproof.core import Check, Result, Status
+from emptyproof.ecosystems.haskell import HASKELL, _members
+from emptyproof.ecosystems.haskell.cabal import CabalSyntaxError, parse, values
+from emptyproof.ecosystems.haskell.options import GHC_OPTIONS
+from emptyproof.ecosystems.haskell.tools import TEST_SUITES
+from emptyproof.facts import Setting
+from emptyproof.facts.build import CompilerOption
 from tests.support import ci, fixture_files, github_job, github_steps, make_context, run_as, run_in_layout, temp_project
 
 STRICT = "-Wall -Wcompat -Widentities -Wredundant-constraints"

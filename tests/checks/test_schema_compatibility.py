@@ -5,9 +5,9 @@ from __future__ import annotations
 
 import unittest
 
-from project_validator.checks.schema_compatibility import schema_compatibility
-from project_validator.core import Result, Status
-from project_validator.facts.schema import COMPATIBILITY
+from emptyproof.checks.schema_compatibility import schema_compatibility
+from emptyproof.core import Result, Status
+from emptyproof.facts.schema import COMPATIBILITY
 from tests.support import ci, github_action, run_in_layout
 
 CHECKED = "CI checks the schemas for breaking changes with {}"

@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import unittest
 
-from project_validator.facts.nix_syntax import attributes
+from emptyproof.facts.nix_syntax import attributes
 
 
 def _found(text: str) -> dict[tuple[str, ...], str]:

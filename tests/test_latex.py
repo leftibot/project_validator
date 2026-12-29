@@ -4,15 +4,15 @@ from __future__ import annotations
 
 import unittest
 
-from project_validator.checks.code_formatting import code_formatting
-from project_validator.checks.committed_artifacts import committed_artifacts
-from project_validator.checks.compiler_warnings import compiler_warnings
-from project_validator.checks.static_analysis import static_analysis
-from project_validator.checks.tests_run import tests_run
-from project_validator.checks.vcs_ignore import vcs_ignore
-from project_validator.core import Check, Result, Status
-from project_validator.ecosystems.latex import LATEX_ECOSYSTEM
-from project_validator.facts.outputs import directory_output
+from emptyproof.checks.code_formatting import code_formatting
+from emptyproof.checks.committed_artifacts import committed_artifacts
+from emptyproof.checks.compiler_warnings import compiler_warnings
+from emptyproof.checks.static_analysis import static_analysis
+from emptyproof.checks.tests_run import tests_run
+from emptyproof.checks.vcs_ignore import vcs_ignore
+from emptyproof.core import Check, Result, Status
+from emptyproof.ecosystems.latex import LATEX_ECOSYSTEM
+from emptyproof.facts.outputs import directory_output
 from tests.layouts.latex import DOCUMENT
 from tests.support import ci, github_action, make_context, run_as, temp_project, uses
 

@@ -4,10 +4,10 @@ from __future__ import annotations
 
 import unittest
 
-from project_validator.checks.compiler_warnings import compiler_warnings
-from project_validator.core import Status
-from project_validator.facts.flags import errors_requirements, flag_requirement, literal_starts, warning_requirements
-from project_validator.tools.toolchains import GCC_HARDENING, Flag, hardening_flags, with_fhardened
+from emptyproof.checks.compiler_warnings import compiler_warnings
+from emptyproof.core import Status
+from emptyproof.facts.flags import errors_requirements, flag_requirement, literal_starts, warning_requirements
+from emptyproof.tools.toolchains import GCC_HARDENING, Flag, hardening_flags, with_fhardened
 from tests.support import github_job, run_in_layout
 
 C = frozenset({"C"})

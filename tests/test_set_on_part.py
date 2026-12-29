@@ -5,10 +5,10 @@ from __future__ import annotations
 
 import unittest
 
-from project_validator.checks.compiler_warnings import compiler_warnings
-from project_validator.core import Status
-from project_validator.questions import Answer
-from project_validator.questions.practices import practice_answer
+from emptyproof.checks.compiler_warnings import compiler_warnings
+from emptyproof.core import Status
+from emptyproof.questions import Answer
+from emptyproof.questions.practices import practice_answer
 from tests.support import ci, make_context, run_check, said, temp_project
 
 WARNINGS = "-Wall -Wextra -Wpedantic -Wshadow -Wconversion"

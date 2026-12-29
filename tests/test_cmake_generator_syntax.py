@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import unittest
 
-from project_validator.build_systems.cmake.generator_syntax import Expression, Template, parse, split, written
+from emptyproof.build_systems.cmake.generator_syntax import Expression, Template, parse, split, written
 
 
 def _shape(template: Template) -> list[object]:
