@@ -500,7 +500,11 @@ def _details(details: Sequence[str], git: Git) -> str:
 
 def _places_table(analysis: Analysis, report: Report) -> str:
     places = judged_places(report) or [
-        Placed(ecosystem="", unit="", result=report.result)  # a check of the whole project
+        Placed(  # a check of the whole project
+            ecosystem="",
+            unit="",  # pragma: no mutate (None reads as "")
+            result=report.result,
+        )
     ]
     rows = []
     for place in places:
