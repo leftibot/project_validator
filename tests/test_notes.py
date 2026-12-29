@@ -83,7 +83,7 @@ class MarkdownTests(unittest.TestCase):
         """#686: the grid links where the GitHub run is, the commit the analysis's own; each section's lines a list."""
         from unittest import mock
 
-        from emptyproof.cli import _markdown
+        from emptyproof.api import markdown as _markdown
         from emptyproof.grid import render_grid, where_from
 
         analysis = _analysis()

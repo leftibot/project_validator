@@ -23,7 +23,7 @@ from unittest import mock
 
 import yaml
 
-from emptyproof.cli import JSON_FORMATS
+from emptyproof.api import JSON_FORMATS
 from emptyproof.core import Context, ExtractionError
 from emptyproof.score import SCORE_VERSION
 from project_reports import SEED, Entry, ManifestError, by_name, entries, parse, reference_names

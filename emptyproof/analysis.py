@@ -137,7 +137,7 @@ class Analysis:
         return self.git.repository or self.name
 
     def as_dict(self) -> dict[str, object]:
-        from emptyproof.cli import report_dicts  # the results as --format json prints them
+        from emptyproof.api import report_dicts  # the results as --format json prints them
 
         return {
             "project": {"name": self.name, "path": str(self.project)},

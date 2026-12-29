@@ -13,33 +13,26 @@ from collections.abc import Mapping, Sequence
 from dataclasses import replace
 from pathlib import Path, PurePosixPath
 
-from emptyproof import __version__, gitignore, yaml_support
-from emptyproof.addresses import check_id, place_id
+from emptyproof import __version__, api
 from emptyproof.analysis import Analysis, analyse
+from emptyproof.api import versioned
 from emptyproof.comparison import Comparison, ComparisonError, check_version, compare, earlier
 from emptyproof.core import (
     DEFAULT_MAX_FILE_SIZE,
     Check,
     Context,
-    Detail,
     ExtractionError,
     Observer,
-    Options,
-    Project,
 )
 from emptyproof.ecosystems import applies_to
 from emptyproof.explanations import explain
-from emptyproof.facts.auxiliary import COMMAND_LINE_KEY, Selectors
-from emptyproof.grid import render_grid, where_from
-from emptyproof.named import FILE_NAME, read_named
+from emptyproof.named import FILE_NAME
 from emptyproof.plugins import PluginError, discover
 from emptyproof.questions.answers import answers
-from emptyproof.runner import Report, SelectionError, product_only, select, succeeded
+from emptyproof.runner import SelectionError, product_only, select, succeeded
 from emptyproof.score import Score, shortfalls
 from emptyproof.support_matrix import as_dict, render, support_matrix
 from emptyproof.views import console as console_view
-from emptyproof.views import html as html_view
-from emptyproof.views import text as text_view
 from emptyproof.views import tui as tui_view
 from emptyproof.views.progress import ProgressView
 
@@ -263,64 +256,18 @@ def _add_check_options(parser: argparse.ArgumentParser) -> None:
     )
 
 
-def _options(arguments: argparse.Namespace) -> Options:
-    return Options(
-        max_file_size=arguments.max_file_size,
-        allow_official_tags=arguments.allow_official_tags,
+def _analyse_options(arguments: argparse.Namespace) -> api.AnalyseOptions:
+    """The command line's options, as the API takes them."""
+    return api.AnalyseOptions(
+        exclude=[str(path) for path in arguments.exclude],
+        auxiliary=arguments.auxiliary,
+        primary=arguments.primary,
         allow_unknown=arguments.allow_unknown,
+        allow_official_tags=arguments.allow_official_tags,
+        max_file_size=arguments.max_file_size,
         local_checks=arguments.local_checks,
         fetch=arguments.fetch,
     )
-
-
-def report_dicts(reports: list[Report]) -> list[dict[str, object]]:
-    """The reports as `--format json` prints them: each check's result and its places, with ids and detail
-    locations (`core.Detail`)."""
-    return [
-        {
-            "id": check_id(report.check.name),
-            "check": report.check.name,
-            "status": str(report.result.status),
-            "message": report.result.message,
-            "details": _detail_dicts(report.result.details),
-            "places": [
-                {
-                    "id": place_id(report.check.name, place.ecosystem, place.unit, auxiliary=bool(place.auxiliary)),
-                    "ecosystem": place.ecosystem,
-                    "unit": place.unit,
-                    "status": str(place.result.status),
-                    "message": place.result.message,
-                    "details": _detail_dicts(place.result.details),
-                    "tools": list(place.tools),
-                    "auxiliary": list(place.auxiliary),
-                }
-                for place in report.result.places
-            ],
-        }
-        for report in reports
-    ]
-
-
-def _detail_dicts(details: Sequence[str]) -> list[dict[str, object]]:
-    return [Detail.of(detail).as_dict() for detail in details]
-
-
-# Each JSON output's format version (upstream #337). A format change bumps its version and is noted in the changelog;
-# schemas are in `emptyproof/schemas` (upstream #467).
-JSON_FORMATS = {
-    "results": "12",
-    "facts": "2",
-    "answers": "2",
-    "map": "1",
-    "checks": "1",
-    "support-matrix": "1",
-    "project-reports": "1",
-}
-
-
-def versioned(kind: str, payload: object, **beside: object) -> dict[str, object]:
-    """A JSON output tagged with its format and version, the payload under the format's name."""
-    return {"format": kind, "version": JSON_FORMATS[kind], kind: payload, **beside}
 
 
 def _use_color(choice: str) -> bool:
@@ -367,47 +314,24 @@ def _usage_error(parser: argparse.ArgumentParser, message: str) -> int:
     return EXIT_USAGE
 
 
-def _results_json(analysis: Analysis, *, scored: bool, compared: Comparison | None = None) -> dict[str, object]:
-    """`--format json`: results, unjudged `about` details, the notes, and the score and comparison when asked for."""
-    beside: dict[str, object] = {
-        "about": [detail.as_dict() for detail in analysis.about],
-        "notes": [note.as_dict() for note in analysis.notes],
-    }
-    if scored and analysis.score is not None:
-        beside["score"] = analysis.score.as_dict()
-    if compared is not None:
-        beside["compared"] = compared.as_dict()
-    return versioned("results", report_dicts(list(analysis.reports)), **beside)
-
-
-def _markdown(analysis: Analysis, *, scored: bool) -> str:
-    """`--format markdown`: the optional score, the results grid, unjudged details, then the notes."""
-    where = where_from(os.environ, analysis.git)
-    shown = render_grid(list(analysis.reports), scored=analysis.score if scored else None, where=where)
-    for lines in (text_view.about_lines(analysis), text_view.notes_lines(analysis)):
-        if lines:
-            listed = (f"- {line.strip().removeprefix('- ')}" for line in lines[1:])
-            shown += "\n" + "\n".join([f"**{lines[0].removesuffix(':')}**", "", *listed]) + "\n"
-    return shown
-
-
 def _print_analysis(analysis: Analysis, arguments: argparse.Namespace, compared: Comparison | None = None) -> None:
-    """Print the analysis, write the `--html` report, and print the `--compare` changes (inside the JSON for JSON)."""
+    """Print the analysis through the API's `render`, write the `--html` report, and print the `--compare` changes
+    (inside the JSON for JSON); colour on a terminal is the console view's."""
+    public = api.wrapped(analysis)
     if arguments.html is not None:
-        arguments.html.write_text(html_view.render(analysis), encoding="utf-8")
+        arguments.html.write_text(api.render(public, "html"), encoding="utf-8")
     if arguments.format == "json":
-        print(json.dumps(_results_json(analysis, scored=arguments.score, compared=compared), indent=2))
+        beside = {} if compared is None else {"compared": compared.as_dict()}
+        print(json.dumps(api.results_json(analysis, scored=arguments.score, **beside), indent=2))
         return
-    if arguments.format == "html":
-        print(html_view.render(analysis), end="")
-    elif arguments.format == "markdown":
-        print(_markdown(analysis, scored=arguments.score), end="")
+    if arguments.format in ("html", "markdown"):
+        print(api.render(public, arguments.format, scored=arguments.score), end="")
     elif _use_color(arguments.color) and console_view.available():
         console_view.render(analysis, sys.stdout, verbose=arguments.verbose)
     else:
         if _use_color(arguments.color):
             print("note: install rich for colored output (pip install emptyproof[pretty])", file=sys.stderr)
-        print(text_view.render(analysis, scored=arguments.score))
+        print(api.render(public, scored=arguments.score), end="")
     if compared is not None and arguments.format != "html":
         print("\n" + "\n".join(compared.lines(str(arguments.compare), markdown=arguments.format == "markdown")))
 
@@ -428,34 +352,6 @@ def _dump(context: Context, arguments: argparse.Namespace) -> object:
     return versioned("map", context.structure.as_dict())
 
 
-def _check_scope(arguments: argparse.Namespace) -> None:
-    """Raise `ValueError` for unknown --auxiliary/--primary names, both given, or a repository file that is not
-    allowed; keep the file's entries as `arguments.named`."""
-    if arguments.primary and arguments.auxiliary:
-        raise ValueError("--primary and --auxiliary cannot be given together")
-    Selectors.parse(arguments.auxiliary, primary=arguments.primary)
-    arguments.named = read_named(arguments.path.resolve())
-
-
-def _project(arguments: argparse.Namespace) -> Project:
-    return Project(
-        arguments.path.resolve(),
-        frozenset(arguments.exclude),
-        tuple(arguments.auxiliary),
-        primary=tuple(arguments.primary),
-        named=arguments.named,
-    )
-
-
-def _path_problem(arguments: argparse.Namespace) -> str | None:
-    """What is wrong with the project path or `--local-checks` script, or None."""
-    if not arguments.path.is_dir():
-        return f"{arguments.path} is not a directory"
-    if arguments.local_checks is not None and not (arguments.path / arguments.local_checks).is_file():
-        return f"--local-checks {arguments.local_checks} is not a file of the project"
-    return None
-
-
 def _utf8_output() -> None:
     """Reports piped or redirected are UTF-8 files, whatever the locale's code page (Windows' cp1252 has no ✅)."""
     if not sys.stdout.isatty() and isinstance(sys.stdout, io.TextIOWrapper):
@@ -470,7 +366,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         plugins = discover(arguments.plugin_dir)
         selected = select(plugins.checks, _names(arguments.only), _names(arguments.skip))
         arguments.require = _required(plugins.checks, selected, _names(arguments.require))
-        _check_scope(arguments)
+        options = _analyse_options(arguments)
+        project = api.project_of(arguments.path, options)
     except (PluginError, SelectionError, ValueError) as error:
         parser.print_usage(sys.stderr)
         return _usage_error(parser, str(error))
@@ -480,13 +377,12 @@ def main(argv: Sequence[str] | None = None) -> int:
         return EXIT_SUCCESS
     if arguments.explain:
         return _explain(parser, plugins.checks, arguments.explain)
-    for required in (yaml_support, gitignore):
-        if not required.available():
-            return _usage_error(parser, required.MISSING_MESSAGE)
-    if problem := _path_problem(arguments):
-        return _usage_error(parser, problem)
+    try:
+        api.usable(arguments.path, options)
+    except api.UsageError as error:
+        return _usage_error(parser, str(error))
 
-    context = Context(_project(arguments), plugins.providers, _options(arguments))
+    context = Context(project, plugins.providers, api.options_of(options))
     return _run(parser, arguments, context, selected)
 
 
@@ -538,16 +434,11 @@ def _analyse_with(context: Context, selected: list[Check], arguments: argparse.N
 
 
 def _selection_recorded(scored: Score | None, arguments: argparse.Namespace) -> Score | None:
-    """`scored` with `--only`, `--skip` and `--require-tier` among the lists given on the command line, so the report
-    names them and `--compare` refuses a run that judged other checks or tiers."""
-    given = {f"--{option}": names for option in ("only", "skip") if (names := _names(getattr(arguments, option)))}
+    """`scored` with `--only`, `--skip` and `--require-tier` among the lists given on the command line (#935)."""
+    given = {f"--{option}": _names(getattr(arguments, option)) for option in ("only", "skip")}
     if arguments.require_tier is not None:
         given["--require-tier"] = [arguments.require_tier]
-    if scored is None or not given:
-        return scored
-    listed = scored.scope.get(COMMAND_LINE_KEY)
-    lists = {**(listed if isinstance(listed, Mapping) else {}), **given}
-    return replace(scored, scope={**scored.scope, COMMAND_LINE_KEY: lists})
+    return api.selection_recorded_score(scored, given)
 
 
 def _judge(
