@@ -510,6 +510,65 @@ class SiteCodeTests(unittest.TestCase):
         files["docs/_plugins/tags.rb"] = ""
         self.assertEqual(_site_code({**files, "_plugins/other.rb": ""}), ["docs/_config.yml", "docs/_plugins"])
 
+    def test_what_a_hugo_build_copies_or_loads_is_the_sites(self) -> None:
+        """#979: `static/`, `assets/` (Hugo Pipes) and `themes/`, beside the configuration; a folder holding nothing,
+        and one of the same name elsewhere, are not the site's."""
+        files = {"site/hugo.toml": "title = 'Shop'\n", "site/content/_index.md": "# Shop\n", "site/layouts/a.html": ""}
+        files |= {"site/static/theme.js": "", "site/assets/main.js": "", "site/themes/t/static/t.js": ""}
+        self.assertEqual(
+            _site_code({**files, "static/app.js": "", "site/data/x.json": "{}"}),
+            ["site/assets", "site/hugo.toml", "site/static", "site/themes"],
+        )
+        self.assertEqual(_site_code({"hugo.toml": "", "content/_index.md": "# Shop\n"}), ["hugo.toml"])
+
+    def test_a_hugo_configuration_folder_is_in_the_sites_root(self) -> None:
+        """`config/_default/hugo.toml`: the folders are beside `config/`, not beside the file."""
+        pages = {"content/_index.md": "# Shop\n", "static/app.js": "", "config/_default/static/no.js": ""}
+        for root in ("", "site/"):
+            files = {root + name: text for name, text in pages.items()}
+            files |= {f"{root}config/_default/hugo.toml": "title = 'Shop'\n", f"{root}config/production/hugo.toml": ""}
+            expected = [f"{root}config/_default/hugo.toml", f"{root}config/production/hugo.toml", f"{root}static"]
+            self.assertEqual(_site_code(files), expected, root)
+        nested = {
+            "docs/config/hugo.toml": "title = 'Shop'\n",
+            "docs/content/_index.md": "",
+            "docs/config/static/a.js": "",
+        }
+        self.assertEqual(_site_code(nested), ["docs/config/hugo.toml", "docs/config/static"])
+
+    def test_a_hugo_site_s_static_script_is_auxiliary(self) -> None:
+        """#979: a theme script beside a product is the site's code, asked what auxiliary code is."""
+        files = {"pyproject.toml": "[project]\nname = 'shop'\n", "shop.py": "x = 1\n" * 20, **ci("ruff check shop.py")}
+        files |= {"site/hugo.toml": "title = 'Shop'\n", "site/content/_index.md": "# Shop\n"}
+        with temp_project({**files, "site/static/theme.js": "document.body.dataset.theme = 'dark';\n"}) as root:
+            result = static_analysis.run(make_context(root))
+        self.assertIn("JavaScript (auxiliary: Documentation site): no static analyzer runs", result.message)
+
+    def test_what_other_generators_copy_is_the_sites(self) -> None:
+        """#979: Docusaurus's `static/`, Jekyll's `assets/`, VitePress's `public/` and mdBook's `theme/`."""
+        for files, expected in (
+            ({**DOCUSAURUS, "static/js/a.js": ""}, ["docusaurus.config.js", "static"]),
+            (
+                {"_config.yml": "title: Shop\n", "_posts/2026-01-01-a.md": "---\ntitle: A\n---\n", "assets/a.js": ""},
+                ["_config.yml", "assets"],
+            ),
+            ({**VITEPRESS, "docs/public/a.js": "", "public/b.js": ""}, ["docs/.vitepress", "docs/public"]),
+            ({"book.toml": "[book]\n", "src/SUMMARY.md": "# S\n", "theme/book.js": ""}, ["book.toml", "theme"]),
+        ):
+            with self.subTest(expected=expected):
+                self.assertEqual(_site_code(files), expected)
+
+    def test_mkdocs_extra_javascript_is_the_sites(self) -> None:
+        """#979: each local script, in `docs_dir`, as a path or a mapping's `path`; a URL is no file of the site's."""
+        config = "docs_dir: site\nextra_javascript:\n  - js/a.js\n  - path: js/b.mjs\n  - https://cdn.example/c.js\n"
+        files = {"mkdocs.yml": config, "site/index.md": "# Shop\n", "site/js/a.js": "", "site/js/b.mjs": ""}
+        self.assertEqual(_site_code(files), ["mkdocs.yml", "site/js/a.js", "site/js/b.mjs"])
+        files = {"d/mkdocs.yml": "extra_javascript: [x.js, 3]\n", "d/docs/index.md": "# Shop\n"}
+        self.assertEqual(_site_code(files), ["d/docs/x.js", "d/mkdocs.yml"])
+        # A `docs_dir` that is no folder name places no script.
+        files = {"mkdocs.yml": "docs_dir: 3\nextra_javascript: [x.js]\n", "docs/index.md": "# Shop\n"}
+        self.assertEqual(_site_code(files), ["mkdocs.yml"])
+
     def test_a_sphinx_package_extension_in_a_folder_is_that_folder(self) -> None:
         conf = "import sys\nsys.path.insert(0, '_ext')\nextensions = ['shop_theme']\n"
         files = {"docs/conf.py": conf, "docs/index.rst": "Shop\n====\n", "docs/_ext/shop_theme/__init__.py": ""}

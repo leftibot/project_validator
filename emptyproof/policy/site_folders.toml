@@ -1,0 +1,9 @@
+# Folders a site's build copies or loads, relative to its configuration's folder: the site's code when they hold a
+# file (docs/rules.md section 3, #714, #979). MkDocs names its scripts (`extra_javascript`) and Sphinx its static
+# paths in their configuration; those are read there.
+[folders]
+Hugo = ["static", "assets", "themes"]
+Docusaurus = ["static"]
+Jekyll = ["_plugins", "assets"]
+VitePress = ["../public"]
+mdBook = ["theme"]

@@ -14,6 +14,7 @@ from collections.abc import Callable, Iterator, Mapping, Sequence
 from dataclasses import replace
 from pathlib import PurePosixPath
 
+from emptyproof import policy_tables
 from emptyproof.core import Context, Project
 from emptyproof.ecosystems.javascript import SOURCE_SUFFIXES
 from emptyproof.ecosystems.model import Ecosystem
@@ -148,12 +149,24 @@ def site_configurations(project: Project) -> Iterator[tuple[str, str]]:
 
 
 def _mkdocs_code(project: Project, path: str, _files: list[str]) -> Iterator[str]:
-    """MkDocs hooks, relative to the configuration."""
+    """MkDocs hooks, relative to the configuration, and its local scripts (`extra_javascript`, #979), in `docs_dir`."""
     config = loaded(project.read_text(path))
-    hooks = config.get("hooks") if isinstance(config, dict) else None
-    for hook in hooks if isinstance(hooks, list) else ():
-        if isinstance(hook, str):
-            yield joined(directory_of(path), hook)
+    config = config if isinstance(config, dict) else {}
+    here = directory_of(path)
+    yield from (joined(here, hook) for hook in _listed(config.get("hooks")) if isinstance(hook, str))
+    docs = joined(here, docs_dir) if isinstance(docs_dir := config.get("docs_dir", "docs"), str) else None
+    for script in _listed(config.get("extra_javascript")) if docs else ():
+        named = script.get("path") if isinstance(script, dict) else script
+        if isinstance(named, str) and not _REMOTE_SCRIPT.match(named):
+            yield joined(docs, named)
+
+
+def _listed(value: object) -> list[object]:
+    return value if isinstance(value, list) else []
+
+
+# A script MkDocs links to rather than copies: a URL.
+_REMOTE_SCRIPT = re.compile(r"^(?:[a-z][a-z0-9+.-]*:|//)", re.IGNORECASE)
 
 
 def _literals(node: ast.expr | None) -> list[str]:
@@ -276,13 +289,6 @@ def _vitepress_code(_project: Project, path: str, files: list[str]) -> Iterator[
 _DATA_LOADER = re.compile(r"\.data\.[cm]?[jt]s$")
 
 
-def _jekyll_code(_project: Project, path: str, files: list[str]) -> Iterator[str]:
-    """Jekyll's `_plugins/`, which every build loads."""
-    plugins = joined(directory_of(path), "_plugins")
-    if any(found.startswith(f"{plugins}/") for found in files):
-        yield plugins
-
-
 def _docusaurus_code(project: Project, path: str, files: list[str]) -> Iterator[str]:
     """What the configuration names that resolves, as Node resolves a module, to the site's own code: its sidebars,
     its local plugins (a plugin's folder by its `index`) (#714). A package (`@docusaurus/...`) or folder of pages is
@@ -306,8 +312,25 @@ _SITE_CODE: Mapping[str, Callable[[Project, str, list[str]], Iterator[str]]] = {
     SPHINX: _sphinx_code,
     DOCUSAURUS: _docusaurus_code,
     VITEPRESS: _vitepress_code,
-    JEKYLL: _jekyll_code,
 }
+# The folders each generator's build copies or loads (policy/site_folders.toml).
+_SITE_FOLDERS: Mapping[str, list[str]] = policy_tables.load("site_folders")["folders"]
+
+
+# Hugo's configuration directory, in the site's root: `config/<environment>/hugo.toml`.
+_HUGO_CONFIGURATION_DIRECTORY = re.compile(r"(?:^|/)config/[^/]+$")
+
+
+def _site_folders(generator: str, path: str, files: list[str]) -> Iterator[str]:
+    """Each folder `generator`'s build copies or loads, beside its configuration `path` (Hugo's configuration
+    directory: beside that), that holds a file."""
+    beside = directory_of(path)
+    if generator == HUGO and _HUGO_CONFIGURATION_DIRECTORY.search(beside):
+        beside = joined(beside, "../..")
+    for folder in _SITE_FOLDERS.get(generator, ()):
+        named = joined(beside, folder)
+        if any(found.startswith(f"{named}/") for found in files):
+            yield named
 
 
 def site_code(project: Project) -> frozenset[str]:
@@ -316,6 +339,7 @@ def site_code(project: Project) -> frozenset[str]:
     found: set[str] = set()
     for path, generator in _sites(project, files):
         found.add(path)
+        found.update(_site_folders(generator, path, files))
         if (more := _SITE_CODE.get(generator)) is not None:
             found.update(more(project, path, files))
     # A file in a folder listed already is that folder's.

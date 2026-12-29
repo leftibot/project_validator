@@ -823,3 +823,7 @@ None.
   stays a command, and the limit is noted. Items a CI runs in one shell share its functions, sourced or defined: a
   GitLab job's `before_script` and `script` (its `after_script` is a shell of its own), a Travis job, an AppVeyor
   build's `sh:` lines. A GitHub step, an Azure or CircleCI step and each Read the Docs command are shells of their own.
+- 2026-12-29: What a site's build copies or loads is the site's code (#979): Hugo's `static/`, `assets/` and `themes/`
+  (beside `config/` where its configuration is `config/<environment>/hugo.toml`), Docusaurus's `static/`, Jekyll's
+  `assets/`, VitePress's `public/`, mdBook's `theme/` (with a file in them), and MkDocs `extra_javascript`. A site that
+  is all the repository's code is still product by the failsafe.
