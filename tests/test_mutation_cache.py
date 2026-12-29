@@ -193,6 +193,25 @@ class SaveAndRestoreTests(unittest.TestCase):
                 (self.root / "mutants" / "emptyproof" / "a.py.meta").write_text(json.dumps(CACHED), "utf-8")
                 (self.root / "mutants" / "mutmut-stats.json").write_text(json.dumps(STATS), encoding="utf-8")
 
+    def test_a_half_written_cache_file_is_tested_again_not_a_failure(self) -> None:
+        cache = self.root / "cache"
+        save(self.root / "mutants", cache, commit="abc")
+        (cache / "meta" / "emptyproof" / "a.py.meta").write_text('{"exit_code_by_key": {"x": 0', encoding="utf-8")
+        self.write_fresh()
+        self.assertEqual(restore(cache, self.root / "mutants", changed=[], root=self.root), 0)
+        meta = json.loads((self.root / "mutants" / "emptyproof" / "a.py.meta").read_text(encoding="utf-8"))
+        self.assertEqual(meta, FRESH)
+
+    def test_half_written_stats_restore_nothing(self) -> None:
+        cache = self.root / "cache"
+        save(self.root / "mutants", cache, commit="abc")
+        (cache / "mutmut-stats.json").write_text('{"tests_by', encoding="utf-8")
+        self.write_fresh()
+        self.assertIsNone(restore(cache, self.root / "mutants", changed=[], root=self.root))
+        self.assertFalse((self.root / "mutants" / "mutmut-stats.json").exists())
+        meta = json.loads((self.root / "mutants" / "emptyproof" / "a.py.meta").read_text(encoding="utf-8"))
+        self.assertEqual(meta, FRESH)
+
     def test_an_empty_cache_restores_nothing(self) -> None:
         self.write_fresh()
         restore(self.root / "no-cache", self.root / "mutants", changed=[], root=self.root)

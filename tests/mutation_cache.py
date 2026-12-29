@@ -142,22 +142,33 @@ def restore(cache: Path, mutants: Path, changed: list[str] | None, root: Path) -
     """Merge cached verdicts into mutmut's new `.meta` files and restore its stats.
 
     Returns how many functions were reset: None for all, 0 for an empty cache. `changed` is None when unknown. A
-    `COLD` change restores nothing, not even the stats."""
+    `COLD` change or unreadable stats restore nothing, not even the stats; an unreadable cached file leaves its
+    mutants to be tested again."""
     if not (cache / STATS).is_file():
         return 0
     if changed is not None and COLD.intersection(changed):
         return None
-    stats = json.loads((cache / STATS).read_text(encoding="utf-8"))
+    stats = _json(cache / STATS)
+    if stats is None:
+        return None
     tests = None if changed is None else affected_tests(changed, root)
     reset = reset_functions(tests, stats["tests_by_mangled_function_name"])
     for meta in mutants.rglob("*.meta"):
-        cached = cache / "meta" / meta.relative_to(mutants)
-        if cached.is_file():
-            fresh = json.loads(meta.read_text(encoding="utf-8"))
-            merged = merged_verdicts(fresh, json.loads(cached.read_text(encoding="utf-8")), reset)
+        cached = _json(cache / "meta" / meta.relative_to(mutants))
+        if cached is not None:
+            merged = merged_verdicts(json.loads(meta.read_text(encoding="utf-8")), cached, reset)
             meta.write_text(json.dumps(merged, indent=4), encoding="utf-8")
     shutil.copyfile(cache / STATS, mutants / STATS)
     return None if reset is None else len(reset)
+
+
+def _json(path: Path) -> Any | None:
+    """`path` read as JSON; None when it is missing or does not parse, as when a run cut off at its budget saved
+    it half written: its mutants are then tested again."""
+    try:
+        return json.loads(path.read_text(encoding="utf-8"))
+    except (FileNotFoundError, json.JSONDecodeError):
+        return None
 
 
 def survivors(results: Iterable[str], patterns: Iterable[str]) -> list[str]:
