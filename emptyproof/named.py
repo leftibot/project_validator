@@ -15,6 +15,8 @@ from pathlib import Path, PurePosixPath
 from emptyproof.facts.manifests import load_toml
 
 FILE_NAME = ".emptyproof.toml"
+# The file's name before the rename (#956): refused, with the name to give it, so its entries are not lost unseen.
+OLD_FILE_NAME = ".project_validator.toml"
 _TABLES = {"auxiliary": "auxiliary", "test-data": "test_data", "vendored": "vendored"}
 _LABELS = {"auxiliary": "auxiliary", "test_data": "test data", "vendored": "vendored"}
 _WILDCARDS = frozenset("*?[]{}")
@@ -43,6 +45,8 @@ class Named:
 
 def read_named(root: Path) -> Named:
     """The repository file's entries; `ValueError` for a file that cannot be read or an entry that is not allowed."""
+    if (root / OLD_FILE_NAME).is_file():
+        raise ValueError(f"{OLD_FILE_NAME}: emptyproof reads {FILE_NAME} now; rename the file")
     path = root / FILE_NAME
     if not path.is_file():
         return Named()

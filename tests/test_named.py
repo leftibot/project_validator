@@ -105,6 +105,18 @@ class ReadingTests(unittest.TestCase):
                 ),
             )
 
+    def test_the_file_s_old_name_is_refused_with_its_new_one(self) -> None:
+        """#956: a clean break, so `.project_validator.toml` is not read, and not ignored unseen either."""
+        for files in ({".project_validator.toml": NAMED}, {".project_validator.toml": NAMED, FILE_NAME: NAMED}):
+            with (
+                self.subTest(files=list(files)),
+                temp_project({**CODE, **files}) as root,
+                self.assertRaisesRegex(
+                    ValueError, r"^\.project_validator\.toml: emptyproof reads \.emptyproof\.toml now; rename the file$"
+                ),
+            ):
+                read_named(root)
+
     def test_no_file_names_nothing(self) -> None:
         with temp_project(CODE) as root:
             self.assertEqual(read_named(root), Named())
