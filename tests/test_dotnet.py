@@ -530,7 +530,7 @@ class WarningLevelTests(unittest.TestCase):
             for level in ("3", "4")
         ]
         self.assertEqual(found[0], "C#'s default warnings: lowered in Directory.Build.props")
-        self.assertNotIn("missing in", found[1])
+        self.assertNotIn("lowered", found[1])
 
     def test_the_default_level_or_above_keeps_them(self) -> None:
         levels = ("4", "5", "9999")
