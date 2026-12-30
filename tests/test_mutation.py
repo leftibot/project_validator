@@ -6,13 +6,14 @@ import json
 import unittest
 from collections.abc import Mapping
 
-from emptyproof.c_family.mutation import DEXTOOL, MULL
+from emptyproof.c_family.mutation import DEXTOOL, MULL, MUTANT_STRAIN
 from emptyproof.checks.mutation_testing import mutation_testing
 from emptyproof.core import Result, Status
 from emptyproof.ecosystems.dotnet.mutation import STRYKER_NET
 from emptyproof.ecosystems.go import GO_MUTESTING, GREMLINS
 from emptyproof.ecosystems.javascript.mutation import STRYKER_JS
 from emptyproof.ecosystems.jvm.mutation import PIT
+from emptyproof.ecosystems.model import C_AND_CXX
 from emptyproof.ecosystems.php.mutation import INFECTION
 from emptyproof.ecosystems.python.mutation import COSMIC_RAY, MUTATEST, MUTMUT
 from emptyproof.ecosystems.ruby.mutation import MUTANT
@@ -149,6 +150,23 @@ class CMutationTests(unittest.TestCase):
     def test_dextool_mutate_is_a_run(self) -> None:
         self.assertIsNotNone(DEXTOOL.claims(command("dextool mutate test"), Facts()))
         self.assertIsNone(DEXTOOL.claims(command("dextool admin"), Facts()))
+
+    def test_mutant_strain_run_is_a_run_of_c_and_cxx(self) -> None:
+        """Upstream #981: `mutant_strain run`; no other subcommand mutates."""
+        run = MUTANT_STRAIN.claims(command("mutant_strain run --build-dir build"), Facts())
+        self.assertEqual(provided(run), {MUTATION: frozenset({RUNS})})
+        for line in ("mutant_strain --version", "mutant_strain report", "strain run"):
+            self.assertIsNone(MUTANT_STRAIN.claims(command(line), Facts()), line)
+        self.assertEqual(MUTANT_STRAIN.languages, C_AND_CXX)
+
+    def test_mutant_strain_since_is_incremental(self) -> None:
+        for line in ("mutant_strain run --build-dir b --since main", "mutant_strain run --since=origin/main"):
+            self.assertEqual(provided(MUTANT_STRAIN.claims(command(line), Facts())), RUN_INCREMENTALLY, line)
+        self.assertEqual(MUTANT_STRAIN.can[MUTATION][INCREMENTAL], "mutant_strain run --since <ref>")
+
+    def test_mutant_strain_is_defined_by_mutant_strain_toml(self) -> None:
+        facts = project_facts({"mutant_strain.toml": "exclude = ['third_party/*']\n"})
+        self.assertEqual(MUTANT_STRAIN.defined(MUTATION, facts), ("mutant_strain.toml",))
 
     def test_mull_is_defined_by_mull_yml(self) -> None:
         facts = project_facts({"mull.yml": "mutators: [cxx_add_to_sub]\n", ".dextool_mutate.toml": "[x]\n"})
@@ -446,6 +464,13 @@ class SurvivorGateTests(unittest.TestCase):
         )
         self.assertReportOnly(MULL, "mull-runner --mutation-score-threshold 0 build/tests", None, "of 0")
         self.assertReportOnly(MULL, "mull-cxx -test-framework=GoogleTest a.out", None, "mull-cxx never fails on them")
+
+    def test_mutant_strain_fails_only_below_a_threshold(self) -> None:
+        """Upstream #981: `--threshold PERCENT` is its only gate on survivors."""
+        self.assertGated(MUTANT_STRAIN, "mutant_strain run --build-dir b --threshold 80")
+        self.assertGated(MUTANT_STRAIN, "mutant_strain run --build-dir b --threshold=80 --since main")
+        self.assertReportOnly(MUTANT_STRAIN, "mutant_strain run --build-dir b", None, "no --threshold set")
+        self.assertReportOnly(MUTANT_STRAIN, "mutant_strain run --build-dir b --threshold 0", None, "of 0")
 
     def test_tools_with_no_survivor_gate_only_report(self) -> None:
         self.assertReportOnly(DEXTOOL, "dextool mutate test", None, "it has no option to fail on them")

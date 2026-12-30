@@ -63,7 +63,6 @@ class MutationTestingTests(unittest.TestCase):
 
     def test_the_well_configured_compiled_and_scripted_projects_pass(self) -> None:
         cases = (
-            (CXX, WELL_CONFIGURED, "Mull runs"),
             (
                 RUST,
                 WELL_CONFIGURED_RUST,
@@ -87,6 +86,14 @@ class MutationTestingTests(unittest.TestCase):
         for ecosystem, files, message in cases:
             with self.subTest(ecosystem=ecosystem.label):
                 self.assertEqual(run_as(self, mutation_testing, files, ecosystem), Result.passed(message))
+
+    def test_mull_passes_without_the_bonus_mutant_strain_has(self) -> None:
+        """Mull has no changes-only mode; mutant_strain, for the same languages, has (#981)."""
+        expected = Result.passed(
+            "Mull runs",
+            "consider running it on the pull request's changes only: mutant_strain run --since <ref>" + KEEPING,
+        )
+        self.assertEqual(run_as(self, mutation_testing, WELL_CONFIGURED, CXX), expected)
 
     def test_pit_wired_into_verify_passes_without_the_bonus(self) -> None:
         expected = Result.passed(
@@ -142,6 +149,28 @@ class MutationTestingTests(unittest.TestCase):
         else:
             self.assertTrue(result.message.startswith(f"{tool} is configured ("), result.message)
             self.assertTrue(result.message.endswith("but does not run"), result.message)
+
+    def test_mutant_strain_counts_for_cxx_under_a_threshold(self) -> None:
+        """Upstream #981: run as a command, a Python module or through pipx; report-only without `--threshold`."""
+        workflow = WELL_CONFIGURED[".github/workflows/ci.yml"]
+
+        def result(line: str) -> Result:
+            files = {**WELL_CONFIGURED, ".github/workflows/ci.yml": workflow.replace("mull-runner build/tests", line)}
+            return run_as(self, mutation_testing, files, CXX)
+
+        self.assertIn("mull-runner build/tests", workflow)
+        for launcher in ("", "python -m ", "pipx run "):
+            found = result(f"{launcher}mutant_strain run --build-dir build --threshold 80")
+            self.assertEqual((found.status, found.message), (Status.PASS, "mutant_strain runs"), launcher)
+        changed = result("mutant_strain run --build-dir build --threshold 80 --since origin/main")
+        self.assertEqual(changed.message, "mutant_strain runs; on the pull request's changes only (bonus)")
+        alone = result("mutant_strain run --build-dir build")
+        self.assertEqual(alone.status, Status.FAIL)
+        self.assertEqual(alone.message, "mutant_strain only reports surviving mutants: no --threshold set")
+        self.assertIn("run `mutant_strain run --threshold 80`, so a score below 80 fails CI", alone.details)
+        idle = result("mutant_strain report")
+        self.assertEqual(idle.message, "no mutation testing runs")
+        self.assertEqual(idle.details, ("consider running mull-runner, dextool mutate or mutant_strain run in CI",))
 
     def test_fortran_is_skipped(self) -> None:
         result = mutation_testing.run(make_context(FIXTURES / "well_configured_fortran"))

@@ -102,6 +102,11 @@ hint = "run `mull-runner` without --allow-surviving, so a surviving mutant fails
 alone = "it has no option to fail on them"
 hint = "dextool mutate cannot fail CI on survivors: run Mull's mull-runner, which does"
 
+# mutant_strain exits non-zero below `--threshold PERCENT`; without it survivors never fail the run.
+[tools.mutant_strain]
+gates = { "--threshold" = { above = 0 } }
+hint = "run `mutant_strain run --threshold 80`, so a score below 80 fails CI"
+
 [tools.go-mutesting]
 alone = "it exits 0 whatever survives"
 hint = "go-mutesting cannot fail CI on survivors: run `gremlins unleash --threshold-efficacy 80` instead"

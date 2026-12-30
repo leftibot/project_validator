@@ -1548,6 +1548,14 @@
                 },
                 "needs_definition": false,
                 "required": false
+              },
+              "mutant_strain": {
+                "can": {
+                  "incremental": "mutant_strain run --since <ref>",
+                  "runs": "mutant_strain run"
+                },
+                "needs_definition": false,
+                "required": false
               }
             },
             "language": "C",
@@ -1586,6 +1594,14 @@
               "dextool mutate": {
                 "can": {
                   "runs": "dextool mutate"
+                },
+                "needs_definition": false,
+                "required": false
+              },
+              "mutant_strain": {
+                "can": {
+                  "incremental": "mutant_strain run --since <ref>",
+                  "runs": "mutant_strain run"
                 },
                 "needs_definition": false,
                 "required": false
@@ -2973,7 +2989,9 @@
       "status": "SKIP"
     },
     "mutation-testing": {
-      "details": [],
+      "details": [
+        "consider running it on the pull request's changes only: mutant_strain run --since <ref>; to keep the results between pushes, record the pull request's head commit with them, not the merge commit CI checks out, which each push replaces"
+      ],
       "message": "Mull runs",
       "status": "PASS"
     },

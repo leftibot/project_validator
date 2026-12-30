@@ -5982,6 +5982,21 @@
     {
       "can": {
         "mutation": {
+          "incremental": "mutant_strain run --since <ref>",
+          "runs": "mutant_strain run"
+        }
+      },
+      "languages": [
+        "C",
+        "C++"
+      ],
+      "name": "mutant_strain",
+      "reads": [],
+      "required": []
+    },
+    {
+      "can": {
+        "mutation": {
           "runs": "mutatest"
         }
       },

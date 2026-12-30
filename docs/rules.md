@@ -830,3 +830,5 @@ None.
 - 2026-12-29: A CMake cache variable whose default is a true or false constant (`set(X OFF CACHE BOOL "")`) is the
   switch an `option()` is (#996): what is behind it counts where a CI configure sets it so, else by its default (on if
   any of several is). A cache variable holding other text is no switch.
+- 2026-12-29: mutant_strain is a mutation tool for C and C++ (#981): `mutant_strain run` is its run, a `--threshold`
+  above 0 its gate on survivors (report-only without one), and `--since <ref>` its run on the changes only.

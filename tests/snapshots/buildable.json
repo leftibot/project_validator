@@ -616,6 +616,14 @@
                 },
                 "needs_definition": false,
                 "required": false
+              },
+              "mutant_strain": {
+                "can": {
+                  "incremental": "mutant_strain run --since <ref>",
+                  "runs": "mutant_strain run"
+                },
+                "needs_definition": false,
+                "required": false
               }
             },
             "language": "C",
@@ -1412,7 +1420,7 @@
     },
     "mutation-testing": {
       "details": [
-        "consider running mull-runner or dextool mutate in CI"
+        "consider running mull-runner, dextool mutate or mutant_strain run in CI"
       ],
       "message": "no mutation testing runs",
       "status": "FAIL"

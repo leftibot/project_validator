@@ -1118,7 +1118,7 @@
         {
           "file": null,
           "line": null,
-          "text": "consider running mull-runner or dextool mutate in CI"
+          "text": "consider running mull-runner, dextool mutate or mutant_strain run in CI"
         }
       ],
       "id": "check-mutation-testing",
