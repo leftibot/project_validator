@@ -465,8 +465,8 @@ def _ci_runs(requirement: Requirement, facts: Facts, at: Place | None) -> tuple[
 
 def _unset(evidence: Evidence, facts: Facts) -> tuple[str, ...]:
     """The CMake definitions that would put `evidence` in a CI build: one for each build option it is behind that
-    holds in none. An `option()` holds where a CI configure sets it so, or by its default where none sets it
-    (docs/rules.md: a gate is a run before merge). Switches that are not options stay as before."""
+    holds in none. An option (`_cmake_options`) holds where a CI configure sets it so, or by its default where none
+    sets it (docs/rules.md: a gate is a run before merge). Other switches stay as before."""
     # The keys only name what is kept for the next evidence: another key changes nothing found.
     options = facts.shared("cmake options", lambda: _cmake_options(facts))  # pragma: no mutate
     # As above: the key changes nothing found.
@@ -497,15 +497,19 @@ def switched_off(
 
 
 def _cmake_options(facts: Facts) -> dict[str, bool]:
-    """Each CMake `option()`, by name, with whether its default is on."""
+    """Each CMake switch, by name, with whether its default is on: an `option()`, and a cache variable whose default
+    is a true or false constant (`set(X OFF CACHE BOOL "")`, #996). One given several defaults (one per platform) is
+    on if any is."""
     from emptyproof.build_systems.cmake.conditions import constant  # the build systems read this module
     from emptyproof.facts.build import BuildSetting
 
-    return {
-        setting.name: bool(constant(setting.value))
-        for setting in facts.of(BuildSetting)
-        if setting.build_system == "CMake" and setting.origin.at == ("option",)
-    }
+    found: dict[str, bool] = {}
+    for setting in facts.of(BuildSetting):
+        if setting.build_system == "CMake" and setting.default:
+            on = constant(setting.value)
+            if setting.origin.at == ("option",) or on is not None:
+                found[setting.name] = found.get(setting.name) or bool(on)
+    return found
 
 
 def _ci_definitions(facts: Facts) -> dict[str, set[bool]]:

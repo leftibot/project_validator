@@ -143,8 +143,43 @@ class CAndCxxSanitizersTests(unittest.TestCase):
         off_in_ci = github_job("ubuntu-latest", "cmake -B b -DENABLE_SANITIZERS=OFF")
         self.assertEqual(_cmake(self, on, off_in_ci).status, Status.FAIL)
 
-    def test_behind_a_cache_variable_that_is_no_option_counts(self) -> None:
+    def test_behind_a_cache_variable_counts_as_behind_an_option(self) -> None:
+        """Upstream #996: `set(X OFF CACHE BOOL "")` is the switch `option(X "" OFF)` is."""
         build = 'set(SAN OFF CACHE BOOL "")\nif(SAN)\n  add_compile_options(-fsanitize=address,undefined)\nendif()\n'
+        self.assertEqual(_cmake(self, build).status, Status.FAIL)
+        self.assertEqual(_cmake(self, build, github_job("ubuntu-latest", "cmake -B b -DSAN=ON")), BOTH)
+        on = build.replace("SAN OFF", "SAN ON")
+        self.assertEqual(_cmake(self, on), BOTH)
+        self.assertEqual(_cmake(self, on, github_job("ubuntu-latest", "cmake -B b -DSAN=OFF")).status, Status.FAIL)
+
+    def test_a_switch_with_defaults_that_disagree_is_on_where_one_is(self) -> None:
+        """A default set per platform (`if(LINUX) … ON else() … OFF`) is on in some build: no last read wins."""
+        flags = "if(SAN)\n  add_compile_options(-fsanitize=address,undefined)\nendif()\n"
+        for on, off in (
+            ('set(SAN ON CACHE BOOL "")', 'set(SAN OFF CACHE BOOL "")'),
+            ('option(SAN "" ON)', 'option(SAN "" OFF)'),
+        ):
+            for first, second in ((on, off), (off, on)):
+                build = f"if(LINUX)\n  {first}\nelse()\n  {second}\nendif()\n" + flags
+                self.assertEqual(_cmake(self, build), BOTH, build)
+
+    def test_an_option_whose_default_is_no_constant_is_off(self) -> None:
+        build = 'option(SAN "" maybe)\nif(SAN)\n  add_compile_options(-fsanitize=address,undefined)\nendif()\n'
+        self.assertEqual(_cmake(self, build).status, Status.FAIL)
+
+    def test_another_build_systems_option_is_no_cmake_switch(self) -> None:
+        build = "if(SAN)\n  add_compile_options(-fsanitize=address,undefined)\nendif()\n"
+        meson = {
+            "meson.build": "project('shop', 'cpp')\n",
+            "meson_options.txt": "option('SAN', type: 'boolean', value: false)\n",
+        }
+        self.assertEqual(_cmake(self, build, meson), BOTH)
+
+    def test_a_cache_variable_that_is_neither_on_nor_off_is_no_switch(self) -> None:
+        """A cache variable holding other text is true to `if()`; what it is behind counts as before."""
+        build = (
+            'set(SAN "asan" CACHE STRING "")\nif(SAN)\n  add_compile_options(-fsanitize=address,undefined)\nendif()\n'
+        )
         self.assertEqual(_cmake(self, build), BOTH)
 
     def test_what_is_behind_an_option_no_ci_build_sets_is_named(self) -> None:

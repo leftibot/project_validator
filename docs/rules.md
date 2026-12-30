@@ -759,8 +759,8 @@ None.
 - 2026-12-19: Five general rules settle the open questions; each section's cases are instances (#917 and 22 more):
   - a run whose exit status cannot fail the job is on the can't-fail rung (`|| true`, `wait … || true`, valgrind or
     cppcheck without `--error-exitcode`);
-  - a condition (CMake `option()`, Automake `if`, preset, environment guard, shell test) counts by what CI sets, else
-    its default; neither read, the unknown rule decides;
+  - a condition (CMake `option()` or boolean cache variable, Automake `if`, preset, environment guard, shell test)
+    counts by what CI sets, else its default; neither read, the unknown rule decides;
   - the project's code is wherever the job checks the change out (a `git fetch` or `git checkout` of it included) or
     builds it, not a fixed path;
   - a job, run or tool counts by what it is known to do: a job is a platform when it builds or tests, a run reaches
@@ -827,3 +827,6 @@ None.
   (beside `config/` where its configuration is `config/<environment>/hugo.toml`), Docusaurus's `static/`, Jekyll's
   `assets/`, VitePress's `public/`, mdBook's `theme/` (with a file in them), and MkDocs `extra_javascript`. A site that
   is all the repository's code is still product by the failsafe.
+- 2026-12-29: A CMake cache variable whose default is a true or false constant (`set(X OFF CACHE BOOL "")`) is the
+  switch an `option()` is (#996): what is behind it counts where a CI configure sets it so, else by its default (on if
+  any of several is). A cache variable holding other text is no switch.

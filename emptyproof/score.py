@@ -106,8 +106,9 @@ if TYPE_CHECKING:
 # target's sources (#976); 82 Bazel's host config is expanded where `--enable_platform_specific_config` is, so a
 # later option wins (#927); 83 a go.mod with no Go code below it is no Go project (#980); 84 a shell function's
 # commands are judged where it is called, a sourced script's too, and one never called runs nothing (#804); 85 what
-# a documentation site's build copies or loads is the site's code (#979).
-SCORE_VERSION = "85"
+# a documentation site's build copies or loads is the site's code (#979); 86 a boolean CMake cache variable is the
+# switch an `option()` is (#996).
+SCORE_VERSION = "86"
 # Digest of the scored policy files (`policy_tables.SCORED`): a test fails if they change without a new SCORE_VERSION
 # and prints the new digest.
 POLICY_DIGEST = "79fac74ffe180881"
