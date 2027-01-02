@@ -1,0 +1,613 @@
+{
+  "checks": [
+    {
+      "check": "action-pinning",
+      "message": "no CI configuration with reusable steps, and no Dockerfile base image",
+      "status": "SKIP"
+    },
+    {
+      "check": "ci-build-types",
+      "message": "not applicable to Shell",
+      "status": "SKIP"
+    },
+    {
+      "check": "ci-current",
+      "message": "no CI configuration",
+      "status": "SKIP"
+    },
+    {
+      "check": "ci-lint",
+      "message": "no CI configuration",
+      "status": "SKIP"
+    },
+    {
+      "check": "ci-present",
+      "message": "no CI configuration found (looked for AppVeyor, Azure Pipelines, CircleCI, Cirrus CI, Google Cloud Build, GitHub Actions, GitLab CI, Jenkins, Buildkite, Drone, Bitbucket Pipelines, Woodpecker, Kokoro, pre-commit.ci, Read the Docs, sourcehut builds, Travis CI)",
+      "status": "FAIL"
+    },
+    {
+      "check": "code-formatting",
+      "message": "CI never runs shfmt; its formatting is not enforced",
+      "status": "FAIL"
+    },
+    {
+      "check": "committed-artifacts",
+      "message": "not applicable to Shell",
+      "status": "SKIP"
+    },
+    {
+      "check": "compile-commands",
+      "message": "not applicable to Shell",
+      "status": "SKIP"
+    },
+    {
+      "check": "compiler-extensions",
+      "message": "not applicable to Shell",
+      "status": "SKIP"
+    },
+    {
+      "check": "compiler-warnings",
+      "message": "no unit of the project is written in these languages",
+      "status": "SKIP"
+    },
+    {
+      "check": "copy-paste-detection",
+      "message": "no copy-paste detection found in what CI runs",
+      "status": "FAIL"
+    },
+    {
+      "check": "coverage",
+      "message": "no line coverage measurement found in what CI runs",
+      "status": "FAIL"
+    },
+    {
+      "check": "data-wellformed",
+      "message": "not applicable to Shell",
+      "status": "SKIP"
+    },
+    {
+      "check": "dependency-audit",
+      "message": "not applicable to Shell",
+      "status": "SKIP"
+    },
+    {
+      "check": "dependency-management",
+      "message": "not applicable to Shell",
+      "status": "SKIP"
+    },
+    {
+      "check": "dependency-updates",
+      "message": "no recognised ecosystem in the project",
+      "status": "SKIP"
+    },
+    {
+      "check": "file-soundness",
+      "message": "the project holds no binary or asset files (images, PDFs, fonts, media, archives)",
+      "status": "SKIP"
+    },
+    {
+      "check": "function-limits",
+      "message": "not applicable to Shell",
+      "status": "SKIP"
+    },
+    {
+      "check": "fuzz-testing",
+      "message": "not applicable to Shell",
+      "status": "SKIP"
+    },
+    {
+      "check": "hardening",
+      "message": "not applicable to Shell",
+      "status": "SKIP"
+    },
+    {
+      "check": "large-files",
+      "message": "no committed file is larger than 5 MiB",
+      "status": "PASS"
+    },
+    {
+      "check": "license",
+      "message": "the project is licensed under Unlicense",
+      "status": "PASS"
+    },
+    {
+      "check": "link-check",
+      "message": "not applicable to Shell",
+      "status": "SKIP"
+    },
+    {
+      "check": "migration-safety",
+      "message": "not applicable to Shell",
+      "status": "SKIP"
+    },
+    {
+      "check": "mutation-testing",
+      "message": "not applicable to Shell",
+      "status": "SKIP"
+    },
+    {
+      "check": "out-of-source-build",
+      "message": "not applicable to Shell",
+      "status": "SKIP"
+    },
+    {
+      "check": "platform-matrix",
+      "message": "not applicable to Shell",
+      "status": "SKIP"
+    },
+    {
+      "check": "repository-hygiene",
+      "message": "no conflict markers, control characters, unportable paths or broken links",
+      "status": "PASS"
+    },
+    {
+      "check": "sanitizers",
+      "message": "not applicable to Shell",
+      "status": "SKIP"
+    },
+    {
+      "check": "schema-compatibility",
+      "message": "not applicable to Shell",
+      "status": "SKIP"
+    },
+    {
+      "check": "schema-declared",
+      "message": "not applicable to Shell",
+      "status": "SKIP"
+    },
+    {
+      "check": "schema-examples",
+      "message": "not applicable to Shell",
+      "status": "SKIP"
+    },
+    {
+      "check": "schema-validation",
+      "message": "no recognised ecosystem in the project",
+      "status": "SKIP"
+    },
+    {
+      "check": "secret-scanning",
+      "message": "no secret scanning found in what CI runs",
+      "status": "FAIL"
+    },
+    {
+      "check": "security-policy",
+      "message": "no security policy",
+      "status": "FAIL"
+    },
+    {
+      "check": "security-scanning",
+      "message": "not applicable to Shell",
+      "status": "SKIP"
+    },
+    {
+      "check": "static-analysis",
+      "message": "no static analyzer runs",
+      "status": "FAIL"
+    },
+    {
+      "check": "tests-run",
+      "message": "no tests found (bats tests (*.bats), urchin tests (shell scripts without a suffix under test/), shellspec specs (spec/*_spec.sh) or shunit2 tests (*_test.sh))",
+      "status": "FAIL"
+    },
+    {
+      "check": "top-level-guard",
+      "message": "not applicable to Shell",
+      "status": "SKIP"
+    },
+    {
+      "check": "type-checking",
+      "message": "not applicable to Shell",
+      "status": "SKIP"
+    },
+    {
+      "check": "vcs-ignore",
+      "message": "not applicable to Shell",
+      "status": "SKIP"
+    },
+    {
+      "check": "warnings-as-errors",
+      "message": "warnings are not treated as errors in CI configuration",
+      "status": "FAIL"
+    }
+  ],
+  "commit": "4070122f04a0f358f5bdfbc0c3bb868d29dee46e",
+  "evaluated": "2026-12-26T10:14:32Z",
+  "kind": "tool",
+  "language": "Shell",
+  "lines": 39,
+  "name": "cpp-best-practices/setup-cpp",
+  "score": {
+    "base": 3.57,
+    "breakdown": {
+      "": [
+        0.5,
+        4.5
+      ],
+      "Shell": [
+        0,
+        9.5
+      ]
+    },
+    "cells": [
+      {
+        "check": "ci-present",
+        "ecosystem": "",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-ci-present--project",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "project",
+        "tools": [],
+        "unit": "",
+        "weight": 2.0
+      },
+      {
+        "check": "code-formatting",
+        "ecosystem": "Shell",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-code-formatting--shell--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.5
+      },
+      {
+        "check": "copy-paste-detection",
+        "ecosystem": "Shell",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-copy-paste-detection--shell--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 1.0
+      },
+      {
+        "check": "coverage",
+        "ecosystem": "Shell",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-coverage--shell--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 2.0
+      },
+      {
+        "check": "license",
+        "ecosystem": "",
+        "extra": 0,
+        "filled": 0.5,
+        "place": "check-license--project",
+        "status": "PASS",
+        "strength": 1,
+        "tier": "project",
+        "tools": [],
+        "unit": "",
+        "weight": 0.5
+      },
+      {
+        "check": "secret-scanning",
+        "ecosystem": "",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-secret-scanning--project",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "project",
+        "tools": [],
+        "unit": "",
+        "weight": 1.0
+      },
+      {
+        "check": "security-policy",
+        "ecosystem": "",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-security-policy--project",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "project",
+        "tools": [],
+        "unit": "",
+        "weight": 1.0
+      },
+      {
+        "check": "static-analysis",
+        "ecosystem": "Shell",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-static-analysis--shell--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 2.0
+      },
+      {
+        "check": "tests-run",
+        "ecosystem": "Shell",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-tests-run--shell--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 2.0
+      },
+      {
+        "check": "warnings-as-errors",
+        "ecosystem": "Shell",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-warnings-as-errors--shell--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 2.0
+      }
+    ],
+    "extra": 0.0,
+    "filled": 0.5,
+    "held": 0.0,
+    "losses": [
+      {
+        "cause": "absent",
+        "correct": "put the gate in place in CI (each is a next step)",
+        "points": 96.43,
+        "slots": [
+          {
+            "check": "ci-present",
+            "detail": "",
+            "ecosystem": "",
+            "place": "check-ci-present--project",
+            "points": 14.29,
+            "unit": ""
+          },
+          {
+            "check": "coverage",
+            "detail": "",
+            "ecosystem": "Shell",
+            "place": "check-coverage--shell--root",
+            "points": 14.29,
+            "unit": "."
+          },
+          {
+            "check": "static-analysis",
+            "detail": "",
+            "ecosystem": "Shell",
+            "place": "check-static-analysis--shell--root",
+            "points": 14.29,
+            "unit": "."
+          },
+          {
+            "check": "tests-run",
+            "detail": "",
+            "ecosystem": "Shell",
+            "place": "check-tests-run--shell--root",
+            "points": 14.29,
+            "unit": "."
+          },
+          {
+            "check": "warnings-as-errors",
+            "detail": "",
+            "ecosystem": "Shell",
+            "place": "check-warnings-as-errors--shell--root",
+            "points": 14.29,
+            "unit": "."
+          },
+          {
+            "check": "copy-paste-detection",
+            "detail": "",
+            "ecosystem": "Shell",
+            "place": "check-copy-paste-detection--shell--root",
+            "points": 7.14,
+            "unit": "."
+          },
+          {
+            "check": "secret-scanning",
+            "detail": "",
+            "ecosystem": "",
+            "place": "check-secret-scanning--project",
+            "points": 7.14,
+            "unit": ""
+          },
+          {
+            "check": "security-policy",
+            "detail": "",
+            "ecosystem": "",
+            "place": "check-security-policy--project",
+            "points": 7.14,
+            "unit": ""
+          },
+          {
+            "check": "code-formatting",
+            "detail": "",
+            "ecosystem": "Shell",
+            "place": "check-code-formatting--shell--root",
+            "points": 3.57,
+            "unit": "."
+          }
+        ],
+        "title": "Gates that fail"
+      }
+    ],
+    "next_steps": [
+      {
+        "check": "ci-present",
+        "ecosystem": "",
+        "hides": [
+          "check-ci-present--project"
+        ],
+        "hint": "add a CI configuration that builds the project and runs its tests and checks on every change",
+        "id": "step-ci-present--project",
+        "message": "no CI configuration found (looked for AppVeyor, Azure Pipelines, CircleCI, Cirrus CI, Google Cloud Build, GitHub Actions, GitLab CI, Jenkins, Buildkite, Drone, Bitbucket Pipelines, Woodpecker, Kokoro, pre-commit.ci, Read the Docs, sourcehut builds, Travis CI)",
+        "place": "check-ci-present--project",
+        "points": 14.29,
+        "status": "FAIL",
+        "tier": "project",
+        "unit": "",
+        "unread": null
+      },
+      {
+        "check": "coverage",
+        "ecosystem": "Shell",
+        "hides": [
+          "check-coverage--shell--root"
+        ],
+        "hint": "consider measuring line coverage in CI: kcov <report directory> bats tests (or shellspec --kcov)",
+        "id": "step-coverage--shell--root",
+        "message": "no line coverage measurement found in what CI runs",
+        "place": "check-coverage--shell--root",
+        "points": 14.29,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": ".",
+        "unread": null
+      },
+      {
+        "check": "static-analysis",
+        "ecosystem": "Shell",
+        "hides": [
+          "check-static-analysis--shell--root"
+        ],
+        "hint": "consider running shellcheck <scripts> (or ludeeus/action-shellcheck) in CI",
+        "id": "step-static-analysis--shell--root",
+        "message": "no static analyzer runs",
+        "place": "check-static-analysis--shell--root",
+        "points": 14.29,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": ".",
+        "unread": null
+      },
+      {
+        "check": "tests-run",
+        "ecosystem": "Shell",
+        "hides": [
+          "check-tests-run--shell--root"
+        ],
+        "hint": "add tests (bats tests (*.bats), urchin tests (shell scripts without a suffix under test/), shellspec specs (spec/*_spec.sh) or shunit2 tests (*_test.sh)), and run them in CI with bats tests, urchin test, shellspec or ./tests/shop_test.sh (a script that sources shunit2)",
+        "id": "step-tests-run--shell--root",
+        "message": "no tests found (bats tests (*.bats), urchin tests (shell scripts without a suffix under test/), shellspec specs (spec/*_spec.sh) or shunit2 tests (*_test.sh))",
+        "place": "check-tests-run--shell--root",
+        "points": 14.29,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": ".",
+        "unread": null
+      },
+      {
+        "check": "warnings-as-errors",
+        "ecosystem": "Shell",
+        "hides": [
+          "check-warnings-as-errors--shell--root"
+        ],
+        "hint": "run shellcheck in CI: it fails on any finding",
+        "id": "step-warnings-as-errors--shell--root",
+        "message": "warnings are not treated as errors in CI configuration",
+        "place": "check-warnings-as-errors--shell--root",
+        "points": 14.29,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": ".",
+        "unread": null
+      },
+      {
+        "check": "copy-paste-detection",
+        "ecosystem": "Shell",
+        "hides": [
+          "check-copy-paste-detection--shell--root"
+        ],
+        "hint": "consider running in CI: jscpd (npx jscpd --threshold 0 .)",
+        "id": "step-copy-paste-detection--shell--root",
+        "message": "no copy-paste detection found in what CI runs",
+        "place": "check-copy-paste-detection--shell--root",
+        "points": 7.14,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": ".",
+        "unread": null
+      },
+      {
+        "check": "secret-scanning",
+        "ecosystem": "",
+        "hides": [
+          "check-secret-scanning--project"
+        ],
+        "hint": "consider running gitleaks, TruffleHog (trufflesecurity/trufflehog) or detect-secrets in CI or as a pre-commit hook; GitHub's secret scanning and push protection are repository settings, which cannot be seen from here",
+        "id": "step-secret-scanning--project",
+        "message": "no secret scanning found in what CI runs",
+        "place": "check-secret-scanning--project",
+        "points": 7.14,
+        "status": "FAIL",
+        "tier": "project",
+        "unit": "",
+        "unread": null
+      },
+      {
+        "check": "security-policy",
+        "ecosystem": "",
+        "hides": [
+          "check-security-policy--project"
+        ],
+        "hint": "add a SECURITY.md that says how to report a vulnerability privately: an email address, or GitHub's private vulnerability reporting (Settings > Code security, then link to /security/advisories/new)",
+        "id": "step-security-policy--project",
+        "message": "no security policy",
+        "place": "check-security-policy--project",
+        "points": 7.14,
+        "status": "FAIL",
+        "tier": "project",
+        "unit": "",
+        "unread": null
+      },
+      {
+        "check": "code-formatting",
+        "ecosystem": "Shell",
+        "hides": [
+          "check-code-formatting--shell--root"
+        ],
+        "hint": "consider a CI job that runs shfmt -d .",
+        "id": "step-code-formatting--shell--root",
+        "message": "CI never runs shfmt; its formatting is not enforced",
+        "place": "check-code-formatting--shell--root",
+        "points": 3.57,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": ".",
+        "unread": null
+      }
+    ],
+    "percent": 3.57,
+    "slots": 14,
+    "summary": "3% · 1 of 10 gates in place",
+    "units": {
+      "": [
+        0.5,
+        4.5
+      ],
+      ".": [
+        0,
+        9.5
+      ]
+    },
+    "version": "42"
+  },
+  "seed": false,
+  "unknowns": 0,
+  "validator": "bd46f6b93affb5f5a0c55df8d089a9d12dada460"
+}

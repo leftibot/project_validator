@@ -1,0 +1,2733 @@
+{
+  "checks": [
+    {
+      "check": "action-pinning",
+      "message": "8 of 8 actions are pinned to a tag rather than a commit",
+      "status": "WARN"
+    },
+    {
+      "check": "ci-build-types",
+      "message": "1 of 4 OS/compiler combinations does not build Debug and Release",
+      "status": "FAIL"
+    },
+    {
+      "check": "ci-current",
+      "message": "1 CI configuration is defunct: Travis CI",
+      "status": "FAIL"
+    },
+    {
+      "check": "ci-lint",
+      "message": "CI does not lint its GitHub Actions configuration",
+      "status": "FAIL"
+    },
+    {
+      "check": "ci-present",
+      "message": "CI configuration found for GitHub Actions, decent_ci",
+      "status": "PASS"
+    },
+    {
+      "check": "code-formatting",
+      "message": "CMake: CI never runs gersemi or cmake-format; its formatting is not enforced; C++: clang-format runs only after merge; PHP: CI never runs PHP-CS-Fixer, PHP_CodeSniffer, Pint or Mago; its formatting is not enforced; Ruby: CI never runs RuboCop, Standard or syntax_tree; its formatting is not enforced; Shell: CI never runs shfmt; its formatting is not enforced",
+      "status": "FAIL"
+    },
+    {
+      "check": "committed-artifacts",
+      "message": "no build outputs are committed",
+      "status": "PASS"
+    },
+    {
+      "check": "compile-commands",
+      "message": "compile_commands.json is not exported",
+      "status": "FAIL"
+    },
+    {
+      "check": "compiler-extensions",
+      "message": "C++ compiler extensions are never disabled",
+      "status": "FAIL"
+    },
+    {
+      "check": "compiler-warnings",
+      "message": "C++: strict compiler warning flags are enabled: -Wall -Wextra -Wpedantic -Wshadow -Wconversion for appleclang and clang and gcc; /W4 /permissive- for msvc, but 22 suppressions give no reason and no CI build compiles 6 files; C++ (tests only): strict compiler warning flags are enabled: -Wall -Wextra -Wpedantic -Wshadow -Wconversion for appleclang and clang and gcc; /W4 /permissive- for msvc, but no CI build compiles 2 files; PHP: no PHP error reporting settings found; enable at least error_reporting = E_ALL; Ruby: no Ruby warning settings found; enable at least Ruby warnings, RuboCop or Standard; Shell: strict mode is off in 1 script",
+      "status": "FAIL"
+    },
+    {
+      "check": "copy-paste-detection",
+      "message": "C++: no copy-paste detection found in what CI runs; PHP: no copy-paste detection found in what CI runs; Ruby: no copy-paste detection found in what CI runs; Shell: no copy-paste detection found in what CI runs",
+      "status": "FAIL"
+    },
+    {
+      "check": "coverage",
+      "message": "C++: no branch coverage measurement found in what CI runs; PHP: no branch coverage measurement found in what CI runs; Ruby: no branch coverage measurement found in what CI runs; Shell: no line coverage measurement found in what CI runs",
+      "status": "FAIL"
+    },
+    {
+      "check": "data-wellformed",
+      "message": "Data: JSON: 1 JSON file parses today, but nothing in CI checks it; YAML: 1 YAML file parses today, but nothing in CI checks it (7 more are read by GitHub Actions, decent_ci); File formats: SVG: 1 SVG file parses; bzip2: 1 bzip2 file of test data, not judged",
+      "status": "FAIL"
+    },
+    {
+      "check": "dependency-audit",
+      "message": "no dependencies are declared, so there are none to audit",
+      "status": "SKIP"
+    },
+    {
+      "check": "dependency-management",
+      "message": "C++: no dependencies are declared; PHP: no dependencies are declared; Ruby: no dependencies are declared",
+      "status": "PASS"
+    },
+    {
+      "check": "dependency-updates",
+      "message": "no automated dependency updates configured",
+      "status": "FAIL"
+    },
+    {
+      "check": "file-soundness",
+      "message": "no tool checks the archive files (unittests/fuzzy_tests-2017-07-20.tar.bz2)",
+      "status": "FAIL"
+    },
+    {
+      "check": "function-limits",
+      "message": "C++: function length is never limited; PHP: function length is never limited; Ruby: function length is never limited",
+      "status": "FAIL"
+    },
+    {
+      "check": "fuzz-testing",
+      "message": "fuzz targets in 1 file, but no CI configuration runs a fuzz target binary with -max_total_time= (or ClusterFuzzLite or CIFuzz) or afl-fuzz -i <corpus> -o <findings> -- <target>",
+      "status": "FAIL"
+    },
+    {
+      "check": "hardening",
+      "message": "no hardening options found; enable _FORTIFY_SOURCE, -fstack-protector-strong, -fcf-protection, -fstack-clash-protection, _GLIBCXX_ASSERTIONS or _LIBCPP_HARDENING_MODE, /sdl, /guard:cf, /DYNAMICBASE, /CETCOMPAT",
+      "status": "FAIL"
+    },
+    {
+      "check": "large-files",
+      "message": "no committed file is larger than 5 MiB",
+      "status": "PASS"
+    },
+    {
+      "check": "license",
+      "message": "the project is licensed under BSD-3-Clause",
+      "status": "PASS"
+    },
+    {
+      "check": "link-check",
+      "message": "not applicable to C++, PHP, Ruby, Shell",
+      "status": "SKIP"
+    },
+    {
+      "check": "migration-safety",
+      "message": "not applicable to C++, PHP, Ruby, Shell",
+      "status": "SKIP"
+    },
+    {
+      "check": "mutation-testing",
+      "message": "C++: no mutation testing runs; PHP: no mutation testing runs; Ruby: no mutation testing runs",
+      "status": "FAIL"
+    },
+    {
+      "check": "out-of-source-build",
+      "message": "in-source builds are not prevented",
+      "status": "FAIL"
+    },
+    {
+      "check": "platform-matrix",
+      "message": "C++: CI covers 3 OSes (linux, macos, windows), 4 compilers (appleclang, clang, gcc, msvc), 4 combinations; 3 jobs run on runners of unknown OS; PHP: CI covers 0 OSes (none), 0 PHP versions (none), 0 combinations; expected at least 2 operating systems (found 0), at least 2 PHP versions (found 0), at least 3 OS/PHP version combinations (found 0); Ruby: CI covers 0 OSes (none), 0 Ruby versions (none), 0 combinations; expected at least 2 operating systems (found 0), at least 2 Ruby versions (found 0), at least 3 OS/Ruby version combinations (found 0)",
+      "status": "FAIL"
+    },
+    {
+      "check": "repository-hygiene",
+      "message": "no conflict markers, control characters, unportable paths or broken links",
+      "status": "PASS"
+    },
+    {
+      "check": "sanitizers",
+      "message": "sanitizers are enabled: AddressSanitizer, UndefinedBehaviorSanitizer, ThreadSanitizer",
+      "status": "PASS"
+    },
+    {
+      "check": "schema-compatibility",
+      "message": "not applicable to C++, PHP, Ruby, Shell",
+      "status": "SKIP"
+    },
+    {
+      "check": "schema-declared",
+      "message": "not applicable to C++, PHP, Ruby, Shell",
+      "status": "SKIP"
+    },
+    {
+      "check": "schema-examples",
+      "message": "not applicable to C++, PHP, Ruby, Shell",
+      "status": "SKIP"
+    },
+    {
+      "check": "schema-validation",
+      "message": "1 file with a published schema is not validated in CI",
+      "status": "FAIL"
+    },
+    {
+      "check": "secret-scanning",
+      "message": "no secret scanning found in what CI runs",
+      "status": "FAIL"
+    },
+    {
+      "check": "security-policy",
+      "message": "no security policy",
+      "status": "FAIL"
+    },
+    {
+      "check": "security-scanning",
+      "message": "C++: no code security scanning found in what CI runs; PHP: no code security scanning found in what CI runs; Ruby: no code security scanning found in what CI runs",
+      "status": "FAIL"
+    },
+    {
+      "check": "static-analysis",
+      "message": "CMake: no static analyzer runs; C++: cppcheck runs; PHP: no static analyzer runs; Ruby: no static analyzer runs; Shell: no static analyzer runs",
+      "status": "FAIL"
+    },
+    {
+      "check": "tests-run",
+      "message": "C++: tests registered with CTest (enable_testing(), then add_test or a *_discover_tests call) and test executables (add_executable of test sources) that a custom target or CI runs: 2 files, run by ctest; PHP: no tests found (*Test.php files with PHPUnit test cases or Pest tests); Ruby: no tests found (spec/**/*_spec.rb or test/**/*_test.rb files or Cucumber features (features/**/*.feature)); Shell: no tests found (bats tests (*.bats), urchin tests (shell scripts without a suffix under test/), shellspec specs (spec/*_spec.sh) or shunit2 tests (*_test.sh))",
+      "status": "FAIL"
+    },
+    {
+      "check": "top-level-guard",
+      "message": "nothing is guarded for use as a subproject",
+      "status": "FAIL"
+    },
+    {
+      "check": "type-checking",
+      "message": "PHP: no type checker runs; Ruby: no type checker runs",
+      "status": "FAIL"
+    },
+    {
+      "check": "vcs-ignore",
+      "message": ".gitignore ignores /build",
+      "status": "PASS"
+    },
+    {
+      "check": "warnings-as-errors",
+      "message": "CMake: warnings are not treated as errors in CI configuration and CMakePresets.json; C++: warnings are treated as errors with -Werror, /WX, but no CI build compiles 6 files; C++ (tests only): warnings are treated as errors with -Werror, /WX, but no CI build compiles 2 files; PHP: warnings are not treated as errors in phpunit.xml, CI configuration or the Composer scripts it runs; Shell: warnings are not treated as errors in CI configuration",
+      "status": "FAIL"
+    }
+  ],
+  "commit": "f635b51e3f8e95868210edfc66fdbd8e475710f5",
+  "evaluated": "2026-12-28T11:39:46Z",
+  "kind": "library",
+  "language": "C++",
+  "lines": 20842,
+  "name": "ChaiScript/ChaiScript",
+  "score": {
+    "base": 36.59,
+    "breakdown": {
+      "": [
+        3.67,
+        8.5
+      ],
+      "C++": [
+        10.72,
+        24.28
+      ],
+      "CMake": [
+        0,
+        0.45
+      ],
+      "Data": [
+        0.08,
+        0.1
+      ],
+      "GitHub Actions": [
+        0,
+        1
+      ],
+      "PHP": [
+        0.1,
+        1.9
+      ],
+      "Published schemas": [
+        0,
+        1
+      ],
+      "Ruby": [
+        0.1,
+        1.7
+      ],
+      "Shell": [
+        0,
+        1.15
+      ]
+    },
+    "cells": [
+      {
+        "check": "action-pinning",
+        "ecosystem": "",
+        "extra": 0,
+        "filled": 0.5,
+        "place": "check-action-pinning--project",
+        "status": "WARN",
+        "strength": 1,
+        "tier": "project",
+        "tools": [],
+        "unit": "",
+        "weight": 1.0
+      },
+      {
+        "check": "ci-build-types",
+        "ecosystem": "C++",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-ci-build-types--cpp--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.908624502432552
+      },
+      {
+        "check": "ci-current",
+        "ecosystem": "",
+        "extra": 0,
+        "filled": 0.6666666666666666,
+        "place": "check-ci-current--project",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "project",
+        "tools": [],
+        "unit": "",
+        "weight": 1.0
+      },
+      {
+        "check": "ci-lint",
+        "ecosystem": "",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-ci-lint--project",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "project",
+        "tools": [],
+        "unit": "",
+        "weight": 1.0
+      },
+      {
+        "check": "ci-present",
+        "ecosystem": "",
+        "extra": 0,
+        "filled": 2.0,
+        "place": "check-ci-present--project",
+        "status": "PASS",
+        "strength": 1,
+        "tier": "project",
+        "tools": [],
+        "unit": "",
+        "weight": 2.0
+      },
+      {
+        "check": "code-formatting",
+        "ecosystem": "CMake",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-code-formatting--cmake--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.05
+      },
+      {
+        "check": "code-formatting",
+        "ecosystem": "C++",
+        "extra": 0,
+        "filled": 0.09437255958725875,
+        "place": "check-code-formatting--cpp--root",
+        "status": "WARN",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.1887451191745175
+      },
+      {
+        "check": "code-formatting",
+        "ecosystem": "C++",
+        "extra": 0,
+        "filled": 0.125,
+        "place": "check-code-formatting--cpp--root--auxiliary",
+        "status": "WARN",
+        "strength": 1,
+        "tier": "auxiliary",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.25
+      },
+      {
+        "check": "code-formatting",
+        "ecosystem": "PHP",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-code-formatting--php--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.05
+      },
+      {
+        "check": "code-formatting",
+        "ecosystem": "Ruby",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-code-formatting--ruby--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.05
+      },
+      {
+        "check": "code-formatting",
+        "ecosystem": "Shell",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-code-formatting--shell--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.05
+      },
+      {
+        "check": "compile-commands",
+        "ecosystem": "C++",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-compile-commands--cpp--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.908624502432552
+      },
+      {
+        "check": "compiler-extensions",
+        "ecosystem": "C++",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-compiler-extensions--cpp--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.908624502432552
+      },
+      {
+        "check": "compiler-warnings",
+        "ecosystem": "C++",
+        "extra": 0,
+        "filled": 0.5733623475984494,
+        "place": "check-compiler-warnings--cpp--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.75498047669807
+      },
+      {
+        "check": "compiler-warnings",
+        "ecosystem": "C++",
+        "extra": 0,
+        "filled": 0.9987938486280028,
+        "place": "check-compiler-warnings--cpp--root--auxiliary",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "auxiliary",
+        "tools": [],
+        "unit": ".",
+        "weight": 1.0
+      },
+      {
+        "check": "compiler-warnings",
+        "ecosystem": "PHP",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-compiler-warnings--php--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.2
+      },
+      {
+        "check": "compiler-warnings",
+        "ecosystem": "Ruby",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-compiler-warnings--ruby--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.2
+      },
+      {
+        "check": "compiler-warnings",
+        "ecosystem": "Shell",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-compiler-warnings--shell--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.2
+      },
+      {
+        "check": "copy-paste-detection",
+        "ecosystem": "C++",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-copy-paste-detection--cpp--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.908624502432552
+      },
+      {
+        "check": "copy-paste-detection",
+        "ecosystem": "PHP",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-copy-paste-detection--php--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.1
+      },
+      {
+        "check": "copy-paste-detection",
+        "ecosystem": "Ruby",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-copy-paste-detection--ruby--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.1
+      },
+      {
+        "check": "copy-paste-detection",
+        "ecosystem": "Shell",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-copy-paste-detection--shell--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.1
+      },
+      {
+        "check": "coverage",
+        "ecosystem": "C++",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-coverage--cpp--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 1.817249004865104
+      },
+      {
+        "check": "coverage",
+        "ecosystem": "PHP",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-coverage--php--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.2
+      },
+      {
+        "check": "coverage",
+        "ecosystem": "Ruby",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-coverage--ruby--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.2
+      },
+      {
+        "check": "coverage",
+        "ecosystem": "Shell",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-coverage--shell--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.2
+      },
+      {
+        "check": "data-wellformed",
+        "ecosystem": "Data",
+        "extra": 0,
+        "filled": 0.07946242171189981,
+        "place": "check-data-wellformed--data--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.1
+      },
+      {
+        "check": "dependency-management",
+        "ecosystem": "C++",
+        "extra": 0,
+        "filled": 0.908624502432552,
+        "place": "check-dependency-management--cpp--root",
+        "status": "PASS",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.908624502432552
+      },
+      {
+        "check": "dependency-management",
+        "ecosystem": "PHP",
+        "extra": 0,
+        "filled": 0.1,
+        "place": "check-dependency-management--php--root",
+        "status": "PASS",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.1
+      },
+      {
+        "check": "dependency-management",
+        "ecosystem": "Ruby",
+        "extra": 0,
+        "filled": 0.1,
+        "place": "check-dependency-management--ruby--root",
+        "status": "PASS",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.1
+      },
+      {
+        "check": "dependency-updates",
+        "ecosystem": "GitHub Actions",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-dependency-updates--github-actions--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 1.0
+      },
+      {
+        "check": "file-soundness",
+        "ecosystem": "",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-file-soundness--project",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "project",
+        "tools": [],
+        "unit": "",
+        "weight": 1.0
+      },
+      {
+        "check": "function-limits",
+        "ecosystem": "C++",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-function-limits--cpp--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.908624502432552
+      },
+      {
+        "check": "function-limits",
+        "ecosystem": "PHP",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-function-limits--php--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.1
+      },
+      {
+        "check": "function-limits",
+        "ecosystem": "Ruby",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-function-limits--ruby--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.1
+      },
+      {
+        "check": "fuzz-testing",
+        "ecosystem": "C++",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-fuzz-testing--cpp--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 1.362936753648828
+      },
+      {
+        "check": "hardening",
+        "ecosystem": "C++",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-hardening--cpp--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.908624502432552
+      },
+      {
+        "check": "license",
+        "ecosystem": "",
+        "extra": 0,
+        "filled": 0.5,
+        "place": "check-license--project",
+        "status": "PASS",
+        "strength": 1,
+        "tier": "project",
+        "tools": [],
+        "unit": "",
+        "weight": 0.5
+      },
+      {
+        "check": "mutation-testing",
+        "ecosystem": "C++",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-mutation-testing--cpp--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 1.362936753648828
+      },
+      {
+        "check": "mutation-testing",
+        "ecosystem": "PHP",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-mutation-testing--php--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.15000000000000002
+      },
+      {
+        "check": "mutation-testing",
+        "ecosystem": "Ruby",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-mutation-testing--ruby--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.15000000000000002
+      },
+      {
+        "check": "out-of-source-build",
+        "ecosystem": "C++",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-out-of-source-build--cpp--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.908624502432552
+      },
+      {
+        "check": "platform-matrix",
+        "ecosystem": "C++",
+        "extra": 0,
+        "filled": 0.908624502432552,
+        "place": "check-platform-matrix--cpp--root",
+        "status": "PASS",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.908624502432552
+      },
+      {
+        "check": "platform-matrix",
+        "ecosystem": "PHP",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-platform-matrix--php--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.1
+      },
+      {
+        "check": "platform-matrix",
+        "ecosystem": "Ruby",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-platform-matrix--ruby--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.1
+      },
+      {
+        "check": "sanitizers",
+        "ecosystem": "C++",
+        "extra": 0,
+        "filled": 1.362936753648828,
+        "place": "check-sanitizers--cpp--root",
+        "status": "PASS",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 1.362936753648828
+      },
+      {
+        "check": "schema-validation",
+        "ecosystem": "Published schemas",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-schema-validation--published-schemas--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 1.0
+      },
+      {
+        "check": "secret-scanning",
+        "ecosystem": "",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-secret-scanning--project",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "project",
+        "tools": [],
+        "unit": "",
+        "weight": 1.0
+      },
+      {
+        "check": "security-policy",
+        "ecosystem": "",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-security-policy--project",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "project",
+        "tools": [],
+        "unit": "",
+        "weight": 1.0
+      },
+      {
+        "check": "security-scanning",
+        "ecosystem": "C++",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-security-scanning--cpp--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.5662353575235525
+      },
+      {
+        "check": "security-scanning",
+        "ecosystem": "C++",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-security-scanning--cpp--root--auxiliary",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "auxiliary",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.75
+      },
+      {
+        "check": "security-scanning",
+        "ecosystem": "PHP",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-security-scanning--php--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.15000000000000002
+      },
+      {
+        "check": "security-scanning",
+        "ecosystem": "Ruby",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-security-scanning--ruby--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.15000000000000002
+      },
+      {
+        "check": "static-analysis",
+        "ecosystem": "CMake",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-static-analysis--cmake--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.2
+      },
+      {
+        "check": "static-analysis",
+        "ecosystem": "C++",
+        "extra": 0,
+        "filled": 0.75498047669807,
+        "place": "check-static-analysis--cpp--root",
+        "status": "PASS",
+        "strength": 1,
+        "tier": "core",
+        "tools": [
+          "cppcheck"
+        ],
+        "unit": ".",
+        "weight": 0.75498047669807
+      },
+      {
+        "check": "static-analysis",
+        "ecosystem": "C++",
+        "extra": 0,
+        "filled": 1.0,
+        "place": "check-static-analysis--cpp--root--auxiliary",
+        "status": "PASS",
+        "strength": 1,
+        "tier": "auxiliary",
+        "tools": [
+          "cppcheck"
+        ],
+        "unit": ".",
+        "weight": 1.0
+      },
+      {
+        "check": "static-analysis",
+        "ecosystem": "PHP",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-static-analysis--php--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.2
+      },
+      {
+        "check": "static-analysis",
+        "ecosystem": "Ruby",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-static-analysis--ruby--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.2
+      },
+      {
+        "check": "static-analysis",
+        "ecosystem": "Shell",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-static-analysis--shell--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.2
+      },
+      {
+        "check": "tests-run",
+        "ecosystem": "C++",
+        "extra": 0,
+        "filled": 1.817249004865104,
+        "place": "check-tests-run--cpp--root",
+        "status": "PASS",
+        "strength": 1,
+        "tier": "core",
+        "tools": [
+          "ctest"
+        ],
+        "unit": ".",
+        "weight": 1.817249004865104
+      },
+      {
+        "check": "tests-run",
+        "ecosystem": "PHP",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-tests-run--php--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.2
+      },
+      {
+        "check": "tests-run",
+        "ecosystem": "Ruby",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-tests-run--ruby--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.2
+      },
+      {
+        "check": "tests-run",
+        "ecosystem": "Shell",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-tests-run--shell--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.2
+      },
+      {
+        "check": "top-level-guard",
+        "ecosystem": "C++",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-top-level-guard--cpp--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.908624502432552
+      },
+      {
+        "check": "type-checking",
+        "ecosystem": "PHP",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-type-checking--php--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.15000000000000002
+      },
+      {
+        "check": "type-checking",
+        "ecosystem": "Ruby",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-type-checking--ruby--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.15000000000000002
+      },
+      {
+        "check": "vcs-ignore",
+        "ecosystem": "C++",
+        "extra": 0,
+        "filled": 0.454312251216276,
+        "place": "check-vcs-ignore--cpp--root",
+        "status": "PASS",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.454312251216276
+      },
+      {
+        "check": "warnings-as-errors",
+        "ecosystem": "CMake",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-warnings-as-errors--cmake--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.2
+      },
+      {
+        "check": "warnings-as-errors",
+        "ecosystem": "C++",
+        "extra": 0,
+        "filled": 0.7254403929918805,
+        "place": "check-warnings-as-errors--cpp--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.75498047669807
+      },
+      {
+        "check": "warnings-as-errors",
+        "ecosystem": "C++",
+        "extra": 0,
+        "filled": 0.9987938486280028,
+        "place": "check-warnings-as-errors--cpp--root--auxiliary",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "auxiliary",
+        "tools": [],
+        "unit": ".",
+        "weight": 1.0
+      },
+      {
+        "check": "warnings-as-errors",
+        "ecosystem": "PHP",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-warnings-as-errors--php--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.2
+      },
+      {
+        "check": "warnings-as-errors",
+        "ecosystem": "Shell",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-warnings-as-errors--shell--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.2
+      }
+    ],
+    "extra": 0.0,
+    "filled": 14.67,
+    "held": 0.0,
+    "losses": [
+      {
+        "cause": "absent",
+        "correct": "put the gate in place in CI (each is a next step)",
+        "points": 60.19,
+        "slots": [
+          {
+            "check": "coverage",
+            "detail": "",
+            "ecosystem": "C++",
+            "place": "check-coverage--cpp--root",
+            "points": 4.53,
+            "unit": "."
+          },
+          {
+            "check": "fuzz-testing",
+            "detail": "",
+            "ecosystem": "C++",
+            "place": "check-fuzz-testing--cpp--root",
+            "points": 3.4,
+            "unit": "."
+          },
+          {
+            "check": "mutation-testing",
+            "detail": "",
+            "ecosystem": "C++",
+            "place": "check-mutation-testing--cpp--root",
+            "points": 3.4,
+            "unit": "."
+          },
+          {
+            "check": "ci-lint",
+            "detail": "",
+            "ecosystem": "",
+            "place": "check-ci-lint--project",
+            "points": 2.49,
+            "unit": ""
+          },
+          {
+            "check": "dependency-updates",
+            "detail": "",
+            "ecosystem": "GitHub Actions",
+            "place": "check-dependency-updates--github-actions--root",
+            "points": 2.49,
+            "unit": "."
+          },
+          {
+            "check": "file-soundness",
+            "detail": "",
+            "ecosystem": "",
+            "place": "check-file-soundness--project",
+            "points": 2.49,
+            "unit": ""
+          },
+          {
+            "check": "schema-validation",
+            "detail": "",
+            "ecosystem": "Published schemas",
+            "place": "check-schema-validation--published-schemas--root",
+            "points": 2.49,
+            "unit": "."
+          },
+          {
+            "check": "secret-scanning",
+            "detail": "",
+            "ecosystem": "",
+            "place": "check-secret-scanning--project",
+            "points": 2.49,
+            "unit": ""
+          },
+          {
+            "check": "security-policy",
+            "detail": "",
+            "ecosystem": "",
+            "place": "check-security-policy--project",
+            "points": 2.49,
+            "unit": ""
+          },
+          {
+            "check": "ci-build-types",
+            "detail": "",
+            "ecosystem": "C++",
+            "place": "check-ci-build-types--cpp--root",
+            "points": 2.27,
+            "unit": "."
+          },
+          {
+            "check": "compile-commands",
+            "detail": "",
+            "ecosystem": "C++",
+            "place": "check-compile-commands--cpp--root",
+            "points": 2.27,
+            "unit": "."
+          },
+          {
+            "check": "compiler-extensions",
+            "detail": "",
+            "ecosystem": "C++",
+            "place": "check-compiler-extensions--cpp--root",
+            "points": 2.27,
+            "unit": "."
+          },
+          {
+            "check": "copy-paste-detection",
+            "detail": "",
+            "ecosystem": "C++",
+            "place": "check-copy-paste-detection--cpp--root",
+            "points": 2.27,
+            "unit": "."
+          },
+          {
+            "check": "function-limits",
+            "detail": "",
+            "ecosystem": "C++",
+            "place": "check-function-limits--cpp--root",
+            "points": 2.27,
+            "unit": "."
+          },
+          {
+            "check": "hardening",
+            "detail": "",
+            "ecosystem": "C++",
+            "place": "check-hardening--cpp--root",
+            "points": 2.27,
+            "unit": "."
+          },
+          {
+            "check": "out-of-source-build",
+            "detail": "",
+            "ecosystem": "C++",
+            "place": "check-out-of-source-build--cpp--root",
+            "points": 2.27,
+            "unit": "."
+          },
+          {
+            "check": "top-level-guard",
+            "detail": "",
+            "ecosystem": "C++",
+            "place": "check-top-level-guard--cpp--root",
+            "points": 2.27,
+            "unit": "."
+          },
+          {
+            "check": "security-scanning",
+            "detail": "",
+            "ecosystem": "C++",
+            "place": "check-security-scanning--cpp--root--auxiliary",
+            "points": 1.87,
+            "unit": "."
+          },
+          {
+            "check": "security-scanning",
+            "detail": "",
+            "ecosystem": "C++",
+            "place": "check-security-scanning--cpp--root",
+            "points": 1.41,
+            "unit": "."
+          },
+          {
+            "check": "compiler-warnings",
+            "detail": "",
+            "ecosystem": "PHP",
+            "place": "check-compiler-warnings--php--root",
+            "points": 0.5,
+            "unit": "."
+          },
+          {
+            "check": "compiler-warnings",
+            "detail": "",
+            "ecosystem": "Ruby",
+            "place": "check-compiler-warnings--ruby--root",
+            "points": 0.5,
+            "unit": "."
+          },
+          {
+            "check": "compiler-warnings",
+            "detail": "",
+            "ecosystem": "Shell",
+            "place": "check-compiler-warnings--shell--root",
+            "points": 0.5,
+            "unit": "."
+          },
+          {
+            "check": "coverage",
+            "detail": "",
+            "ecosystem": "PHP",
+            "place": "check-coverage--php--root",
+            "points": 0.5,
+            "unit": "."
+          },
+          {
+            "check": "coverage",
+            "detail": "",
+            "ecosystem": "Ruby",
+            "place": "check-coverage--ruby--root",
+            "points": 0.5,
+            "unit": "."
+          },
+          {
+            "check": "coverage",
+            "detail": "",
+            "ecosystem": "Shell",
+            "place": "check-coverage--shell--root",
+            "points": 0.5,
+            "unit": "."
+          },
+          {
+            "check": "static-analysis",
+            "detail": "",
+            "ecosystem": "CMake",
+            "place": "check-static-analysis--cmake--root",
+            "points": 0.5,
+            "unit": "."
+          },
+          {
+            "check": "static-analysis",
+            "detail": "",
+            "ecosystem": "PHP",
+            "place": "check-static-analysis--php--root",
+            "points": 0.5,
+            "unit": "."
+          },
+          {
+            "check": "static-analysis",
+            "detail": "",
+            "ecosystem": "Ruby",
+            "place": "check-static-analysis--ruby--root",
+            "points": 0.5,
+            "unit": "."
+          },
+          {
+            "check": "static-analysis",
+            "detail": "",
+            "ecosystem": "Shell",
+            "place": "check-static-analysis--shell--root",
+            "points": 0.5,
+            "unit": "."
+          },
+          {
+            "check": "tests-run",
+            "detail": "",
+            "ecosystem": "PHP",
+            "place": "check-tests-run--php--root",
+            "points": 0.5,
+            "unit": "."
+          },
+          {
+            "check": "tests-run",
+            "detail": "",
+            "ecosystem": "Ruby",
+            "place": "check-tests-run--ruby--root",
+            "points": 0.5,
+            "unit": "."
+          },
+          {
+            "check": "tests-run",
+            "detail": "",
+            "ecosystem": "Shell",
+            "place": "check-tests-run--shell--root",
+            "points": 0.5,
+            "unit": "."
+          },
+          {
+            "check": "warnings-as-errors",
+            "detail": "",
+            "ecosystem": "CMake",
+            "place": "check-warnings-as-errors--cmake--root",
+            "points": 0.5,
+            "unit": "."
+          },
+          {
+            "check": "warnings-as-errors",
+            "detail": "",
+            "ecosystem": "PHP",
+            "place": "check-warnings-as-errors--php--root",
+            "points": 0.5,
+            "unit": "."
+          },
+          {
+            "check": "warnings-as-errors",
+            "detail": "",
+            "ecosystem": "Shell",
+            "place": "check-warnings-as-errors--shell--root",
+            "points": 0.5,
+            "unit": "."
+          },
+          {
+            "check": "mutation-testing",
+            "detail": "",
+            "ecosystem": "PHP",
+            "place": "check-mutation-testing--php--root",
+            "points": 0.37,
+            "unit": "."
+          },
+          {
+            "check": "mutation-testing",
+            "detail": "",
+            "ecosystem": "Ruby",
+            "place": "check-mutation-testing--ruby--root",
+            "points": 0.37,
+            "unit": "."
+          },
+          {
+            "check": "security-scanning",
+            "detail": "",
+            "ecosystem": "PHP",
+            "place": "check-security-scanning--php--root",
+            "points": 0.37,
+            "unit": "."
+          },
+          {
+            "check": "security-scanning",
+            "detail": "",
+            "ecosystem": "Ruby",
+            "place": "check-security-scanning--ruby--root",
+            "points": 0.37,
+            "unit": "."
+          },
+          {
+            "check": "type-checking",
+            "detail": "",
+            "ecosystem": "PHP",
+            "place": "check-type-checking--php--root",
+            "points": 0.37,
+            "unit": "."
+          },
+          {
+            "check": "type-checking",
+            "detail": "",
+            "ecosystem": "Ruby",
+            "place": "check-type-checking--ruby--root",
+            "points": 0.37,
+            "unit": "."
+          },
+          {
+            "check": "copy-paste-detection",
+            "detail": "",
+            "ecosystem": "PHP",
+            "place": "check-copy-paste-detection--php--root",
+            "points": 0.25,
+            "unit": "."
+          },
+          {
+            "check": "copy-paste-detection",
+            "detail": "",
+            "ecosystem": "Ruby",
+            "place": "check-copy-paste-detection--ruby--root",
+            "points": 0.25,
+            "unit": "."
+          },
+          {
+            "check": "copy-paste-detection",
+            "detail": "",
+            "ecosystem": "Shell",
+            "place": "check-copy-paste-detection--shell--root",
+            "points": 0.25,
+            "unit": "."
+          },
+          {
+            "check": "function-limits",
+            "detail": "",
+            "ecosystem": "PHP",
+            "place": "check-function-limits--php--root",
+            "points": 0.25,
+            "unit": "."
+          },
+          {
+            "check": "function-limits",
+            "detail": "",
+            "ecosystem": "Ruby",
+            "place": "check-function-limits--ruby--root",
+            "points": 0.25,
+            "unit": "."
+          },
+          {
+            "check": "platform-matrix",
+            "detail": "",
+            "ecosystem": "PHP",
+            "place": "check-platform-matrix--php--root",
+            "points": 0.25,
+            "unit": "."
+          },
+          {
+            "check": "platform-matrix",
+            "detail": "",
+            "ecosystem": "Ruby",
+            "place": "check-platform-matrix--ruby--root",
+            "points": 0.25,
+            "unit": "."
+          },
+          {
+            "check": "code-formatting",
+            "detail": "",
+            "ecosystem": "CMake",
+            "place": "check-code-formatting--cmake--root",
+            "points": 0.12,
+            "unit": "."
+          },
+          {
+            "check": "code-formatting",
+            "detail": "",
+            "ecosystem": "PHP",
+            "place": "check-code-formatting--php--root",
+            "points": 0.12,
+            "unit": "."
+          },
+          {
+            "check": "code-formatting",
+            "detail": "",
+            "ecosystem": "Ruby",
+            "place": "check-code-formatting--ruby--root",
+            "points": 0.12,
+            "unit": "."
+          },
+          {
+            "check": "code-formatting",
+            "detail": "",
+            "ecosystem": "Shell",
+            "place": "check-code-formatting--shell--root",
+            "points": 0.12,
+            "unit": "."
+          }
+        ],
+        "title": "Gates that fail"
+      },
+      {
+        "cause": "core-only",
+        "correct": "add what each check names as missing (more warning flags, a second sanitizer, a kept fuzz corpus, a licence text, a cooldown, ...)",
+        "points": 1.25,
+        "slots": [
+          {
+            "check": "action-pinning",
+            "detail": "",
+            "ecosystem": "",
+            "place": "check-action-pinning--project",
+            "points": 1.25,
+            "unit": ""
+          }
+        ],
+        "title": "Gates with the core but not the rest"
+      },
+      {
+        "cause": "found",
+        "correct": "fix what the check reports",
+        "points": 0.88,
+        "slots": [
+          {
+            "check": "ci-current",
+            "detail": "",
+            "ecosystem": "",
+            "place": "check-ci-current--project",
+            "points": 0.83,
+            "unit": ""
+          },
+          {
+            "check": "data-wellformed",
+            "detail": "",
+            "ecosystem": "Data",
+            "place": "check-data-wellformed--data--root",
+            "points": 0.05,
+            "unit": "."
+          }
+        ],
+        "title": "Defects the validator found"
+      },
+      {
+        "cause": "after-merge",
+        "correct": "run them on pull requests too, so a change is checked before it lands",
+        "points": 0.55,
+        "slots": [
+          {
+            "check": "code-formatting",
+            "detail": "",
+            "ecosystem": "C++",
+            "place": "check-code-formatting--cpp--root--auxiliary",
+            "points": 0.31,
+            "unit": "."
+          },
+          {
+            "check": "code-formatting",
+            "detail": "",
+            "ecosystem": "C++",
+            "place": "check-code-formatting--cpp--root",
+            "points": 0.24,
+            "unit": "."
+          }
+        ],
+        "title": "Gates that run only after merge"
+      },
+      {
+        "cause": "reach",
+        "correct": "point the tools at all of the product's code",
+        "points": 0.53,
+        "slots": [
+          {
+            "check": "compiler-warnings",
+            "detail": "",
+            "ecosystem": "C++",
+            "place": "check-compiler-warnings--cpp--root",
+            "points": 0.45,
+            "unit": "."
+          },
+          {
+            "check": "warnings-as-errors",
+            "detail": "",
+            "ecosystem": "C++",
+            "place": "check-warnings-as-errors--cpp--root",
+            "points": 0.07,
+            "unit": "."
+          },
+          {
+            "check": "compiler-warnings",
+            "detail": "",
+            "ecosystem": "C++",
+            "place": "check-compiler-warnings--cpp--root--auxiliary",
+            "points": 0.0,
+            "unit": "."
+          },
+          {
+            "check": "warnings-as-errors",
+            "detail": "",
+            "ecosystem": "C++",
+            "place": "check-warnings-as-errors--cpp--root--auxiliary",
+            "points": 0.0,
+            "unit": "."
+          }
+        ],
+        "title": "Tools that reach only part of the code"
+      }
+    ],
+    "next_steps": [
+      {
+        "check": "coverage",
+        "ecosystem": "C++",
+        "hides": [
+          "check-coverage--cpp--root"
+        ],
+        "hint": "consider measuring branch coverage in CI: gcovr --xml, lcov --rc branch_coverage=1, gcov --branch-counts, llvm-cov report",
+        "id": "step-coverage--cpp--root",
+        "message": "no branch coverage measurement found in what CI runs",
+        "place": "check-coverage--cpp--root",
+        "points": 4.53,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": ".",
+        "unread": null
+      },
+      {
+        "check": "fuzz-testing",
+        "ecosystem": "C++",
+        "hides": [
+          "check-fuzz-testing--cpp--root"
+        ],
+        "hint": "run a fuzz target binary with -max_total_time= (or ClusterFuzzLite or CIFuzz) or afl-fuzz -i <corpus> -o <findings> -- <target> in CI",
+        "id": "step-fuzz-testing--cpp--root",
+        "message": "fuzz targets in 1 file, but no CI configuration runs a fuzz target binary with -max_total_time= (or ClusterFuzzLite or CIFuzz) or afl-fuzz -i <corpus> -o <findings> -- <target>",
+        "place": "check-fuzz-testing--cpp--root",
+        "points": 3.4,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": ".",
+        "unread": null
+      },
+      {
+        "check": "mutation-testing",
+        "ecosystem": "C++",
+        "hides": [
+          "check-mutation-testing--cpp--root"
+        ],
+        "hint": "consider running mull-runner or dextool mutate in CI",
+        "id": "step-mutation-testing--cpp--root",
+        "message": "no mutation testing runs",
+        "place": "check-mutation-testing--cpp--root",
+        "points": 3.4,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": ".",
+        "unread": null
+      },
+      {
+        "check": "ci-lint",
+        "ecosystem": "",
+        "hides": [
+          "check-ci-lint--project"
+        ],
+        "hint": "GitHub Actions: run actionlint (rhysd/actionlint) or zizmor (zizmorcore/zizmor-action) in CI",
+        "id": "step-ci-lint--project",
+        "message": "CI does not lint its GitHub Actions configuration",
+        "place": "check-ci-lint--project",
+        "points": 2.49,
+        "status": "FAIL",
+        "tier": "project",
+        "unit": "",
+        "unread": null
+      },
+      {
+        "check": "dependency-updates",
+        "ecosystem": "GitHub Actions",
+        "hides": [
+          "check-dependency-updates--github-actions--root"
+        ],
+        "hint": "add .github/dependabot.yml with an entry for `github-actions` in `/`; or add a Renovate configuration (renovate.json)",
+        "id": "step-dependency-updates--github-actions--root",
+        "message": "no automated dependency updates configured",
+        "place": "check-dependency-updates--github-actions--root",
+        "points": 2.49,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": ".",
+        "unread": null
+      },
+      {
+        "check": "file-soundness",
+        "ecosystem": "",
+        "hides": [
+          "check-file-soundness--project"
+        ],
+        "hint": "run ClamAV (clamscan -r .) over the repository, or a tool that decodes each kind of file (magick identify -regard-warnings, pngcheck, qpdf --check, fontbakery, ffprobe -v error, gltf_validator)",
+        "id": "step-file-soundness--project",
+        "message": "no tool checks the archive files (unittests/fuzzy_tests-2017-07-20.tar.bz2)",
+        "place": "check-file-soundness--project",
+        "points": 2.49,
+        "status": "FAIL",
+        "tier": "project",
+        "unit": "",
+        "unread": null
+      },
+      {
+        "check": "schema-validation",
+        "ecosystem": "Published schemas",
+        "hides": [
+          "check-schema-validation--published-schemas--root"
+        ],
+        "hint": ".clang-format: validate against https://json.schemastore.org/clang-format.json",
+        "id": "step-schema-validation--published-schemas--root",
+        "message": "1 file with a published schema is not validated in CI",
+        "place": "check-schema-validation--published-schemas--root",
+        "points": 2.49,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": ".",
+        "unread": null
+      },
+      {
+        "check": "secret-scanning",
+        "ecosystem": "",
+        "hides": [
+          "check-secret-scanning--project"
+        ],
+        "hint": "consider running gitleaks, TruffleHog (trufflesecurity/trufflehog) or detect-secrets in CI or as a pre-commit hook; GitHub's secret scanning and push protection are repository settings, which cannot be seen from here",
+        "id": "step-secret-scanning--project",
+        "message": "no secret scanning found in what CI runs",
+        "place": "check-secret-scanning--project",
+        "points": 2.49,
+        "status": "FAIL",
+        "tier": "project",
+        "unit": "",
+        "unread": null
+      },
+      {
+        "check": "security-policy",
+        "ecosystem": "",
+        "hides": [
+          "check-security-policy--project"
+        ],
+        "hint": "add a SECURITY.md that says how to report a vulnerability privately: an email address, or GitHub's private vulnerability reporting (Settings > Code security, then link to /security/advisories/new)",
+        "id": "step-security-policy--project",
+        "message": "no security policy",
+        "place": "check-security-policy--project",
+        "points": 2.49,
+        "status": "FAIL",
+        "tier": "project",
+        "unit": "",
+        "unread": null
+      },
+      {
+        "check": "ci-build-types",
+        "ecosystem": "C++",
+        "hides": [
+          "check-ci-build-types--cpp--root"
+        ],
+        "hint": "build Debug and Release on each OS and compiler CI runs on",
+        "id": "step-ci-build-types--cpp--root",
+        "message": "1 of 4 OS/compiler combinations does not build Debug and Release",
+        "place": "check-ci-build-types--cpp--root",
+        "points": 2.27,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": ".",
+        "unread": null
+      },
+      {
+        "check": "compile-commands",
+        "ecosystem": "C++",
+        "hides": [
+          "check-compile-commands--cpp--root"
+        ],
+        "hint": "set(CMAKE_EXPORT_COMPILE_COMMANDS ON), so clang-tidy, clangd and IDEs can read the build",
+        "id": "step-compile-commands--cpp--root",
+        "message": "compile_commands.json is not exported",
+        "place": "check-compile-commands--cpp--root",
+        "points": 2.27,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": ".",
+        "unread": null
+      },
+      {
+        "check": "compiler-extensions",
+        "ecosystem": "C++",
+        "hides": [
+          "check-compiler-extensions--cpp--root"
+        ],
+        "hint": "compile with -std=c++20, not its GNU dialect (CMake: set(CMAKE_CXX_EXTENSIONS OFF))",
+        "id": "step-compiler-extensions--cpp--root",
+        "message": "C++ compiler extensions are never disabled",
+        "place": "check-compiler-extensions--cpp--root",
+        "points": 2.27,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": ".",
+        "unread": null
+      },
+      {
+        "check": "copy-paste-detection",
+        "ecosystem": "C++",
+        "hides": [
+          "check-copy-paste-detection--cpp--root"
+        ],
+        "hint": "consider running in CI: PMD CPD (pmd cpd --dir .), jscpd (npx jscpd --threshold 0 .), Duplo, Simian or CCFinderX",
+        "id": "step-copy-paste-detection--cpp--root",
+        "message": "no copy-paste detection found in what CI runs",
+        "place": "check-copy-paste-detection--cpp--root",
+        "points": 2.27,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": ".",
+        "unread": null
+      },
+      {
+        "check": "function-limits",
+        "ecosystem": "C++",
+        "hides": [
+          "check-function-limits--cpp--root"
+        ],
+        "hint": "consider running in CI: clang-tidy with readability-function-size and a LineThreshold in .clang-tidy or lizard --length 30",
+        "id": "step-function-limits--cpp--root",
+        "message": "function length is never limited",
+        "place": "check-function-limits--cpp--root",
+        "points": 2.27,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": ".",
+        "unread": null
+      },
+      {
+        "check": "hardening",
+        "ecosystem": "C++",
+        "hides": [
+          "check-hardening--cpp--root"
+        ],
+        "hint": "enable -fhardened (GCC 14+) or _FORTIFY_SOURCE, -fstack-protector-strong, -fcf-protection, -fstack-clash-protection, _GLIBCXX_ASSERTIONS or _LIBCPP_HARDENING_MODE; for MSVC /sdl, /guard:cf, /DYNAMICBASE, /CETCOMPAT",
+        "id": "step-hardening--cpp--root",
+        "message": "no hardening options found; enable _FORTIFY_SOURCE, -fstack-protector-strong, -fcf-protection, -fstack-clash-protection, _GLIBCXX_ASSERTIONS or _LIBCPP_HARDENING_MODE, /sdl, /guard:cf, /DYNAMICBASE, /CETCOMPAT",
+        "place": "check-hardening--cpp--root",
+        "points": 2.27,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": ".",
+        "unread": null
+      },
+      {
+        "check": "out-of-source-build",
+        "ecosystem": "C++",
+        "hides": [
+          "check-out-of-source-build--cpp--root"
+        ],
+        "hint": "compare CMAKE_SOURCE_DIR with CMAKE_BINARY_DIR and message(FATAL_ERROR) when they are equal (cmake_template's PreventInSourceBuilds.cmake)",
+        "id": "step-out-of-source-build--cpp--root",
+        "message": "in-source builds are not prevented",
+        "place": "check-out-of-source-build--cpp--root",
+        "points": 2.27,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": ".",
+        "unread": null
+      },
+      {
+        "check": "top-level-guard",
+        "ecosystem": "C++",
+        "hides": [
+          "check-top-level-guard--cpp--root"
+        ],
+        "hint": "condition the tests and developer-only options on PROJECT_IS_TOP_LEVEL, so that the project works as a subproject through FetchContent, CPM or add_subdirectory",
+        "id": "step-top-level-guard--cpp--root",
+        "message": "nothing is guarded for use as a subproject",
+        "place": "check-top-level-guard--cpp--root",
+        "points": 2.27,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": ".",
+        "unread": null
+      },
+      {
+        "check": "security-scanning",
+        "ecosystem": "C++",
+        "hides": [
+          "check-security-scanning--cpp--root--auxiliary"
+        ],
+        "hint": "consider running in CI: semgrep ci",
+        "id": "step-security-scanning--cpp--root--auxiliary",
+        "message": "no code security scanning found in what CI runs",
+        "place": "check-security-scanning--cpp--root--auxiliary",
+        "points": 1.87,
+        "status": "FAIL",
+        "tier": "auxiliary",
+        "unit": ".",
+        "unread": null
+      },
+      {
+        "check": "security-scanning",
+        "ecosystem": "C++",
+        "hides": [
+          "check-security-scanning--cpp--root"
+        ],
+        "hint": "consider running in CI: semgrep ci",
+        "id": "step-security-scanning--cpp--root",
+        "message": "no code security scanning found in what CI runs",
+        "place": "check-security-scanning--cpp--root",
+        "points": 1.41,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": ".",
+        "unread": null
+      },
+      {
+        "check": "action-pinning",
+        "ecosystem": "",
+        "hides": [
+          "check-action-pinning--project"
+        ],
+        "hint": "pin each action to the full commit of its release, e.g. actions/checkout@<40-character SHA> # v4.2.2; Dependabot and Renovate keep such pins up to date",
+        "id": "step-action-pinning--project",
+        "message": "8 of 8 actions are pinned to a tag rather than a commit",
+        "place": "check-action-pinning--project",
+        "points": 1.25,
+        "status": "WARN",
+        "tier": "project",
+        "unit": "",
+        "unread": null
+      },
+      {
+        "check": "ci-current",
+        "ecosystem": "",
+        "hides": [
+          "check-ci-current--project"
+        ],
+        "hint": "remove a CI configuration the project no longer runs, or bring it back to life: one that does not run misleads its readers about what is tested",
+        "id": "step-ci-current--project",
+        "message": "1 CI configuration is defunct: Travis CI",
+        "place": "check-ci-current--project",
+        "points": 0.83,
+        "status": "FAIL",
+        "tier": "project",
+        "unit": "",
+        "unread": null
+      },
+      {
+        "check": "compiler-warnings",
+        "ecosystem": "PHP",
+        "hides": [
+          "check-compiler-warnings--php--root"
+        ],
+        "hint": "set <ini name=\"error_reporting\" value=\"-1\"/> in phpunit.xml",
+        "id": "step-compiler-warnings--php--root",
+        "message": "no PHP error reporting settings found; enable at least error_reporting = E_ALL",
+        "place": "check-compiler-warnings--php--root",
+        "points": 0.5,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": ".",
+        "unread": null
+      },
+      {
+        "check": "compiler-warnings",
+        "ecosystem": "Ruby",
+        "hides": [
+          "check-compiler-warnings--ruby--root"
+        ],
+        "hint": "run Ruby with -w (RUBYOPT=-w, or --warnings in .rspec) and run RuboCop or Standard",
+        "id": "step-compiler-warnings--ruby--root",
+        "message": "no Ruby warning settings found; enable at least Ruby warnings, RuboCop or Standard",
+        "place": "check-compiler-warnings--ruby--root",
+        "points": 0.5,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": ".",
+        "unread": null
+      },
+      {
+        "check": "compiler-warnings",
+        "ecosystem": "Shell",
+        "hides": [
+          "check-compiler-warnings--shell--root"
+        ],
+        "hint": "start each script with set -euo pipefail",
+        "id": "step-compiler-warnings--shell--root",
+        "message": "strict mode is off in 1 script",
+        "place": "check-compiler-warnings--shell--root",
+        "points": 0.5,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": ".",
+        "unread": null
+      },
+      {
+        "check": "coverage",
+        "ecosystem": "PHP",
+        "hides": [
+          "check-coverage--php--root"
+        ],
+        "hint": "consider measuring branch coverage in CI: phpunit --path-coverage",
+        "id": "step-coverage--php--root",
+        "message": "no branch coverage measurement found in what CI runs",
+        "place": "check-coverage--php--root",
+        "points": 0.5,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": ".",
+        "unread": null
+      },
+      {
+        "check": "coverage",
+        "ecosystem": "Ruby",
+        "hides": [
+          "check-coverage--ruby--root"
+        ],
+        "hint": "consider measuring branch coverage in CI: SimpleCov enable_coverage :branch",
+        "id": "step-coverage--ruby--root",
+        "message": "no branch coverage measurement found in what CI runs",
+        "place": "check-coverage--ruby--root",
+        "points": 0.5,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": ".",
+        "unread": null
+      },
+      {
+        "check": "coverage",
+        "ecosystem": "Shell",
+        "hides": [
+          "check-coverage--shell--root"
+        ],
+        "hint": "consider measuring line coverage in CI: kcov <report directory> bats tests (or shellspec --kcov)",
+        "id": "step-coverage--shell--root",
+        "message": "no line coverage measurement found in what CI runs",
+        "place": "check-coverage--shell--root",
+        "points": 0.5,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": ".",
+        "unread": null
+      },
+      {
+        "check": "static-analysis",
+        "ecosystem": "CMake",
+        "hides": [
+          "check-static-analysis--cmake--root"
+        ],
+        "hint": "consider running cmake-lint CMakeLists.txt or cmakelint CMakeLists.txt in CI",
+        "id": "step-static-analysis--cmake--root",
+        "message": "no static analyzer runs",
+        "place": "check-static-analysis--cmake--root",
+        "points": 0.5,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": ".",
+        "unread": null
+      },
+      {
+        "check": "static-analysis",
+        "ecosystem": "PHP",
+        "hides": [
+          "check-static-analysis--php--root"
+        ],
+        "hint": "consider running phpstan analyse, psalm, mago lint, phpmd or phan in CI",
+        "id": "step-static-analysis--php--root",
+        "message": "no static analyzer runs",
+        "place": "check-static-analysis--php--root",
+        "points": 0.5,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": ".",
+        "unread": null
+      },
+      {
+        "check": "static-analysis",
+        "ecosystem": "Ruby",
+        "hides": [
+          "check-static-analysis--ruby--root"
+        ],
+        "hint": "consider running rubocop, standardrb or reek in CI",
+        "id": "step-static-analysis--ruby--root",
+        "message": "no static analyzer runs",
+        "place": "check-static-analysis--ruby--root",
+        "points": 0.5,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": ".",
+        "unread": null
+      },
+      {
+        "check": "static-analysis",
+        "ecosystem": "Shell",
+        "hides": [
+          "check-static-analysis--shell--root"
+        ],
+        "hint": "consider running shellcheck <scripts> (or ludeeus/action-shellcheck) in CI",
+        "id": "step-static-analysis--shell--root",
+        "message": "no static analyzer runs",
+        "place": "check-static-analysis--shell--root",
+        "points": 0.5,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": ".",
+        "unread": null
+      },
+      {
+        "check": "tests-run",
+        "ecosystem": "PHP",
+        "hides": [
+          "check-tests-run--php--root"
+        ],
+        "hint": "add tests (*Test.php files with PHPUnit test cases or Pest tests), and run them in CI with phpunit, pest or composer test",
+        "id": "step-tests-run--php--root",
+        "message": "no tests found (*Test.php files with PHPUnit test cases or Pest tests)",
+        "place": "check-tests-run--php--root",
+        "points": 0.5,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": ".",
+        "unread": null
+      },
+      {
+        "check": "tests-run",
+        "ecosystem": "Ruby",
+        "hides": [
+          "check-tests-run--ruby--root"
+        ],
+        "hint": "add tests (spec/**/*_spec.rb or test/**/*_test.rb files or Cucumber features (features/**/*.feature)), and run them in CI with rspec, rake test or rails test or cucumber",
+        "id": "step-tests-run--ruby--root",
+        "message": "no tests found (spec/**/*_spec.rb or test/**/*_test.rb files or Cucumber features (features/**/*.feature))",
+        "place": "check-tests-run--ruby--root",
+        "points": 0.5,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": ".",
+        "unread": null
+      },
+      {
+        "check": "tests-run",
+        "ecosystem": "Shell",
+        "hides": [
+          "check-tests-run--shell--root"
+        ],
+        "hint": "add tests (bats tests (*.bats), urchin tests (shell scripts without a suffix under test/), shellspec specs (spec/*_spec.sh) or shunit2 tests (*_test.sh)), and run them in CI with bats tests, urchin test, shellspec or ./tests/shop_test.sh (a script that sources shunit2)",
+        "id": "step-tests-run--shell--root",
+        "message": "no tests found (bats tests (*.bats), urchin tests (shell scripts without a suffix under test/), shellspec specs (spec/*_spec.sh) or shunit2 tests (*_test.sh))",
+        "place": "check-tests-run--shell--root",
+        "points": 0.5,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": ".",
+        "unread": null
+      },
+      {
+        "check": "warnings-as-errors",
+        "ecosystem": "CMake",
+        "hides": [
+          "check-warnings-as-errors--cmake--root"
+        ],
+        "hint": "configure with cmake -Werror=dev (or a preset's \"errors\": {\"dev\": true}), so CMake's warnings fail CI",
+        "id": "step-warnings-as-errors--cmake--root",
+        "message": "warnings are not treated as errors in CI configuration and CMakePresets.json",
+        "place": "check-warnings-as-errors--cmake--root",
+        "points": 0.5,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": ".",
+        "unread": null
+      },
+      {
+        "check": "warnings-as-errors",
+        "ecosystem": "PHP",
+        "hides": [
+          "check-warnings-as-errors--php--root"
+        ],
+        "hint": "set failOnWarning=\"true\", failOnNotice=\"true\" and failOnDeprecation=\"true\" in phpunit.xml",
+        "id": "step-warnings-as-errors--php--root",
+        "message": "warnings are not treated as errors in phpunit.xml, CI configuration or the Composer scripts it runs",
+        "place": "check-warnings-as-errors--php--root",
+        "points": 0.5,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": ".",
+        "unread": null
+      },
+      {
+        "check": "warnings-as-errors",
+        "ecosystem": "Shell",
+        "hides": [
+          "check-warnings-as-errors--shell--root"
+        ],
+        "hint": "run shellcheck in CI: it fails on any finding",
+        "id": "step-warnings-as-errors--shell--root",
+        "message": "warnings are not treated as errors in CI configuration",
+        "place": "check-warnings-as-errors--shell--root",
+        "points": 0.5,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": ".",
+        "unread": null
+      },
+      {
+        "check": "compiler-warnings",
+        "ecosystem": "C++",
+        "hides": [
+          "check-compiler-warnings--cpp--root"
+        ],
+        "hint": "include/chaiscript/dispatchkit/boxed_number.hpp:49: a compiler suppression gives no reason",
+        "id": "step-compiler-warnings--cpp--root",
+        "message": "strict compiler warning flags are enabled: -Wall -Wextra -Wpedantic -Wshadow -Wconversion for appleclang and clang and gcc; /W4 /permissive- for msvc, but 22 suppressions give no reason and no CI build compiles 6 files",
+        "place": "check-compiler-warnings--cpp--root",
+        "points": 0.45,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": ".",
+        "unread": null
+      },
+      {
+        "check": "mutation-testing",
+        "ecosystem": "PHP",
+        "hides": [
+          "check-mutation-testing--php--root"
+        ],
+        "hint": "consider running vendor/bin/infection in CI",
+        "id": "step-mutation-testing--php--root",
+        "message": "no mutation testing runs",
+        "place": "check-mutation-testing--php--root",
+        "points": 0.37,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": ".",
+        "unread": null
+      },
+      {
+        "check": "mutation-testing",
+        "ecosystem": "Ruby",
+        "hides": [
+          "check-mutation-testing--ruby--root"
+        ],
+        "hint": "consider running mutant run in CI",
+        "id": "step-mutation-testing--ruby--root",
+        "message": "no mutation testing runs",
+        "place": "check-mutation-testing--ruby--root",
+        "points": 0.37,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": ".",
+        "unread": null
+      },
+      {
+        "check": "security-scanning",
+        "ecosystem": "PHP",
+        "hides": [
+          "check-security-scanning--php--root"
+        ],
+        "hint": "consider running in CI: psalm --taint-analysis, phpcs with phpcs-security-audit or semgrep ci",
+        "id": "step-security-scanning--php--root",
+        "message": "no code security scanning found in what CI runs",
+        "place": "check-security-scanning--php--root",
+        "points": 0.37,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": ".",
+        "unread": null
+      },
+      {
+        "check": "security-scanning",
+        "ecosystem": "Ruby",
+        "hides": [
+          "check-security-scanning--ruby--root"
+        ],
+        "hint": "consider running in CI: brakeman, rubocop or semgrep ci",
+        "id": "step-security-scanning--ruby--root",
+        "message": "no code security scanning found in what CI runs",
+        "place": "check-security-scanning--ruby--root",
+        "points": 0.37,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": ".",
+        "unread": null
+      },
+      {
+        "check": "type-checking",
+        "ecosystem": "PHP",
+        "hides": [
+          "check-type-checking--php--root"
+        ],
+        "hint": "consider running a type checker in CI: phpstan analyse or psalm",
+        "id": "step-type-checking--php--root",
+        "message": "no type checker runs",
+        "place": "check-type-checking--php--root",
+        "points": 0.37,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": ".",
+        "unread": null
+      },
+      {
+        "check": "type-checking",
+        "ecosystem": "Ruby",
+        "hides": [
+          "check-type-checking--ruby--root"
+        ],
+        "hint": "consider running a type checker in CI: srb tc (Sorbet) or steep check (Steep, with RBS signatures)",
+        "id": "step-type-checking--ruby--root",
+        "message": "no type checker runs",
+        "place": "check-type-checking--ruby--root",
+        "points": 0.37,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": ".",
+        "unread": null
+      },
+      {
+        "check": "code-formatting",
+        "ecosystem": "C++",
+        "hides": [
+          "check-code-formatting--cpp--root--auxiliary"
+        ],
+        "hint": "consider a CI job that runs clang-format --dry-run -Werror",
+        "id": "step-code-formatting--cpp--root--auxiliary",
+        "message": "clang-format runs only after merge",
+        "place": "check-code-formatting--cpp--root--auxiliary",
+        "points": 0.31,
+        "status": "WARN",
+        "tier": "auxiliary",
+        "unit": ".",
+        "unread": null
+      },
+      {
+        "check": "copy-paste-detection",
+        "ecosystem": "PHP",
+        "hides": [
+          "check-copy-paste-detection--php--root"
+        ],
+        "hint": "consider running in CI: PMD CPD (pmd cpd --dir .) or jscpd (npx jscpd --threshold 0 .)",
+        "id": "step-copy-paste-detection--php--root",
+        "message": "no copy-paste detection found in what CI runs",
+        "place": "check-copy-paste-detection--php--root",
+        "points": 0.25,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": ".",
+        "unread": null
+      },
+      {
+        "check": "copy-paste-detection",
+        "ecosystem": "Ruby",
+        "hides": [
+          "check-copy-paste-detection--ruby--root"
+        ],
+        "hint": "consider running in CI: PMD CPD (pmd cpd --dir .), jscpd (npx jscpd --threshold 0 .) or Simian",
+        "id": "step-copy-paste-detection--ruby--root",
+        "message": "no copy-paste detection found in what CI runs",
+        "place": "check-copy-paste-detection--ruby--root",
+        "points": 0.25,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": ".",
+        "unread": null
+      },
+      {
+        "check": "copy-paste-detection",
+        "ecosystem": "Shell",
+        "hides": [
+          "check-copy-paste-detection--shell--root"
+        ],
+        "hint": "consider running in CI: jscpd (npx jscpd --threshold 0 .)",
+        "id": "step-copy-paste-detection--shell--root",
+        "message": "no copy-paste detection found in what CI runs",
+        "place": "check-copy-paste-detection--shell--root",
+        "points": 0.25,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": ".",
+        "unread": null
+      },
+      {
+        "check": "function-limits",
+        "ecosystem": "PHP",
+        "hides": [
+          "check-function-limits--php--root"
+        ],
+        "hint": "consider running in CI: phpmd with its codesize rules (ExcessiveMethodLength) or lizard --length 30",
+        "id": "step-function-limits--php--root",
+        "message": "function length is never limited",
+        "place": "check-function-limits--php--root",
+        "points": 0.25,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": ".",
+        "unread": null
+      },
+      {
+        "check": "function-limits",
+        "ecosystem": "Ruby",
+        "hides": [
+          "check-function-limits--ruby--root"
+        ],
+        "hint": "consider running in CI: rubocop or lizard --length 30",
+        "id": "step-function-limits--ruby--root",
+        "message": "function length is never limited",
+        "place": "check-function-limits--ruby--root",
+        "points": 0.25,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": ".",
+        "unread": null
+      },
+      {
+        "check": "platform-matrix",
+        "ecosystem": "PHP",
+        "hides": [
+          "check-platform-matrix--php--root"
+        ],
+        "hint": "add to the CI matrix, so that it runs on 2 operating systems and 2 PHP versions, 3 combinations in all",
+        "id": "step-platform-matrix--php--root",
+        "message": "CI covers 0 OSes (none), 0 PHP versions (none), 0 combinations; expected at least 2 operating systems (found 0), at least 2 PHP versions (found 0), at least 3 OS/PHP version combinations (found 0)",
+        "place": "check-platform-matrix--php--root",
+        "points": 0.25,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": ".",
+        "unread": null
+      },
+      {
+        "check": "platform-matrix",
+        "ecosystem": "Ruby",
+        "hides": [
+          "check-platform-matrix--ruby--root"
+        ],
+        "hint": "add to the CI matrix, so that it runs on 2 operating systems and 2 Ruby versions, 3 combinations in all",
+        "id": "step-platform-matrix--ruby--root",
+        "message": "CI covers 0 OSes (none), 0 Ruby versions (none), 0 combinations; expected at least 2 operating systems (found 0), at least 2 Ruby versions (found 0), at least 3 OS/Ruby version combinations (found 0)",
+        "place": "check-platform-matrix--ruby--root",
+        "points": 0.25,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": ".",
+        "unread": null
+      },
+      {
+        "check": "code-formatting",
+        "ecosystem": "C++",
+        "hides": [
+          "check-code-formatting--cpp--root"
+        ],
+        "hint": "consider a CI job that runs clang-format --dry-run -Werror",
+        "id": "step-code-formatting--cpp--root",
+        "message": "clang-format runs only after merge",
+        "place": "check-code-formatting--cpp--root",
+        "points": 0.24,
+        "status": "WARN",
+        "tier": "core",
+        "unit": ".",
+        "unread": null
+      },
+      {
+        "check": "code-formatting",
+        "ecosystem": "CMake",
+        "hides": [
+          "check-code-formatting--cmake--root"
+        ],
+        "hint": "consider a CI job that runs gersemi --check . (or cmake-format --check CMakeLists.txt)",
+        "id": "step-code-formatting--cmake--root",
+        "message": "CI never runs gersemi or cmake-format; its formatting is not enforced",
+        "place": "check-code-formatting--cmake--root",
+        "points": 0.12,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": ".",
+        "unread": null
+      },
+      {
+        "check": "code-formatting",
+        "ecosystem": "PHP",
+        "hides": [
+          "check-code-formatting--php--root"
+        ],
+        "hint": "consider a CI job that runs php-cs-fixer check (or phpcs, pint --test or mago format --check)",
+        "id": "step-code-formatting--php--root",
+        "message": "CI never runs PHP-CS-Fixer, PHP_CodeSniffer, Pint or Mago; its formatting is not enforced",
+        "place": "check-code-formatting--php--root",
+        "points": 0.12,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": ".",
+        "unread": null
+      },
+      {
+        "check": "code-formatting",
+        "ecosystem": "Ruby",
+        "hides": [
+          "check-code-formatting--ruby--root"
+        ],
+        "hint": "consider a CI job that runs rubocop (or standardrb or stree check)",
+        "id": "step-code-formatting--ruby--root",
+        "message": "CI never runs RuboCop, Standard or syntax_tree; its formatting is not enforced",
+        "place": "check-code-formatting--ruby--root",
+        "points": 0.12,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": ".",
+        "unread": null
+      },
+      {
+        "check": "code-formatting",
+        "ecosystem": "Shell",
+        "hides": [
+          "check-code-formatting--shell--root"
+        ],
+        "hint": "consider a CI job that runs shfmt -d .",
+        "id": "step-code-formatting--shell--root",
+        "message": "CI never runs shfmt; its formatting is not enforced",
+        "place": "check-code-formatting--shell--root",
+        "points": 0.12,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": ".",
+        "unread": null
+      },
+      {
+        "check": "warnings-as-errors",
+        "ecosystem": "C++",
+        "hides": [
+          "check-warnings-as-errors--cpp--root"
+        ],
+        "hint": "compile each in a CI build, or remove it",
+        "id": "step-warnings-as-errors--cpp--root",
+        "message": "warnings are treated as errors with -Werror, /WX, but no CI build compiles 6 files",
+        "place": "check-warnings-as-errors--cpp--root",
+        "points": 0.07,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": ".",
+        "unread": null
+      },
+      {
+        "check": "data-wellformed",
+        "ecosystem": "Data",
+        "hides": [
+          "check-data-wellformed--data--root"
+        ],
+        "hint": "JSON: check it in CI: the check-json pre-commit hook, check-jsonschema or prettier --check",
+        "id": "step-data-wellformed--data--root",
+        "message": "JSON: 1 JSON file parses today, but nothing in CI checks it; YAML: 1 YAML file parses today, but nothing in CI checks it (7 more are read by GitHub Actions, decent_ci)",
+        "place": "check-data-wellformed--data--root",
+        "points": 0.05,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": ".",
+        "unread": null
+      },
+      {
+        "check": "compiler-warnings",
+        "ecosystem": "C++",
+        "hides": [
+          "check-compiler-warnings--cpp--root--auxiliary"
+        ],
+        "hint": "compile each in a CI build, or remove it",
+        "id": "step-compiler-warnings--cpp--root--auxiliary",
+        "message": "strict compiler warning flags are enabled: -Wall -Wextra -Wpedantic -Wshadow -Wconversion for appleclang and clang and gcc; /W4 /permissive- for msvc, but no CI build compiles 2 files",
+        "place": "check-compiler-warnings--cpp--root--auxiliary",
+        "points": 0.0,
+        "status": "FAIL",
+        "tier": "auxiliary",
+        "unit": ".",
+        "unread": null
+      },
+      {
+        "check": "warnings-as-errors",
+        "ecosystem": "C++",
+        "hides": [
+          "check-warnings-as-errors--cpp--root--auxiliary"
+        ],
+        "hint": "compile each in a CI build, or remove it",
+        "id": "step-warnings-as-errors--cpp--root--auxiliary",
+        "message": "warnings are treated as errors with -Werror, /WX, but no CI build compiles 2 files",
+        "place": "check-warnings-as-errors--cpp--root--auxiliary",
+        "points": 0.0,
+        "status": "FAIL",
+        "tier": "auxiliary",
+        "unit": ".",
+        "unread": null
+      }
+    ],
+    "percent": 36.59,
+    "slots": 40.08,
+    "summary": "36% · 11 of 72 gates in place",
+    "units": {
+      "": [
+        3.67,
+        8.5
+      ],
+      ".": [
+        11.0,
+        31.58
+      ]
+    },
+    "version": "53"
+  },
+  "seed": false,
+  "unknowns": 12,
+  "validator": "27ff3d8f1e1bb97c74b9ea2ea8ccddfe2ecc3737"
+}

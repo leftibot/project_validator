@@ -1,0 +1,2951 @@
+{
+  "checks": [
+    {
+      "check": "action-pinning",
+      "message": "18 of 18 actions and base images are pinned to a tag rather than a commit or digest",
+      "status": "WARN"
+    },
+    {
+      "check": "ci-build-types",
+      "message": "not applicable to JavaScript, Python and Shell",
+      "status": "SKIP"
+    },
+    {
+      "check": "ci-current",
+      "message": "no CI configuration is known to be defunct",
+      "status": "PASS"
+    },
+    {
+      "check": "ci-lint",
+      "message": "CI does not lint its GitHub Actions configuration",
+      "status": "FAIL"
+    },
+    {
+      "check": "ci-present",
+      "message": "CI configuration found for GitHub Actions",
+      "status": "PASS"
+    },
+    {
+      "check": "code-formatting",
+      "message": "JavaScript: .prettierrc.json is defined and CI runs prettier; Python: CI never runs ruff format, black, autopep8 or yapf; its formatting is not enforced; Shell: .editorconfig is defined but CI does not run shfmt",
+      "status": "FAIL"
+    },
+    {
+      "check": "committed-artifacts",
+      "message": "JavaScript and Python: no build outputs are committed",
+      "status": "PASS"
+    },
+    {
+      "check": "compile-commands",
+      "message": "not applicable to JavaScript, Python and Shell",
+      "status": "SKIP"
+    },
+    {
+      "check": "compiler-extensions",
+      "message": "not applicable to JavaScript, Python and Shell",
+      "status": "SKIP"
+    },
+    {
+      "check": "compiler-warnings",
+      "message": "Docker: strict mode is on in 1 Dockerfile; JavaScript: strict JavaScript linters are enabled: eslint; Python: no Python warning settings found; enable at least the test run's default warnings, -X dev; Shell: strict mode is off in 1 script",
+      "status": "FAIL"
+    },
+    {
+      "check": "copy-paste-detection",
+      "message": "JavaScript, Python and Shell: no copy-paste detection found in what CI runs",
+      "status": "FAIL"
+    },
+    {
+      "check": "coverage",
+      "message": "JavaScript: the root: branch coverage is reported with Vitest, but no threshold fails CI when it falls; examples/embed-vite: no branch coverage measurement found in what CI runs; Python: no branch coverage measurement found in what CI runs; Shell: no line coverage measurement found in what CI runs",
+      "status": "FAIL"
+    },
+    {
+      "check": "data-wellformed",
+      "message": "Data: JSON in the root: 12 JSON files parse, and CI reads them with npm, prettier; JSON in examples/embed-vite: 1 JSON file parses, and CI checks it with prettier; XML in the root: 16 XML files parse today, but nothing in CI checks them; YAML in the root: 8 YAML files parse, and CI checks them with prettier; Docker: 1 Dockerfile file parses today, but nothing in CI checks it; File formats: ICO: 1 ICO file parses; INI: 2 INI files parse; JPEG: 2 JPEG files parse; PNG: 11 PNG files parse; SVG: 1 SVG file parses; WAV: 15 WAV files parse; ZIP archive: 1 ZIP archive file parses; gzip: 5 gzip files parse",
+      "status": "FAIL"
+    },
+    {
+      "check": "dependency-audit",
+      "message": "Docker and JavaScript: no dependency vulnerability audit found in what CI runs",
+      "status": "FAIL"
+    },
+    {
+      "check": "dependency-management",
+      "message": "third-party code is committed (git submodules (.gitmodules)); JavaScript: the root: dependencies are declared in package.json (npm packages) and locked in package-lock.json; examples/embed-vite: dependencies are declared in examples/embed-vite/package.json (npm packages) and locked in package-lock.json; Python: no dependencies are declared",
+      "status": "WARN"
+    },
+    {
+      "check": "dependency-updates",
+      "message": "packages: JavaScript: the dependencies are updated by Dependabot (npm), but releases are adopted at once; GitHub Actions: the references are updated by Dependabot (github-actions), but releases are adopted at once; Dockerfile images: the references in Dockerfile are not updated",
+      "status": "FAIL"
+    },
+    {
+      "check": "file-soundness",
+      "message": "no tool checks the image files (public/favicon.ico, public/icons/apple-touch-icon.png, public/icons/icon-192.png and 26 more); no tool checks the font files (public/fonts/open-gorton/OpenGorton-Regular.woff2); no tool checks the audio or video files (public/sounds/disc525/motor.wav, public/sounds/disc525/motoroff.wav, public/sounds/disc525/motoron.wav and 14 more); no tool checks the archive files (public/benchmarks/elite.json.gz, public/benchmarks/master-disc-cat.json.gz, public/benchmarks/master-shadow.json.gz and 17 more)",
+      "status": "FAIL"
+    },
+    {
+      "check": "function-limits",
+      "message": "JavaScript: CI runs eslint, but its max-lines-per-function rule is off or has no limit; set max-lines-per-function on in the eslint configuration; Python: function length is never limited",
+      "status": "FAIL"
+    },
+    {
+      "check": "fuzz-testing",
+      "message": "JavaScript: no fuzz targets found (Jazzer.js fuzz targets (an exported fuzz function or .fuzz())); Python: no fuzz targets found (atheris fuzz targets (atheris.Setup or atheris.Fuzz))",
+      "status": "FAIL"
+    },
+    {
+      "check": "hardening",
+      "message": "not applicable to JavaScript, Python and Shell",
+      "status": "SKIP"
+    },
+    {
+      "check": "large-files",
+      "message": "5 committed files are larger than 5 MiB",
+      "status": "WARN"
+    },
+    {
+      "check": "license",
+      "message": "the project is licensed under CC0-1.0, GPL-3.0-or-later",
+      "status": "PASS"
+    },
+    {
+      "check": "link-check",
+      "message": "Documentation site: no link check found in what CI runs",
+      "status": "FAIL"
+    },
+    {
+      "check": "migration-safety",
+      "message": "not applicable to JavaScript, Python and Shell",
+      "status": "SKIP"
+    },
+    {
+      "check": "mutation-testing",
+      "message": "JavaScript and Python: no mutation testing runs",
+      "status": "FAIL"
+    },
+    {
+      "check": "out-of-source-build",
+      "message": "not applicable to JavaScript, Python and Shell",
+      "status": "SKIP"
+    },
+    {
+      "check": "platform-matrix",
+      "message": "JavaScript: CI covers 1 browser engine (Chromium), whatever the OS; expected at least 2 browser engines (found 1); Python: CI covers 0 OSes (none), 0 Python versions (none), 0 combinations; expected at least 2 operating systems (found 0), at least 2 Python versions (found 0), at least 3 OS/Python version combinations (found 0)",
+      "status": "FAIL"
+    },
+    {
+      "check": "repository-hygiene",
+      "message": "no conflict markers, control characters, unportable paths or broken links",
+      "status": "PASS"
+    },
+    {
+      "check": "sanitizers",
+      "message": "not applicable to JavaScript, Python and Shell",
+      "status": "SKIP"
+    },
+    {
+      "check": "schema-compatibility",
+      "message": "not applicable to JavaScript, Python and Shell",
+      "status": "SKIP"
+    },
+    {
+      "check": "schema-declared",
+      "message": "not applicable to JavaScript, Python and Shell",
+      "status": "SKIP"
+    },
+    {
+      "check": "schema-examples",
+      "message": "not applicable to JavaScript, Python and Shell",
+      "status": "SKIP"
+    },
+    {
+      "check": "schema-validation",
+      "message": "1 of 4 files with a published schema is not validated in CI",
+      "status": "FAIL"
+    },
+    {
+      "check": "secret-scanning",
+      "message": "no secret scanning found in what CI runs",
+      "status": "FAIL"
+    },
+    {
+      "check": "security-policy",
+      "message": "no security policy",
+      "status": "FAIL"
+    },
+    {
+      "check": "security-scanning",
+      "message": "Docker, JavaScript and Python: no code security scanning found in what CI runs",
+      "status": "FAIL"
+    },
+    {
+      "check": "static-analysis",
+      "message": "Docker, Documentation site, Python and Shell: no static analyzer runs; JavaScript: the root: eslint (eslint.config.js) runs, but 8 suppressions give no reason; examples/embed-vite and the root (tests only): eslint (eslint.config.js) runs",
+      "status": "FAIL"
+    },
+    {
+      "check": "tests-run",
+      "message": "Docker: Dockerfiles: 1 file, but no CI configuration runs docker build . (or docker/build-push-action), container-structure-test test --image <image> --config <tests.yaml>, dgoss run <image> or devcontainers/ci with runCmd (or devcontainer exec); JavaScript: the root: *.test.*, *.spec.*, __tests__/ or test/ files: 10 files, run by a JavaScript test runner; examples/embed-vite: a JavaScript test runner cannot fail CI (an if condition); Python: no tests found (test_*.py, *_test.py or tests/*_tests.py files); Shell: no tests found (bats tests (*.bats), urchin tests (shell scripts without a suffix under test/), shellspec specs (spec/*_spec.sh) or shunit2 tests (*_test.sh))",
+      "status": "FAIL"
+    },
+    {
+      "check": "top-level-guard",
+      "message": "not applicable to JavaScript, Python and Shell",
+      "status": "SKIP"
+    },
+    {
+      "check": "type-checking",
+      "message": "Python: no type checker runs",
+      "status": "FAIL"
+    },
+    {
+      "check": "vcs-ignore",
+      "message": "Docker: 1 Dockerfile builds in a context with a .dockerignore; JavaScript: .gitignore ignores /node_modules; Python: .gitignore does not ignore Python bytecode",
+      "status": "WARN"
+    },
+    {
+      "check": "warnings-as-errors",
+      "message": "Docker and Shell: warnings are not treated as errors in CI configuration; JavaScript: warnings are not treated as errors in CI configuration or the package scripts it runs; Python: warnings are not treated as errors in CI configuration and the pytest settings",
+      "status": "FAIL"
+    }
+  ],
+  "commit": "3e4fb79f160f8edbf4b89030672b7ef10143d4a7",
+  "evaluated": "2026-12-29T11:08:33Z",
+  "kind": "application",
+  "language": "JavaScript",
+  "lines": 66170,
+  "name": "mattgodbolt/jsbeeb",
+  "score": {
+    "base": 34.25,
+    "breakdown": {
+      "": [
+        4.0,
+        8.5
+      ],
+      "Data": [
+        0.15,
+        0.16
+      ],
+      "Docker": [
+        0.25,
+        1.25
+      ],
+      "Dockerfile images": [
+        0,
+        1
+      ],
+      "Documentation site": [
+        0,
+        0.3
+      ],
+      "GitHub Actions": [
+        0.5,
+        1
+      ],
+      "JavaScript": [
+        13.02,
+        38.87
+      ],
+      "Published schemas": [
+        0.75,
+        1
+      ],
+      "Python": [
+        0.12,
+        2.1
+      ],
+      "Shell": [
+        0,
+        1.15
+      ],
+      "vendored code": [
+        0.5,
+        1
+      ]
+    },
+    "cells": [
+      {
+        "check": "action-pinning",
+        "ecosystem": "",
+        "extra": 0,
+        "filled": 0.5,
+        "place": "check-action-pinning--project",
+        "status": "WARN",
+        "strength": 1,
+        "tier": "project",
+        "tools": [],
+        "unit": "",
+        "weight": 1.0
+      },
+      {
+        "check": "ci-lint",
+        "ecosystem": "",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-ci-lint--project",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "project",
+        "tools": [],
+        "unit": "",
+        "weight": 1.0
+      },
+      {
+        "check": "ci-present",
+        "ecosystem": "",
+        "extra": 0,
+        "filled": 2.0,
+        "place": "check-ci-present--project",
+        "status": "PASS",
+        "strength": 1,
+        "tier": "project",
+        "tools": [],
+        "unit": "",
+        "weight": 2.0
+      },
+      {
+        "check": "code-formatting",
+        "ecosystem": "JavaScript",
+        "extra": 0,
+        "filled": 0.20596967075916395,
+        "place": "check-code-formatting--javascript--root",
+        "status": "PASS",
+        "strength": 1,
+        "tier": "core",
+        "tools": [
+          "prettier"
+        ],
+        "unit": ".",
+        "weight": 0.20596967075916395
+      },
+      {
+        "check": "code-formatting",
+        "ecosystem": "JavaScript",
+        "extra": 0,
+        "filled": 0.21154789482745082,
+        "place": "check-code-formatting--javascript--root--auxiliary",
+        "status": "PASS",
+        "strength": 1,
+        "tier": "auxiliary",
+        "tools": [
+          "prettier"
+        ],
+        "unit": ".",
+        "weight": 0.21154789482745082
+      },
+      {
+        "check": "code-formatting",
+        "ecosystem": "JavaScript",
+        "extra": 0,
+        "filled": 0.5,
+        "place": "check-code-formatting--javascript--examples-embed-vite",
+        "status": "PASS",
+        "strength": 1,
+        "tier": "core",
+        "tools": [
+          "prettier"
+        ],
+        "unit": "examples/embed-vite",
+        "weight": 0.5
+      },
+      {
+        "check": "code-formatting",
+        "ecosystem": "Python",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-code-formatting--python--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.05
+      },
+      {
+        "check": "code-formatting",
+        "ecosystem": "Shell",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-code-formatting--shell--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.05
+      },
+      {
+        "check": "compiler-warnings",
+        "ecosystem": "Docker",
+        "extra": 0,
+        "filled": 0.2,
+        "place": "check-compiler-warnings--docker--root",
+        "status": "PASS",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.2
+      },
+      {
+        "check": "compiler-warnings",
+        "ecosystem": "JavaScript",
+        "extra": 0,
+        "filled": 0.8238786830366558,
+        "place": "check-compiler-warnings--javascript--root",
+        "status": "PASS",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.8238786830366558
+      },
+      {
+        "check": "compiler-warnings",
+        "ecosystem": "JavaScript",
+        "extra": 0,
+        "filled": 0.8461915793098033,
+        "place": "check-compiler-warnings--javascript--root--auxiliary",
+        "status": "PASS",
+        "strength": 1,
+        "tier": "auxiliary",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.8461915793098033
+      },
+      {
+        "check": "compiler-warnings",
+        "ecosystem": "JavaScript",
+        "extra": 0,
+        "filled": 2.0,
+        "place": "check-compiler-warnings--javascript--examples-embed-vite",
+        "status": "PASS",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": "examples/embed-vite",
+        "weight": 2.0
+      },
+      {
+        "check": "compiler-warnings",
+        "ecosystem": "Python",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-compiler-warnings--python--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.2
+      },
+      {
+        "check": "compiler-warnings",
+        "ecosystem": "Shell",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-compiler-warnings--shell--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.2
+      },
+      {
+        "check": "copy-paste-detection",
+        "ecosystem": "JavaScript",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-copy-paste-detection--javascript--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.8350351311732296
+      },
+      {
+        "check": "copy-paste-detection",
+        "ecosystem": "JavaScript",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-copy-paste-detection--javascript--examples-embed-vite",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": "examples/embed-vite",
+        "weight": 1.0
+      },
+      {
+        "check": "copy-paste-detection",
+        "ecosystem": "Python",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-copy-paste-detection--python--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.1
+      },
+      {
+        "check": "copy-paste-detection",
+        "ecosystem": "Shell",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-copy-paste-detection--shell--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.1
+      },
+      {
+        "check": "coverage",
+        "ecosystem": "JavaScript",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-coverage--javascript--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [
+          "Vitest"
+        ],
+        "unit": ".",
+        "weight": 1.6700702623464592
+      },
+      {
+        "check": "coverage",
+        "ecosystem": "JavaScript",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-coverage--javascript--examples-embed-vite",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": "examples/embed-vite",
+        "weight": 2.0
+      },
+      {
+        "check": "coverage",
+        "ecosystem": "Python",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-coverage--python--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.2
+      },
+      {
+        "check": "coverage",
+        "ecosystem": "Shell",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-coverage--shell--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.2
+      },
+      {
+        "check": "data-wellformed",
+        "ecosystem": "Data",
+        "extra": 0,
+        "filled": 0.1485238445447119,
+        "place": "check-data-wellformed--data--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.16286710812313604
+      },
+      {
+        "check": "data-wellformed",
+        "ecosystem": "Docker",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-data-wellformed--docker--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.1
+      },
+      {
+        "check": "dependency-audit",
+        "ecosystem": "Docker",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-dependency-audit--docker--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.15000000000000002
+      },
+      {
+        "check": "dependency-audit",
+        "ecosystem": "JavaScript",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-dependency-audit--javascript--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 1.2525526967598444
+      },
+      {
+        "check": "dependency-audit",
+        "ecosystem": "JavaScript",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-dependency-audit--javascript--examples-embed-vite",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": "examples/embed-vite",
+        "weight": 1.5
+      },
+      {
+        "check": "dependency-management",
+        "ecosystem": "JavaScript",
+        "extra": 0,
+        "filled": 0.8350351311732296,
+        "place": "check-dependency-management--javascript--root",
+        "status": "PASS",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.8350351311732296
+      },
+      {
+        "check": "dependency-management",
+        "ecosystem": "JavaScript",
+        "extra": 0,
+        "filled": 1.0,
+        "place": "check-dependency-management--javascript--examples-embed-vite",
+        "status": "PASS",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": "examples/embed-vite",
+        "weight": 1.0
+      },
+      {
+        "check": "dependency-management",
+        "ecosystem": "Python",
+        "extra": 0,
+        "filled": 0.1,
+        "place": "check-dependency-management--python--root",
+        "status": "PASS",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.1
+      },
+      {
+        "check": "dependency-management",
+        "ecosystem": "vendored code",
+        "extra": 0,
+        "filled": 0.5,
+        "place": "check-dependency-management--vendored-code--root",
+        "status": "WARN",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 1.0
+      },
+      {
+        "check": "dependency-updates",
+        "ecosystem": "JavaScript",
+        "extra": 0,
+        "filled": 0.4175175655866148,
+        "place": "check-dependency-updates--javascript--root",
+        "status": "WARN",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.8350351311732296
+      },
+      {
+        "check": "dependency-updates",
+        "ecosystem": "JavaScript",
+        "extra": 0,
+        "filled": 0.5,
+        "place": "check-dependency-updates--javascript--examples-embed-vite",
+        "status": "WARN",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": "examples/embed-vite",
+        "weight": 1.0
+      },
+      {
+        "check": "dependency-updates",
+        "ecosystem": "GitHub Actions",
+        "extra": 0,
+        "filled": 0.5,
+        "place": "check-dependency-updates--github-actions--root",
+        "status": "WARN",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 1.0
+      },
+      {
+        "check": "dependency-updates",
+        "ecosystem": "Dockerfile images",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-dependency-updates--dockerfile-images--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 1.0
+      },
+      {
+        "check": "file-soundness",
+        "ecosystem": "",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-file-soundness--project",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "project",
+        "tools": [],
+        "unit": "",
+        "weight": 1.0
+      },
+      {
+        "check": "function-limits",
+        "ecosystem": "JavaScript",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-function-limits--javascript--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [
+          "eslint's max-lines-per-function"
+        ],
+        "unit": ".",
+        "weight": 0.8350351311732296
+      },
+      {
+        "check": "function-limits",
+        "ecosystem": "JavaScript",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-function-limits--javascript--examples-embed-vite",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [
+          "eslint's max-lines-per-function"
+        ],
+        "unit": "examples/embed-vite",
+        "weight": 1.0
+      },
+      {
+        "check": "function-limits",
+        "ecosystem": "Python",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-function-limits--python--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.1
+      },
+      {
+        "check": "fuzz-testing",
+        "ecosystem": "JavaScript",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-fuzz-testing--javascript--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 1.2525526967598444
+      },
+      {
+        "check": "fuzz-testing",
+        "ecosystem": "JavaScript",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-fuzz-testing--javascript--examples-embed-vite",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": "examples/embed-vite",
+        "weight": 1.5
+      },
+      {
+        "check": "fuzz-testing",
+        "ecosystem": "Python",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-fuzz-testing--python--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.15000000000000002
+      },
+      {
+        "check": "large-files",
+        "ecosystem": "",
+        "extra": 0,
+        "filled": 0.9956369982547993,
+        "place": "check-large-files--project",
+        "status": "WARN",
+        "strength": 1,
+        "tier": "project",
+        "tools": [],
+        "unit": "",
+        "weight": 1.0
+      },
+      {
+        "check": "license",
+        "ecosystem": "",
+        "extra": 0,
+        "filled": 0.5,
+        "place": "check-license--project",
+        "status": "PASS",
+        "strength": 1,
+        "tier": "project",
+        "tools": [],
+        "unit": "",
+        "weight": 0.5
+      },
+      {
+        "check": "link-check",
+        "ecosystem": "Documentation site",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-link-check--documentation-site--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.1
+      },
+      {
+        "check": "mutation-testing",
+        "ecosystem": "JavaScript",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-mutation-testing--javascript--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 1.2525526967598444
+      },
+      {
+        "check": "mutation-testing",
+        "ecosystem": "JavaScript",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-mutation-testing--javascript--examples-embed-vite",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": "examples/embed-vite",
+        "weight": 1.5
+      },
+      {
+        "check": "mutation-testing",
+        "ecosystem": "Python",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-mutation-testing--python--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.15000000000000002
+      },
+      {
+        "check": "platform-matrix",
+        "ecosystem": "JavaScript",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-platform-matrix--javascript--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.8350351311732296
+      },
+      {
+        "check": "platform-matrix",
+        "ecosystem": "Python",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-platform-matrix--python--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.1
+      },
+      {
+        "check": "schema-validation",
+        "ecosystem": "Published schemas",
+        "extra": 0,
+        "filled": 0.75,
+        "place": "check-schema-validation--published-schemas--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 1.0
+      },
+      {
+        "check": "secret-scanning",
+        "ecosystem": "",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-secret-scanning--project",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "project",
+        "tools": [],
+        "unit": "",
+        "weight": 1.0
+      },
+      {
+        "check": "security-policy",
+        "ecosystem": "",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-security-policy--project",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "project",
+        "tools": [],
+        "unit": "",
+        "weight": 1.0
+      },
+      {
+        "check": "security-scanning",
+        "ecosystem": "Docker",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-security-scanning--docker--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.15000000000000002
+      },
+      {
+        "check": "security-scanning",
+        "ecosystem": "JavaScript",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-security-scanning--javascript--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.6179090122774918
+      },
+      {
+        "check": "security-scanning",
+        "ecosystem": "JavaScript",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-security-scanning--javascript--root--auxiliary",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "auxiliary",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.6346436844823524
+      },
+      {
+        "check": "security-scanning",
+        "ecosystem": "JavaScript",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-security-scanning--javascript--examples-embed-vite",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": "examples/embed-vite",
+        "weight": 1.5
+      },
+      {
+        "check": "security-scanning",
+        "ecosystem": "Python",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-security-scanning--python--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.15000000000000002
+      },
+      {
+        "check": "static-analysis",
+        "ecosystem": "Docker",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-static-analysis--docker--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.2
+      },
+      {
+        "check": "static-analysis",
+        "ecosystem": "Documentation site",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-static-analysis--documentation-site--root--auxiliary",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "auxiliary",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.2
+      },
+      {
+        "check": "static-analysis",
+        "ecosystem": "JavaScript",
+        "extra": 0,
+        "filled": 0.7489367865152622,
+        "place": "check-static-analysis--javascript--root",
+        "status": "FAIL",
+        "strength": 1.0,
+        "tier": "core",
+        "tools": [
+          "eslint"
+        ],
+        "unit": ".",
+        "weight": 0.8238786830366558
+      },
+      {
+        "check": "static-analysis",
+        "ecosystem": "JavaScript",
+        "extra": 0,
+        "filled": 0.8460739586802792,
+        "place": "check-static-analysis--javascript--root--auxiliary",
+        "status": "PASS",
+        "strength": 1.0,
+        "tier": "auxiliary",
+        "tools": [
+          "eslint"
+        ],
+        "unit": ".",
+        "weight": 0.8461915793098033
+      },
+      {
+        "check": "static-analysis",
+        "ecosystem": "JavaScript",
+        "extra": 0,
+        "filled": 1.999722,
+        "place": "check-static-analysis--javascript--examples-embed-vite",
+        "status": "PASS",
+        "strength": 1.0,
+        "tier": "core",
+        "tools": [
+          "eslint"
+        ],
+        "unit": "examples/embed-vite",
+        "weight": 2.0
+      },
+      {
+        "check": "static-analysis",
+        "ecosystem": "Python",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-static-analysis--python--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.2
+      },
+      {
+        "check": "static-analysis",
+        "ecosystem": "Shell",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-static-analysis--shell--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.2
+      },
+      {
+        "check": "tests-run",
+        "ecosystem": "Docker",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-tests-run--docker--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.2
+      },
+      {
+        "check": "tests-run",
+        "ecosystem": "JavaScript",
+        "extra": 0,
+        "filled": 1.6700702623464592,
+        "place": "check-tests-run--javascript--root",
+        "status": "PASS",
+        "strength": 1,
+        "tier": "core",
+        "tools": [
+          "a JavaScript test runner"
+        ],
+        "unit": ".",
+        "weight": 1.6700702623464592
+      },
+      {
+        "check": "tests-run",
+        "ecosystem": "JavaScript",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-tests-run--javascript--examples-embed-vite",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": "examples/embed-vite",
+        "weight": 2.0
+      },
+      {
+        "check": "tests-run",
+        "ecosystem": "Python",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-tests-run--python--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.2
+      },
+      {
+        "check": "tests-run",
+        "ecosystem": "Shell",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-tests-run--shell--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.2
+      },
+      {
+        "check": "type-checking",
+        "ecosystem": "Python",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-type-checking--python--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.15000000000000002
+      },
+      {
+        "check": "vcs-ignore",
+        "ecosystem": "Docker",
+        "extra": 0,
+        "filled": 0.05,
+        "place": "check-vcs-ignore--docker--root",
+        "status": "PASS",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.05
+      },
+      {
+        "check": "vcs-ignore",
+        "ecosystem": "JavaScript",
+        "extra": 0,
+        "filled": 0.4175175655866148,
+        "place": "check-vcs-ignore--javascript--root",
+        "status": "PASS",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.4175175655866148
+      },
+      {
+        "check": "vcs-ignore",
+        "ecosystem": "Python",
+        "extra": 0,
+        "filled": 0.025,
+        "place": "check-vcs-ignore--python--root",
+        "status": "WARN",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.05
+      },
+      {
+        "check": "warnings-as-errors",
+        "ecosystem": "Docker",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-warnings-as-errors--docker--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.2
+      },
+      {
+        "check": "warnings-as-errors",
+        "ecosystem": "JavaScript",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-warnings-as-errors--javascript--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.8238786830366558
+      },
+      {
+        "check": "warnings-as-errors",
+        "ecosystem": "JavaScript",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-warnings-as-errors--javascript--root--auxiliary",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "auxiliary",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.8461915793098033
+      },
+      {
+        "check": "warnings-as-errors",
+        "ecosystem": "JavaScript",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-warnings-as-errors--javascript--examples-embed-vite",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": "examples/embed-vite",
+        "weight": 2.0
+      },
+      {
+        "check": "warnings-as-errors",
+        "ecosystem": "Python",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-warnings-as-errors--python--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.2
+      },
+      {
+        "check": "warnings-as-errors",
+        "ecosystem": "Shell",
+        "extra": 0,
+        "filled": 0.0,
+        "place": "check-warnings-as-errors--shell--root",
+        "status": "FAIL",
+        "strength": 1,
+        "tier": "core",
+        "tools": [],
+        "unit": ".",
+        "weight": 0.2
+      }
+    ],
+    "extra": 0.0,
+    "filled": 19.29,
+    "held": 0.0,
+    "losses": [
+      {
+        "cause": "absent",
+        "correct": "put the gate in place in CI (each is a next step)",
+        "points": 54.12,
+        "slots": [
+          {
+            "check": "coverage",
+            "detail": "",
+            "ecosystem": "JavaScript",
+            "place": "check-coverage--javascript--examples-embed-vite",
+            "points": 3.55,
+            "unit": "examples/embed-vite"
+          },
+          {
+            "check": "warnings-as-errors",
+            "detail": "",
+            "ecosystem": "JavaScript",
+            "place": "check-warnings-as-errors--javascript--examples-embed-vite",
+            "points": 3.55,
+            "unit": "examples/embed-vite"
+          },
+          {
+            "check": "dependency-audit",
+            "detail": "",
+            "ecosystem": "JavaScript",
+            "place": "check-dependency-audit--javascript--examples-embed-vite",
+            "points": 2.66,
+            "unit": "examples/embed-vite"
+          },
+          {
+            "check": "fuzz-testing",
+            "detail": "",
+            "ecosystem": "JavaScript",
+            "place": "check-fuzz-testing--javascript--examples-embed-vite",
+            "points": 2.66,
+            "unit": "examples/embed-vite"
+          },
+          {
+            "check": "mutation-testing",
+            "detail": "",
+            "ecosystem": "JavaScript",
+            "place": "check-mutation-testing--javascript--examples-embed-vite",
+            "points": 2.66,
+            "unit": "examples/embed-vite"
+          },
+          {
+            "check": "security-scanning",
+            "detail": "",
+            "ecosystem": "JavaScript",
+            "place": "check-security-scanning--javascript--examples-embed-vite",
+            "points": 2.66,
+            "unit": "examples/embed-vite"
+          },
+          {
+            "check": "dependency-audit",
+            "detail": "",
+            "ecosystem": "JavaScript",
+            "place": "check-dependency-audit--javascript--root",
+            "points": 2.22,
+            "unit": "."
+          },
+          {
+            "check": "fuzz-testing",
+            "detail": "",
+            "ecosystem": "JavaScript",
+            "place": "check-fuzz-testing--javascript--root",
+            "points": 2.22,
+            "unit": "."
+          },
+          {
+            "check": "mutation-testing",
+            "detail": "",
+            "ecosystem": "JavaScript",
+            "place": "check-mutation-testing--javascript--root",
+            "points": 2.22,
+            "unit": "."
+          },
+          {
+            "check": "ci-lint",
+            "detail": "",
+            "ecosystem": "",
+            "place": "check-ci-lint--project",
+            "points": 1.78,
+            "unit": ""
+          },
+          {
+            "check": "copy-paste-detection",
+            "detail": "",
+            "ecosystem": "JavaScript",
+            "place": "check-copy-paste-detection--javascript--examples-embed-vite",
+            "points": 1.78,
+            "unit": "examples/embed-vite"
+          },
+          {
+            "check": "dependency-updates",
+            "detail": "",
+            "ecosystem": "Dockerfile images",
+            "place": "check-dependency-updates--dockerfile-images--root",
+            "points": 1.78,
+            "unit": "."
+          },
+          {
+            "check": "file-soundness",
+            "detail": "",
+            "ecosystem": "",
+            "place": "check-file-soundness--project",
+            "points": 1.78,
+            "unit": ""
+          },
+          {
+            "check": "function-limits",
+            "detail": "",
+            "ecosystem": "JavaScript",
+            "place": "check-function-limits--javascript--examples-embed-vite",
+            "points": 1.78,
+            "unit": "examples/embed-vite"
+          },
+          {
+            "check": "secret-scanning",
+            "detail": "",
+            "ecosystem": "",
+            "place": "check-secret-scanning--project",
+            "points": 1.78,
+            "unit": ""
+          },
+          {
+            "check": "security-policy",
+            "detail": "",
+            "ecosystem": "",
+            "place": "check-security-policy--project",
+            "points": 1.78,
+            "unit": ""
+          },
+          {
+            "check": "warnings-as-errors",
+            "detail": "",
+            "ecosystem": "JavaScript",
+            "place": "check-warnings-as-errors--javascript--root--auxiliary",
+            "points": 1.5,
+            "unit": "."
+          },
+          {
+            "check": "copy-paste-detection",
+            "detail": "",
+            "ecosystem": "JavaScript",
+            "place": "check-copy-paste-detection--javascript--root",
+            "points": 1.48,
+            "unit": "."
+          },
+          {
+            "check": "function-limits",
+            "detail": "",
+            "ecosystem": "JavaScript",
+            "place": "check-function-limits--javascript--root",
+            "points": 1.48,
+            "unit": "."
+          },
+          {
+            "check": "platform-matrix",
+            "detail": "",
+            "ecosystem": "JavaScript",
+            "place": "check-platform-matrix--javascript--root",
+            "points": 1.48,
+            "unit": "."
+          },
+          {
+            "check": "warnings-as-errors",
+            "detail": "",
+            "ecosystem": "JavaScript",
+            "place": "check-warnings-as-errors--javascript--root",
+            "points": 1.46,
+            "unit": "."
+          },
+          {
+            "check": "security-scanning",
+            "detail": "",
+            "ecosystem": "JavaScript",
+            "place": "check-security-scanning--javascript--root--auxiliary",
+            "points": 1.13,
+            "unit": "."
+          },
+          {
+            "check": "security-scanning",
+            "detail": "",
+            "ecosystem": "JavaScript",
+            "place": "check-security-scanning--javascript--root",
+            "points": 1.1,
+            "unit": "."
+          },
+          {
+            "check": "compiler-warnings",
+            "detail": "",
+            "ecosystem": "Python",
+            "place": "check-compiler-warnings--python--root",
+            "points": 0.36,
+            "unit": "."
+          },
+          {
+            "check": "compiler-warnings",
+            "detail": "",
+            "ecosystem": "Shell",
+            "place": "check-compiler-warnings--shell--root",
+            "points": 0.36,
+            "unit": "."
+          },
+          {
+            "check": "coverage",
+            "detail": "",
+            "ecosystem": "Python",
+            "place": "check-coverage--python--root",
+            "points": 0.36,
+            "unit": "."
+          },
+          {
+            "check": "coverage",
+            "detail": "",
+            "ecosystem": "Shell",
+            "place": "check-coverage--shell--root",
+            "points": 0.36,
+            "unit": "."
+          },
+          {
+            "check": "static-analysis",
+            "detail": "",
+            "ecosystem": "Docker",
+            "place": "check-static-analysis--docker--root",
+            "points": 0.36,
+            "unit": "."
+          },
+          {
+            "check": "static-analysis",
+            "detail": "",
+            "ecosystem": "Documentation site",
+            "place": "check-static-analysis--documentation-site--root--auxiliary",
+            "points": 0.36,
+            "unit": "."
+          },
+          {
+            "check": "static-analysis",
+            "detail": "",
+            "ecosystem": "Python",
+            "place": "check-static-analysis--python--root",
+            "points": 0.36,
+            "unit": "."
+          },
+          {
+            "check": "static-analysis",
+            "detail": "",
+            "ecosystem": "Shell",
+            "place": "check-static-analysis--shell--root",
+            "points": 0.36,
+            "unit": "."
+          },
+          {
+            "check": "tests-run",
+            "detail": "",
+            "ecosystem": "Docker",
+            "place": "check-tests-run--docker--root",
+            "points": 0.36,
+            "unit": "."
+          },
+          {
+            "check": "tests-run",
+            "detail": "",
+            "ecosystem": "Python",
+            "place": "check-tests-run--python--root",
+            "points": 0.36,
+            "unit": "."
+          },
+          {
+            "check": "tests-run",
+            "detail": "",
+            "ecosystem": "Shell",
+            "place": "check-tests-run--shell--root",
+            "points": 0.36,
+            "unit": "."
+          },
+          {
+            "check": "warnings-as-errors",
+            "detail": "",
+            "ecosystem": "Docker",
+            "place": "check-warnings-as-errors--docker--root",
+            "points": 0.36,
+            "unit": "."
+          },
+          {
+            "check": "warnings-as-errors",
+            "detail": "",
+            "ecosystem": "Python",
+            "place": "check-warnings-as-errors--python--root",
+            "points": 0.36,
+            "unit": "."
+          },
+          {
+            "check": "warnings-as-errors",
+            "detail": "",
+            "ecosystem": "Shell",
+            "place": "check-warnings-as-errors--shell--root",
+            "points": 0.36,
+            "unit": "."
+          },
+          {
+            "check": "dependency-audit",
+            "detail": "",
+            "ecosystem": "Docker",
+            "place": "check-dependency-audit--docker--root",
+            "points": 0.27,
+            "unit": "."
+          },
+          {
+            "check": "fuzz-testing",
+            "detail": "",
+            "ecosystem": "Python",
+            "place": "check-fuzz-testing--python--root",
+            "points": 0.27,
+            "unit": "."
+          },
+          {
+            "check": "mutation-testing",
+            "detail": "",
+            "ecosystem": "Python",
+            "place": "check-mutation-testing--python--root",
+            "points": 0.27,
+            "unit": "."
+          },
+          {
+            "check": "security-scanning",
+            "detail": "",
+            "ecosystem": "Docker",
+            "place": "check-security-scanning--docker--root",
+            "points": 0.27,
+            "unit": "."
+          },
+          {
+            "check": "security-scanning",
+            "detail": "",
+            "ecosystem": "Python",
+            "place": "check-security-scanning--python--root",
+            "points": 0.27,
+            "unit": "."
+          },
+          {
+            "check": "type-checking",
+            "detail": "",
+            "ecosystem": "Python",
+            "place": "check-type-checking--python--root",
+            "points": 0.27,
+            "unit": "."
+          },
+          {
+            "check": "copy-paste-detection",
+            "detail": "",
+            "ecosystem": "Python",
+            "place": "check-copy-paste-detection--python--root",
+            "points": 0.18,
+            "unit": "."
+          },
+          {
+            "check": "copy-paste-detection",
+            "detail": "",
+            "ecosystem": "Shell",
+            "place": "check-copy-paste-detection--shell--root",
+            "points": 0.18,
+            "unit": "."
+          },
+          {
+            "check": "function-limits",
+            "detail": "",
+            "ecosystem": "Python",
+            "place": "check-function-limits--python--root",
+            "points": 0.18,
+            "unit": "."
+          },
+          {
+            "check": "link-check",
+            "detail": "",
+            "ecosystem": "Documentation site",
+            "place": "check-link-check--documentation-site--root",
+            "points": 0.18,
+            "unit": "."
+          },
+          {
+            "check": "platform-matrix",
+            "detail": "",
+            "ecosystem": "Python",
+            "place": "check-platform-matrix--python--root",
+            "points": 0.18,
+            "unit": "."
+          },
+          {
+            "check": "code-formatting",
+            "detail": "",
+            "ecosystem": "Python",
+            "place": "check-code-formatting--python--root",
+            "points": 0.09,
+            "unit": "."
+          },
+          {
+            "check": "code-formatting",
+            "detail": "",
+            "ecosystem": "Shell",
+            "place": "check-code-formatting--shell--root",
+            "points": 0.09,
+            "unit": "."
+          }
+        ],
+        "title": "Gates that fail"
+      },
+      {
+        "cause": "core-only",
+        "correct": "add what each check names as missing (more warning flags, a second sanitizer, a kept fuzz corpus, a licence text, a cooldown, ...)",
+        "points": 4.34,
+        "slots": [
+          {
+            "check": "action-pinning",
+            "detail": "",
+            "ecosystem": "",
+            "place": "check-action-pinning--project",
+            "points": 0.89,
+            "unit": ""
+          },
+          {
+            "check": "dependency-management",
+            "detail": "",
+            "ecosystem": "vendored code",
+            "place": "check-dependency-management--vendored-code--root",
+            "points": 0.89,
+            "unit": "."
+          },
+          {
+            "check": "dependency-updates",
+            "detail": "",
+            "ecosystem": "GitHub Actions",
+            "place": "check-dependency-updates--github-actions--root",
+            "points": 0.89,
+            "unit": "."
+          },
+          {
+            "check": "dependency-updates",
+            "detail": "",
+            "ecosystem": "JavaScript",
+            "place": "check-dependency-updates--javascript--examples-embed-vite",
+            "points": 0.89,
+            "unit": "examples/embed-vite"
+          },
+          {
+            "check": "dependency-updates",
+            "detail": "",
+            "ecosystem": "JavaScript",
+            "place": "check-dependency-updates--javascript--root",
+            "points": 0.74,
+            "unit": "."
+          },
+          {
+            "check": "vcs-ignore",
+            "detail": "",
+            "ecosystem": "Python",
+            "place": "check-vcs-ignore--python--root",
+            "points": 0.04,
+            "unit": "."
+          }
+        ],
+        "title": "Gates with the core but not the rest"
+      },
+      {
+        "cause": "cant-fail",
+        "correct": "let the run's failure fail the job: drop `|| true`, `continue-on-error` and `--exit-zero`, give an exit code",
+        "points": 3.55,
+        "slots": [
+          {
+            "check": "tests-run",
+            "detail": "",
+            "ecosystem": "JavaScript",
+            "place": "check-tests-run--javascript--examples-embed-vite",
+            "points": 3.55,
+            "unit": "examples/embed-vite"
+          }
+        ],
+        "title": "Runs that cannot fail CI"
+      },
+      {
+        "cause": "report-only",
+        "correct": "fail CI when the measurement falls below a threshold",
+        "points": 2.96,
+        "slots": [
+          {
+            "check": "coverage",
+            "detail": "",
+            "ecosystem": "JavaScript",
+            "place": "check-coverage--javascript--root",
+            "points": 2.96,
+            "unit": "."
+          }
+        ],
+        "title": "Measurements no threshold enforces"
+      },
+      {
+        "cause": "reach",
+        "correct": "point the tools at all of the product's code",
+        "points": 0.58,
+        "slots": [
+          {
+            "check": "schema-validation",
+            "detail": "",
+            "ecosystem": "Published schemas",
+            "place": "check-schema-validation--published-schemas--root",
+            "points": 0.44,
+            "unit": "."
+          },
+          {
+            "check": "static-analysis",
+            "detail": "",
+            "ecosystem": "JavaScript",
+            "place": "check-static-analysis--javascript--root",
+            "points": 0.13,
+            "unit": "."
+          }
+        ],
+        "title": "Tools that reach only part of the code"
+      },
+      {
+        "cause": "found",
+        "correct": "fix what the check reports",
+        "points": 0.21,
+        "slots": [
+          {
+            "check": "data-wellformed",
+            "detail": "",
+            "ecosystem": "Docker",
+            "place": "check-data-wellformed--docker--root",
+            "points": 0.18,
+            "unit": "."
+          },
+          {
+            "check": "data-wellformed",
+            "detail": "",
+            "ecosystem": "Data",
+            "place": "check-data-wellformed--data--root",
+            "points": 0.03,
+            "unit": "."
+          },
+          {
+            "check": "large-files",
+            "detail": "",
+            "ecosystem": "",
+            "place": "check-large-files--project",
+            "points": 0.01,
+            "unit": ""
+          }
+        ],
+        "title": "Defects the validator found"
+      },
+      {
+        "cause": "turned-off",
+        "correct": "turn the rules that find bugs back on, in the configuration and in comments, and fix what they find; code that needs a rule off belongs in one small, well-tested place",
+        "points": 0.0,
+        "slots": [
+          {
+            "check": "static-analysis",
+            "detail": "eslint at 1",
+            "ecosystem": "JavaScript",
+            "place": "check-static-analysis--javascript--examples-embed-vite",
+            "points": 0.0,
+            "unit": "examples/embed-vite"
+          },
+          {
+            "check": "static-analysis",
+            "detail": "eslint at 1",
+            "ecosystem": "JavaScript",
+            "place": "check-static-analysis--javascript--root--auxiliary",
+            "points": 0.0,
+            "unit": "."
+          },
+          {
+            "check": "static-analysis",
+            "detail": "eslint at 1",
+            "ecosystem": "JavaScript",
+            "place": "check-static-analysis--javascript--root",
+            "points": 0.0,
+            "unit": "."
+          }
+        ],
+        "title": "Tools weakened by what is turned off"
+      }
+    ],
+    "next_steps": [
+      {
+        "check": "coverage",
+        "ecosystem": "JavaScript",
+        "hides": [
+          "check-coverage--javascript--examples-embed-vite"
+        ],
+        "hint": "consider measuring branch coverage in CI: c8, lab -t 100, nyc, jest --coverage, vitest --coverage, deno test --coverage, node --test --experimental-test-coverage",
+        "id": "step-coverage--javascript--examples-embed-vite",
+        "message": "no branch coverage measurement found in what CI runs",
+        "place": "check-coverage--javascript--examples-embed-vite",
+        "points": 3.55,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": "examples/embed-vite",
+        "unread": null
+      },
+      {
+        "check": "tests-run",
+        "ecosystem": "JavaScript",
+        "hides": [
+          "check-tests-run--javascript--examples-embed-vite"
+        ],
+        "hint": "add tests (*.test.*, *.spec.*, __tests__/ or test/ files), and run them in CI with jest, vitest, mocha, lab, node --test, deno test, bun test or playwright (or npm test)",
+        "id": "step-tests-run--javascript--examples-embed-vite",
+        "message": "a JavaScript test runner cannot fail CI (an if condition)",
+        "place": "check-tests-run--javascript--examples-embed-vite",
+        "points": 3.55,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": "examples/embed-vite",
+        "unread": null
+      },
+      {
+        "check": "warnings-as-errors",
+        "ecosystem": "JavaScript",
+        "hides": [
+          "check-warnings-as-errors--javascript--examples-embed-vite"
+        ],
+        "hint": "run eslint with --max-warnings 0 (or biome ci, deno lint or oxlint --deny-warnings), so that a lint warning fails CI",
+        "id": "step-warnings-as-errors--javascript--examples-embed-vite",
+        "message": "warnings are not treated as errors in CI configuration or the package scripts it runs",
+        "place": "check-warnings-as-errors--javascript--examples-embed-vite",
+        "points": 3.55,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": "examples/embed-vite",
+        "unread": null
+      },
+      {
+        "check": "coverage",
+        "ecosystem": "JavaScript",
+        "hides": [
+          "check-coverage--javascript--root"
+        ],
+        "hint": "",
+        "id": "step-coverage--javascript--root",
+        "message": "branch coverage is reported with Vitest, but no threshold fails CI when it falls",
+        "place": "check-coverage--javascript--root",
+        "points": 2.96,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": ".",
+        "unread": null
+      },
+      {
+        "check": "dependency-audit",
+        "ecosystem": "JavaScript",
+        "hides": [
+          "check-dependency-audit--javascript--examples-embed-vite"
+        ],
+        "hint": "consider running in CI: npm audit, pnpm audit, yarn npm audit, bun audit, yarn audit, GitLab Dependency Scanning (Security/Dependency-Scanning.gitlab-ci.yml), osv-scanner, trivy fs, snyk test or actions/dependency-review-action",
+        "id": "step-dependency-audit--javascript--examples-embed-vite",
+        "message": "no dependency vulnerability audit found in what CI runs",
+        "place": "check-dependency-audit--javascript--examples-embed-vite",
+        "points": 2.66,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": "examples/embed-vite",
+        "unread": null
+      },
+      {
+        "check": "fuzz-testing",
+        "ecosystem": "JavaScript",
+        "hides": [
+          "check-fuzz-testing--javascript--examples-embed-vite"
+        ],
+        "hint": "consider adding npx jazzer <target> -- -max_total_time=30 (or jest with JAZZER_FUZZ=1)",
+        "id": "step-fuzz-testing--javascript--examples-embed-vite",
+        "message": "no fuzz targets found (Jazzer.js fuzz targets (an exported fuzz function or .fuzz()))",
+        "place": "check-fuzz-testing--javascript--examples-embed-vite",
+        "points": 2.66,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": "examples/embed-vite",
+        "unread": null
+      },
+      {
+        "check": "mutation-testing",
+        "ecosystem": "JavaScript",
+        "hides": [
+          "check-mutation-testing--javascript--examples-embed-vite"
+        ],
+        "hint": "consider running stryker run in CI",
+        "id": "step-mutation-testing--javascript--examples-embed-vite",
+        "message": "no mutation testing runs",
+        "place": "check-mutation-testing--javascript--examples-embed-vite",
+        "points": 2.66,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": "examples/embed-vite",
+        "unread": null
+      },
+      {
+        "check": "security-scanning",
+        "ecosystem": "JavaScript",
+        "hides": [
+          "check-security-scanning--javascript--examples-embed-vite"
+        ],
+        "hint": "consider running in CI: eslint with eslint-plugin-security or semgrep ci",
+        "id": "step-security-scanning--javascript--examples-embed-vite",
+        "message": "no code security scanning found in what CI runs",
+        "place": "check-security-scanning--javascript--examples-embed-vite",
+        "points": 2.66,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": "examples/embed-vite",
+        "unread": null
+      },
+      {
+        "check": "dependency-audit",
+        "ecosystem": "JavaScript",
+        "hides": [
+          "check-dependency-audit--javascript--root"
+        ],
+        "hint": "consider running in CI: npm audit, pnpm audit, yarn npm audit, bun audit, yarn audit, GitLab Dependency Scanning (Security/Dependency-Scanning.gitlab-ci.yml), osv-scanner, trivy fs, snyk test or actions/dependency-review-action",
+        "id": "step-dependency-audit--javascript--root",
+        "message": "no dependency vulnerability audit found in what CI runs",
+        "place": "check-dependency-audit--javascript--root",
+        "points": 2.22,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": ".",
+        "unread": null
+      },
+      {
+        "check": "fuzz-testing",
+        "ecosystem": "JavaScript",
+        "hides": [
+          "check-fuzz-testing--javascript--root"
+        ],
+        "hint": "consider adding npx jazzer <target> -- -max_total_time=30 (or jest with JAZZER_FUZZ=1)",
+        "id": "step-fuzz-testing--javascript--root",
+        "message": "no fuzz targets found (Jazzer.js fuzz targets (an exported fuzz function or .fuzz()))",
+        "place": "check-fuzz-testing--javascript--root",
+        "points": 2.22,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": ".",
+        "unread": null
+      },
+      {
+        "check": "mutation-testing",
+        "ecosystem": "JavaScript",
+        "hides": [
+          "check-mutation-testing--javascript--root"
+        ],
+        "hint": "consider running stryker run in CI",
+        "id": "step-mutation-testing--javascript--root",
+        "message": "no mutation testing runs",
+        "place": "check-mutation-testing--javascript--root",
+        "points": 2.22,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": ".",
+        "unread": null
+      },
+      {
+        "check": "ci-lint",
+        "ecosystem": "",
+        "hides": [
+          "check-ci-lint--project"
+        ],
+        "hint": "GitHub Actions: run actionlint (rhysd/actionlint) or zizmor (zizmorcore/zizmor-action) in CI",
+        "id": "step-ci-lint--project",
+        "message": "CI does not lint its GitHub Actions configuration",
+        "place": "check-ci-lint--project",
+        "points": 1.78,
+        "status": "FAIL",
+        "tier": "project",
+        "unit": "",
+        "unread": null
+      },
+      {
+        "check": "copy-paste-detection",
+        "ecosystem": "JavaScript",
+        "hides": [
+          "check-copy-paste-detection--javascript--examples-embed-vite"
+        ],
+        "hint": "consider running in CI: PMD CPD (pmd cpd --dir .), jscpd (npx jscpd --threshold 0 .) or Simian",
+        "id": "step-copy-paste-detection--javascript--examples-embed-vite",
+        "message": "no copy-paste detection found in what CI runs",
+        "place": "check-copy-paste-detection--javascript--examples-embed-vite",
+        "points": 1.78,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": "examples/embed-vite",
+        "unread": null
+      },
+      {
+        "check": "dependency-updates",
+        "ecosystem": "Dockerfile images",
+        "hides": [
+          "check-dependency-updates--dockerfile-images--root"
+        ],
+        "hint": "add an entry for `docker` in `/` to the Dependabot configuration",
+        "id": "step-dependency-updates--dockerfile-images--root",
+        "message": "the references in Dockerfile are not updated",
+        "place": "check-dependency-updates--dockerfile-images--root",
+        "points": 1.78,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": ".",
+        "unread": null
+      },
+      {
+        "check": "file-soundness",
+        "ecosystem": "",
+        "hides": [
+          "check-file-soundness--project"
+        ],
+        "hint": "run ClamAV (clamscan -r .) over the repository, or a tool that decodes each kind of file (magick identify -regard-warnings, pngcheck, qpdf --check, fontbakery, ffprobe -v error, gltf_validator)",
+        "id": "step-file-soundness--project",
+        "message": "no tool checks the image files (public/favicon.ico, public/icons/apple-touch-icon.png, public/icons/icon-192.png and 26 more); no tool checks the font files (public/fonts/open-gorton/OpenGorton-Regular.woff2); no tool checks the audio or video files (public/sounds/disc525/motor.wav, public/sounds/disc525/motoroff.wav, public/sounds/disc525/motoron.wav and 14 more); no tool checks the archive files (public/benchmarks/elite.json.gz, public/benchmarks/master-disc-cat.json.gz, public/benchmarks/master-shadow.json.gz and 17 more)",
+        "place": "check-file-soundness--project",
+        "points": 1.78,
+        "status": "FAIL",
+        "tier": "project",
+        "unit": "",
+        "unread": null
+      },
+      {
+        "check": "function-limits",
+        "ecosystem": "JavaScript",
+        "hides": [
+          "check-function-limits--javascript--examples-embed-vite"
+        ],
+        "hint": "set max-lines-per-function on in the eslint configuration",
+        "id": "step-function-limits--javascript--examples-embed-vite",
+        "message": "CI runs eslint, but its max-lines-per-function rule is off or has no limit; set max-lines-per-function on in the eslint configuration",
+        "place": "check-function-limits--javascript--examples-embed-vite",
+        "points": 1.78,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": "examples/embed-vite",
+        "unread": null
+      },
+      {
+        "check": "secret-scanning",
+        "ecosystem": "",
+        "hides": [
+          "check-secret-scanning--project"
+        ],
+        "hint": "consider running gitleaks, TruffleHog (trufflesecurity/trufflehog) or detect-secrets in CI or as a pre-commit hook; GitHub's secret scanning and push protection are repository settings, which cannot be seen from here",
+        "id": "step-secret-scanning--project",
+        "message": "no secret scanning found in what CI runs",
+        "place": "check-secret-scanning--project",
+        "points": 1.78,
+        "status": "FAIL",
+        "tier": "project",
+        "unit": "",
+        "unread": null
+      },
+      {
+        "check": "security-policy",
+        "ecosystem": "",
+        "hides": [
+          "check-security-policy--project"
+        ],
+        "hint": "add a SECURITY.md that says how to report a vulnerability privately: an email address, or GitHub's private vulnerability reporting (Settings > Code security, then link to /security/advisories/new)",
+        "id": "step-security-policy--project",
+        "message": "no security policy",
+        "place": "check-security-policy--project",
+        "points": 1.78,
+        "status": "FAIL",
+        "tier": "project",
+        "unit": "",
+        "unread": null
+      },
+      {
+        "check": "warnings-as-errors",
+        "ecosystem": "JavaScript",
+        "hides": [
+          "check-warnings-as-errors--javascript--root--auxiliary"
+        ],
+        "hint": "run eslint with --max-warnings 0 (or biome ci, deno lint or oxlint --deny-warnings), so that a lint warning fails CI",
+        "id": "step-warnings-as-errors--javascript--root--auxiliary",
+        "message": "warnings are not treated as errors in CI configuration or the package scripts it runs",
+        "place": "check-warnings-as-errors--javascript--root--auxiliary",
+        "points": 1.5,
+        "status": "FAIL",
+        "tier": "auxiliary",
+        "unit": ".",
+        "unread": null
+      },
+      {
+        "check": "copy-paste-detection",
+        "ecosystem": "JavaScript",
+        "hides": [
+          "check-copy-paste-detection--javascript--root"
+        ],
+        "hint": "consider running in CI: PMD CPD (pmd cpd --dir .), jscpd (npx jscpd --threshold 0 .) or Simian",
+        "id": "step-copy-paste-detection--javascript--root",
+        "message": "no copy-paste detection found in what CI runs",
+        "place": "check-copy-paste-detection--javascript--root",
+        "points": 1.48,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": ".",
+        "unread": null
+      },
+      {
+        "check": "function-limits",
+        "ecosystem": "JavaScript",
+        "hides": [
+          "check-function-limits--javascript--root"
+        ],
+        "hint": "set max-lines-per-function on in the eslint configuration",
+        "id": "step-function-limits--javascript--root",
+        "message": "CI runs eslint, but its max-lines-per-function rule is off or has no limit; set max-lines-per-function on in the eslint configuration",
+        "place": "check-function-limits--javascript--root",
+        "points": 1.48,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": ".",
+        "unread": null
+      },
+      {
+        "check": "platform-matrix",
+        "ecosystem": "JavaScript",
+        "hides": [
+          "check-platform-matrix--javascript--root"
+        ],
+        "hint": "add to the CI matrix, so that it runs on 2 browser engines",
+        "id": "step-platform-matrix--javascript--root",
+        "message": "CI covers 1 browser engine (Chromium), whatever the OS; expected at least 2 browser engines (found 1)",
+        "place": "check-platform-matrix--javascript--root",
+        "points": 1.48,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": ".",
+        "unread": null
+      },
+      {
+        "check": "warnings-as-errors",
+        "ecosystem": "JavaScript",
+        "hides": [
+          "check-warnings-as-errors--javascript--root"
+        ],
+        "hint": "run eslint with --max-warnings 0 (or biome ci, deno lint or oxlint --deny-warnings), so that a lint warning fails CI",
+        "id": "step-warnings-as-errors--javascript--root",
+        "message": "warnings are not treated as errors in CI configuration or the package scripts it runs",
+        "place": "check-warnings-as-errors--javascript--root",
+        "points": 1.46,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": ".",
+        "unread": null
+      },
+      {
+        "check": "security-scanning",
+        "ecosystem": "JavaScript",
+        "hides": [
+          "check-security-scanning--javascript--root--auxiliary"
+        ],
+        "hint": "consider running in CI: eslint with eslint-plugin-security or semgrep ci",
+        "id": "step-security-scanning--javascript--root--auxiliary",
+        "message": "no code security scanning found in what CI runs",
+        "place": "check-security-scanning--javascript--root--auxiliary",
+        "points": 1.13,
+        "status": "FAIL",
+        "tier": "auxiliary",
+        "unit": ".",
+        "unread": null
+      },
+      {
+        "check": "security-scanning",
+        "ecosystem": "JavaScript",
+        "hides": [
+          "check-security-scanning--javascript--root"
+        ],
+        "hint": "consider running in CI: eslint with eslint-plugin-security or semgrep ci",
+        "id": "step-security-scanning--javascript--root",
+        "message": "no code security scanning found in what CI runs",
+        "place": "check-security-scanning--javascript--root",
+        "points": 1.1,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": ".",
+        "unread": null
+      },
+      {
+        "check": "action-pinning",
+        "ecosystem": "",
+        "hides": [
+          "check-action-pinning--project"
+        ],
+        "hint": "pin each action to the full commit of its release, e.g. actions/checkout@<40-character SHA> # v4.2.2; Dependabot and Renovate keep such pins up to date",
+        "id": "step-action-pinning--project",
+        "message": "18 of 18 actions and base images are pinned to a tag rather than a commit or digest",
+        "place": "check-action-pinning--project",
+        "points": 0.89,
+        "status": "WARN",
+        "tier": "project",
+        "unit": "",
+        "unread": null
+      },
+      {
+        "check": "dependency-management",
+        "ecosystem": "vendored code",
+        "hides": [
+          "check-dependency-management--vendored-code--root"
+        ],
+        "hint": "fetch third-party code with the ecosystem's package manager instead of committing a copy of it",
+        "id": "step-dependency-management--vendored-code--root",
+        "message": "third-party code is committed (git submodules (.gitmodules))",
+        "place": "check-dependency-management--vendored-code--root",
+        "points": 0.89,
+        "status": "WARN",
+        "tier": "core",
+        "unit": ".",
+        "unread": null
+      },
+      {
+        "check": "dependency-updates",
+        "ecosystem": "GitHub Actions",
+        "hides": [
+          "check-dependency-updates--github-actions--root"
+        ],
+        "hint": "",
+        "id": "step-dependency-updates--github-actions--root",
+        "message": "the references are updated by Dependabot (github-actions), but releases are adopted at once",
+        "place": "check-dependency-updates--github-actions--root",
+        "points": 0.89,
+        "status": "WARN",
+        "tier": "core",
+        "unit": ".",
+        "unread": null
+      },
+      {
+        "check": "dependency-updates",
+        "ecosystem": "JavaScript",
+        "hides": [
+          "check-dependency-updates--javascript--examples-embed-vite"
+        ],
+        "hint": "",
+        "id": "step-dependency-updates--javascript--examples-embed-vite",
+        "message": "the dependencies are updated by Dependabot (npm), but releases are adopted at once",
+        "place": "check-dependency-updates--javascript--examples-embed-vite",
+        "points": 0.89,
+        "status": "WARN",
+        "tier": "core",
+        "unit": "examples/embed-vite",
+        "unread": null
+      },
+      {
+        "check": "dependency-updates",
+        "ecosystem": "JavaScript",
+        "hides": [
+          "check-dependency-updates--javascript--root"
+        ],
+        "hint": "",
+        "id": "step-dependency-updates--javascript--root",
+        "message": "the dependencies are updated by Dependabot (npm), but releases are adopted at once",
+        "place": "check-dependency-updates--javascript--root",
+        "points": 0.74,
+        "status": "WARN",
+        "tier": "core",
+        "unit": ".",
+        "unread": null
+      },
+      {
+        "check": "schema-validation",
+        "ecosystem": "Published schemas",
+        "hides": [
+          "check-schema-validation--published-schemas--root"
+        ],
+        "hint": ".github/dependabot.yml: check-jsonschema --builtin-schema vendor.dependabot .github/dependabot.yml",
+        "id": "step-schema-validation--published-schemas--root",
+        "message": "1 of 4 files with a published schema is not validated in CI",
+        "place": "check-schema-validation--published-schemas--root",
+        "points": 0.44,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": ".",
+        "unread": null
+      },
+      {
+        "check": "compiler-warnings",
+        "ecosystem": "Python",
+        "hides": [
+          "check-compiler-warnings--python--root"
+        ],
+        "hint": "run the tests in CI keeping Python's default warnings (no -W ignore or -p no:warnings), in dev mode: PYTHONDEVMODE=1 in the step's environment (pytest-xdist's workers do not inherit -X dev)",
+        "id": "step-compiler-warnings--python--root",
+        "message": "no Python warning settings found; enable at least the test run's default warnings, -X dev",
+        "place": "check-compiler-warnings--python--root",
+        "points": 0.36,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": ".",
+        "unread": null
+      },
+      {
+        "check": "compiler-warnings",
+        "ecosystem": "Shell",
+        "hides": [
+          "check-compiler-warnings--shell--root"
+        ],
+        "hint": "run-container.sh: lacks -e -u -o pipefail",
+        "id": "step-compiler-warnings--shell--root",
+        "message": "strict mode is off in 1 script",
+        "place": "check-compiler-warnings--shell--root",
+        "points": 0.36,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": ".",
+        "unread": null
+      },
+      {
+        "check": "coverage",
+        "ecosystem": "Python",
+        "hides": [
+          "check-coverage--python--root"
+        ],
+        "hint": "consider measuring branch coverage in CI: coverage run --branch, pytest --cov --cov-branch",
+        "id": "step-coverage--python--root",
+        "message": "no branch coverage measurement found in what CI runs",
+        "place": "check-coverage--python--root",
+        "points": 0.36,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": ".",
+        "unread": null
+      },
+      {
+        "check": "coverage",
+        "ecosystem": "Shell",
+        "hides": [
+          "check-coverage--shell--root"
+        ],
+        "hint": "consider measuring line coverage in CI: kcov <report directory> bats tests (or shellspec --kcov)",
+        "id": "step-coverage--shell--root",
+        "message": "no line coverage measurement found in what CI runs",
+        "place": "check-coverage--shell--root",
+        "points": 0.36,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": ".",
+        "unread": null
+      },
+      {
+        "check": "static-analysis",
+        "ecosystem": "Docker",
+        "hides": [
+          "check-static-analysis--docker--root"
+        ],
+        "hint": "consider running hadolint Dockerfile (or hadolint/hadolint-action), docker build --check ., checkov -d ., trivy config --exit-code 1 . or kics scan -p . in CI",
+        "id": "step-static-analysis--docker--root",
+        "message": "no static analyzer runs",
+        "place": "check-static-analysis--docker--root",
+        "points": 0.36,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": ".",
+        "unread": null
+      },
+      {
+        "check": "static-analysis",
+        "ecosystem": "Documentation site",
+        "hides": [
+          "check-static-analysis--documentation-site--root--auxiliary"
+        ],
+        "hint": "consider running markdownlint-cli2 (or DavidAnson/markdownlint-cli2-action) or vale docs (or errata-ai/vale-action) in CI",
+        "id": "step-static-analysis--documentation-site--root--auxiliary",
+        "message": "no static analyzer runs",
+        "place": "check-static-analysis--documentation-site--root--auxiliary",
+        "points": 0.36,
+        "status": "FAIL",
+        "tier": "auxiliary",
+        "unit": ".",
+        "unread": null
+      },
+      {
+        "check": "static-analysis",
+        "ecosystem": "Python",
+        "hides": [
+          "check-static-analysis--python--root"
+        ],
+        "hint": "consider running ruff check, pylint or flake8 in CI",
+        "id": "step-static-analysis--python--root",
+        "message": "no static analyzer runs",
+        "place": "check-static-analysis--python--root",
+        "points": 0.36,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": ".",
+        "unread": null
+      },
+      {
+        "check": "static-analysis",
+        "ecosystem": "Shell",
+        "hides": [
+          "check-static-analysis--shell--root"
+        ],
+        "hint": "consider running shellcheck <scripts> (or ludeeus/action-shellcheck) in CI",
+        "id": "step-static-analysis--shell--root",
+        "message": "no static analyzer runs",
+        "place": "check-static-analysis--shell--root",
+        "points": 0.36,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": ".",
+        "unread": null
+      },
+      {
+        "check": "tests-run",
+        "ecosystem": "Docker",
+        "hides": [
+          "check-tests-run--docker--root"
+        ],
+        "hint": "run them in CI with docker build . (or docker/build-push-action), container-structure-test test --image <image> --config <tests.yaml>, dgoss run <image> or devcontainers/ci with runCmd (or devcontainer exec)",
+        "id": "step-tests-run--docker--root",
+        "message": "Dockerfiles: 1 file, but no CI configuration runs docker build . (or docker/build-push-action), container-structure-test test --image <image> --config <tests.yaml>, dgoss run <image> or devcontainers/ci with runCmd (or devcontainer exec)",
+        "place": "check-tests-run--docker--root",
+        "points": 0.36,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": ".",
+        "unread": null
+      },
+      {
+        "check": "tests-run",
+        "ecosystem": "Python",
+        "hides": [
+          "check-tests-run--python--root"
+        ],
+        "hint": "add tests (test_*.py, *_test.py or tests/*_tests.py files), and run them in CI with pytest, unittest or nox",
+        "id": "step-tests-run--python--root",
+        "message": "no tests found (test_*.py, *_test.py or tests/*_tests.py files)",
+        "place": "check-tests-run--python--root",
+        "points": 0.36,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": ".",
+        "unread": null
+      },
+      {
+        "check": "tests-run",
+        "ecosystem": "Shell",
+        "hides": [
+          "check-tests-run--shell--root"
+        ],
+        "hint": "add tests (bats tests (*.bats), urchin tests (shell scripts without a suffix under test/), shellspec specs (spec/*_spec.sh) or shunit2 tests (*_test.sh)), and run them in CI with bats tests, urchin test, shellspec or ./tests/shop_test.sh (a script that sources shunit2)",
+        "id": "step-tests-run--shell--root",
+        "message": "no tests found (bats tests (*.bats), urchin tests (shell scripts without a suffix under test/), shellspec specs (spec/*_spec.sh) or shunit2 tests (*_test.sh))",
+        "place": "check-tests-run--shell--root",
+        "points": 0.36,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": ".",
+        "unread": null
+      },
+      {
+        "check": "warnings-as-errors",
+        "ecosystem": "Docker",
+        "hides": [
+          "check-warnings-as-errors--docker--root"
+        ],
+        "hint": "run hadolint (it fails on any finding) or docker build --check on the Dockerfiles in CI",
+        "id": "step-warnings-as-errors--docker--root",
+        "message": "warnings are not treated as errors in CI configuration",
+        "place": "check-warnings-as-errors--docker--root",
+        "points": 0.36,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": ".",
+        "unread": null
+      },
+      {
+        "check": "warnings-as-errors",
+        "ecosystem": "Python",
+        "hides": [
+          "check-warnings-as-errors--python--root"
+        ],
+        "hint": "run the code with -W error (or filterwarnings = [\"error\"] in the pytest settings)",
+        "id": "step-warnings-as-errors--python--root",
+        "message": "warnings are not treated as errors in CI configuration and the pytest settings",
+        "place": "check-warnings-as-errors--python--root",
+        "points": 0.36,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": ".",
+        "unread": null
+      },
+      {
+        "check": "warnings-as-errors",
+        "ecosystem": "Shell",
+        "hides": [
+          "check-warnings-as-errors--shell--root"
+        ],
+        "hint": "run shellcheck in CI: it fails on any finding",
+        "id": "step-warnings-as-errors--shell--root",
+        "message": "warnings are not treated as errors in CI configuration",
+        "place": "check-warnings-as-errors--shell--root",
+        "points": 0.36,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": ".",
+        "unread": null
+      },
+      {
+        "check": "dependency-audit",
+        "ecosystem": "Docker",
+        "hides": [
+          "check-dependency-audit--docker--root"
+        ],
+        "hint": "consider running in CI: trivy image <image> (or aquasecurity/trivy-action, which scans an image unless told otherwise), grype <image> (or anchore/scan-action) or docker scout cves <image> (or docker/scout-action)",
+        "id": "step-dependency-audit--docker--root",
+        "message": "no dependency vulnerability audit found in what CI runs",
+        "place": "check-dependency-audit--docker--root",
+        "points": 0.27,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": ".",
+        "unread": null
+      },
+      {
+        "check": "fuzz-testing",
+        "ecosystem": "Python",
+        "hides": [
+          "check-fuzz-testing--python--root"
+        ],
+        "hint": "consider adding python <fuzz target>.py",
+        "id": "step-fuzz-testing--python--root",
+        "message": "no fuzz targets found (atheris fuzz targets (atheris.Setup or atheris.Fuzz))",
+        "place": "check-fuzz-testing--python--root",
+        "points": 0.27,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": ".",
+        "unread": null
+      },
+      {
+        "check": "mutation-testing",
+        "ecosystem": "Python",
+        "hides": [
+          "check-mutation-testing--python--root"
+        ],
+        "hint": "consider running mutmut run, cosmic-ray exec or mutatest in CI",
+        "id": "step-mutation-testing--python--root",
+        "message": "no mutation testing runs",
+        "place": "check-mutation-testing--python--root",
+        "points": 0.27,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": ".",
+        "unread": null
+      },
+      {
+        "check": "security-scanning",
+        "ecosystem": "Docker",
+        "hides": [
+          "check-security-scanning--docker--root"
+        ],
+        "hint": "consider running in CI: hadolint Dockerfile (its security rules: a non-root USER, pinned versions), checkov -d ., trivy config --exit-code 1 . or kics scan -p .",
+        "id": "step-security-scanning--docker--root",
+        "message": "no code security scanning found in what CI runs",
+        "place": "check-security-scanning--docker--root",
+        "points": 0.27,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": ".",
+        "unread": null
+      },
+      {
+        "check": "security-scanning",
+        "ecosystem": "Python",
+        "hides": [
+          "check-security-scanning--python--root"
+        ],
+        "hint": "consider running in CI: bandit -r ., ruff check with S selected or semgrep ci",
+        "id": "step-security-scanning--python--root",
+        "message": "no code security scanning found in what CI runs",
+        "place": "check-security-scanning--python--root",
+        "points": 0.27,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": ".",
+        "unread": null
+      },
+      {
+        "check": "type-checking",
+        "ecosystem": "Python",
+        "hides": [
+          "check-type-checking--python--root"
+        ],
+        "hint": "consider running a type checker in CI: mypy, pyright (or basedpyright), pyrefly check or ty check",
+        "id": "step-type-checking--python--root",
+        "message": "no type checker runs",
+        "place": "check-type-checking--python--root",
+        "points": 0.27,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": ".",
+        "unread": null
+      },
+      {
+        "check": "copy-paste-detection",
+        "ecosystem": "Python",
+        "hides": [
+          "check-copy-paste-detection--python--root"
+        ],
+        "hint": "consider running in CI: PMD CPD (pmd cpd --dir .) or jscpd (npx jscpd --threshold 0 .)",
+        "id": "step-copy-paste-detection--python--root",
+        "message": "no copy-paste detection found in what CI runs",
+        "place": "check-copy-paste-detection--python--root",
+        "points": 0.18,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": ".",
+        "unread": null
+      },
+      {
+        "check": "copy-paste-detection",
+        "ecosystem": "Shell",
+        "hides": [
+          "check-copy-paste-detection--shell--root"
+        ],
+        "hint": "consider running in CI: jscpd (npx jscpd --threshold 0 .)",
+        "id": "step-copy-paste-detection--shell--root",
+        "message": "no copy-paste detection found in what CI runs",
+        "place": "check-copy-paste-detection--shell--root",
+        "points": 0.18,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": ".",
+        "unread": null
+      },
+      {
+        "check": "data-wellformed",
+        "ecosystem": "Docker",
+        "hides": [
+          "check-data-wellformed--docker--root"
+        ],
+        "hint": "check it in CI: hadolint, docker build --check, or build the image",
+        "id": "step-data-wellformed--docker--root",
+        "message": "1 Dockerfile file parses today, but nothing in CI checks it",
+        "place": "check-data-wellformed--docker--root",
+        "points": 0.18,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": ".",
+        "unread": null
+      },
+      {
+        "check": "function-limits",
+        "ecosystem": "Python",
+        "hides": [
+          "check-function-limits--python--root"
+        ],
+        "hint": "consider running in CI: lizard --length 30",
+        "id": "step-function-limits--python--root",
+        "message": "function length is never limited",
+        "place": "check-function-limits--python--root",
+        "points": 0.18,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": ".",
+        "unread": null
+      },
+      {
+        "check": "link-check",
+        "ecosystem": "Documentation site",
+        "hides": [
+          "check-link-check--documentation-site--root"
+        ],
+        "hint": "consider running in CI: lychee --no-progress 'docs/**/*.md' (or lycheeverse/lychee-action), markdown-link-check docs/*.md (or gaurav-nelson/github-action-markdown-link-check), linkinator site --recurse, muffet http://localhost:8000 (the served site), htmltest site, htmlproofer ./_site or linkchecker site/index.html",
+        "id": "step-link-check--documentation-site--root",
+        "message": "no link check found in what CI runs",
+        "place": "check-link-check--documentation-site--root",
+        "points": 0.18,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": ".",
+        "unread": null
+      },
+      {
+        "check": "platform-matrix",
+        "ecosystem": "Python",
+        "hides": [
+          "check-platform-matrix--python--root"
+        ],
+        "hint": "add to the CI matrix, so that it runs on 2 operating systems and 2 Python versions, 3 combinations in all",
+        "id": "step-platform-matrix--python--root",
+        "message": "CI covers 0 OSes (none), 0 Python versions (none), 0 combinations; expected at least 2 operating systems (found 0), at least 2 Python versions (found 0), at least 3 OS/Python version combinations (found 0)",
+        "place": "check-platform-matrix--python--root",
+        "points": 0.18,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": ".",
+        "unread": null
+      },
+      {
+        "check": "static-analysis",
+        "ecosystem": "JavaScript",
+        "hides": [
+          "check-static-analysis--javascript--root"
+        ],
+        "hint": "",
+        "id": "step-static-analysis--javascript--root",
+        "message": "eslint (eslint.config.js) runs, but 8 suppressions give no reason",
+        "place": "check-static-analysis--javascript--root",
+        "points": 0.13,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": ".",
+        "unread": null
+      },
+      {
+        "check": "code-formatting",
+        "ecosystem": "Python",
+        "hides": [
+          "check-code-formatting--python--root"
+        ],
+        "hint": "consider a CI job that runs ruff format --check (or black --check, autopep8 --diff --exit-code or yapf --diff)",
+        "id": "step-code-formatting--python--root",
+        "message": "CI never runs ruff format, black, autopep8 or yapf; its formatting is not enforced",
+        "place": "check-code-formatting--python--root",
+        "points": 0.09,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": ".",
+        "unread": null
+      },
+      {
+        "check": "code-formatting",
+        "ecosystem": "Shell",
+        "hides": [
+          "check-code-formatting--shell--root"
+        ],
+        "hint": "consider a CI job that runs shfmt -d .",
+        "id": "step-code-formatting--shell--root",
+        "message": ".editorconfig is defined but CI does not run shfmt",
+        "place": "check-code-formatting--shell--root",
+        "points": 0.09,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": ".",
+        "unread": null
+      },
+      {
+        "check": "vcs-ignore",
+        "ecosystem": "Python",
+        "hides": [
+          "check-vcs-ignore--python--root"
+        ],
+        "hint": "consider ignoring __pycache__/ and *.py[cod]",
+        "id": "step-vcs-ignore--python--root",
+        "message": ".gitignore does not ignore Python bytecode",
+        "place": "check-vcs-ignore--python--root",
+        "points": 0.04,
+        "status": "WARN",
+        "tier": "core",
+        "unit": ".",
+        "unread": null
+      },
+      {
+        "check": "data-wellformed",
+        "ecosystem": "Data",
+        "hides": [
+          "check-data-wellformed--data--root"
+        ],
+        "hint": "XML: check them in CI: the check-xml pre-commit hook or xmllint --noout",
+        "id": "step-data-wellformed--data--root",
+        "message": "JSON: 12 JSON files parse, and CI reads them with npm, prettier; XML: 16 XML files parse today, but nothing in CI checks them; YAML: 8 YAML files parse, and CI checks them with prettier",
+        "place": "check-data-wellformed--data--root",
+        "points": 0.03,
+        "status": "FAIL",
+        "tier": "core",
+        "unit": ".",
+        "unread": null
+      },
+      {
+        "check": "large-files",
+        "ecosystem": "",
+        "hides": [
+          "check-large-files--project"
+        ],
+        "hint": "track large files with Git LFS (git lfs track '*.bin') or DVC (dvc add), or keep them out of the repository",
+        "id": "step-large-files--project",
+        "message": "5 committed files are larger than 5 MiB",
+        "place": "check-large-files--project",
+        "points": 0.01,
+        "status": "WARN",
+        "tier": "project",
+        "unit": "",
+        "unread": null
+      }
+    ],
+    "percent": 34.25,
+    "slots": 56.33,
+    "summary": "34% · 17 of 80 gates in place",
+    "units": {
+      "": [
+        4.0,
+        8.5
+      ],
+      ".": [
+        9.3,
+        27.33
+      ],
+      "examples/embed-vite": [
+        6.0,
+        20.5
+      ]
+    },
+    "version": "80"
+  },
+  "seed": false,
+  "unknowns": 0,
+  "validator": "cd405cf379e4ff8adfc369c65e169e584e5a18e4"
+}
